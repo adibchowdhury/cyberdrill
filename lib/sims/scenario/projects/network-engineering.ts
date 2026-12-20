@@ -6469,4 +6469,246 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "ipv6-routing",
+    slug: "route-ipv6-between-sites",
+    ticket: {
+      id: "NET-33001",
+      title: "Route IPv6 Between Sites",
+      priority: "Normal",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "Headquarters and the Lakeview depot both have IPv6 addresses now, and IPv6 works inside each site, but nothing crosses the WAN link. The new order app also feels slow for people at Lakeview, and we want IPv6 to our internet provider by the end of the quarter. Work out why IPv6 stops at the site edge, fix the plan site by site and make sure we do not break anything on the way.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the router configurations, the test results, the OSPFv3 and BGP drafts and the edge access list.",
+        "Complete all eleven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: IPv6 between sites\n\nHi,\nHeadquarters (router R1) uses 2001:db8:1::/48 and Lakeview (router R2) uses 2001:db8:2::/48. The WAN link between R1 and R2 is 2001:db8:12::/64, with R1 at ::1 and R2 at ::2. The order app, app.example.com, has an IPv4 address and an IPv6 address at headquarters (2001:db8:1:10::25). People at Lakeview say it \"hangs for a few seconds, then works\".\nWe will later replace the static routes with OSPFv3 and connect headquarters to our provider over IPv6.\nMarta",
+      },
+      {
+        id: "config",
+        title: "Router configuration (excerpts)",
+        kind: "log",
+        body:
+          "R1:\nipv6 unicast-routing\ninterface GigabitEthernet0/0\n ipv6 address 2001:db8:1:10::1/64\ninterface GigabitEthernet0/1\n description WAN to R2\n ipv6 address 2001:db8:12::1/64\nipv6 route 2001:db8:2::/48 fe80::2\n\nR2:\ninterface GigabitEthernet0/0\n ipv6 address 2001:db8:2:10::1/64\ninterface GigabitEthernet0/1\n description WAN to R1\n ipv6 address 2001:db8:12::2/64\n(no ipv6 route commands)\n\nLakeview hosts have manual IPv6 addresses and a manual gateway of 2001:db8:2:10::1.",
+      },
+      {
+        id: "tests",
+        title: "Test results",
+        kind: "log",
+        body:
+          "R1# show ipv6 route static\n(empty: when the route ipv6 route 2001:db8:2::/48 fe80::2 was entered, IOS reported that the interface must be named, so the route is not installed)\n\nAfter someone corrected the R1 route with the interface and a global next hop:\nR1# ping 2001:db8:2:10::25 source GigabitEthernet0/0\nSuccess rate is 0 percent (0/5)\nR1# traceroute 2001:db8:2:10::25\n 1  2001:db8:12::2   2 msec\n 2  *  *  *\n\nFrom a Lakeview host: ping 2001:db8:1:10::25 times out. R2 shows no route to 2001:db8:1::/48.\n\nR1# show ipv6 route 2001:db8:2:10::25 (routes known to R1 at the time):\n::/0 via 2001:db8:13::2\n2001:db8:2::/48 via 2001:db8:12::2\n2001:db8:2:10::/64 via 2001:db8:12::2",
+      },
+      {
+        id: "ospfv3",
+        title: "Draft OSPFv3 configuration for R2",
+        kind: "note",
+        body:
+          "R2 has no IPv4 addresses on its interfaces.\n\nrouter ospfv3 1\n network 2001:db8:12::/64 area 0\n\nR1 will use the same process number and area 0. The R1 route toward the backup link is currently a floating static route that must stay out of the table while OSPFv3 works.\nR1's OSPFv3 route to Lakeview will show next hop FE80::2.",
+      },
+      {
+        id: "dual",
+        title: "Lakeview user test of the order app",
+        kind: "log",
+        body:
+          "C:\\> ping -4 app.example.com\nReply from 192.0.2.25: bytes=32 time=18ms\nC:\\> ping -6 app.example.com\nRequest timed out. (x4)\n\nDNS: app.example.com has an A record and an AAAA record.\nIn a browser the page shows after about four seconds.",
+      },
+      {
+        id: "bgp",
+        title: "Draft BGP configuration for the provider link",
+        kind: "note",
+        body:
+          "R1 has only IPv6 addresses on the provider link.\n\nrouter bgp 64500\n neighbor 2001:db8:ffff::2 remote-as 64501\n address-family ipv6 unicast\n  network 2001:db8:100::/48\n\nR1's routing table has no route for 2001:db8:100::/48. The provider is at 2001:db8:ffff::2.",
+      },
+      {
+        id: "acl",
+        title: "Edge access list proposed by the security team",
+        kind: "note",
+        body:
+          "ipv6 access-list EDGE-IN\n deny icmp any any\n permit tcp any any eq 443\n deny ipv6 any any\n\n\"ICMP is how attackers scan us, so block it all.\"",
+      },
+    ],
+    parts: [
+      {
+        id: "forward",
+        kind: "single",
+        lesson: 1,
+        prompt: "R2 has IPv6 addresses on both interfaces, but it does not forward IPv6 packets between them. What is missing?",
+        options: [
+          { id: "a", label: "A default route to the internet." },
+          { id: "b", label: "The global command ipv6 unicast-routing, which is off by default." },
+          { id: "c", label: "An IPv6 address of the form fe80::/64 on the WAN interface." },
+          { id: "d", label: "The command no shutdown on the loopback interface." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: IPv6 forwarding is off by default on a Cisco router. Without ipv6 unicast-routing the router has addresses but does not forward IPv6 or send router advertisements, so R2 must have it before any route can help.",
+      },
+      {
+        id: "longest",
+        kind: "single",
+        lesson: 1,
+        prompt: "R1 has three routes, listed in the tests. Which does it use for a packet to 2001:db8:2:10::25?",
+        options: [
+          { id: "a", label: "::/0 via 2001:db8:13::2, because the default route is the most general." },
+          { id: "b", label: "2001:db8:2::/48 via 2001:db8:12::2, because it was learned first." },
+          { id: "c", label: "2001:db8:2:10::/64 via 2001:db8:12::2, because the longest matching prefix wins." },
+          { id: "d", label: "None of them, because IPv6 needs an IPv4 route first." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 1: the lookup rule is the same as IPv4: the longest matching prefix wins, so the /64 beats the /48, which beats ::/0.",
+      },
+      {
+        id: "linklocal",
+        kind: "single",
+        lesson: 2,
+        prompt: "R1's route ipv6 route 2001:db8:2::/48 fe80::2 is not installed. What fixes it?",
+        options: [
+          { id: "a", label: "Name the outgoing interface with the link-local next hop, or use R2's global address 2001:db8:12::2 as the next hop." },
+          { id: "b", label: "Change fe80::2 to fe80::1." },
+          { id: "c", label: "Replace the route with an IPv4 static route." },
+          { id: "d", label: "Add distance 200 so it takes effect." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a link-local next hop is only unique on one link, so the command must also say which interface to use. A global next hop avoids the problem because the router can resolve it in its table.",
+      },
+      {
+        id: "return",
+        kind: "single",
+        lesson: 2,
+        prompt: "With R1's route fixed, the traceroute reaches R2 and then times out. What is the next fix?",
+        options: [
+          { id: "a", label: "Add ipv6 route 2001:db8:1::/48 2001:db8:12::1 on R2, so replies have a route back to headquarters." },
+          { id: "b", label: "Add a second route to 2001:db8:2::/48 on R1." },
+          { id: "c", label: "Increase the hop limit on R1." },
+          { id: "d", label: "Disable IPv6 on the Lakeview hosts." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2 and Lesson 5: a static route only sends traffic one way, and a missing return route looks the same as a missing forward route, with replies that never arrive. R2 shows no route to 2001:db8:1::/48, so that is what to add.",
+      },
+      {
+        id: "floating",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the administrative distance for each route so the backup stays out of the table until OSPFv3 fails.",
+        columns: ["Distance"],
+        rows: [
+          { id: "ospf", label: "OSPFv3 route (primary)", cells: [{ id: "ospf-d", column: "Distance" }] },
+          { id: "stat", label: "Ordinary static route with no distance given", cells: [{ id: "stat-d", column: "Distance" }] },
+          { id: "float", label: "Floating static backup through the second link", cells: [{ id: "float-d", column: "Distance" }] },
+        ],
+        options: [
+          { id: "d1", label: "1" },
+          { id: "d110", label: "110" },
+          { id: "d200", label: "200" },
+        ],
+        answer: { "ospf-d": "d110", "stat-d": "d1", "float-d": "d200" },
+        explanation:
+          "Lesson 2 and Lesson 3: static routes default to 1, OSPF is 110, and a floating static route must be higher than the primary, for example 200, so it is only used when the OSPFv3 route disappears. A distance below 110 would make the backup the permanent route.",
+      },
+      {
+        id: "ospfv3",
+        kind: "multi",
+        lesson: 3,
+        prompt: "R2 has no IPv4 addresses and the draft uses a network statement. Which changes make OSPFv3 work on R2?",
+        options: [
+          { id: "rid", label: "Set a router ID by hand with router-id, because the router has no IPv4 address to take one from." },
+          { id: "intf", label: "Enable OSPFv3 on each interface, for example ospfv3 1 ipv6 area 0, instead of using a network statement." },
+          { id: "uni", label: "Turn on ipv6 unicast-routing." },
+          { id: "net", label: "Add more network statements, one for every interface." },
+          { id: "v2", label: "Use ip ospf 1 area 0 on the interfaces, since that carries IPv6 too." },
+        ],
+        answer: ["rid", "intf", "uni"],
+        explanation:
+          "Lesson 3: OSPFv3 is enabled on the interface and has no network command, the router ID is still a 32-bit number that you must set when there is no IPv4 address, and forwarding must be on. OSPFv2 is IPv4 only.",
+      },
+      {
+        id: "nexthop",
+        kind: "single",
+        lesson: 3,
+        prompt: "R1's OSPFv3 route to Lakeview shows next hop FE80::2. Why is the next hop a link-local address?",
+        options: [
+          { id: "a", label: "OSPFv3 neighbors form and exchange routes over link-local addresses, so the next hop is the neighbor's link-local address." },
+          { id: "b", label: "R2 has no global address, so only a link-local address exists." },
+          { id: "c", label: "It is a configuration error; OSPFv3 should show a global address." },
+          { id: "d", label: "FE80::2 is the multicast group for all OSPF routers." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: OSPFv3 runs per link and forms neighbors over the link-local address, so it can work even without a shared global prefix, and the next hop shown for its routes is the neighbor's link-local address. The multicast groups are FF02::5 and FF02::6.",
+      },
+      {
+        id: "slow",
+        kind: "single",
+        lesson: 4,
+        prompt: "Lakeview users wait about four seconds for the order app. What explains it, and what is the right fix?",
+        options: [
+          { id: "a", label: "Clients try IPv6 first because the name has an AAAA record, the IPv6 path is broken, and they fall back to IPv4 after a delay; fix the IPv6 route." },
+          { id: "b", label: "IPv4 is slow because it has no AAAA record; add one." },
+          { id: "c", label: "Remove the AAAA record permanently so nobody uses IPv6." },
+          { id: "d", label: "Block IPv6 on every Lakeview host." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: hosts with both records usually prefer IPv6 and fall back to IPv4 when it is slow (Happy Eyeballs), so a broken IPv6 path makes a service feel slow rather than down. The fault is the IPv6 path, which the earlier parts fix.",
+      },
+      {
+        id: "icmp",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The security team wants to deny all ICMPv6 at the edge. What would that break?",
+        options: [
+          { id: "nd", label: "Neighbor Discovery, which IPv6 uses instead of ARP." },
+          { id: "ptb", label: "Packet Too Big messages, which IPv6 uses to find the path MTU." },
+          { id: "v4", label: "IPv4 ping, which also uses ICMPv6." },
+          { id: "dns", label: "DNS lookups over UDP, which depend on ICMPv6 echo replies." },
+        ],
+        answer: ["nd", "ptb"],
+        explanation:
+          "Lesson 4: ICMPv6 carries Neighbor Discovery and Packet Too Big, so blocking all of it breaks address resolution and path MTU discovery. Allow the ICMPv6 that IPv6 needs and filter the rest.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the troubleshooting steps for \"IPv6 stops at the WAN\" in order.",
+        items: [
+          { id: "ret", label: "Check that the far router has a route back to the source prefix" },
+          { id: "host", label: "Check the host's global address and default gateway" },
+          { id: "proto", label: "Check the routing protocol's neighbors with show ospfv3 neighbor" },
+          { id: "table", label: "Check the routing table for the destination with show ipv6 route" },
+          { id: "intf", label: "Check the router interfaces with show ipv6 interface brief" },
+        ],
+        answer: ["host", "intf", "table", "ret", "proto"],
+        explanation:
+          "Lesson 5: start at the host, then the router interfaces, then the routing table for the destination, then the return path, and then the protocol, changing one thing at a time. That order found each of the faults in this ticket.",
+      },
+      {
+        id: "bgp",
+        kind: "multi",
+        lesson: 6,
+        prompt: "Which faults are in the draft BGP configuration for the provider link?",
+        options: [
+          { id: "act", label: "The neighbor is not activated under the IPv6 address family, so no IPv6 routes are exchanged." },
+          { id: "rid", label: "R1 has no IPv4 address, so it needs bgp router-id set by hand." },
+          { id: "net", label: "The network command advertises 2001:db8:100::/48, which is not in the routing table, so nothing is advertised until a route such as ipv6 route 2001:db8:100::/48 Null0 exists." },
+          { id: "transport", label: "BGP cannot run over an IPv6 address." },
+        ],
+        answer: ["act", "rid", "net"],
+        explanation:
+          "Lesson 6: a neighbor must be activated under each address family, a router with only IPv6 addresses needs a manual BGP router ID, and network advertises only a prefix that is already in the routing table. BGP sessions can run over IPv6 addresses.",
+      },
+    ],
+  },
 ];
