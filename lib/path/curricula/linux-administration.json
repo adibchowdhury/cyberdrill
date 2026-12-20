@@ -5595,7 +5595,7 @@
             "slug": "find-why-api-p99-latency-doubled-since-the-patch",
             "title": "API p99 Latency Doubled Since the Patch",
             "scenario": "Use USE-method output, PSI and a biolatency histogram to show that storage latency, not CPU, is the cause.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
