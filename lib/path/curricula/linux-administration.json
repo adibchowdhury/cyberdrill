@@ -5054,7 +5054,7 @@
             "slug": "launch-and-secure-a-cloud-linux-instance",
             "title": "Launch and Secure a Cloud Linux Instance",
             "scenario": "A project needs a cloud server.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
