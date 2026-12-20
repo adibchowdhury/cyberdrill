@@ -1,7 +1,6 @@
-# [network-sim] finished
-started: 2026-12-20T06:06:00Z
-updated: 2026-12-20T06:13:28Z
-finished: 2026-12-20T06:13:28Z
-task: Opened N-P46, N-P49, N-P52 (scenario labs)
+# [network-sim] working
+started: 2026-12-20T07:07:07Z
+updated: 2026-12-20T07:07:07Z
+task: Rebasing open PRs #1075, #1077, then choosing next sprint item
 
-- 2026-12-20T06:13:28Z Opened #1192 (N-P46), #1193 (N-P49), #1194 (N-P52); lint, test:sims, test:sim, test:diagrams and build pass
+- 2026-12-20T07:07:07Z Started the run
