@@ -2904,7 +2904,7 @@
             "slug": "tune-the-waf-without-blocking-customers",
             "title": "Tune the WAF Without Blocking Customers",
             "scenario": "After the WAF was switched to prevention mode, real customers are getting blocked at checkout and the rules need tuning.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

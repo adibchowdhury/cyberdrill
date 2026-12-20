@@ -6863,4 +6863,152 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "web-application-security-at-the-edge",
+    slug: "tune-the-waf-without-blocking-customers",
+    ticket: {
+      id: "INC-3034",
+      title: "Tune the WAF Without Blocking Customers",
+      priority: "High",
+      from: "Tomasz Kowalski, Customer Support Lead",
+      request:
+        "Since the WAF went into Prevention mode on Monday, customers are being blocked at checkout and some staff cannot save notes. Fix it without switching the protection off.",
+      requirements: [
+        "Real customers can check out again.",
+        "Real attacks are still blocked.",
+        "Each tuning change is as narrow as possible and recorded.",
+        "The origin cannot be reached around the WAF.",
+      ],
+    },
+    evidence: [
+      {
+        id: "complaint",
+        title: "Support complaints",
+        kind: "email",
+        body:
+          "Subject: Checkout blocked\n\nThree customers with an apostrophe in the second address line (for example \"O'Brien Rd\") get a 403 at checkout since Monday. Staff who paste formatted text into the notes box on the account page also get a 403. Nothing else changed except the WAF mode.\nTomasz",
+      },
+      {
+        id: "policy",
+        title: "Policy waf-shop, current settings",
+        kind: "table",
+        body:
+          "Setting | Value\nMode | Prevention (switched Monday; one day in Detection first)\nManaged rule set | OWASP 3.2\nAssociated with | Listener shop-https on agw-shop\nBackend setting | HTTPS to the backend, host name matches the backend certificate",
+      },
+      {
+        id: "log",
+        title: "WAF log, Application Gateway, last 24 hours",
+        kind: "log",
+        body:
+          "Time   RuleId  Group  Action   Matched part                 Request\n10:02  942100  SQLI   Blocked  POST arg address2 = O'Brien  POST /checkout\n10:05  942100  SQLI   Blocked  POST arg address2 = St John's POST /checkout\n10:31  941100  XSS    Blocked  POST arg comment = <b>note</b> POST /account/notes\n11:14  942100  SQLI   Blocked  GET arg q = ' OR 1=1--        GET /search from 198.51.100.77 (46 times)\n11:15  942100  SQLI   Blocked  GET arg q = ' OR 1=1--        GET /search from 198.51.100.77",
+      },
+      {
+        id: "origin",
+        title: "Origin check from an outside machine",
+        kind: "log",
+        body:
+          "$ curl -sk -o /dev/null -w \"%{http_code}\\n\" https://203.0.113.60/search?q=%27%20OR%201=1--\n200\n\n203.0.113.60 is vm-web01's own public IP address. nsg-web allows 443 from the Internet tag.",
+      },
+    ],
+    parts: [
+      {
+        id: "stop",
+        kind: "single",
+        lesson: 2,
+        prompt: "Customers are being blocked right now. What is the right first move while the rules are tuned?",
+        options: [
+          { id: "a", label: "Switch waf-shop back to Detection mode, keep the logs on, tune, then return to Prevention." },
+          { id: "b", label: "Delete waf-shop." },
+          { id: "c", label: "Disable the whole SQLI rule group." },
+          { id: "d", label: "Add an Allow custom rule for all addresses in the United Kingdom." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 1 and 2: Detection logs what the rules would do without blocking, so customers get through while you tune from the log. Deleting the policy, disabling a group or allowing a country removes protection from every request.",
+      },
+      {
+        id: "verdicts",
+        kind: "table",
+        lesson: 2,
+        prompt: "Read the log. Give a verdict for each kind of blocked request.",
+        columns: ["Verdict"],
+        rows: [
+          { id: "v1", label: "POST /checkout, address2 = O'Brien (rule 942100)", cells: [{ id: "v1c", column: "Verdict" }] },
+          { id: "v2", label: "POST /account/notes, comment = <b>note</b> (rule 941100)", cells: [{ id: "v2c", column: "Verdict" }] },
+          { id: "v3", label: "GET /search, q = ' OR 1=1-- from 198.51.100.77, 46 times", cells: [{ id: "v3c", column: "Verdict" }] },
+        ],
+        options: [
+          { id: "fp", label: "False positive: tune the rule" },
+          { id: "attack", label: "Real attack: keep it blocked" },
+          { id: "unknown", label: "Cannot tell without more data" },
+        ],
+        answer: { v3c: "attack", v1c: "fp", v2c: "fp" },
+        explanation:
+          "Lesson 2: an apostrophe in an address and formatting in a notes box are normal customer and staff input. A tautology like ' OR 1=1-- repeated 46 times from one address is SQL injection probing, and those blocks are the WAF doing its job.",
+      },
+      {
+        id: "tuning",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which tuning changes are right?",
+        options: [
+          { id: "a", label: "An exclusion so rule 942100 ignores the request argument address2." },
+          { id: "b", label: "An exclusion so rule 941100 ignores the request argument comment." },
+          { id: "c", label: "Disable the whole SQLI rule group." },
+          { id: "d", label: "Exclude the entire request body from every rule." },
+          { id: "e", label: "Allow every request from 198.51.100.0/24 to stop the scanner alerts." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 2: the least damaging fix is an exclusion for one named part of the request on the one rule that matched. Disabling a group, excluding the whole body or allowing a range removes checks from far more than the false positives, and the last one would let the attacker through.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the tuning routine in order.",
+        items: [
+          { id: "prevention", label: "Switch back to Prevention and watch the first hours closely" },
+          { id: "exclusions", label: "Add the two exclusions and repeat the customer tests" },
+          { id: "record", label: "Record each rule ID, the reason, who approved it and the date" },
+          { id: "detection", label: "Set the policy to Detection and read the log" },
+          { id: "other", label: "Search the log for the same rule IDs on other URLs to make sure real attacks are not hidden" },
+        ],
+        answer: ["detection", "exclusions", "other", "record", "prevention"],
+        explanation:
+          "Lessons 1 and 2: Detect, read, tune, check the exclusions have not hidden real attacks, keep a record, then return to Prevention. A policy left in Detection protects nothing, so the last step matters.",
+      },
+      {
+        id: "origin",
+        kind: "single",
+        lesson: 1,
+        prompt: "The origin check returns 200 for an injection attempt sent straight to vm-web01's public address. What does that show, and what is the fix?",
+        options: [
+          { id: "a", label: "The WAF is bypassed. Make the origin accept traffic only from the gateway subnet and remove its public IP address." },
+          { id: "b", label: "The WAF is working; a 200 means the request was blocked." },
+          { id: "c", label: "Nothing, because DDoS Protection covers it." },
+          { id: "d", label: "Lower the WAF anomaly score threshold." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 1 and 3: a WAF protects only traffic that passes through it. If the origin can be reached on its own public address, attackers skip the front door, so lock the origin so it accepts traffic only from the gateway.",
+      },
+      {
+        id: "tls",
+        kind: "single",
+        lesson: 4,
+        prompt: "Security wants the last hop to the backend encrypted, and the WAF must still read the requests. What design does that?",
+        options: [
+          { id: "a", label: "End-to-end TLS: terminate at the gateway so the WAF can inspect, then open a new HTTPS connection to the backend with a certificate whose name matches." },
+          { id: "b", label: "TLS passthrough to the backend; the WAF reads it anyway." },
+          { id: "c", label: "Terminate at the gateway and send plain HTTP to the backend." },
+          { id: "d", label: "Remove TLS from the gateway." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a WAF cannot inspect what it cannot decrypt, so passthrough defeats it, and plain HTTP leaves the last hop unencrypted. Re-encryption keeps both, as long as the backend certificate is trusted and its name matches the host name the gateway uses.",
+      },
+    ],
+  },
 ];
