@@ -14650,12 +14650,13 @@ export const scenarioProjects: ScenarioProject[] = [
           "Lesson 5: preview with -WhatIf, test on throw-away VMs including the edge cases, check the result and not just the exit code, test the second run, and test the identity the script will really use. Testing in production because it is only a stop command is a listed mistake.",
       },
     ],
+  },
   {
     path: "cloud-administration",
     module: "cloud-certification-and-career-readiness",
     slug: "plan-a-cloud-career-path",
     ticket: {
-      id: "REQ-3062",
+      id: "REQ-3092",
       title: "Plan Your Cloud Career Path",
       priority: "Normal",
       from: "Grace Liu, HR Coordinator",
