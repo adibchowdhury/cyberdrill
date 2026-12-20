@@ -6165,4 +6165,174 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "public-ips-dns-and-name-resolution",
+    slug: "point-the-domain-at-the-new-app",
+    ticket: {
+      id: "CHG-3030",
+      title: "Point the Domain at the New App",
+      priority: "Normal",
+      from: "Olivia Grant, Head of E-commerce",
+      request:
+        "We moved the shop to the cloud. When can we switch shop.example.com over? We cannot have customers landing on the old server, and we cannot have an outage during the Saturday promotion.",
+      requirements: [
+        "Lower the TTL before the change.",
+        "Add the correct record.",
+        "Keep the old server until switchover is verified.",
+        "Test from outside and have a way back.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Olivia's note",
+        kind: "email",
+        body:
+          "Subject: Shop go-live\n\nThe new app is ready in Azure. We would like the switch on Saturday at 02:00. Today is Thursday evening. Customers also use www.example.com, and I would like the bare example.com to follow the shop if its address ever changes. The old server stays on until we say so.\nOlivia",
+      },
+      {
+        id: "zone",
+        title: "Records in the example.com zone today",
+        kind: "table",
+        body:
+          "Name | Type | Value | TTL\nshop | A | 198.51.100.20 (old server) | 3600\nwww | CNAME | shop.example.com | 3600\n@ | A | 198.51.100.20 (old server) | 3600",
+      },
+      {
+        id: "ips",
+        title: "Public IP addresses in rg-shop",
+        kind: "table",
+        body:
+          "Name | SKU | Allocation | Address | Attached to\npip-shop | Standard | Static | 203.0.113.10 | Application Gateway agw-shop\npip-test | Standard | Dynamic | 203.0.113.55 | (nothing)\nVM private address | n/a | n/a | 10.40.1.4 | vm-app01",
+      },
+      {
+        id: "check",
+        title: "Saturday, after the switch",
+        kind: "log",
+        body:
+          "Olivia's laptop (local resolver):  198.51.100.20, 1800 seconds left on the cache entry\nAuthoritative answer (zone name server):  203.0.113.10, TTL 300",
+      },
+      {
+        id: "private",
+        title: "Private zone status",
+        kind: "table",
+        body:
+          "Zone | Virtual network links\ncorp.example.internal | vnet-core (auto-registration on)\n\nvm-app01 is in vnet-shop. From vm-app01: Resolve-DnsName db01.corp.example.internal returns \"DNS name does not exist\". The record db01 = 10.20.2.10 is in the zone.",
+      },
+    ],
+    parts: [
+      {
+        id: "address",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which address should the shop's DNS record point at?",
+        options: [
+          { id: "a", label: "203.0.113.10 on pip-shop: a static Standard public IP attached to the gateway in front of the app." },
+          { id: "b", label: "203.0.113.55 on pip-test: it is free and not in use." },
+          { id: "c", label: "10.40.1.4: the VM's private address, which is the one the VM itself shows." },
+          { id: "d", label: "Any of them; they all behave the same." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: point records at a static public address so the record stays correct. A dynamic address can change, and a private address is not reachable from the internet.",
+      },
+      {
+        id: "ttl",
+        kind: "single",
+        lesson: 3,
+        prompt: "The records have a 3600 second TTL. When should the TTL be lowered to 300?",
+        options: [
+          { id: "a", label: "At least one old TTL (an hour) before the change, so caches have already picked up the short TTL." },
+          { id: "b", label: "At the moment of the switch, together with the new address." },
+          { id: "c", label: "After the switch, once customers complain." },
+          { id: "d", label: "Never; the TTL is set by the registrar and cannot be changed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: resolvers cache the answer for the old TTL, so a lower TTL helps only if it was in place at least one old-TTL period before the change. Thursday evening leaves plenty of time before Saturday 02:00.",
+      },
+      {
+        id: "records",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the record type for each name after the change.",
+        columns: ["Record type"],
+        rows: [
+          { id: "shop", label: "shop.example.com, pointing at 203.0.113.10", cells: [{ id: "shopc", column: "Record type" }] },
+          { id: "www", label: "www.example.com, following shop.example.com", cells: [{ id: "wwwc", column: "Record type" }] },
+          { id: "apex", label: "example.com (the apex), following the public IP resource", cells: [{ id: "apexc", column: "Record type" }] },
+        ],
+        options: [
+          { id: "a", label: "A record" },
+          { id: "cname", label: "CNAME record" },
+          { id: "alias", label: "Alias record" },
+          { id: "ns", label: "NS record" },
+        ],
+        answer: { shopc: "a", wwwc: "cname", apexc: "alias" },
+        explanation:
+          "Lesson 3: an A record maps a name to an IPv4 address, a CNAME maps a name to another name, and the apex cannot hold a CNAME, so use an alias record (or an A record) there. An alias follows the cloud resource if its address changes.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the change plan in order.",
+        items: [
+          { id: "switch", label: "Saturday 02:00: change shop to 203.0.113.10" },
+          { id: "verify", label: "Check the answer from the zone's name server and from outside the company network" },
+          { id: "lower", label: "Thursday: lower the TTL on shop, www and the apex to 300" },
+          { id: "wait", label: "Wait at least one hour, the length of the old TTL" },
+          { id: "retire", label: "Raise the TTL again and retire the old server only once the shop is verified" },
+        ],
+        answer: ["lower", "wait", "switch", "verify", "retire"],
+        explanation:
+          "Lesson 3: lower the TTL ahead of time, switch, verify, and keep the old server until you have checked, so you can switch back.",
+      },
+      {
+        id: "cache",
+        kind: "single",
+        lesson: 5,
+        prompt: "Olivia's laptop still shows the old address, but the zone's name server returns the new one. What is going on?",
+        options: [
+          { id: "a", label: "The change is correct. The laptop's resolver has the old answer cached with 1800 seconds left; it will expire, and flushing the cache helps." },
+          { id: "b", label: "The record is wrong and must be changed again." },
+          { id: "c", label: "Azure DNS is down." },
+          { id: "d", label: "The new app has crashed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: compare the local resolver with the authoritative server. When they differ and the authoritative answer is right, a cache holds the old answer until its TTL runs out. Changing the record again only makes the picture harder to read.",
+      },
+      {
+        id: "rollback",
+        kind: "single",
+        lesson: 5,
+        prompt: "If the new app fails its check after the switch, what is the safe way back?",
+        options: [
+          { id: "a", label: "Set the shop record back to 198.51.100.20; the old server is still running and the TTL is still 300, so customers return within minutes." },
+          { id: "b", label: "Delete the zone and start again." },
+          { id: "c", label: "Raise the TTL to 86400 first." },
+          { id: "d", label: "Turn off the old server so customers have to use the new one." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 5: the old server and the short TTL are what make a rollback quick. Deleting the zone or the old server removes the way back.",
+      },
+      {
+        id: "private",
+        kind: "single",
+        lesson: 4,
+        prompt: "From vm-app01, db01.corp.example.internal does not resolve although the record exists. What is the fix?",
+        options: [
+          { id: "a", label: "Add a virtual network link from corp.example.internal to vnet-shop; peering with vnet-core does not share the link." },
+          { id: "b", label: "Create the record again as a public record in example.com." },
+          { id: "c", label: "Point vm-app01 at a public resolver." },
+          { id: "d", label: "Turn off auto-registration on vnet-core." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a private zone answers only for virtual networks linked to it, and each network needs its own link. A public record would publish an internal name.",
+      },
+    ],
+  },
 ];

@@ -2732,7 +2732,7 @@
             "slug": "point-the-domain-at-the-new-app",
             "title": "Point the Domain at the New App",
             "scenario": "The shop's domain still points to the old server. Update DNS safely and plan for propagation.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
