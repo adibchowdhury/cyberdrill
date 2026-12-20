@@ -5726,7 +5726,7 @@
             "slug": "explain-why-the-java-service-was-killed-overnight",
             "title": "Java Service Killed Overnight",
             "scenario": "The journal shows an OOM kill under a cgroup MemoryMax. Decide whether to raise the limit or fix the heap setting.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

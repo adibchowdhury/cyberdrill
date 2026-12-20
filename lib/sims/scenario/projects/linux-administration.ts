@@ -9166,4 +9166,176 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "memory-management-and-the-oom-killer",
+    slug: "explain-why-the-java-service-was-killed-overnight",
+    ticket: {
+      id: "INC-3071",
+      title: "Java Service Killed Overnight",
+      priority: "High",
+      from: "Priya Nair, Payments Team Lead",
+      request:
+        "The payroll export service on pay01 vanished at 03:12 and the nightly export did not finish. Find out why it was killed and decide whether to raise the memory limit or fix the Java heap setting. Please do not change anything on the server until you can say what happened.",
+      requirements: [
+        "Use the evidence on this page: Priya's note and the output collected from pay01.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: INC-3071 vendor-app died at 03:12\n\nHi,\nvendor-app is the vendor's Java service on pay01 (Ubuntu 24.04, 8 GiB of RAM). It was restarted by systemd and is running now, but the export it was running is lost. Last week it ran for days without trouble. Our monitoring only alerts when the free column in free drops under 500 MiB, and it said nothing last night.\nPriya",
+      },
+      {
+        id: "journal",
+        title: "journalctl -k and systemctl status vendor-app on pay01",
+        kind: "log",
+        body:
+          "$ journalctl -k | grep -i -E 'out of memory|oom-kill|killed process'\nDec 20 03:12:04 pay01 kernel: oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=/,mems_allowed=0,oom_memcg=/system.slice/vendor-app.service,task_memcg=/system.slice/vendor-app.service,task=java,pid=2141,uid=998\nDec 20 03:12:04 pay01 kernel: Memory cgroup out of memory: Killed process 2141 (java) total-vm:7340032kB, anon-rss:4190208kB, file-rss:12288kB, shmem-rss:0kB\n\n$ systemctl status vendor-app\n● vendor-app.service - Vendor payroll export service\n     Active: active (running) since Sun 2026-12-20 03:12:10 UTC; 5h ago\n  Main PID: 2517 (java)\nDec 20 03:12:04 pay01 systemd[1]: vendor-app.service: A process of this unit has been killed by the OOM killer.\nDec 20 03:12:04 pay01 systemd[1]: vendor-app.service: Failed with result 'oom-kill'.",
+      },
+      {
+        id: "mem",
+        title: "Memory and cgroup readings on pay01",
+        kind: "log",
+        body:
+          "$ free -h\n               total        used        free      shared  buff/cache   available\nMem:           7.7Gi       2.9Gi       310Mi       120Mi       4.5Gi       4.6Gi\nSwap:          2.0Gi          0B       2.0Gi\n\n$ systemctl show vendor-app -p MemoryMax -p MemoryHigh\nMemoryMax=4294967296\nMemoryHigh=infinity\n\n$ CG=/sys/fs/cgroup/system.slice/vendor-app.service\n$ cat $CG/memory.max $CG/memory.peak\n4294967296\n4294967296\n$ cat $CG/memory.events\nlow 0\nhigh 0\nmax 213\noom 1\noom_kill 1\n\n$ journalctl -u systemd-oomd --since '03:00' --until '03:30'\n-- No entries --",
+      },
+      {
+        id: "java",
+        title: "Java settings and heap history",
+        kind: "log",
+        body:
+          "$ systemctl cat vendor-app | grep -E 'ExecStart|MemoryMax'\nExecStart=/usr/bin/java -Xms4g -Xmx4g -jar /opt/vendor/app.jar\nMemoryMax=4G\n\n$ grep 'Pause Full' /var/log/vendor-app/gc.log | awk '{print $1, $NF}'   # heap in use after each full GC\nDec 15 02:10  2.1G\nDec 16 02:08  2.1G\nDec 17 02:11  2.2G\nDec 18 02:09  2.1G\nDec 19 02:10  2.2G\n\n$ grep -c . /var/log/vendor-app/gc.log   # a new line each day since the Dec 15 restart: no earlier kills",
+      },
+    ],
+    parts: [
+      {
+        id: "free",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "Monitoring says the free column is only 310Mi. What does the memory reading tell you about the machine as a whole at that moment?",
+        options: [
+          { id: "a", label: "The machine is not short of memory. available is 4.6Gi because most of buff/cache can be given back, and no swap is used." },
+          { id: "b", label: "The machine is nearly out of memory, because free is below 500 MiB." },
+          { id: "c", label: "The machine needs a drop_caches run to free the 4.5Gi of cache." },
+          { id: "d", label: "The 120Mi of shared memory is what is using all the RAM." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: MemFree is a poor health signal because Linux keeps it low on purpose. MemAvailable (the available column) is the kernel's estimate of what can be given to programs without swapping, and here it is 4.6Gi with swap untouched. Dropping caches only makes later reads slower.",
+      },
+      {
+        id: "constraint",
+        kind: "single",
+        lesson: 2,
+        prompt: "What does the kernel line oom-kill:constraint=CONSTRAINT_MEMCG tell you?",
+        options: [
+          { id: "a", label: "A cgroup, here vendor-app.service, reached its own memory limit. The machine itself was not out of memory." },
+          { id: "b", label: "The whole machine ran out of RAM and swap, and the kernel picked java as the biggest process." },
+          { id: "c", label: "systemd-oomd killed the service because of memory pressure." },
+          { id: "d", label: "The service was exempt from the OOM killer through oom_score_adj." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a cgroup kill says CONSTRAINT_MEMCG and names the cgroup; a global kill says CONSTRAINT_NONE. The message also reads Memory cgroup out of memory, and systemd-oomd has no entries for that time, so this was the kernel enforcing a limit.",
+      },
+      {
+        id: "supported",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which statements does the evidence support? Select every one.",
+        options: [
+          { id: "a", label: "memory.peak equals memory.max and memory.events shows oom_kill 1, so the limit killed the service." },
+          { id: "b", label: "The unit sets MemoryMax=4G and the JVM sets -Xmx4g, so the heap alone can fill the whole cgroup and leave nothing for metaspace, thread stacks and buffers." },
+          { id: "c", label: "The server ran out of RAM, because the kernel log says Out of memory." },
+          { id: "d", label: "systemd-oomd ended the service before the kernel had to." },
+          { id: "e", label: "The max 213 line in memory.events means the service was already pushing against the limit before the kill." },
+        ],
+        answer: ["a", "b", "e"],
+        explanation:
+          "Lesson 3: memory.events counts max and oom_kill events, and memory.peak close to memory.max confirms a limit kill. A JVM uses memory outside the heap, so a heap equal to MemoryMax cannot fit. The kernel message says Memory cgroup out of memory, not a machine-wide shortage, and systemd-oomd logged nothing.",
+      },
+      {
+        id: "leak",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Priya asks whether the application leaks memory. The heap in use after each full GC is 2.1G to 2.2G every night from 15 to 19 December. What do you conclude?",
+        options: [
+          { id: "a", label: "The live heap is flat, so this does not look like a leak. A leak would keep climbing night after night." },
+          { id: "b", label: "It is a leak, because the heap is never empty." },
+          { id: "c", label: "You cannot tell anything without a valgrind run on production." },
+          { id: "d", label: "It is a leak, because 2.1G is more than half of the limit." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: normal growth levels off and a leak keeps climbing when load is constant. The figures after full GC are steady for five days. The kill happened because heap plus non-heap memory exceeded a limit that was set equal to the heap, not because the heap kept growing.",
+      },
+      {
+        id: "fix",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which change fits the evidence best?",
+        options: [
+          { id: "a", label: "Keep MemoryMax=4G and lower -Xmx to about 3g (roughly 70 to 75 percent of the limit), then restart in a quiet window and measure memory.peak." },
+          { id: "b", label: "Set oom_score_adj to -1000 on the java process so it is never killed." },
+          { id: "c", label: "Raise MemoryMax to 8G, the full size of the machine's RAM, and leave -Xmx4g." },
+          { id: "d", label: "Set vm.overcommit_memory=2 so the kernel refuses the allocation instead." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: when the heap setting ignores the limit, fix the heap and leave room for non-heap memory; -Xmx at about 70 to 75 percent of MemoryMax is a starting point to measure. Lesson 2: oom_score_adj does not lift a cgroup limit, and -1000 just pushes the kill onto other processes. Giving a service all the RAM leaves nothing for the rest of the machine.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the investigation in the order this module teaches.",
+        items: [
+          { id: "change", label: "Change the heap or the limit, restart in a quiet window and measure again" },
+          { id: "cg", label: "Read memory.max, memory.peak and memory.events for that cgroup" },
+          { id: "avail", label: "Check available memory and swap activity for the whole machine" },
+          { id: "cmp", label: "Compare the JVM heap setting with MemoryMax" },
+          { id: "kill", label: "Find the OOM kill in the kernel log and read the constraint" },
+        ],
+        answer: ["avail", "kill", "cg", "cmp", "change"],
+        explanation:
+          "Lessons 1 to 3: first see whether the machine is really short, then read who was killed and under which constraint, then look at the cgroup's own counters, then compare the application's settings with the limit, and only then change something and measure. Changing the limit first can hide the real cause.",
+      },
+      {
+        id: "knobs",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each setting to what it does.",
+        columns: ["Effect"],
+        rows: [
+          { id: "max", label: "MemoryMax=", cells: [{ id: "max-eff", column: "Effect" }] },
+          { id: "high", label: "MemoryHigh=", cells: [{ id: "high-eff", column: "Effect" }] },
+          { id: "adj", label: "OOMScoreAdjust=", cells: [{ id: "adj-eff", column: "Effect" }] },
+          { id: "oomd", label: "ManagedOOMMemoryPressure=kill", cells: [{ id: "oomd-eff", column: "Effect" }] },
+        ],
+        options: [
+          { id: "hard", label: "Hard limit: the OOM killer ends a process in the cgroup above it" },
+          { id: "soft", label: "Soft limit: the kernel throttles and reclaims, slowing the service" },
+          { id: "rank", label: "Shifts how attractive the process is to the OOM killer" },
+          { id: "oomd", label: "Lets systemd-oomd kill the whole cgroup under memory pressure" },
+          { id: "swap", label: "Caps how much swap the service can use" },
+        ],
+        answer: {
+          "max-eff": "hard",
+          "high-eff": "soft",
+          "adj-eff": "rank",
+          "oomd-eff": "oomd",
+        },
+        explanation:
+          "Lesson 3: MemoryMax is the hard limit, MemoryHigh is the soft limit that slows rather than kills, and systemd-oomd acts on units set with ManagedOOMMemoryPressure=kill. Lesson 2: OOMScoreAdjust= is the persistent form of oom_score_adj. MemorySwapMax= is the swap cap and none of these rows.",
+      },
+    ],
+  },
+
 ];
