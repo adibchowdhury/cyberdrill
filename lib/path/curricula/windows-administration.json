@@ -3486,7 +3486,7 @@
             "slug": "plan-a-move-to-virtual-servers",
             "title": "Plan a Move to Virtual Servers",
             "scenario": "The company runs five aging physical servers. Plan how to consolidate them onto one host.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
