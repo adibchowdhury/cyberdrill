@@ -5126,4 +5126,158 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "azure-kubernetes-service-operations",
+    slug: "fix-pods-stuck-in-crashloopbackoff",
+    ticket: {
+      id: "INC-3025",
+      title: "Fix Pods Stuck in CrashLoopBackOff",
+      priority: "High",
+      from: "Dana Okafor, Head of Online Trading",
+      request:
+        "Since this afternoon's release the checkout service keeps crashing and customers see 502 errors. The cluster is an AKS cluster you look after. Please find the cause from the evidence, restore the service the safe way and tell me what to change so it does not happen again.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the pod list, the describe and previous-log output, and the cluster's pool list.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Checkout is down\n\nHi,\nRelease 2.8 of the checkout service went out at 14:10. Since then customers get 502 errors at the payment step. Nothing else on the cluster looks wrong and the nodes are fine. The previous release, 2.7, worked all week.\nThanks, Dana",
+      },
+      {
+        id: "pods",
+        title: "kubectl get pods --namespace shop",
+        kind: "log",
+        body:
+          "NAME                        READY   STATUS             RESTARTS      AGE\ncart-5f8d7c9b6-k2m4q        1/1     Running            0             3d\ncheckout-7c9d8b6f5-x2k4p    0/1     CrashLoopBackOff   6 (41s ago)   9m\ncheckout-7c9d8b6f5-r8vtn    0/1     CrashLoopBackOff   6 (38s ago)   9m\ncheckout-6b4f9d7c8-9lw2z    1/1     Running            0             3d",
+      },
+      {
+        id: "describe",
+        title: "kubectl describe pod checkout-7c9d8b6f5-x2k4p (excerpt)",
+        kind: "log",
+        body:
+          "Containers:\n  checkout:\n    Image:          acrshop.azurecr.io/checkout:2.8\n    State:          Waiting (Reason: CrashLoopBackOff)\n    Last State:     Terminated (Reason: Error, Exit Code: 1)\n    Limits:         memory 512Mi\n    Environment:\n      PAYMENT_API_URL:  https://payments.example.com\nEvents:\n  Normal   Pulled   2m   kubelet  Successfully pulled image\n  Normal   Started  2m   kubelet  Started container checkout\n  Warning  BackOff  1m   kubelet  Back-off restarting failed container",
+      },
+      {
+        id: "logs",
+        title: "kubectl logs checkout-7c9d8b6f5-x2k4p --previous",
+        kind: "log",
+        body:
+          "2026-12-18T14:12:03Z INFO  checkout 2.8 starting\n2026-12-18T14:12:03Z ERROR required setting DB_CONNECTION is not set\n2026-12-18T14:12:03Z FATAL exiting with code 1",
+      },
+      {
+        id: "pools",
+        title: "az aks nodepool list --output table",
+        kind: "table",
+        body:
+          "Name | Mode | Count | VmSize\nsystem | System | 2 | Standard_D2s_v5\napps | User | 3 | Standard_D4s_v5",
+      },
+    ],
+    parts: [
+      {
+        id: "status",
+        kind: "single",
+        lesson: 5,
+        prompt: "What does CrashLoopBackOff tell you about the two new checkout pods?",
+        options: [
+          { id: "a", label: "The image was pulled and the container started, but it keeps exiting and being restarted with growing delays, so the cause is inside the app." },
+          { id: "b", label: "The scheduler could not find a node with enough room, so the pods never started." },
+          { id: "c", label: "The node could not download the image from the registry." },
+          { id: "d", label: "The control plane is down and Azure must be contacted." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: CrashLoopBackOff means the container starts, exits and is restarted with growing waits. The events show the image was pulled and the container started, which rules out Pending (scheduling) and ImagePullBackOff (image download).",
+      },
+      {
+        id: "first-look",
+        kind: "single",
+        lesson: 5,
+        prompt: "The container has already crashed and been restarted. Which command shows why the container that just died stopped?",
+        options: [
+          { id: "a", label: "kubectl logs checkout-7c9d8b6f5-x2k4p --namespace shop --previous" },
+          { id: "b", label: "kubectl logs checkout-7c9d8b6f5-x2k4p --namespace shop (no extra flag)" },
+          { id: "c", label: "kubectl delete pod checkout-7c9d8b6f5-x2k4p --namespace shop" },
+          { id: "d", label: "az aks upgrade --resource-group rg-shop --name aks-shop" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: after a crash the current container has only just started, so read the logs of the one that died with --previous. Deleting pods repeatedly hides the events that explain the failure, and an upgrade does not touch the app.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 5,
+        prompt: "Using the describe output and the previous logs, what is the cause?",
+        options: [
+          { id: "a", label: "Release 2.8 needs a DB_CONNECTION setting that the deployment does not provide (only PAYMENT_API_URL is set), so it exits at start-up." },
+          { id: "b", label: "The container was killed for using more memory than its 512Mi limit." },
+          { id: "c", label: "There is a typo in the image tag, so the image cannot be pulled." },
+          { id: "d", label: "A readiness probe is failing, so the pod receives no traffic." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a missing environment variable is a classic CrashLoopBackOff cause. The exit reason is Error with code 1, not OOMKilled, the image was pulled, and a failing readiness probe would show Running with 0/1 Ready rather than restarts.",
+      },
+      {
+        id: "restore",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps in order to restore checkout safely and fix the root cause.",
+        items: [
+          { id: "fix", label: "Add the missing setting to the deployment (from the checkout-config secret) in Git and roll it out" },
+          { id: "undo", label: "Run kubectl rollout undo deployment/checkout --namespace shop" },
+          { id: "status", label: "Run kubectl rollout status and confirm the pods are 1/1 Ready" },
+          { id: "logs", label: "Read the previous logs and note the missing setting" },
+          { id: "retest", label: "Redeploy 2.8 and check the pods stay Running" },
+        ],
+        answer: ["logs", "undo", "status", "fix", "retest"],
+        explanation:
+          "Lesson 5: find the cause first, then roll back to get customers working while you investigate, confirm the rollout, and fix the deployment rather than editing running pods. Only then try the new release again.",
+      },
+      {
+        id: "mistakes",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which of these actions would be wrong while fixing this incident? Choose all that apply.",
+        options: [
+          { id: "edit", label: "Editing the running pod by hand to add the setting" },
+          { id: "delete", label: "Deleting the crashing pods again and again" },
+          { id: "describe", label: "Running kubectl describe pod and reading the events" },
+          { id: "ns", label: "Leaving out --namespace shop and concluding the pods do not exist" },
+          { id: "undo", label: "Rolling back with kubectl rollout undo" },
+        ],
+        answer: ["edit", "delete", "ns"],
+        explanation:
+          "Lesson 5: a hand-edited pod loses the fix at the next deployment, deleting pods hides the events, and forgetting the namespace makes resources look missing. Describe and rollout undo are exactly the routine the lesson recommends.",
+      },
+      {
+        id: "prevent",
+        kind: "table",
+        lesson: 4,
+        prompt: "Dana asks how to stop a bad release taking the service down. Match each practice to what it gives.",
+        columns: ["Practice", "What it gives"],
+        rows: [
+          { id: "replicas", label: "Run at least two replicas of checkout", cells: [{ id: "replicas-v", column: "What it gives" }] },
+          { id: "ready", label: "Add a readiness probe", cells: [{ id: "ready-v", column: "What it gives" }] },
+          { id: "test", label: "Try new releases in a non-production cluster first", cells: [{ id: "test-v", column: "What it gives" }] },
+        ],
+        options: [
+          { id: "avail", label: "Some pods stay up while others are replaced or drained" },
+          { id: "traffic", label: "Traffic only reaches pods that are ready to serve" },
+          { id: "early", label: "Problems are found before customers see them" },
+          { id: "sla", label: "A financially backed uptime SLA for the app" },
+        ],
+        answer: { "replicas-v": "avail", "ready-v": "traffic", "test-v": "early" },
+        explanation:
+          "Lesson 4: run at least two replicas and give them readiness probes so traffic only goes to ready pods, and try changes in a non-production cluster first. The SLA belongs to the AKS Standard tier's API availability, not to your app.",
+      },
+    ],
+  },
 ];

@@ -2141,7 +2141,7 @@
             "slug": "fix-pods-stuck-in-crashloopbackoff",
             "title": "Fix Pods Stuck in CrashLoopBackOff",
             "scenario": "After a release, the checkout service crashes on start and customers see 502 errors, so find the cause and restore the service.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
