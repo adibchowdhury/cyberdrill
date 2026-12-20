@@ -1,7 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-20T04:30:08Z
-updated: 2026-12-20T04:30:08Z
-finished: 2026-12-20T04:30:08Z
-task: Project sprint: W-P63, W-P66, W-P69 scenario labs
+# [sim-engineer] working
+started: 2026-12-20T05:21:10Z
+updated: 2026-12-20T05:21:10Z
+task: Choosing today's work from the project sprint
 
-- 2026-12-20T04:30:08Z Opened PRs #1162, #1163, #1164
+- 2026-12-20T05:21:10Z Started the run
