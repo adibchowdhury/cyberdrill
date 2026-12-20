@@ -1222,6 +1222,25 @@ test("Security roadmap lab: the mistakes the lessons warn about are rejected", (
   assert.equal(isCorrect(part("build-steps"), ["inputs", "sequence", "owner", "review"]), true);
 });
 
+test("Network monitoring lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "network-monitoring", "set-up-monitoring-before-the-next-outage")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Ping alone, and collecting everything, are not a monitoring set.
+  assert.equal(isCorrect(part("checks"), ["ping"]), false);
+  assert.equal(isCorrect(part("checks"), ["ping", "util", "errors", "dns", "syslog", "everything"]), false);
+  // Keeping the RW community or v2c is wrong.
+  assert.equal(isCorrect(part("snmp-fix"), ["v3", "communities", "readonly", "acl", "rw"]), false);
+  assert.equal(isCorrect(part("snmp-fix"), ["v2c"]), false);
+  // An instant threshold with no duration or hysteresis is wrong.
+  assert.equal(isCorrect(part("threshold"), "c"), false);
+  // A redundant power supply is not a page, and a capacity forecast is a ticket.
+  assert.equal(isCorrect(part("route"), { internet: "page", psu: "page", behind: "suppress", forecast: "ticket" }), false);
+  // Planning on the physical limit is wrong.
+  assert.equal(isCorrect(part("capacity"), "c"), false);
+  assert.equal(isCorrect(part("capacity"), "a"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {

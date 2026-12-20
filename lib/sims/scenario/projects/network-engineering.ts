@@ -11178,4 +11178,191 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-monitoring",
+    slug: "set-up-monitoring-before-the-next-outage",
+    ticket: {
+      id: "NET-64001",
+      title: "Set Up Monitoring Before the Next Outage",
+      priority: "High",
+      from: "Priya Nair, Head of IT Operations",
+      request:
+        "Last Tuesday the Eastside branch could barely use the order system for two hours, and we heard about it from the branch manager, not from our tools. Our only monitor pings the branch router and it never went red. Please design the monitoring so we know first: what to check, how to collect it, when to alert and how to plan the next upgrade.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the branch facts, the SNMP configuration on the branch router and the usage history.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: We found out from a customer-facing manager again\n\nLast Tuesday from about 14:00 to 16:00 the Eastside branch said the order system was crawling. The branch router EAST-R1 answered our ping the whole time, so the monitor stayed green. Afterwards we found the WAN link was full because a photo sync job was uploading to the internet. We are a team of five for about 12 switches, 3 routers and 2 firewalls. We already run nothing else for monitoring.\nPriya",
+      },
+      {
+        id: "branch",
+        title: "Eastside branch facts",
+        kind: "table",
+        body:
+          "Item | Value\nBusiness need | Staff can reach the order system at headquarters\nBranch router | EAST-R1, 192.0.2.1\nWAN link | EAST-R1 Gi0/0/1, 200 Mbps\nMonitoring server | 192.0.2.50, in the headquarters server room\nDNS server for the branch | 192.0.2.53\nSyslog collector | 192.0.2.50",
+      },
+      {
+        id: "snmp",
+        title: "What is configured on EAST-R1 today",
+        kind: "log",
+        body:
+          "snmp-server community public RO\nsnmp-server community private RW\nsnmp-server host 192.0.2.50 version 2c public\n\nEAST-R1# show snmp\nChassis: FTX0000EXAMPLE\n0 SNMP packets input\n0 SNMP packets output",
+      },
+      {
+        id: "history",
+        title: "WAN outbound usage on Gi0/0/1 (95th percentile per month, Mbps)",
+        kind: "table",
+        body:
+          "Month | 95th percentile outbound\nSeptember | 90\nOctober | 96\nNovember | 102\nDecember | 108\n\nPlanning limit: 75 percent of 200 Mbps. A circuit upgrade takes about 12 weeks to be delivered.",
+      },
+    ],
+    parts: [
+      {
+        id: "checks",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Start from what the business needs. Which checks belong in the first monitoring set for the branch? Choose every correct one.",
+        options: [
+          { id: "ping", label: "Ping of EAST-R1, to show whether the router is reachable" },
+          { id: "util", label: "State and utilization of the WAN interface Gi0/0/1" },
+          { id: "errors", label: "Error and discard counters on the WAN interface" },
+          { id: "dns", label: "A DNS query answered by 192.0.2.53 from inside the branch" },
+          { id: "syslog", label: "Syslog from EAST-R1, to catch link and neighbour changes" },
+          { id: "everything", label: "Every value the router offers, polled every ten seconds" },
+        ],
+        answer: ["ping", "util", "errors", "dns", "syslog"],
+        explanation:
+          "Lesson 1: a small branch set covers reachability, load, link health, a key service and events. Ping alone is what failed last Tuesday, because a device can answer ping while its uplink is saturated. Collecting everything and looking at nothing is a listed mistake.",
+      },
+      {
+        id: "snmp-fix",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Review the SNMP configuration. Which changes should you make? Choose every correct one.",
+        options: [
+          { id: "v3", label: "Move to an SNMPv3 user with authentication and encryption (authPriv)" },
+          { id: "communities", label: "Remove the default communities public and private" },
+          { id: "readonly", label: "Give the monitoring user a read-only view, with no write access" },
+          { id: "acl", label: "Allow only the monitoring server 192.0.2.50 to query the router, with an access list" },
+          { id: "rw", label: "Keep the RW community so the monitor can fix problems itself" },
+          { id: "v2c", label: "Keep version 2c because the community string works like a password" },
+        ],
+        answer: ["v3", "communities", "readonly", "acl"],
+        explanation:
+          "Lesson 2: the defaults public and private and write access are listed mistakes, and v1 and v2c send the community string in clear text. Use SNMPv3 authPriv, read-only access, and an access list so only the monitoring server can query the device.",
+      },
+      {
+        id: "snmp-table",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each need to the SNMP feature that fits it best.",
+        columns: ["Need", "Feature"],
+        rows: [
+          { id: "linkdown", label: "Learn within seconds that a WAN link went down", cells: [{ id: "linkdown", column: "Feature" }] },
+          { id: "slow", label: "Notice that a device has quietly stopped answering", cells: [{ id: "slow", column: "Feature" }] },
+          { id: "rate", label: "Turn the always-increasing interface byte counter into a rate", cells: [{ id: "rate", column: "Feature" }] },
+          { id: "fast", label: "Count traffic correctly on a 10 Gbps link", cells: [{ id: "fast", column: "Feature" }] },
+        ],
+        options: [
+          { id: "trap", label: "A trap or inform sent by the device (UDP 162)" },
+          { id: "poll", label: "Regular polling by the manager (UDP 161)" },
+          { id: "diff", label: "Poll twice and divide the difference by the time between polls" },
+          { id: "hc", label: "The 64-bit counters (ifHCInOctets and ifHCOutOctets)" },
+        ],
+        answer: { linkdown: "trap", slow: "poll", rate: "diff", fast: "hc" },
+        explanation:
+          "Lesson 2: traps give speed, and polling finds slow changes and missing devices, so use both. A counter only goes up, so a rate needs two polls and the time between them, and a 32-bit counter wraps far too quickly on fast links.",
+      },
+      {
+        id: "threshold",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which alert rule for the 200 Mbps WAN link is least likely to page the team for nothing and still catch last Tuesday?",
+        options: [
+          { id: "a", label: "Alert on any single sample above 50 percent, and clear it at 49 percent" },
+          { id: "b", label: "Alert when utilization stays above 85 percent for 10 minutes, and clear it below 75 percent" },
+          { id: "c", label: "Alert the moment utilization reaches 85 percent, and clear it the moment it drops below 85 percent" },
+          { id: "d", label: "Use one fixed 85 percent rule for every interface in the company, whatever its speed or role" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: a duration ignores brief spikes such as a one-minute backup, and different raise and clear limits (hysteresis) stop a value hovering at the limit from flapping. The photo sync filled the link for two hours, so a ten-minute rule catches it.",
+      },
+      {
+        id: "route",
+        kind: "table",
+        lesson: 3,
+        prompt: "Decide how each condition should be handled by the alerting.",
+        columns: ["Condition", "Handling"],
+        rows: [
+          { id: "internet", label: "The only internet link at headquarters is down", cells: [{ id: "internet", column: "Handling" }] },
+          { id: "psu", label: "One of two redundant power supplies in a switch failed", cells: [{ id: "psu", column: "Handling" }] },
+          { id: "behind", label: "A core switch is down and 40 devices behind it are unreachable", cells: [{ id: "behind", column: "Handling" }] },
+          { id: "forecast", label: "A forecast says the WAN link will pass its planning limit in 90 days", cells: [{ id: "forecast", column: "Handling" }] },
+        ],
+        options: [
+          { id: "page", label: "Page the on-call engineer now" },
+          { id: "ticket", label: "Open a ticket to look at during working hours" },
+          { id: "suppress", label: "Suppress the 40 downstream alerts so the one cause stands out" },
+          { id: "ignore", label: "Do not alert at all" },
+        ],
+        answer: { internet: "page", psu: "ticket", behind: "suppress", forecast: "ticket" },
+        explanation:
+          "Lesson 3: pages are for what needs action now, such as the only internet link being down. A redundant power supply can wait until tomorrow, dependency awareness suppresses the devices behind a failed core switch, and lesson 6 sends a capacity forecast to a ticket so someone plans the upgrade in working hours.",
+      },
+      {
+        id: "baseline",
+        kind: "single",
+        lesson: 4,
+        prompt: "At 02:00 on a Wednesday the branch WAN link shows 70 percent outbound. The baseline for that hour is 5 percent and no static threshold has fired. What does this tell you?",
+        options: [
+          { id: "a", label: "Nothing, because 70 percent is below the 85 percent threshold" },
+          { id: "b", label: "That the link should be upgraded straight away" },
+          { id: "c", label: "That the traffic is abnormal for that time, so check the flow data for who is sending it" },
+          { id: "d", label: "That the monitoring graph is wrong, because nothing runs at night" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 4: without a baseline 70 percent means nothing, but against the usual 5 percent for that hour it is abnormal even though it is below any static threshold. Flow data (top talkers) shows which host is sending, which is how a misconfigured sync job gets found.",
+      },
+      {
+        id: "tool",
+        kind: "single",
+        lesson: 5,
+        prompt: "Priya's team of five has no existing monitoring stack. Which choice fits best?",
+        options: [
+          { id: "a", label: "Choose the tool with the longest feature list, whoever maintains it" },
+          { id: "b", label: "Run the monitoring server on the branch network it is meant to watch, to keep it close" },
+          { id: "c", label: "A network-focused open-source tool such as LibreNMS that discovers devices by SNMPv3, hosted at headquarters on separate hardware from the devices it watches" },
+          { id: "d", label: "Poll every device with ping from one place and add nothing else" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 5: the choice depends on network size, team skills and who will maintain it; a small company with a dozen switches suits a tool like LibreNMS. Do not run monitoring on the same network and hardware it watches, and avoid choosing by feature list alone.",
+      },
+      {
+        id: "capacity",
+        kind: "single",
+        lesson: 6,
+        prompt: "Use the usage history. The link grows about 6 Mbps a month, the planning limit is 150 Mbps (75 percent of 200) and an upgrade takes about 12 weeks. By when must the upgrade be ordered?",
+        options: [
+          { id: "a", label: "In about 7 months, when the 95th percentile reaches the planning limit" },
+          { id: "b", label: "Within about 4 months: the limit is reached in about 7 months, and the order needs about 3 months of delivery time" },
+          { id: "c", label: "In about 15 months, when the link is physically full at 200 Mbps" },
+          { id: "d", label: "Never, because the monthly average is well below 200 Mbps" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 6: room left is 150 - 108 = 42 Mbps, and 42 / 6 = 7 months to reach the planning limit. Subtract the lead time (12 weeks, about 3 months), so the order goes in within about 4 months. Planning against the physical limit leaves no headroom for failover or delivery delays.",
+      },
+    ],
+  },
 ];
