@@ -2927,4 +2927,190 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "static-routing",
+    slug: "connect-a-small-branch-with-static-routes",
+    ticket: {
+      id: "NET-23001",
+      title: "Connect a Small Branch with Static Routes",
+      priority: "High",
+      from: "Tomas Reyes, network engineer",
+      request:
+        "The new Eastside branch opens on Monday with one LAN, a private line to headquarters, a main internet link and a mobile backup link. I set up the branch router BR1 in a hurry. Branch PCs cannot reach most of headquarters, and last week's test shows both internet links carrying traffic when we wanted the second one kept for failure. Please review the routing and tell me what is wrong and what to change.",
+      requirements: [
+        "Use the evidence on this page: Tomas's note, the address plan, the BR1 configuration and the output from the HQ router.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "plan",
+        title: "Address plan",
+        kind: "table",
+        body:
+          "Item | Value\nBranch LAN (BR1 Gi0/0) | 10.30.5.0/24\nPrivate line to HQ (BR1 Gi0/1) | BR1 10.255.0.2/30, HQ-RTR 10.255.0.1/30\nMain internet (BR1 Gi0/2) | BR1 203.0.113.2/30, ISP-A gateway 203.0.113.1\nMobile backup (BR1 Gi0/3) | BR1 198.51.100.2/30, ISP-B gateway 198.51.100.1\nHQ networks | 10.1.0.0/24, 10.1.1.0/24, 10.1.2.0/24, 10.1.3.0/24 (HQ uses only 10.1.0.0 to 10.1.2.0 today)",
+      },
+      {
+        id: "config",
+        title: "BR1: what Tomas typed",
+        kind: "log",
+        body:
+          "ip route 10.1.0.0 255.255.255.0 10.255.0.1\nip route 0.0.0.0 0.0.0.0 203.0.113.1\nip route 0.0.0.0 0.0.0.0 198.51.100.1",
+      },
+      {
+        id: "table",
+        title: "BR1: show ip route static",
+        kind: "log",
+        body:
+          "BR1# show ip route static\nGateway of last resort is 203.0.113.1 to network 0.0.0.0\n\n      10.0.0.0/8 is variably subnetted\nS        10.1.0.0/24 [1/0] via 10.255.0.1\nS*    0.0.0.0/0 [1/0] via 203.0.113.1\n                [1/0] via 198.51.100.1",
+      },
+      {
+        id: "hq",
+        title: "Ping from BR1 and a check on HQ-RTR",
+        kind: "log",
+        body:
+          "BR1# ping 10.1.0.30 source GigabitEthernet0/0\nSending 5, 100-byte ICMP Echos to 10.1.0.30, timeout is 2 seconds:\n.....\nSuccess rate is 0 percent (0/5)\n\nHQ-RTR# show ip route 10.30.5.20\n% Network not in table",
+      },
+      {
+        id: "note",
+        title: "Tomas's note",
+        kind: "email",
+        body:
+          "Subject: Eastside branch\n\nBR1 can ping HQ-RTR's 10.255.0.1 fine, and the file server at 10.1.0.30 answers other HQ users. Last week we also lost ISP-A for an hour: Gi0/2 stayed up, the ISP's router behind it was dead, and the branch had no internet even though the backup was available.\nThanks, Tomas",
+      },
+    ],
+    parts: [
+      {
+        id: "return",
+        kind: "single",
+        lesson: 1,
+        prompt: "BR1 can reach 10.255.0.1, but a ping from the branch LAN to 10.1.0.30 gets no replies and HQ-RTR has no route to 10.30.5.20. What is missing?",
+        options: [
+          { id: "a", label: "A return route on HQ-RTR for 10.30.5.0/24 via 10.255.0.2" },
+          { id: "b", label: "A second default route on BR1" },
+          { id: "c", label: "A route for 10.255.0.0/30 on BR1" },
+          { id: "d", label: "A default route on HQ-RTR pointing back at 203.0.113.1" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a static route works in one direction only. The far router also needs a route back to your network, or replies are lost. 10.255.0.0/30 is connected on BR1 and does not need a route, and a default route to ISP-A would send replies to the internet.",
+      },
+      {
+        id: "default",
+        kind: "single",
+        lesson: 2,
+        prompt: "BR1 has one way out to the internet at a time. Which route gives it that, without a route for every internet prefix?",
+        options: [
+          { id: "a", label: "A default route, 0.0.0.0/0, to ISP-A at 203.0.113.1" },
+          { id: "b", label: "A static route for each internet prefix the staff visit" },
+          { id: "c", label: "A default route on BR1 to HQ-RTR at 10.255.0.1, because HQ is closest" },
+          { id: "d", label: "A route to 203.0.113.0/30 via 198.51.100.1" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a stub network with one way out needs only its connected networks plus a default route, the route of last resort. Longest prefix match uses it only when nothing more specific matches.",
+      },
+      {
+        id: "summary",
+        kind: "single",
+        lesson: 4,
+        prompt: "BR1's only HQ route is 10.1.0.0/24. Which single route reaches all four HQ networks and nothing else?",
+        options: [
+          { id: "a", label: "ip route 10.1.0.0 255.255.252.0 10.255.0.1" },
+          { id: "b", label: "ip route 10.1.0.0 255.255.0.0 10.255.0.1" },
+          { id: "c", label: "ip route 10.1.1.0 255.255.252.0 10.255.0.1" },
+          { id: "d", label: "ip route 10.1.0.0 255.255.255.128 10.255.0.1" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: four contiguous /24 networks starting at 10.1.0.0 are covered by 10.1.0.0/22, mask 255.255.252.0, where the third octet runs from 0 to 3. A /16 covers far more, 10.1.1.0 is not on a /22 boundary, and a /25 covers only half of one network.",
+      },
+      {
+        id: "null",
+        kind: "single",
+        lesson: 4,
+        prompt: "HQ owns 10.1.0.0/22 but nothing exists yet in 10.1.3.0/24. What should HQ-RTR carry to stop traffic for unused addresses bouncing around?",
+        options: [
+          { id: "a", label: "A null route for the summary: ip route 10.1.0.0 255.255.252.0 Null0" },
+          { id: "b", label: "A default route back to BR1" },
+          { id: "c", label: "Nothing, because unused addresses are dropped automatically" },
+          { id: "d", label: "A static route for 10.1.3.0/24 pointing at BR1" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a summary can include addresses that do not exist yet, and traffic to them may loop or be dropped at the far router. A route to Null0 is a safe sink. Connected networks such as 10.1.0.0/24 still win locally by longest prefix match.",
+      },
+      {
+        id: "floating",
+        kind: "single",
+        lesson: 3,
+        prompt: "Both default routes are installed and the branch shares traffic across the two links. How do you reserve the mobile link for failure?",
+        options: [
+          { id: "a", label: "Add a higher administrative distance to the backup: ip route 0.0.0.0 0.0.0.0 198.51.100.1 250" },
+          { id: "b", label: "Give the backup the same administrative distance as the primary" },
+          { id: "c", label: "Point the backup at 203.0.113.1 with distance 250" },
+          { id: "d", label: "Delete the primary route and keep both interfaces up" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a floating static route has a higher administrative distance than the route it backs up, so the router keeps only the lowest-distance route per prefix and the backup stays out of the table until the primary disappears. The same distance installs both and shares traffic.",
+      },
+      {
+        id: "tracking",
+        kind: "multi",
+        lesson: 6,
+        prompt: "ISP-A's router died while Gi0/2 stayed up and the primary default route stayed in the table. What is needed so the backup takes over in that case? Pick all that apply.",
+        options: [
+          { id: "sla", label: "An IP SLA probe to a target that proves the path, such as the provider's gateway, with ip sla schedule so it actually runs" },
+          { id: "track", label: "A track object on the probe's reachability" },
+          { id: "primary", label: "The track keyword on the primary default route" },
+          { id: "backup", label: "The track keyword on the backup route instead" },
+          { id: "own", label: "A probe to BR1's own Gi0/2 address" },
+          { id: "fast", label: "A probe every second, so a single lost probe fails over at once" },
+        ],
+        answer: ["sla", "track", "primary"],
+        explanation:
+          "Lesson 6: a route stays installed while its interface is up, even when the provider path is broken. A scheduled IP SLA probe, a track object on it and the track keyword on the primary route remove the primary when the probe fails, so the floating backup is used. Tracking the backup, probing yourself, or probing too aggressively causes the mistakes the lesson lists, including flapping.",
+      },
+      {
+        id: "symptoms",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each symptom to the most likely cause.",
+        columns: ["Symptom", "Likely cause"],
+        rows: [
+          { id: "notinstalled", label: "A static route is in the configuration but not in the routing table", cells: [{ id: "notinstalled", column: "Likely cause" }] },
+          { id: "fromrouter", label: "Pings from the router itself work, but PCs on the LAN get no reply", cells: [{ id: "fromrouter", column: "Likely cause" }] },
+          { id: "shared", label: "Both default routes appear in the table and traffic uses both links", cells: [{ id: "shared", column: "Likely cause" }] },
+          { id: "installed", label: "The route is installed but traffic still fails", cells: [{ id: "installed", column: "Likely cause" }] },
+        ],
+        options: [
+          { id: "nexthop", label: "The next hop is unreachable or its interface is down" },
+          { id: "noreturn", label: "The far side has no route back to the LAN" },
+          { id: "sameAD", label: "The backup has the same administrative distance as the primary" },
+          { id: "downstream", label: "The neighbour is down or has no route onward" },
+          { id: "mask", label: "The summary mask is too long" },
+        ],
+        answer: { notinstalled: "nexthop", fromrouter: "noreturn", shared: "sameAD", installed: "downstream" },
+        explanation:
+          "Lesson 5 and lesson 3: a route in the configuration but not in the table has an unreachable next hop or a down interface. A router's own ping uses the exit interface address, so test with the LAN source and check the return route. Equal distances share traffic, and an installed route with failing traffic points at the neighbour.",
+      },
+      {
+        id: "method",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the checks in the order the lesson says to work through them when a branch PC cannot reach HQ.",
+        items: [
+          { id: "hop", label: "Test hop by hop: ping the next hop, then traceroute, then an extended ping from the LAN source" },
+          { id: "table", label: "Read the routing table with show ip route for the destination to see what actually won" },
+          { id: "layer", label: "Confirm Layer 1 and 2: cabling and link state" },
+          { id: "ip", label: "Confirm the interface and its IP address with show ip interface brief" },
+        ],
+        answer: ["layer", "ip", "table", "hop"],
+        explanation:
+          "Lesson 5: confirm Layer 1 and 2, confirm the interface and its IP, check the routing table, then test reachability hop by hop. Use a LAN source in the extended ping to show whether the far side has a route back.",
+      },
+    ],
+  },
 ];
