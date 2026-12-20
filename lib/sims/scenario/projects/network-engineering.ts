@@ -3314,4 +3314,158 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-security-architecture-sase-and-remote-access",
+    slug: "migrate-remote-users-from-vpn-to-ztna",
+    ticket: {
+      id: "NET-4701",
+      title: "Move the Remote Workforce Off the Legacy VPN",
+      priority: "Normal",
+      from: "Priya Raman, IT Director",
+      request:
+        "The VPN concentrator reaches end of life in six months. We have about 1,200 remote staff and contractors. I want them on a ZTNA service without locking anyone out, and I want the old VPN gone by the end. Please review the evidence and tell me how to build the plan, the first policies and the order of the move.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the VPN log summary, the draft policy and the pilot results.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Retiring the VPN\n\nHi,\nOur VPN gives every remote user an address on 10.10.0.0/16 and the firewall rule says \"VPN users to everything\". The vendor stops support in six months. Finance wants a quote soon, so I would like to just switch everyone to ZTNA over one weekend and turn the concentrator off on Monday. Can you check that plan?\nThanks,\nPriya",
+      },
+      {
+        id: "vpnlog",
+        title: "VPN log summary (last 90 days)",
+        kind: "table",
+        body:
+          "Destination | Protocol / port | Users | Owner\nhr.example.com | HTTPS 443 | 900 | HR\ninvoices.example.com | HTTPS 443 | 310 | Finance\nwiki.example.com | HTTPS 443 | 1,100 | IT\nfiles.example.com | SMB 445 | 240 | IT\nvoice-gw.example.com | SIP and RTP, server-initiated | 85 | Telecoms\nserver admin (RDP and SSH) | 3389 and 22 | 12 | IT infrastructure\nNo owner found | various | 40 | unknown",
+      },
+      {
+        id: "policy",
+        title: "Draft ZTNA policy (from the vendor template)",
+        kind: "log",
+        body:
+          "Rule 1: group \"All remote users\" may reach 10.10.0.0/16\nRule 2: no device posture check (\"too hard to deploy\")\nRule 3: MFA required for the admin portal only",
+      },
+      {
+        id: "pilot",
+        title: "Pilot results (IT team, 25 users)",
+        kind: "log",
+        body:
+          "Web applications: all 25 reached them, laptop on home internet, VPN disconnected.\nfiles.example.com: mapped drives connect but are slow and drop twice a day.\nvoice-gw.example.com: calls ring but there is no audio.\nTLS inspection: users on the secure web gateway see certificate errors on every site.",
+      },
+    ],
+    parts: [
+      {
+        id: "model",
+        kind: "single",
+        lesson: 1,
+        prompt: "What is the main security difference between the current VPN rule and a ZTNA policy for the same people?",
+        options: [
+          { id: "a", label: "The VPN puts the user on the network, so a stolen laptop session can reach the whole subnet; ZTNA grants named applications only, which limits lateral movement." },
+          { id: "b", label: "ZTNA encrypts traffic and the VPN does not." },
+          { id: "c", label: "ZTNA always needs an inbound port open on the internet, and the VPN does not." },
+          { id: "d", label: "There is no difference once the same users are in the same group." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a VPN grants network-level access, often far more than a user needs, while ZTNA grants access to one application at a time and reduces lateral movement. Both encrypt, and ZTNA usually works through outbound connections, so no inbound port is needed.",
+      },
+      {
+        id: "policyfix",
+        kind: "multi",
+        lesson: 1,
+        prompt: "The draft policy copies the VPN rule. Which changes make it a proper ZTNA policy? Pick all that apply.",
+        options: [
+          { id: "app", label: "Grant access to named applications, for example hr.example.com, instead of 10.10.0.0/16" },
+          { id: "group", label: "Grant each application to the user groups that need it, not to all remote users" },
+          { id: "posture", label: "Add a device posture check, such as managed, patched and encrypted, and decide what happens when it fails" },
+          { id: "mfa", label: "Require single sign-on with multi-factor authentication for every application, not only the admin portal" },
+          { id: "range", label: "Keep the IP range rule and add the applications on top of it" },
+        ],
+        answer: ["app", "group", "posture", "mfa"],
+        explanation:
+          "Lesson 1: ZTNA verifies each request against identity, device posture and context, and grants named applications by group. Granting by IP range, or skipping posture because it is hard, copies the VPN's wide access into the new system. Lesson 5 adds that the policy is decided before the move.",
+      },
+      {
+        id: "inventory",
+        kind: "table",
+        lesson: 5,
+        prompt: "Sort each application by how hard it is to move, using the VPN log and the pilot results.",
+        columns: ["Group"],
+        rows: [
+          { id: "wiki", label: "wiki.example.com (web, HTTPS)", cells: [{ id: "wiki", column: "Group" }] },
+          { id: "files", label: "files.example.com (SMB file shares)", cells: [{ id: "files", column: "Group" }] },
+          { id: "voice", label: "voice-gw.example.com (server-initiated SIP and RTP)", cells: [{ id: "voice", column: "Group" }] },
+          { id: "admin", label: "Server administration (RDP and SSH)", cells: [{ id: "admin", column: "Group" }] },
+        ],
+        options: [
+          { id: "first", label: "Move first: web application" },
+          { id: "test", label: "Needs testing before it moves" },
+          { id: "vpn", label: "May stay on a VPN: needs network-level access" },
+          { id: "skip", label: "Leave out of the inventory: not used enough to matter" },
+        ],
+        answer: { wiki: "first", files: "test", voice: "test", admin: "vpn" },
+        explanation:
+          "Lesson 5: web applications move first, fixed-port and server-initiated applications such as file shares and voice need testing, and anything that needs full network access, like server administration, may stay on a VPN. The pilot showed exactly those problems with the file share and the voice gateway.",
+      },
+      {
+        id: "unknown",
+        kind: "single",
+        lesson: 5,
+        prompt: "The log shows 40 users reaching destinations with no known owner. What should you do before the move?",
+        options: [
+          { id: "a", label: "Find the owners from the logs and the users, then decide whether each destination moves, stays or is retired; do not turn off the VPN until the logs show no remaining use." },
+          { id: "b", label: "Ignore them: if nobody knows the owner, nobody needs it." },
+          { id: "c", label: "Copy them into the ZTNA service as an all-access rule so nothing breaks." },
+          { id: "d", label: "Retire the VPN first and wait for tickets to show which destinations matter." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: the inventory needs an owner for every application, and the VPN is retired only when its use reaches zero and the owners agree. Finding out in production, or copying an all-access rule, are the mistakes the lesson warns about.",
+      },
+      {
+        id: "plan",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the migration into the order Priya should follow, instead of one weekend.",
+        items: [
+          { id: "pilot", label: "Pilot with about 100 users across roles and locations, fix posture and DNS problems" },
+          { id: "retire", label: "Check VPN use is zero, then turn off the listener and keep a backup of its configuration" },
+          { id: "inv", label: "Export VPN logs, build the application inventory and find owners" },
+          { id: "waves", label: "Move departments in waves, each with a success check and a rollback plan" },
+          { id: "it", label: "Move the IT team first and publish the most used web applications" },
+        ],
+        answer: ["inv", "it", "pilot", "waves", "retire"],
+        explanation:
+          "Lesson 5: start with the inventory, then the IT team, then a pilot, then larger waves with rollback, and retire the VPN last with the old setup running in parallel. A one-weekend switch has no way back if an application fails.",
+      },
+      {
+        id: "pilotfix",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each pilot problem to its most likely cause or fix.",
+        columns: ["Cause or fix"],
+        rows: [
+          { id: "certs", label: "Certificate errors on every site through the secure web gateway", cells: [{ id: "certs", column: "Cause or fix" }] },
+          { id: "dns", label: "Staff using a public DNS over HTTPS service skip the company resolver", cells: [{ id: "dns", column: "Cause or fix" }] },
+          { id: "voice", label: "Calls ring but there is no audio through the connector", cells: [{ id: "voice", column: "Cause or fix" }] },
+        ],
+        options: [
+          { id: "ca", label: "The company root certificate used for TLS inspection is not deployed to the devices" },
+          { id: "resolver", label: "Set managed devices to use the company filtering resolver and block unmanaged DNS over TLS on TCP 853" },
+          { id: "server", label: "A server-initiated protocol does not work through the application proxy and needs testing or a different path" },
+          { id: "pop", label: "The point of presence is too far from the user" },
+        ],
+        answer: { certs: "ca", dns: "resolver", voice: "server" },
+        explanation:
+          "Lesson 2: TLS inspection needs the company CA certificate on the device, otherwise users see certificate errors. Lesson 4: managed devices should use your resolver, and DoT on TCP 853 can be blocked. Lesson 1: server-initiated protocols are the ones to test behind a connector.",
+      },
+    ],
+  },
 ];
