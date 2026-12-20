@@ -4944,4 +4944,186 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "virtual-networks-and-subnets",
+    slug: "design-the-first-virtual-network",
+    ticket: {
+      id: "REQ-3027",
+      title: "Design the First Virtual Network",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "The office uses 10.20.0.0/16. We need a cloud network for three tiers (web, app and database) that can be connected to the office later. Please settle the address plan before anyone deploys a server, and tell me what each tier gets.",
+      requirements: [
+        "No overlap with 10.20.0.0/16 or any other range in the register",
+        "Three subnets, one per tier",
+        "Room to grow",
+        "Document the address plan",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Orders network\n\nHi,\nThe new orders system goes into Azure in West Europe. It has a web tier behind a load balancer, an app tier and a database tier. We will want a VPN back to the office next quarter, and the Dublin branch may join later. The developers have already built a test VNet with the portal defaults; please do not repeat that.\nI need an address plan I can sign off before anything is created.\nThanks, Marcus",
+      },
+      {
+        id: "register",
+        title: "Address range register",
+        kind: "table",
+        body:
+          "Network | Range | Owner\nHead office LAN | 10.20.0.0/16 | IT\nDublin branch LAN | 10.21.0.0/16 | IT\nDeveloper test VNet (vnet-dev-test) | 10.0.0.0/16 | Dev team\nHome-worker VPN pool | 192.168.1.0/24 | IT",
+      },
+      {
+        id: "vnets",
+        title: "Existing virtual networks",
+        kind: "log",
+        body:
+          "$ az network vnet list --query \"[].{name:name, space:addressSpace.addressPrefixes[0]}\" --output table\n\nName          Space\n------------  -----------\nvnet-dev-test  10.0.0.0/16",
+      },
+    ],
+    parts: [
+      {
+        id: "scope",
+        kind: "single",
+        lesson: 1,
+        prompt: "Marcus asks whether one VNet can also hold the disaster-recovery servers in North Europe. What is the right answer?",
+        options: [
+          { id: "a", label: "No. A VNet belongs to one region, so the North Europe servers need their own network, connected later by peering or a gateway." },
+          { id: "b", label: "Yes. A VNet automatically spans every region in the geography." },
+          { id: "c", label: "Yes, but only if both regions use the Standard SKU." },
+          { id: "d", label: "No. Two regions can only be joined by giving every VM a public IP address." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a VNet (or an AWS VPC) is regional. Networks in different regions are isolated until you connect them, which is another reason to plan non-overlapping ranges now.",
+      },
+      {
+        id: "space",
+        kind: "single",
+        lesson: 2,
+        prompt: "Using the register, which address space should vnet-orders use?",
+        options: [
+          { id: "a", label: "10.30.0.0/16" },
+          { id: "b", label: "10.0.0.0/16, the portal default" },
+          { id: "c", label: "10.20.8.0/24" },
+          { id: "d", label: "10.0.0.0/8" },
+          { id: "e", label: "192.168.1.0/24" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2 and 5: 10.30.0.0/16 is a private range that is free in the register and big enough to grow. 10.0.0.0/16 is already vnet-dev-test, 10.20.8.0/24 sits inside the office range, 10.0.0.0/8 contains every 10.x network, and 192.168.1.0/24 is the home-worker pool and far too small.",
+      },
+      {
+        id: "overlap",
+        kind: "table",
+        lesson: 5,
+        prompt: "Marcus asks which of these ranges could never be peered or connected to the office range 10.20.0.0/16. Mark each one.",
+        columns: ["Proposed range", "Overlaps 10.20.0.0/16?"],
+        rows: [
+          { id: "r1", label: "10.20.8.0/24", cells: [{ id: "r1", column: "Overlaps 10.20.0.0/16?" }] },
+          { id: "r2", label: "10.30.0.0/16", cells: [{ id: "r2", column: "Overlaps 10.20.0.0/16?" }] },
+          { id: "r3", label: "10.0.0.0/8", cells: [{ id: "r3", column: "Overlaps 10.20.0.0/16?" }] },
+          { id: "r4", label: "192.168.0.0/16", cells: [{ id: "r4", column: "Overlaps 10.20.0.0/16?" }] },
+        ],
+        options: [
+          { id: "inside", label: "Overlaps: it sits inside the office range" },
+          { id: "contains", label: "Overlaps: it contains the office range" },
+          { id: "octet", label: "No overlap: different second octet" },
+          { id: "block", label: "No overlap: different private block" },
+        ],
+        answer: { r1: "inside", r2: "octet", r3: "contains", r4: "block" },
+        explanation:
+          "Lesson 5: ranges overlap when they share any address. A /24 inside the /16 overlaps it, and 10.0.0.0/8 contains it. 10.30.0.0/16 differs in the second octet, and 192.168.0.0/16 is a different private block. Azure refuses to peer VNets with overlapping address spaces.",
+      },
+      {
+        id: "subnets",
+        kind: "table",
+        lesson: 3,
+        prompt: "Give each tier its own /24 inside 10.30.0.0/16, numbering them 1, 2 and 3 in the order web, app, database.",
+        columns: ["Subnet", "Range"],
+        rows: [
+          { id: "web", label: "snet-web", cells: [{ id: "web", column: "Range" }] },
+          { id: "app", label: "snet-app", cells: [{ id: "app", column: "Range" }] },
+          { id: "db", label: "snet-db", cells: [{ id: "db", column: "Range" }] },
+        ],
+        options: [
+          { id: "r1", label: "10.30.1.0/24" },
+          { id: "r2", label: "10.30.2.0/24" },
+          { id: "r3", label: "10.30.3.0/24" },
+          { id: "r4", label: "10.20.1.0/24" },
+          { id: "r5", label: "10.40.1.0/24" },
+        ],
+        answer: { web: "r1", app: "r2", db: "r3" },
+        explanation:
+          "Lesson 3: every subnet must sit inside the VNet's address space and subnets must not overlap each other. 10.20.1.0/24 is in the office range and 10.40.1.0/24 is outside the VNet. One subnet per tier lets Module 31 give each tier its own rules.",
+      },
+      {
+        id: "usable",
+        kind: "single",
+        lesson: 3,
+        prompt: "The database team asks how many servers fit in snet-db (a /24). How many addresses can they actually use?",
+        options: [
+          { id: "a", label: "251: the platform reserves five addresses in every subnet." },
+          { id: "b", label: "256: every address in the range is usable." },
+          { id: "c", label: "254: only the network and broadcast addresses are reserved." },
+          { id: "d", label: "250: Azure reserves one address per tier." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: Azure and AWS both reserve the first four and the last address of every subnet, so a /24 gives 251 usable addresses. Forgetting the five reserved addresses is a classic sizing mistake in small subnets.",
+      },
+      {
+        id: "gateway",
+        kind: "single",
+        lesson: 3,
+        prompt: "The VPN gateway will be added next quarter. What should the plan do now?",
+        options: [
+          { id: "a", label: "Leave a free block inside 10.30.0.0/16 for a subnet named GatewaySubnet." },
+          { id: "b", label: "Nothing: the gateway can use any subnet that has room, including snet-web." },
+          { id: "c", label: "Use up all of 10.30.0.0/16 now so no one else takes it." },
+          { id: "d", label: "Plan a second VNet with the same range for the gateway." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3 and 2: some services need a dedicated subnet with a fixed name, such as GatewaySubnet. A good plan leaves gaps for it, and a duplicate range would overlap and could never be connected.",
+      },
+      {
+        id: "public",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which of these belong in the design? Choose all that apply.",
+        options: [
+          { id: "lb", label: "One Standard, static public IP on the load balancer in front of the web tier" },
+          { id: "private", label: "App and database servers with private addresses only" },
+          { id: "bastion", label: "Administrators connect through Azure Bastion or a VPN, not a public IP on each VM" },
+          { id: "nat", label: "A NAT Gateway so private servers can reach the internet for updates" },
+          { id: "all", label: "A public IP on every VM so the team can connect easily" },
+          { id: "basic", label: "A Basic SKU public IP, because it is cheaper" },
+        ],
+        answer: ["lb", "private", "bastion", "nat"],
+        explanation:
+          "Lesson 4: fewer public IPs means a smaller attack surface. Keep app and database servers private, put the web tier behind a load balancer, use Bastion or a VPN for administration, and plan outbound access explicitly with NAT. Use the Standard SKU, because Basic has been retired.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps in order.",
+        items: [
+          { id: "deploy", label: "Deploy the servers into the subnets" },
+          { id: "subnets", label: "Create snet-web, snet-app and snet-db" },
+          { id: "register", label: "List the ranges already in use (az network vnet list) and the office and branch ranges" },
+          { id: "vnet", label: "Create vnet-orders with 10.30.0.0/16" },
+          { id: "plan", label: "Write the address plan and have Marcus sign it off" },
+        ],
+        answer: ["register", "plan", "vnet", "subnets", "deploy"],
+        explanation:
+          "Lessons 1, 2 and 5: find out what is taken, write the plan down, then build. Changing a range after servers are in it means moving or rebuilding them.",
+      },
+    ],
+  },
 ];
