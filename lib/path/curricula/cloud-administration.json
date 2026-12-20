@@ -3976,7 +3976,7 @@
             "slug": "get-alerted-before-the-disk-fills",
             "title": "Get Alerted Before the Disk Fills",
             "scenario": "A server ran out of disk and nobody knew. Create alerts that warn early and reach the on-call person.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
