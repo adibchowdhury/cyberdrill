@@ -5806,7 +5806,7 @@
             "slug": "lead-the-incident-bridge",
             "title": "Lead the Incident Bridge",
             "scenario": "As incident commander, set the cadence, assign roles, log decisions and brief executives while new information keeps arriving.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
