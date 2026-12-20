@@ -7840,4 +7840,178 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "cloud-security-posture-management",
+    slug: "raise-the-secure-score",
+    ticket: {
+      id: "REQ-3051",
+      title: "Raise the Secure Score",
+      priority: "Normal",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "Our security score is 38%. Which fixes help most, and can you do the quick ones? Triage the recommendations below, pick the five that matter most, and tell me what to write in the closing note.",
+      requirements: [
+        "Use the evidence on this page: Nina's note, the open recommendations, the attack path and the baseline files.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Nina's note",
+        kind: "email",
+        body:
+          "Subject: Secure score 38%\n\nHi,\nThe review came back with a low secure score and a long list. I do not have time to fix everything this week. Please rank the findings by risk and effort, do the five that matter most, and send me a short note I can forward to Dr Okafor. Production is the subscription sub-prod; the test subscription is sub-test.\nThanks, Nina",
+      },
+      {
+        id: "recs",
+        title: "Open recommendations",
+        kind: "table",
+        body:
+          "Recommendation | Severity | Resource | Exposure | Effort to fix\nStorage account allows public blob access | High | stcustexports01 (customer exports, sub-prod) | Internet | Low\nManagement port 3389 open to the internet | High | vm-web01 (sub-prod) | Internet | Medium\nMFA not enforced for admin accounts | High | 4 admin users | Identity | Medium\nDiagnostic logs not enabled | Medium | kv-app-prod (sub-prod) | Internal | Low\nResources missing a cost-centre tag | Low | 41 resources | Internal | Low\nPublic blob access allowed | High | sttestscratch02 (empty test data, sub-test) | Internet | Low",
+      },
+      {
+        id: "path",
+        title: "Attack path (Defender CSPM)",
+        kind: "note",
+        body:
+          "Attack path, risk level: Critical\n1. vm-web01 is exposed to the internet (RDP 3389 open to 0.0.0.0/0)\n2. vm-web01 has a known high-severity vulnerability\n3. vm-web01 uses a managed identity with the Contributor role on rg-prod\n4. Target: kv-app-prod, which holds production database passwords",
+      },
+      {
+        id: "baseline",
+        title: "Baseline saved before any change",
+        kind: "log",
+        body:
+          "$ az security secure-scores list --output json > secure-score-baseline.json\n$ az security assessment list --query \"[?status.code=='Unhealthy'].displayName\" --output tsv | sort | uniq -c | sort -rn > open-findings-before.txt\n\nSecure score: 38%\nHigh findings: 14\nOpen assessments: 62",
+      },
+    ],
+    parts: [
+      {
+        id: "meaning",
+        kind: "single",
+        lesson: 1,
+        prompt: "Dr Okafor asks whether the posture tool is the same thing as the threat detection plans. What is the right answer?",
+        options: [
+          { id: "a", label: "No. Posture management finds unsafe settings (is the door unlocked?). Threat detection watches for someone using them (is someone walking through?). We need both, and neither fixes anything by itself." },
+          { id: "b", label: "Yes. Turning on Defender for Cloud means attacks are detected and blocked automatically." },
+          { id: "c", label: "No. Posture tools fix the misconfigurations they find without any person acting." },
+          { id: "d", label: "Yes. A good secure score means nobody is attacking us." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: posture tools discover, assess and recommend; people (or automation) still fix. Posture asks whether the door is unlocked, threat detection asks whether someone is walking through it.",
+      },
+      {
+        id: "score",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Nina asks how to read the score. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "pct", label: "Secure score is the points earned divided by the points available, shown as a percentage." },
+          { id: "prop", label: "A control earns points in proportion to its healthy resources, so fixing the last unhealthy resources is what finishes it." },
+          { id: "delay", label: "The score updates on a schedule, so a fix does not show up straight away." },
+          { id: "instant", label: "The score changes the moment a fix is applied." },
+          { id: "count", label: "The number of unhealthy resources is always the number of separate problems." },
+        ],
+        answer: ["pct", "prop", "delay"],
+        explanation:
+          "Lesson 2: the score is a percentage of points, controls earn points in proportion to healthy resources, and scores wait for the next assessment. One bad template can make hundreds of resources unhealthy, so the count is not the number of problems.",
+      },
+      {
+        id: "rank",
+        kind: "table",
+        lesson: 3,
+        prompt: "Rank the five production recommendations. Give each a fix order from the options (1 is first). Use risk, exposure and effort from the table.",
+        columns: ["Recommendation", "Fix order"],
+        rows: [
+          { id: "blob", label: "Public blob access on stcustexports01 (customer exports, internet, low effort)", cells: [{ id: "blob", column: "Fix order" }] },
+          { id: "rdp", label: "Port 3389 open to the internet on vm-web01 (on the critical attack path)", cells: [{ id: "rdp", column: "Fix order" }] },
+          { id: "mfa", label: "MFA not enforced for the four admin accounts", cells: [{ id: "mfa", column: "Fix order" }] },
+          { id: "diag", label: "Diagnostic logs not enabled on kv-app-prod", cells: [{ id: "diag", column: "Fix order" }] },
+          { id: "tags", label: "41 resources missing a cost-centre tag", cells: [{ id: "tags", column: "Fix order" }] },
+        ],
+        options: [
+          { id: "o1", label: "1" },
+          { id: "o2", label: "2" },
+          { id: "o3", label: "3" },
+          { id: "o4", label: "4" },
+          { id: "o5", label: "5" },
+        ],
+        answer: { blob: "o1", rdp: "o2", mfa: "o3", diag: "o4", tags: "o5" },
+        explanation:
+          "Lesson 3: rank by risk and effort, and raise risk for internet-facing resources that hold sensitive data. The public customer exports are a high, internet-facing, low-effort quick win, then the exposed management port, then admin MFA, then logging, with a low-severity tag last. This is the same ranking as the table in the lesson.",
+      },
+      {
+        id: "testacct",
+        kind: "single",
+        lesson: 3,
+        prompt: "The recommendations also list public blob access on sttestscratch02, an empty test account in sub-test. Where does it belong in the ranking?",
+        options: [
+          { id: "a", label: "Below the production items: it is the same finding, but it holds nothing and is not production. Fix it afterwards, or hand it to its owner." },
+          { id: "b", label: "First, because it has the same severity label as the production account." },
+          { id: "c", label: "Never: ignore all test subscriptions." },
+          { id: "d", label: "Exempt it so the score goes up." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a public storage account holding customer exports beats a public test account holding nothing. Severity alone is not the ranking, and exempting an item just to lift the score is a mistake from lesson 2.",
+      },
+      {
+        id: "path",
+        kind: "single",
+        lesson: 6,
+        prompt: "The attack path runs from vm-web01 (RDP open to the internet) through a vulnerability and a Contributor managed identity to the key vault holding database passwords. Which single fix removes the most risk quickly?",
+        options: [
+          { id: "a", label: "Close RDP to the internet (for example remove the allow-rdp-any rule and use Bastion or just-in-time access). Breaking one link breaks the path." },
+          { id: "b", label: "Suppress the attack path so it disappears from the list." },
+          { id: "c", label: "Add the cost-centre tags, because they are the quickest." },
+          { id: "d", label: "Do nothing until the secure score reaches 100%." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: fixing one recommendation on a path can break it, and closing the open management port is a link in this path. Suppressing paths hides them without fixing anything. Lesson 4 gives Bastion and just-in-time access as the way to keep admin access without exposing RDP. Attack paths need the paid Defender CSPM plan, so check the plan before promising them in a report.",
+      },
+      {
+        id: "fix",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each fix to the finding it solves.",
+        columns: ["Finding", "Fix"],
+        rows: [
+          { id: "blob", label: "Public blob access on stcustexports01", cells: [{ id: "blob", column: "Fix" }] },
+          { id: "rdp", label: "RDP open to the internet on vm-web01", cells: [{ id: "rdp", column: "Fix" }] },
+          { id: "mfa", label: "MFA not enforced for the admin accounts", cells: [{ id: "mfa", column: "Fix" }] },
+          { id: "diag", label: "Diagnostic logs not enabled on kv-app-prod", cells: [{ id: "diag", column: "Fix" }] },
+        ],
+        options: [
+          { id: "storage", label: "az storage account update --allow-blob-public-access false (with HTTPS only and TLS 1.2)" },
+          { id: "nsg", label: "Delete the NSG rule that allows RDP from any source, and use Bastion or just-in-time access" },
+          { id: "ca", label: "Require MFA for administrators with Conditional Access or security defaults" },
+          { id: "law", label: "Send diagnostic logs to a Log Analytics workspace" },
+          { id: "purge", label: "Turn on purge protection on every Key Vault" },
+        ],
+        answer: { blob: "storage", rdp: "nsg", mfa: "ca", diag: "law" },
+        explanation:
+          "Lesson 4: public storage is fixed by blocking anonymous access, open management ports by removing the rule and using Bastion or just-in-time access, weak identity by requiring MFA for administrators, and missing logging by sending diagnostic logs to Log Analytics. Purge protection is a real Key Vault fix, but it does not match any of these four findings (and cannot be turned off afterwards).",
+      },
+      {
+        id: "note",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Nina wants a closing note she can forward. Which items belong in it? Choose all that apply.",
+        options: [
+          { id: "base", label: "The baseline and the new score (38% before, the new figure after the next assessment) and the High findings before and after." },
+          { id: "fixed", label: "What was fixed and what risk that removed, for example the public customer exports and the open RDP port." },
+          { id: "remain", label: "What remains, and which items need an owner decision." },
+          { id: "next", label: "A date for the next review." },
+          { id: "promise", label: "A promise of 100% by Friday." },
+          { id: "suppress", label: "The remaining findings suppressed with no reason, so the number looks better." },
+        ],
+        answer: ["base", "fixed", "remain", "next"],
+        explanation:
+          "Lesson 5: record a baseline, say in plain language what was found, fixed and what remains, and set the next review. Some recommendations do not apply or are accepted risks, so 100% is not a goal, and suppressing without a reason or review date is a mistake.",
+      },
+    ],
+  },
 ];
