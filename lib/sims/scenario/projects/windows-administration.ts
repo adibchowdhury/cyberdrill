@@ -9529,4 +9529,163 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "infrastructure-automation",
+    slug: "automate-server-builds",
+    ticket: {
+      id: "REQ-2088",
+      title: "Automate Server Builds",
+      priority: "Normal",
+      from: "Priya Raman, IT Director",
+      request:
+        "Building a server takes a day of clicking and no two come out the same. Plan how to automate the build from start to finish: what to automate, how to run it across servers, how to apply it with Ansible, how to keep it in Git and how to keep servers from drifting.",
+      requirements: [
+        "Use the evidence on this page: the manual build checklist, the first draft of the script and the playbook output.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "checklist",
+        title: "Manual build checklist",
+        kind: "table",
+        body:
+          "Step | Task | Done by hand today\n1 | Install Windows from the image | Yes\n2 | Set the name and a static IP address | Yes\n3 | Join the domain | Yes\n4 | Install the roles (file services, IIS) | Yes\n5 | Apply the security baseline and patches | Yes, but steps get skipped\n6 | Register with monitoring and backup | Yes, sometimes forgotten",
+      },
+      {
+        id: "draft",
+        title: "First draft of build-server.ps1 (from a colleague)",
+        kind: "log",
+        body:
+          "$pw = 'P@ssw0rd-2026'\nInstall-WindowsFeature Web-Server\nAdd-Computer -DomainName corp.example.com -Credential (New-Object pscredential 'corp\\svc-build', (ConvertTo-SecureString $pw -AsPlainText -Force))\nRestart-Computer\n\nSecond run on a server that already has IIS:\nInstall-WindowsFeature : The request to add or remove features failed.\nAdd-Computer : The computer is already in the domain.",
+      },
+      {
+        id: "play",
+        title: "Ansible output from the test VM",
+        kind: "log",
+        body:
+          "$ ansible-playbook -i inventory.ini site.yml\nTASK [Install IIS] ***** changed: [web01]\nTASK [Ensure W3SVC is running] ***** changed: [web01]\n\n$ ansible-playbook -i inventory.ini site.yml\nTASK [Install IIS] ***** ok: [web01]\nTASK [Ensure W3SVC is running] ***** ok: [web01]\nPLAY RECAP: web01 ok=2 changed=0",
+      },
+    ],
+    parts: [
+      {
+        id: "strategy",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Select the right approach to start the automation.",
+        options: [
+          { id: "a", label: "Write the manual steps down first, then turn the steps into code." },
+          { id: "b", label: "Start with one proven part, such as imaging and the domain join, and extend it." },
+          { id: "c", label: "Define \"done\": a server built from the code passes the same checks as a hand-built one." },
+          { id: "d", label: "Keep the build definition in text files that can be reviewed and versioned." },
+          { id: "e", label: "Automate the whole six-step build in one go before testing any of it." },
+          { id: "f", label: "Automate a step nobody understands, so the script can explain it." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 1: do the task by hand first, start small, measure against a clear definition of done and keep the definition as code. Building something huge before proving a small piece, or automating a step you do not understand, only makes mistakes faster.",
+      },
+      {
+        id: "draftfix",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Select the problems with the first draft of the script.",
+        options: [
+          { id: "a", label: "The password is written in the script, which would be committed to a repository." },
+          { id: "b", label: "It is not idempotent: it fails when the role is installed or the computer is already in the domain." },
+          { id: "c", label: "It never checks the current state before changing it." },
+          { id: "d", label: "It uses PowerShell, which cannot automate Windows Server." },
+          { id: "e", label: "It contains a role installation." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 1: never put passwords in a script, and write steps that are safe to run twice by checking the state first. Idempotence is what lets you re-run after a failure.",
+      },
+      {
+        id: "scale",
+        kind: "single",
+        lesson: 2,
+        prompt: "How should the health check run across 40 servers listed in servers.txt?",
+        options: [
+          { id: "a", label: "Invoke-Command -ComputerName $servers -ThrottleLimit 16 with a script block that returns objects, then list the servers that did not answer as a result." },
+          { id: "b", label: "Remote Desktop into each server in turn and read each value by eye." },
+          { id: "c", label: "Run it on all 40 with -ErrorAction SilentlyContinue and assume every server succeeded." },
+          { id: "d", label: "Run the destructive change on all 40 first, then test it on one." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: Invoke-Command runs on many machines in parallel, controlled by -ThrottleLimit, and returns PSComputerName so you can find the servers that failed. Test a change on one machine first and treat silent failures as results.",
+      },
+      {
+        id: "pwsh",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each PowerShell need to the right tool.",
+        columns: ["Use"],
+        rows: [
+          { id: "keep", label: "Run several commands against one server without reconnecting", cells: [{ id: "keep-u", column: "Use" }] },
+          { id: "preview", label: "Let a person preview what your function would change", cells: [{ id: "preview-u", column: "Use" }] },
+          { id: "stop", label: "Catch an error so the report shows which machines failed", cells: [{ id: "stop-u", column: "Use" }] },
+        ],
+        options: [
+          { id: "session", label: "New-PSSession" },
+          { id: "whatif", label: "SupportsShouldProcess with -WhatIf" },
+          { id: "trycatch", label: "-ErrorAction Stop with try/catch" },
+          { id: "silent", label: "-ErrorAction SilentlyContinue and no checking" },
+        ],
+        answer: { "keep-u": "session", "preview-u": "whatif", "stop-u": "trycatch" },
+        explanation:
+          "Lesson 2: sessions keep a connection open, SupportsShouldProcess gives your function -WhatIf and -Confirm, and -ErrorAction Stop with try/catch makes failures visible instead of letting the report say everything succeeded.",
+      },
+      {
+        id: "ansible",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Select the true statements about using Ansible for these Windows servers.",
+        options: [
+          { id: "a", label: "The control node must be Linux or macOS (or Linux in WSL); the Windows servers are managed nodes." },
+          { id: "b", label: "Managed Windows hosts connect over WinRM and need a supported PowerShell version and an administrator account." },
+          { id: "c", label: "ansible-playbook --check --diff previews changes without making them." },
+          { id: "d", label: "The second run showing ok=2 changed=0 is evidence the playbook is idempotent." },
+          { id: "e", label: "Passwords belong in plain text in the inventory so the team can find them." },
+          { id: "f", label: "Using win_shell for everything is best, because it is the same as running PowerShell." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 3: Ansible is agentless, runs from a Linux or macOS control node and reports ok or changed. Protect secrets with Ansible Vault or a secret store, and prefer proper modules to raw commands because modules are idempotent.",
+      },
+      {
+        id: "git",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps for a safe change to the build code in order.",
+        items: [
+          { id: "merge", label: "Merge after the review and a passing check such as PSScriptAnalyzer" },
+          { id: "commit", label: "Commit the change with a message that says why" },
+          { id: "pr", label: "Push the branch and open a pull request for a colleague to review" },
+          { id: "branch", label: "Create a branch, for example git switch -c add-baseline-settings" },
+          { id: "edit", label: "Edit and test the change on a non-production machine" },
+        ],
+        answer: ["branch", "edit", "commit", "pr", "merge"],
+        explanation:
+          "Lesson 4: change on a branch, test, commit with a clear message, ask for review through a pull request and merge once the checks pass, so the main branch stays working. Never commit secrets: a committed password must be treated as exposed.",
+      },
+      {
+        id: "drift",
+        kind: "single",
+        lesson: 5,
+        prompt: "A server drifts from the baseline after a manager's urgent manual fix. What is the best configuration management setting?",
+        options: [
+          { id: "a", label: "Decide which settings are enforced and which are only reported, and record urgent manual fixes in the code." },
+          { id: "b", label: "Auto-correct every setting immediately, whether or not anyone agreed it." },
+          { id: "c", label: "Ban the baseline and let each server be configured however its admin likes." },
+          { id: "d", label: "Test configuration changes only in production." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: auto-correcting can undo an emergency fix made on purpose, so choose what is enforced and what is only detected. Manual changes should be recorded in code, tested off production and documented with how to run, test and roll back the build.",
+      },
+    ],
+  },
 ];

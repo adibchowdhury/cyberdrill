@@ -8702,7 +8702,7 @@
             "slug": "automate-server-builds",
             "title": "Automate Server Builds",
             "scenario": "Building a server takes a day of clicking. Automate it end to end.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
