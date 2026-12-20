@@ -9767,4 +9767,165 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "sre-practice-slos-incident-response-postmortems",
+    slug: "write-the-sev-2-outage-postmortem",
+    ticket: {
+      id: "PIR-3063",
+      title: "Sev-2 Outage Postmortem",
+      priority: "Normal",
+      from: "Elena Park, IT Director",
+      request:
+        "Checkout was failing for about half an hour on Tuesday. Write the blameless postmortem from the timeline and logs: impact, root cause and contributing factors, and action items that someone owns.",
+      requirements: [
+        "Use the evidence on this page: Elena's note, the SLO, the incident timeline and the channel log.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Elena's note",
+        kind: "email",
+        body:
+          "Subject: Tuesday's checkout incident\n\nPlease write this up for the team and for management. I do not want a hunt for someone to blame. I want to know what it cost us against our reliability target and what we will change so it does not come back. Thanks, Elena",
+      },
+      {
+        id: "slo",
+        title: "Checkout SLO",
+        kind: "note",
+        body:
+          "Service: checkout API\nSLI: share of requests that return a non-5xx response, measured at the load balancer\nSLO: 99.9% over 30 days (43,200 minutes)\nError budget: 0.1%, about 43.2 minutes of full outage",
+      },
+      {
+        id: "timeline",
+        title: "Timeline sources (UTC)",
+        kind: "log",
+        body:
+          "14:02  deploy log: config change merged and deployed to the whole web fleet at once (author: Sam)\n14:05  monitoring: error rate on checkout above 5%, peaking near 30% of requests\n14:09  pager: on-call (Tom) paged; Sev-2 declared in #inc-checkout\n14:12  Tom starts reading the new config to find the faulty line\n14:15  Priya takes IC: \"Tom, stay on diagnosis; Ana, post updates every 20 minutes; Lee, scribe\"\n14:20  Priya decides to roll back the config rather than keep digging\n14:22  config rolled back on web-01 through web-04\n14:31  error rate under 0.1%; incident resolved\n14:40  Tom: the new config pointed checkout at a payment hostname that exists only in staging\n\n(staging has no copy of the production payment settings; the deploy pipeline has no canary stage)",
+      },
+    ],
+    parts: [
+      {
+        id: "budget",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The outage ran from 14:05 to 14:31 (26 minutes) with about 30% of requests failing. Roughly how much of the 30-day error budget did it use?",
+        options: [
+          { id: "a", label: "About 60%, since 26 of the 43.2 budget minutes passed." },
+          { id: "b", label: "About 18%: 26 minutes at 30% failing is about 7.8 minutes of full outage, out of 43.2." },
+          { id: "c", label: "About 30%, because 30% of requests failed." },
+          { id: "d", label: "None, because the incident was resolved the same day." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: the error budget is 100% minus the SLO, about 43.2 minutes of full outage here. Only 30% of requests failed, so 26 x 0.3 = 7.8 minutes counts against it, and 7.8 / 43.2 is about 18%. State impact in measured terms like this in the postmortem.",
+      },
+      {
+        id: "roles",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "At 14:09 Tom, the on-call engineer, was both investigating and coordinating. What did the team change at 14:15, and why was it right?",
+        options: [
+          { id: "a", label: "Priya took the incident commander role and left Tom on diagnosis, because the person debugging should not also be coordinating." },
+          { id: "b", label: "The most senior engineer took over the keyboard, which is what an IC should do." },
+          { id: "c", label: "They moved the discussion to private messages so Tom could concentrate." },
+          { id: "d", label: "They lowered the severity so fewer people were needed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: one person must be clearly in charge, usually not typing commands, with an operations lead, a communications lead and a scribe. Priya named all four roles, and the discussion stayed in the incident channel so the timeline was kept.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Build the postmortem timeline from the sources, not from memory. Put these events in order.",
+        items: [
+          { id: "resolved", label: "Error rate back under 0.1%; incident resolved" },
+          { id: "paged", label: "On-call paged and Sev-2 declared" },
+          { id: "rollback", label: "Config rolled back on the four web servers" },
+          { id: "deploy", label: "Config change deployed to the whole fleet" },
+          { id: "errors", label: "Checkout error rate rises above 5%" },
+          { id: "ic", label: "Priya takes the incident commander role" },
+        ],
+        answer: ["deploy", "errors", "paged", "ic", "rollback", "resolved"],
+        explanation:
+          "Lesson 4: one time zone, with detection, escalation, mitigation and resolution recorded and the source of each entry named. Here: 14:02 deploy, 14:05 errors, 14:09 paged, 14:15 IC, 14:22 rollback, 14:31 resolved.",
+      },
+      {
+        id: "mitigate",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "At 14:20 Priya chose to roll back the config instead of finding the faulty line first. What principle does that follow?",
+        options: [
+          { id: "a", label: "Always find the root cause before changing anything, so the evidence is not lost." },
+          { id: "b", label: "Mitigate first, then diagnose: a reversible, well-understood rollback ends the user harm, and the diagnosis can finish afterwards." },
+          { id: "c", label: "Restart every server at once so the old config is reloaded." },
+          { id: "d", label: "Wait for the error rate to fall by itself, because incidents resolve on their own." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: the goal during an outage is to stop user harm, and \"what changed?\" pointed at the 14:02 deploy. Rolling back is the reversible mitigation the lesson prefers; Tom found the staging-only hostname at 14:40, after service was restored.",
+      },
+      {
+        id: "factors",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which statements belong in the root cause and contributing factors of a blameless postmortem? Choose all that apply.",
+        options: [
+          { id: "host", label: "The new config pointed checkout at a payment hostname that exists only in staging" },
+          { id: "canary", label: "The pipeline has no canary stage, so the change reached the whole fleet at once" },
+          { id: "staging", label: "Staging has no copy of the production payment settings, so a test there could not have caught it" },
+          { id: "sam", label: "Sam was careless and should have checked the hostname" },
+          { id: "tom", label: "Tom was slow to start diagnosing" },
+        ],
+        answer: ["host", "canary", "staging"],
+        explanation:
+          "Lesson 4: real incidents have several contributing factors in the system and process, and \"human error\" is a sign the analysis stopped early. Blameless means asking why the pipeline let one person's change reach everything, not who to blame.",
+      },
+      {
+        id: "actions",
+        kind: "table",
+        lesson: 4,
+        prompt: "Which proposed action items are written well enough to track?",
+        columns: ["Verdict"],
+        rows: [
+          { id: "r-canary", label: "Add a canary stage to the deploy pipeline. Owner: Sam, due 2027-01-15, ticket OPS-412", cells: [{ id: "c-canary", column: "Verdict" }] },
+          { id: "r-careful", label: "Engineers should be more careful with configuration", cells: [{ id: "c-careful", column: "Verdict" }] },
+          { id: "r-staging", label: "Give staging the same payment settings as production, with test credentials. Owner: Ana, due 2027-01-29, ticket OPS-413", cells: [{ id: "c-staging", column: "Verdict" }] },
+          { id: "r-review", label: "Look into the deploy process at some point", cells: [{ id: "c-review", column: "Verdict" }] },
+        ],
+        options: [
+          { id: "good", label: "Trackable action item (outcome, owner, date)" },
+          { id: "vague", label: "Not trackable (no owner, date or outcome)" },
+          { id: "blame", label: "Assigns blame" },
+          { id: "dup", label: "Duplicate of an item already listed" },
+        ],
+        answer: { "c-canary": "good", "c-careful": "vague", "c-staging": "good", "c-review": "vague" },
+        explanation:
+          "Lesson 4: write action items as outcomes with an owner and a date, as in the lesson's canary example. Vague items with no owner or date are never done.",
+      },
+      {
+        id: "oncall",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "The review notes that the page at 14:09 linked to no runbook, and Tom had to guess where to look. Which follow-up fits the lesson on on-call health?",
+        options: [
+          { id: "a", label: "Turn the alert off, since the incident is over." },
+          { id: "b", label: "Ask Tom to remember the steps for next time." },
+          { id: "c", label: "Page the whole team for every error, so someone always knows what to do." },
+          { id: "d", label: "Write a runbook for the checkout error-rate alert (what it means, how to check, how to fix, when to escalate) and link it from every page." },
+        ],
+        answer: "d",
+        explanation:
+          "Lesson 5: every page should link to its runbook, written in a consistent shape and kept next to the alert definition. Keeping steps in one person's memory creates a single point of failure, and paging everyone only adds noise.",
+      },
+    ],
+  },
 ];
