@@ -4334,7 +4334,7 @@
             "slug": "patch-the-company-safely",
             "title": "Patch the Company Safely",
             "scenario": "Last month's updates broke a key app. Build a patch process with testing rings and reporting.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
