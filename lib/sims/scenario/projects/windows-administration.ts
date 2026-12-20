@@ -6446,4 +6446,168 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "leading-incidents-and-on-call",
+    slug: "run-the-bridge-for-a-site-wide-outage",
+    ticket: {
+      id: "INC-9120",
+      title: "Run the Bridge for a Site-Wide Outage",
+      priority: "Critical",
+      from: "Rachel Boyd, Director of Operations",
+      request:
+        "Since 09:12 nobody at Denver, Austin or Boston can sign in. You are the incident commander. Run the bridge: give people their roles, rate the incident, write the update leadership will read, and make sure we learn from it afterwards.",
+      requirements: [
+        "Use the evidence on this page: the alert summary, the people on the bridge and the on-call runbook.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alerts",
+        title: "Alert summary, 09:20",
+        kind: "log",
+        body:
+          "09:12 Sign-in failures rising at Denver, Austin and Boston (about 410 staff)\n09:14 Resolve-DnsName contoso.local -Server dc01 : timed out\n09:15 Cloud email and the public website: normal\n09:18 Change record CHG-3302 applied at 08:50 (DNS forwarder update on dc01 and dc02)\n09:19 Workaround: none known. Payroll runs at 12:00 and needs sign-in",
+      },
+      {
+        id: "people",
+        title: "Who has joined the bridge",
+        kind: "table",
+        body:
+          "Person | Skill | Currently\nSam (you) | Senior systems administrator | Opened the bridge\nPriya | Active Directory and DNS expert | Already on dc01\nLeo | Service desk analyst | Fast, accurate typist\nMia | Operations communications | Knows the leadership list\nAlex | Engineer who made CHG-3302 | Wants to start undoing it now",
+      },
+      {
+        id: "runbook",
+        title: "On-call runbook: DNS server not responding",
+        kind: "note",
+        body:
+          "Alert: DNS server not responding (dc01)\nImpact: Sign-ins may fail at sites using dc01\nCheck: Resolve-DnsName contoso.local -Server dc01\nFix: Restart-Service DNS; if it fails, fail clients to dc02 via DHCP scope option 6\nEscalate: Network team on-call after 15 minutes\nOwner: nobody listed. Last reviewed: never",
+      },
+    ],
+    parts: [
+      {
+        id: "roles",
+        kind: "table",
+        lesson: 1,
+        prompt: "Assign each person a bridge role. The incident commander coordinates and does not type the fixes.",
+        columns: ["Role"],
+        rows: [
+          { id: "sam", label: "Sam", cells: [{ id: "sam-role", column: "Role" }] },
+          { id: "priya", label: "Priya", cells: [{ id: "priya-role", column: "Role" }] },
+          { id: "leo", label: "Leo", cells: [{ id: "leo-role", column: "Role" }] },
+          { id: "mia", label: "Mia", cells: [{ id: "mia-role", column: "Role" }] },
+        ],
+        options: [
+          { id: "ic", label: "Incident commander" },
+          { id: "tech", label: "Technical lead" },
+          { id: "scribe", label: "Scribe" },
+          { id: "comms", label: "Communications lead" },
+        ],
+        answer: { "sam-role": "ic", "priya-role": "tech", "leo-role": "scribe", "mia-role": "comms" },
+        explanation:
+          "Lesson 1: the IC runs the response and keeps the picture, the technical lead directs the hands-on work, the scribe records the timeline and the communications lead owns the messages. Priya knows DNS, so she leads the technical work and Sam does not disappear into the keyboard.",
+      },
+      {
+        id: "severity",
+        kind: "single",
+        lesson: 3,
+        prompt: "Rate the incident with the usual four-level scheme. Which severity is right?",
+        options: [
+          { id: "sev1", label: "Sev 1: a critical service is down for about 410 people at three sites, there is no workaround and payroll is at risk." },
+          { id: "sev2", label: "Sev 2: only a key group is affected and there is a partial workaround." },
+          { id: "sev3", label: "Sev 3: limited impact, handled in working hours, because cloud email still works." },
+          { id: "sev4", label: "Sev 4: treat it as a normal ticket, because the fix is probably a one-line change." },
+        ],
+        answer: "sev1",
+        explanation:
+          "Lesson 3: severity follows impact, not how easy the fix looks. Sign-in is a critical service, many users and sites are affected and nothing lets them keep working, so this is Sev 1 with a bridge and executive updates.",
+      },
+      {
+        id: "open",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the first actions of the incident commander in order.",
+        items: [
+          { id: "checkin", label: "Set the next check-in time and ask for short reports: what you see, what you did, what you need" },
+          { id: "state", label: "State your role and what is known: sign-ins failing since 09:12, DNS suspected" },
+          { id: "assign", label: "Assign the technical lead, the scribe and the communications lead" },
+          { id: "pause", label: "Ask Alex to hold the rollback until the bridge has agreed the risk and how to undo it" },
+        ],
+        answer: ["state", "assign", "pause", "checkin"],
+        explanation:
+          "Lesson 1: open by stating the role and the current understanding, assign the roles, make sure no one changes things without telling the bridge so cause and effect stay separate, and end by setting the check-in time. A fix is proposed with its risk, its proof and its undo.",
+      },
+      {
+        id: "update",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Mia drafts the 09:30 update for leadership. Select every line that belongs in it.",
+        options: [
+          { id: "a", label: "Impact: staff at Denver, Austin and Boston cannot sign in. Cloud email is unaffected." },
+          { id: "b", label: "Status: confirmed, internal DNS is not answering. Suspected, the 08:50 change. Unknown, the exact fault." },
+          { id: "c", label: "Needs: a decision on failing over DNS to the secondary site." },
+          { id: "d", label: "Next update: 10:00, even if nothing has changed." },
+          { id: "e", label: "We expect everything to be fixed by 10:00." },
+          { id: "f", label: "Alex's change caused this." },
+          { id: "g", label: "The full output of Resolve-DnsName and the event log errors." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 2: an update gives impact, what is known with its confidence, what is being done, what is needed and when the next update comes. It does not guess a fix time, name or blame people, or paste logs leadership cannot act on.",
+      },
+      {
+        id: "escalate",
+        kind: "multi",
+        lesson: 3,
+        prompt: "This is a Sev 1. Select every step the escalation policy says to take now.",
+        options: [
+          { id: "a", label: "Page the secondary on-call and the DNS owner." },
+          { id: "b", label: "Notify the duty manager and the service desk." },
+          { id: "c", label: "Send the first leadership update within 15 minutes." },
+          { id: "d", label: "Record the start time, impact and severity in the ticket." },
+          { id: "e", label: "Wait for the fix attempt to fail before telling anyone else." },
+          { id: "f", label: "Downgrade to Sev 2 because it looks like a simple fix." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 3: escalate early, because it is not a failure, and follow the Sev 1 checklist. Severity changes only when the impact is confirmed to have changed, and each change is recorded with its reason.",
+      },
+      {
+        id: "postmortem",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The service is back at 10:40. Select every statement that fits the blameless postmortem.",
+        options: [
+          { id: "a", label: "Start from the scribe's timeline and agree the facts before discussing causes." },
+          { id: "b", label: "Look for contributing factors, such as a change without a rollback plan and slow alerting." },
+          { id: "c", label: "Ask Alex what they saw and why the change made sense at the time." },
+          { id: "d", label: "Give every action item an owner, a due date and a ticket." },
+          { id: "e", label: "Close with \"human error: be more careful\" as the root cause." },
+          { id: "f", label: "Keep the report inside the bridge team so nobody is embarrassed." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 4: blameless means asking how the process and tools let this happen. Use the timeline, look for several contributing factors, hear from the person who acted and write actions people can check. \"Human error\" is where the questions should start, and the report is shared so others learn.",
+      },
+      {
+        id: "runbook-fix",
+        kind: "multi",
+        lesson: 5,
+        prompt: "The runbook failed the on-call engineer at 09:15. Select every change that fixes the cause rather than the symptom.",
+        options: [
+          { id: "a", label: "Name an owner and a review date for the runbook." },
+          { id: "b", label: "Update it with what this incident showed, such as the forwarder change and the failover steps." },
+          { id: "c", label: "Test that the page reaches the primary and secondary on-call, and that VPN and break-glass access work." },
+          { id: "d", label: "Tune the alert and add a handoff note so the next person knows what is unstable." },
+          { id: "e", label: "Ask Priya to answer every page, because she is the only one who knows DNS." },
+          { id: "f", label: "Mute the DNS alert so the night shift is not woken again." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 5: a runbook needs an owner and a review date, gets updated after an incident, and the page path and access are tested before the night they are needed. Relying on one hero or muting a useful alert leaves the same hole.",
+      },
+    ],
+  },
+
 ];
