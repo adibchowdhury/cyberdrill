@@ -8429,7 +8429,7 @@
             "slug": "plan-a-risky-server-upgrade",
             "title": "Plan a Risky Server Upgrade",
             "scenario": "A core server upgrade must happen this weekend without an outage.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

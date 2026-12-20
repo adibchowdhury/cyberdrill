@@ -1328,6 +1328,25 @@ test("cloud incident response lab: the mistakes the lessons warn about are rejec
   assert.equal(isCorrect(part("action"), "c"), false);
 });
 
+test("Risky upgrade lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "change-management", "plan-a-risky-server-upgrade")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // A server upgrade is not a standard change, and "after the fact" requests are not requests.
+  assert.equal(isCorrect(part("type"), "b"), false);
+  assert.equal(isCorrect(part("type"), "c"), false);
+  assert.equal(isCorrect(part("request"), ["a", "b", "c", "d", "e"]), false);
+  // Marking the risk low to avoid review is wrong.
+  assert.equal(isCorrect(part("risk"), { "impact-l": "high", "like-l": "medium", "overall-l": "low" }), false);
+  assert.equal(isCorrect(part("reduce"), ["a", "b", "c", "d", "e"]), false);
+  // A corridor go-ahead or self-approval is not approval.
+  assert.equal(isCorrect(part("board"), "b"), false);
+  assert.equal(isCorrect(part("board"), "d"), false);
+  // Rolling back before the decision to roll back is the wrong order.
+  assert.equal(isCorrect(part("rollback"), ["stop", "announce", "restore", "verify", "update"]), false);
+});
+
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
