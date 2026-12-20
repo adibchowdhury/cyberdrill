@@ -5,11 +5,11 @@ import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapT
 // A running suspect laptop holds evidence that disappears at different speeds. The examiner collects the most
 // short-lived first: memory, then network state and processes, then disk, then logs held by a cloud provider.
 const nodes: MapNode[] = [
-  { id: "mem", glyph: "host", label: "RAM and cache", wide: { x: 100, y: 90 }, narrow: { x: 62, y: 62 } },
-  { id: "net", glyph: "host", label: "Network state", detail: "connections, processes", wide: { x: 100, y: 185 }, narrow: { x: 170, y: 62 } },
-  { id: "disk", glyph: "host", label: "Disk", wide: { x: 100, y: 280 }, narrow: { x: 278, y: 62 } },
-  { id: "bench", glyph: "laptop", label: "Examiner", detail: "forensic workstation", wide: { x: 390, y: 150 }, narrow: { x: 100, y: 190 } },
-  { id: "cloud", glyph: "cloud", label: "Cloud logs", wide: { x: 612, y: 150 }, narrow: { x: 268, y: 190 } },
+  { id: "mem", glyph: "host", label: "RAM and cache", wide: { x: 100, y: 90 }, narrow: { x: 62, y: 96 } },
+  { id: "net", glyph: "host", label: "Network state", detail: "connections, processes", wide: { x: 100, y: 185 }, narrow: { x: 170, y: 96 } },
+  { id: "disk", glyph: "host", label: "Disk", wide: { x: 100, y: 280 }, narrow: { x: 278, y: 96 } },
+  { id: "bench", glyph: "laptop", label: "Examiner", detail: "forensic workstation", wide: { x: 390, y: 150 }, narrow: { x: 100, y: 224 } },
+  { id: "cloud", glyph: "cloud", label: "Cloud logs", wide: { x: 612, y: 150 }, narrow: { x: 268, y: 240 } },
 ];
 
 const links: MapLink[] = [
@@ -20,9 +20,9 @@ const links: MapLink[] = [
 ];
 
 const zones: MapZone[] = [
-  { label: "Suspect laptop, left running", tone: "lan", wide: { x: 14, y: 14, w: 210, h: 332 }, narrow: { x: 8, y: 8, w: 324, h: 120 } },
-  { label: "Examiner", tone: "lan2", wide: { x: 262, y: 14, w: 256, h: 332 }, narrow: { x: 8, y: 138, w: 190, h: 210 } },
-  { label: "Provider", tone: "internet", wide: { x: 554, y: 14, w: 132, h: 332 }, narrow: { x: 208, y: 138, w: 124, h: 210 } },
+  { label: "Suspect laptop, left running", tone: "lan", wide: { x: 14, y: 14, w: 210, h: 332 }, narrow: { x: 8, y: 8, w: 324, h: 154 } },
+  { label: "Examiner", tone: "lan2", wide: { x: 262, y: 14, w: 256, h: 332 }, narrow: { x: 8, y: 172, w: 190, h: 210 } },
+  { label: "Provider", tone: "internet", wide: { x: 554, y: 14, w: 132, h: 332 }, narrow: { x: 208, y: 172, w: 124, h: 210 } },
 ];
 
 const flows: MapFlow[] = [
@@ -33,9 +33,9 @@ const flows: MapFlow[] = [
 ];
 
 const tags: MapTag[] = [
-  { node: "mem", text: "Lost at power-off", color: COLORS.red, place: "above", from: 0, to: 15, narrowShift: { x: 6, y: 0 } },
+  { node: "mem", text: "Lost at power-off", color: COLORS.red, place: "above", from: 0, to: 15, narrowShift: { x: 6, y: -16 } },
   { node: "net", text: "Changes constantly", color: COLORS.orange, place: "above", from: 0, to: 15, narrowShift: { x: 0, y: 0 } },
-  { node: "disk", text: "Stays until overwritten", color: COLORS.blue, place: "above", from: 0, to: 15, narrowShift: { x: -6, y: 0 } },
+  { node: "disk", text: "Stays until overwritten", color: COLORS.blue, place: "above", from: 0, to: 15, narrowShift: { x: -6, y: -16 } },
   { node: "cloud", text: "Rotates on a schedule", color: COLORS.green, place: "above", from: 0, to: 15, narrowShift: { x: 0, y: 0 } },
 ];
 
@@ -62,7 +62,7 @@ export function OrderOfVolatility() {
       tags={tags}
       tables={tables}
       loop={15}
-      size={{ wide: [700, 360], narrow: [340, 356] }}
+      size={{ wide: [700, 360], narrow: [340, 390] }}
     />
   );
 }
