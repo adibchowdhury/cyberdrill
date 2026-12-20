@@ -5319,7 +5319,7 @@
             "slug": "build-an-ha-pair-for-the-file-service",
             "title": "Build an HA Pair for the File Service",
             "scenario": "Configure a two-node Pacemaker cluster with fencing, a floating IP and a filesystem resource, then test failover.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

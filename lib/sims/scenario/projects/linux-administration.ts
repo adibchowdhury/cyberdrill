@@ -8555,4 +8555,147 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "high-availability-clusters-with-pacemaker",
+    slug: "build-an-ha-pair-for-the-file-service",
+    ticket: {
+      id: "REQ-3067",
+      title: "Build an HA Pair for the File Service",
+      priority: "High",
+      from: "Priya Nair, File Service Owner",
+      request:
+        "The file service on fs1 went down for three hours when its power supply failed. Build a two-node Pacemaker cluster with fs1 and fs2 so the service, its address and its data move to the survivor. It must be safe: I do not want both servers writing to the same volume. Prove failover works before we move users over.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the first cluster status and the cluster properties.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3067 fs1/fs2 cluster\n\nHi,\nfs1 and fs2 are RHEL 9 servers. Both see the same shared volume group vg_ha, with a logical volume lv_data (XFS) that holds the shared data. The service address is 192.0.2.50 and clients must only ever use that address. Each server has an IPMI management controller on its own network. There is no third server.\nPriya",
+      },
+      {
+        id: "status",
+        title: "pcs status after the first attempt",
+        kind: "log",
+        body:
+          "Cluster name: filecluster\nStack: corosync\nNodes configured: 2\n\nNode List:\n  * Online: [ fs1 fs2 ]\n\nFull List of Resources:\n  * data_fs  (ocf:heartbeat:Filesystem):  Started fs1\n  * file_ip  (ocf:heartbeat:IPaddr2):    Started fs2\n  * file_srv (systemd:smb):              Started fs1",
+      },
+      {
+        id: "props",
+        title: "Cluster properties and the service",
+        kind: "log",
+        body:
+          "$ sudo pcs property config stonith-enabled\nCluster Properties: cib-bootstrap-options\n  stonith-enabled: false\n\n$ sudo pcs stonith list | grep ipmi\nfence_ipmilan - Fence agent for IPMI\n\n$ systemctl is-enabled smb\nenabled",
+      },
+    ],
+    parts: [
+      {
+        id: "fault",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Read the status and properties. What is wrong with this cluster? Choose all that apply.",
+        options: [
+          { id: "stonith", label: "stonith-enabled is false, so there is no fencing and a hung node could still write to the shared volume." },
+          { id: "split", label: "The filesystem, the address and the service run on different nodes, because they are not in a group." },
+          { id: "enabled", label: "smb is still enabled in systemd, so systemd and the cluster would both try to start it." },
+          { id: "online", label: "Both nodes are Online, which is not allowed in a cluster." },
+          { id: "name", label: "The cluster name must be the same as a node name." },
+        ],
+        answer: ["stonith", "split", "enabled"],
+        explanation:
+          "Lessons 1 and 3: STONITH off removes the protection that makes shared storage safe, resources created separately can end up on different nodes, and a systemd service managed by the cluster must be disabled in systemd. Both nodes being online is exactly what you want.",
+      },
+      {
+        id: "fence",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which fencing approach fits fs1 and fs2?",
+        options: [
+          { id: "a", label: "Configure fence_ipmilan for each node using its IPMI management controller, and keep stonith-enabled=true." },
+          { id: "b", label: "Leave stonith-enabled=false until the cluster is stable, then turn it on later." },
+          { id: "c", label: "Use a fence device that is powered from the same feed and network as the node it must kill." },
+          { id: "d", label: "No fencing: with two nodes, network redundancy is enough." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a fence agent that fits the hardware (fence_ipmilan for IPMI or BMC controllers) lets the survivor force the other node off before it takes over its resources. Disabling STONITH to make the cluster start, or fencing that shares the node's power or network, is a listed mistake.",
+      },
+      {
+        id: "setup",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps in the order that creates the cluster.",
+        items: [
+          { id: "start", label: "Run sudo pcs cluster start --all and sudo pcs cluster enable --all" },
+          { id: "setup", label: "Run sudo pcs cluster setup filecluster fs1 fs2" },
+          { id: "prep", label: "On both nodes install pcs pacemaker fence-agents-all, enable pcsd, set the hacluster password and open the high-availability firewalld service" },
+          { id: "auth", label: "Run sudo pcs host auth fs1 fs2 -u hacluster" },
+          { id: "status", label: "Check with sudo pcs status" },
+        ],
+        answer: ["prep", "auth", "setup", "start", "status"],
+        explanation:
+          "Lesson 2: prepare every node first (packages, pcsd, the hacluster password and the firewall rule), authenticate the nodes from one of them, create the cluster, start and enable it on all nodes, then read pcs status.",
+      },
+      {
+        id: "group",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the resources of the file service in the order they must start. They stop in the reverse order.",
+        items: [
+          { id: "srv", label: "file_srv: the smb service (systemd:smb)" },
+          { id: "ip", label: "file_ip: the floating address 192.0.2.50" },
+          { id: "fs", label: "data_fs: the XFS filesystem mounted from /dev/vg_ha/lv_data" },
+          { id: "vg", label: "data_vg: the LVM-activate resource for vg_ha" },
+        ],
+        answer: ["vg", "fs", "ip", "srv"],
+        explanation:
+          "Lesson 4: activate the volume group, mount the filesystem, bring up the address, then start the service. A group keeps its members on the same node, starts them in the listed order and stops them in reverse.",
+      },
+      {
+        id: "table",
+        kind: "table",
+        lesson: 3,
+        prompt: "Pick the right choice for each resource setting.",
+        columns: ["Choice"],
+        rows: [
+          { id: "r-agent", label: "Resource agent for the floating address", cells: [{ id: "c-agent", column: "Choice" }] },
+          { id: "r-monitor", label: "What every resource needs so the cluster notices a failure", cells: [{ id: "c-monitor", column: "Choice" }] },
+          { id: "r-systemd", label: "State of smb in systemd once the cluster manages it", cells: [{ id: "c-systemd", column: "Choice" }] },
+        ],
+        options: [
+          { id: "ipaddr2", label: "ocf:heartbeat:IPaddr2" },
+          { id: "apache", label: "ocf:heartbeat:apache" },
+          { id: "monitor", label: "A monitor operation, such as op monitor interval=30s" },
+          { id: "none", label: "Nothing: the cluster polls everything itself" },
+          { id: "disabled", label: "Disabled (systemctl disable)" },
+          { id: "enabled", label: "Enabled, so it starts at boot" },
+        ],
+        answer: { "c-agent": "ipaddr2", "c-monitor": "monitor", "c-systemd": "disabled" },
+        explanation:
+          "Lesson 3: ocf:heartbeat:IPaddr2 manages a floating IP, every resource needs a monitor operation or a failure is never noticed, and a service the cluster manages must be disabled in systemd so the two do not fight.",
+      },
+      {
+        id: "test",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which steps prove failover works and leave the cluster in a good state? Choose all that apply.",
+        options: [
+          { id: "standby", label: "Put the active node in standby with pcs node standby, confirm the group and the address move to the other node, then pcs node unstandby." },
+          { id: "clients", label: "Confirm clients still reach 192.0.2.50 and that findmnt shows the volume mounted on one node only." },
+          { id: "clear", label: "After any pcs resource move, run pcs resource clear so the resource is not pinned." },
+          { id: "crash", label: "Test a real crash or network cut in a lab or change window, not only a clean stop." },
+          { id: "maint", label: "Leave maintenance-mode on after the test so nothing moves unexpectedly." },
+        ],
+        answer: ["standby", "clients", "clear", "crash"],
+        explanation:
+          "Lesson 5: standby is the clean way to move work off a node, the move leaves a constraint that pcs resource clear removes, and a crash or network cut tests what a clean stop cannot. Leaving maintenance mode on means a real failure is never handled.",
+      },
+    ],
+  },
 ];
