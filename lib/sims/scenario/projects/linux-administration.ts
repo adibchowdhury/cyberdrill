@@ -9512,4 +9512,259 @@ export const scenarioProjects: ScenarioProject[] = [
     ],
   },
 
+  {
+    path: "linux-administration",
+    module: "capstone-build-and-operate-a-production-server",
+    slug: "deliver-a-production-ready-web-server",
+    ticket: {
+      id: "REQ-3065",
+      title: "Deliver a Production-Ready Web Server",
+      priority: "High",
+      from: "Elena Park, IT Director",
+      request:
+        "Please build the production web server for the new internal application: hardened to the company baseline, built by automation, monitored, backed up with a proven restore, and documented for the support team.",
+      requirements: [
+        "Use the evidence on this page: Elena's note, the pre-handover check of web-03, the backup report and the game day log.",
+        "Complete all twelve parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Elena's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3065 intranet server\n\nHi,\nThe new intranet application launches next month on web-03 (Ubuntu 24.04). If the server is lost we can live without the application for 4 hours, and we can lose at most one working day of data. Baseline: SSH by key only with no root login; a default-deny firewall that opens only what the application needs (HTTPS for everyone, SSH from the admin network 192.0.2.0/24); services run as unprivileged users; AppArmor stays enforcing; nothing listening that we do not use. Support will take it over on the first Monday after handover, and they have never seen it.\nElena",
+      },
+      {
+        id: "check",
+        title: "Pre-handover check of web-03",
+        kind: "log",
+        body:
+          "$ sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication'\npermitrootlogin no\npasswordauthentication yes\n\n$ sudo ufw status verbose\nStatus: active\nDefault: deny (incoming), allow (outgoing)\n22/tcp  ALLOW IN  192.0.2.0/24\n443/tcp ALLOW IN  Anywhere\n8080/tcp ALLOW IN Anywhere   # temporary, for testing\n\n$ sudo aa-status | head -3\napparmor module is loaded.\n  nginx is in enforce mode\n\n$ ps -o user,comm -C nginx,intranet-app\nUSER      COMMAND\nroot      nginx (master)\nwww-data  nginx (worker)\nroot      intranet-app\n\n$ sudo ss -tlnp | grep -c LISTEN\n4",
+      },
+      {
+        id: "backup",
+        title: "Backup report",
+        kind: "note",
+        body:
+          "Tool: restic, nightly at 01:30, exit status 0 every night for 3 weeks.\nRepository: /srv/backup on web-03 (the same server)\nPassword file: /root/.restic-pass on web-03 only\nContents: /srv/app and /etc\nLast restore test: never run\nA trial restore of /srv/app to a spare server, run today by hand: it took 6 hours, mostly copying the data.",
+      },
+      {
+        id: "gameday",
+        title: "Game day log (lab copy of web-03)",
+        kind: "log",
+        body:
+          "10:02 Facilitator: failure injected, scope = lab web-03 only\n10:03 $ curl -I http://localhost/\nHTTP/1.1 502 Bad Gateway\n10:04 $ systemctl status nginx intranet-app --no-pager\nnginx.service - active (running)\nintranet-app.service - failed (Result: exit-code)\n10:06 $ sudo journalctl -u intranet-app -p err --since '15 min ago' --no-pager\nintranet-app[2210]: cannot write /var/log/intranet/app.log: No space left on device\n10:07 $ df -h /var/log\n/dev/vdb2  2.0G  2.0G  0  100%  /var/log\n10:08 $ sudo du -xh /var/log --max-depth=1 | sort -h | tail -n 2\n1.9G  /var/log/intranet\n10:09 $ ls /etc/logrotate.d | grep intranet\n(no output)",
+      },
+    ],
+    parts: [
+      {
+        id: "rto-rpo",
+        kind: "single",
+        lesson: 1,
+        prompt: "Elena says the application can be down for 4 hours and can lose at most one working day of data. What are the RTO and RPO for the plan?",
+        options: [
+          { id: "a", label: "RTO is one working day; RPO is 4 hours." },
+          { id: "b", label: "RTO is 4 hours; RPO is one working day." },
+          { id: "c", label: "Both are 4 hours." },
+          { id: "d", label: "They are not needed until the server is built." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: the RTO is the longest acceptable time to recover (4 hours) and the RPO is the longest acceptable span of lost data (one working day). Write them in the plan before you build, because the backup design has to meet them.",
+      },
+      {
+        id: "build-order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the delivery of web-03 in the order the module recommends.",
+        items: [
+          { id: "handover", label: "Walk support through the handover pack and close the ticket" },
+          { id: "harden", label: "Harden SSH, set the firewall to default deny and open only the planned ports" },
+          { id: "plan", label: "Agree the requirements and get the change approved" },
+          { id: "build", label: "Build the server from automation with a minimal package set" },
+          { id: "restore", label: "Back up and prove a restore, with monitoring in place" },
+          { id: "patch", label: "Apply all available updates" },
+          { id: "deploy", label: "Deploy the application and its TLS certificate" },
+        ],
+        answer: ["plan", "build", "patch", "harden", "deploy", "restore", "handover"],
+        explanation:
+          "Lessons 1 to 5: plan and get approval first; build repeatably; patch before configuring; harden before the server carries real traffic; deploy the services; monitor and prove the backup; then hand over with documentation.",
+      },
+      {
+        id: "baseline",
+        kind: "table",
+        lesson: 2,
+        prompt: "Compare the pre-handover check with Elena's baseline. Mark each finding.",
+        columns: ["Verdict"],
+        rows: [
+          { id: "r-root", label: "permitrootlogin no", cells: [{ id: "c-root", column: "Verdict" }] },
+          { id: "r-pw", label: "passwordauthentication yes", cells: [{ id: "c-pw", column: "Verdict" }] },
+          { id: "r-ufw", label: "Default deny, with 22/tcp from 192.0.2.0/24 and 443/tcp open", cells: [{ id: "c-ufw", column: "Verdict" }] },
+          { id: "r-8080", label: "8080/tcp open to Anywhere, marked temporary", cells: [{ id: "c-8080", column: "Verdict" }] },
+          { id: "r-aa", label: "nginx in AppArmor enforce mode", cells: [{ id: "c-aa", column: "Verdict" }] },
+          { id: "r-app", label: "intranet-app running as root", cells: [{ id: "c-app", column: "Verdict" }] },
+        ],
+        options: [
+          { id: "ok", label: "Meets the baseline" },
+          { id: "fix", label: "Fix before handover" },
+          { id: "later", label: "Leave until after launch" },
+          { id: "waive", label: "Accept the risk without telling Elena" },
+          { id: "n/a", label: "Not part of the baseline" },
+          { id: "monitor", label: "Only monitor it" },
+        ],
+        answer: { "c-root": "ok", "c-pw": "fix", "c-ufw": "ok", "c-8080": "fix", "c-aa": "ok", "c-app": "fix" },
+        explanation:
+          "Lesson 2: the baseline says key-only SSH, a default-deny firewall with only the planned ports, and unprivileged services. A \"temporary\" port left open is the lesson's own common mistake, and nginx's master process runs as root by design while its workers run as www-data. The application itself should run under its own unprivileged user (lesson 3).",
+      },
+      {
+        id: "listening",
+        kind: "single",
+        lesson: 2,
+        prompt: "The check shows 4 listening sockets, but the plan needs only SSH and HTTPS. What do you do before handover?",
+        options: [
+          { id: "a", label: "Nothing: the firewall already blocks extra ports." },
+          { id: "b", label: "List them with ss -tulpn, identify each one, and disable or firewall the ones the plan does not need." },
+          { id: "c", label: "Turn off the firewall to make the count easier to read." },
+          { id: "d", label: "Reboot the server and count again." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: install and run only what is needed, and check what is listening with ss -tulpn. A firewall is a second layer, not a reason to leave unused services running.",
+      },
+      {
+        id: "backup-problems",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which problems does the backup report show? Choose all that apply.",
+        options: [
+          { id: "same", label: "The backup repository is on the same server as the data" },
+          { id: "key", label: "The only copy of the backup password is on the server being backed up" },
+          { id: "never", label: "No restore has ever been tested by the normal process" },
+          { id: "nightly", label: "The job runs every night" },
+          { id: "etc", label: "/etc is included in the backup" },
+        ],
+        answer: ["same", "key", "never"],
+        explanation:
+          "Lesson 4: a backup needs an off-site copy (3-2-1), protection of its key away from the original, and a restore test. Nightly runs and including /etc and the application data are what the lesson recommends.",
+      },
+      {
+        id: "restore-time",
+        kind: "single",
+        lesson: 4,
+        prompt: "The trial restore took 6 hours. What does that mean for sign-off?",
+        options: [
+          { id: "a", label: "It passes: a successful restore is all that matters." },
+          { id: "b", label: "It does not meet the 4-hour RTO, so the design needs to change (for example a faster restore path) and the test must be repeated before sign-off." },
+          { id: "c", label: "Change the RTO in the plan to 6 hours so the test passes." },
+          { id: "d", label: "Ignore it, because a real failure will probably be quicker." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: time the restore and compare it with the RTO you agreed. Elena set 4 hours, so editing the number to fit would hide the gap. Raise it with her and fix the design or the target through her decision.",
+      },
+      {
+        id: "alerts",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which alert set best fits this server?",
+        options: [
+          { id: "a", label: "A health check of the HTTPS site from another machine, disk use above 85 percent, failed units and a failed or missing backup, all sent to the support team's shared channel." },
+          { id: "b", label: "An email every time any log line contains the word error, to one engineer." },
+          { id: "c", label: "CPU above 1 percent for any length of time." },
+          { id: "d", label: "No alerts: support will check the server when users complain." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: monitor the service as users see it and the host, alert on things someone must act on with lead time, and send alerts to a team, not one mailbox. Noisy alerts are ignored, and waiting for complaints is the gap that costs most.",
+      },
+      {
+        id: "handover-pack",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which items belong in the handover pack? Choose all that apply.",
+        options: [
+          { id: "overview", label: "An overview with the hostname, addresses, software versions and owner" },
+          { id: "automation", label: "A link to the build automation in Git" },
+          { id: "root", label: "The root password on the first page, so support can log in quickly" },
+          { id: "runbooks", label: "Runbooks for restarting a service, renewing the certificate, restoring from backup and a full disk" },
+          { id: "evidence", label: "A checklist of the requirements with the evidence each was met" },
+          { id: "memory", label: "Nothing written: the builder will explain it when asked" },
+        ],
+        answer: ["overview", "automation", "runbooks", "evidence"],
+        explanation:
+          "Lesson 5: the pack lets support operate the server without you. Secrets do not belong in documents, and knowledge that exists only in the builder's head is the failure a handover is meant to prevent.",
+      },
+      {
+        id: "responder-order",
+        kind: "order",
+        lesson: 6,
+        prompt: "Put the responder's steps in the game day in the order the module teaches.",
+        items: [
+          { id: "verify", label: "Check again the way a user would" },
+          { id: "change", label: "Change one thing" },
+          { id: "symptom", label: "Confirm the symptom" },
+          { id: "logs", label: "Look at the logs" },
+          { id: "recent", label: "Check what changed recently" },
+          { id: "hypothesis", label: "Form one hypothesis" },
+        ],
+        answer: ["symptom", "recent", "logs", "hypothesis", "change", "verify"],
+        explanation:
+          "Lesson 6: confirm the symptom, check the recent change, look at the logs, form one hypothesis, change one thing, check again, and write each step down as you go.",
+      },
+      {
+        id: "diagnosis",
+        kind: "single",
+        lesson: 6,
+        prompt: "From the game day log, what is the most likely cause of the 502 and the best first fix?",
+        options: [
+          { id: "a", label: "nginx is down; reinstall nginx." },
+          { id: "b", label: "The firewall blocks port 80; open it to Anywhere." },
+          { id: "c", label: "The /var/log filesystem is full because /var/log/intranet has grown without rotation, so the application cannot write and fails; free space safely, restart intranet-app and check with curl." },
+          { id: "d", label: "AppArmor is broken; disable it." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 6: nginx is running, the application unit is failed, the journal says No space left on device and df shows 100 percent on /var/log. Restore service first, by removing or compressing an old log, and never by disabling a security control. Then find why it grew.",
+      },
+      {
+        id: "writeup",
+        kind: "table",
+        lesson: 6,
+        prompt: "Mark each proposed follow-up for the blameless write-up.",
+        columns: ["Verdict"],
+        rows: [
+          { id: "r-careful", label: "Developers should watch their logs more closely", cells: [{ id: "c-careful", column: "Verdict" }] },
+          { id: "r-rotate", label: "Add a logrotate rule for /var/log/intranet. Owner: Priya, due Friday, checked with logrotate --debug", cells: [{ id: "c-rotate", column: "Verdict" }] },
+          { id: "r-disk", label: "Alert at 80 percent use on /var/log. Owner: Sam, due next Wednesday, tested by filling a lab disk", cells: [{ id: "c-disk", column: "Verdict" }] },
+          { id: "r-blame", label: "Tell the developer who set the log level to be more careful", cells: [{ id: "c-blame", column: "Verdict" }] },
+        ],
+        options: [
+          { id: "action", label: "Real action (owner, due date and a check)" },
+          { id: "vague", label: "Not an action (no owner, date or check)" },
+          { id: "blame", label: "Blame for an individual" },
+          { id: "done", label: "Already done before the game day" },
+        ],
+        answer: { "c-careful": "vague", "c-rotate": "action", "c-disk": "action", "c-blame": "blame" },
+        explanation:
+          "Lesson 6: a blameless write-up describes what the system allowed, and its actions say who does what by when and how it is checked. \"Be more careful\" is neither an action nor blameless.",
+      },
+      {
+        id: "certs",
+        kind: "single",
+        lesson: 5,
+        prompt: "Elena asks what this path prepares you for. Which statement is accurate?",
+        options: [
+          { id: "a", label: "Finishing it guarantees a job as a Linux administrator and passes the RHCSA exam." },
+          { id: "b", label: "It covers knowledge areas of entry-level certifications such as Linux+, LPIC-1, RHCSA and LFCS, so check each exam's current objectives on the vendor's website and plan practice for the gaps." },
+          { id: "c", label: "It replaces all certifications, so none are worth taking." },
+          { id: "d", label: "It only matters for cloud certifications." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: the path matches the knowledge areas of common entry-level certifications, but exam objectives change and no course guarantees a pass or a job, so always read the current list from the vendor.",
+      },
+    ],
+  },
 ];
