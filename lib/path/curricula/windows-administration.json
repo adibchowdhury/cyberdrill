@@ -6064,7 +6064,7 @@
             "slug": "move-a-server-to-azure",
             "title": "Move a Server to Azure",
             "scenario": "Deploy a Windows server in Azure and make it reachable only the way it should be.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
