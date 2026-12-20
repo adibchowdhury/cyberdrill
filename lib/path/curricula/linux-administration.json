@@ -4358,7 +4358,7 @@
             "slug": "put-server-configuration-under-version-control",
             "title": "Put Server Configuration Under Version Control",
             "scenario": "Config changes are untracked.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
