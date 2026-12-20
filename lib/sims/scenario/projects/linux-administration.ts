@@ -9338,4 +9338,178 @@ export const scenarioProjects: ScenarioProject[] = [
     ],
   },
 
+  {
+    path: "linux-administration",
+    module: "centralized-logging-and-observability-stacks",
+    slug: "build-a-central-log-and-alert-pipeline",
+    ticket: {
+      id: "CHG-3073",
+      title: "Build a Central Log and Alert Pipeline",
+      priority: "Normal",
+      from: "Sam Okafor, Operations Manager",
+      request:
+        "We have three servers (web-01, web-02 and db-01) and each keeps its own logs. Ship their logs to central storage and make a full root disk page the on-call engineer with a link to the runbook. Check the pieces we already started before we roll them out.",
+      requirements: [
+        "Use the evidence on this page: Sam's note and the current configuration.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sam's note",
+        kind: "email",
+        body:
+          "Subject: CHG-3073 central logs and the disk alert\n\nHi,\nWhen db-01 rebooted on Friday the engineer found no logs from before the reboot. We have started a log shipper config and an alert rule, but last month a full disk on web-02 paged nobody, and the one time it did page, the engineer did not know what to do. Central logs are Grafana Loki at logs.example.internal. Alerts go through Alertmanager. The on-call webhook is the receiver called oncall, and the #ops-alerts chat channel is team-chat.\nSam",
+      },
+      {
+        id: "journal",
+        title: "db-01 (RHEL 9) after the reboot",
+        kind: "log",
+        body:
+          "$ journalctl --list-boots\n 0 8f1c...  Fri 2026-12-18 09:02:11 UTC—Sun 2026-12-20 10:00:03 UTC\n\n$ grep -E '^#?Storage' /etc/systemd/journald.conf\n#Storage=auto\n\n$ ls -d /var/log/journal\nls: cannot access '/var/log/journal': No such file or directory\n\n$ journalctl --disk-usage\nArchived and active journals take up 96.0M in the file system.",
+      },
+      {
+        id: "shipper",
+        title: "Draft Fluent Bit configuration (identical on all three servers)",
+        kind: "log",
+        body:
+          "[INPUT]\n    Name   systemd\n    Tag    host.*\n\n[OUTPUT]\n    Name   loki\n    Match  host.*\n    Host   logs.example.internal\n    Port   3100\n    tls    off\n    Labels job=systemd, host=web-01, request_id=$request_id\n\n# application lines such as this are shipped as they are:\n# Dec 20 09:58:01 web-01 checkout[2310]: payment failed token=sk_live_9f3a... request_id=abc123",
+      },
+      {
+        id: "alerts",
+        title: "Draft alert rule and Alertmanager route",
+        kind: "log",
+        body:
+          "# rules.yml\n- alert: RootDiskAlmostFull\n  expr: node_filesystem_avail_bytes{mountpoint=\"/\"} < 5000000000\n\n# alertmanager.yml\nroute:\n  receiver: team-chat\n  group_by: ['alertname']\n  repeat_interval: 1m\nreceivers:\n  - name: team-chat\n  - name: oncall",
+      },
+    ],
+    parts: [
+      {
+        id: "volatile",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why was there nothing in the journal from before db-01's reboot, and what is the fix?",
+        options: [
+          { id: "a", label: "Storage=auto keeps the journal only in /run, in memory, when /var/log/journal does not exist. Create that directory (or set Storage=persistent), restart journald, and set size limits so it cannot fill the disk." },
+          { id: "b", label: "journald deleted the older logs because of the rate limit, so raise RateLimitBurst." },
+          { id: "c", label: "journalctl --vacuum-size removed them, so never run it." },
+          { id: "d", label: "RHEL 9 does not have a journal; the logs are in /var/log/messages only." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: with Storage=auto the journal is persistent only if /var/log/journal exists, otherwise it is volatile and lost at reboot. --list-boots shows a single boot, which fits a volatile journal. Set limits such as SystemMaxUse= in a drop-in under /etc/systemd/journald.conf.d/ so persistence does not fill the disk.",
+      },
+      {
+        id: "shipfix",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which changes does the shipper configuration need before it goes on all three servers? Select every one.",
+        options: [
+          { id: "a", label: "Remove request_id from the labels. A label with unbounded values creates a new stream for every value in Loki; keep it in the log line as a field instead." },
+          { id: "b", label: "Mask or drop the token= value before the line leaves the host." },
+          { id: "c", label: "Turn on TLS and authentication to logs.example.internal, and give the host label the real host name on each server." },
+          { id: "d", label: "Keep the agent buffering to disk so a short outage of the central service does not lose lines." },
+          { id: "e", label: "Add user_id as a second label so people can filter by user." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 2: keep label sets small because every distinct combination becomes a stream, never ship secrets, use TLS and authentication to the central endpoint, and buffer on disk. The configuration is also copied unchanged to all three servers with host=web-01, which would label every server's logs as web-01. Another unbounded label like user_id repeats the cardinality mistake.",
+      },
+      {
+        id: "rule",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Sam wants a page when the root disk is more than 90 percent used for 10 minutes, with a link to the runbook. Which rule does that?",
+        options: [
+          { id: "a", label: "expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"}) > 90, for: 10m, labels severity: page, annotations runbook_url set." },
+          { id: "b", label: "The draft as it is. 5 GB free is the same warning on every disk size, and it pages instantly." },
+          { id: "c", label: "expr: node_cpu_seconds_total > 90, for: 10m, with a runbook_url annotation." },
+          { id: "d", label: "The draft with severity: page added, which fixes the missing for: and runbook." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: express disk use as a percentage of that filesystem's size, add for: so a short spike does not page anyone, label it so Alertmanager can route it, and put a runbook_url annotation on it so the person paged knows what to do. The draft has no for:, no severity and no annotation, and a fixed byte count suits only one disk size.",
+      },
+      {
+        id: "early",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Sam also wants a warning, not a page, when the disk is on course to fill within a day. Which expression does that?",
+        options: [
+          { id: "a", label: "predict_linear(node_filesystem_avail_bytes{mountpoint=\"/\"}[6h], 24*3600) < 0" },
+          { id: "b", label: "rate(node_filesystem_avail_bytes{mountpoint=\"/\"}[6h]) > 0" },
+          { id: "c", label: "node_filesystem_avail_bytes{mountpoint=\"/\"} == 0" },
+          { id: "d", label: "up{job=\"node\"} == 0" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: predict_linear extrapolates the last six hours to say the disk will be full in 24 hours, giving time to act instead of a page when it is already at 100 percent. node_filesystem_avail_bytes is a gauge, so rate() is the wrong tool, and up == 0 means a target cannot be scraped.",
+      },
+      {
+        id: "routes",
+        kind: "table",
+        lesson: 4,
+        prompt:
+          "The routing has to match how people should be told. Decide what happens to each alert.",
+        columns: ["What happens"],
+        rows: [
+          { id: "page", label: "RootDiskAlmostFull with severity=page", cells: [{ id: "page-do", column: "What happens" }] },
+          { id: "warn", label: "DiskFillingSoon with severity=warning", cells: [{ id: "warn-do", column: "What happens" }] },
+          { id: "svc", label: "Fifteen service alerts on a host that HostDown already reports", cells: [{ id: "svc-do", column: "What happens" }] },
+          { id: "maint", label: "Kernel patching on web-03 for two hours tonight", cells: [{ id: "maint-do", column: "What happens" }] },
+        ],
+        options: [
+          { id: "oncall", label: "Route to the oncall receiver" },
+          { id: "chat", label: "Send to the team-chat receiver" },
+          { id: "inhibit", label: "Suppress them with an inhibit rule keyed on the instance" },
+          { id: "silence", label: "Create a silence with a duration and a comment" },
+          { id: "delete", label: "Delete the alert rule" },
+        ],
+        answer: {
+          "page-do": "oncall",
+          "warn-do": "chat",
+          "svc-do": "inhibit",
+          "maint-do": "silence",
+        },
+        explanation:
+          "Lesson 4: page only on what needs a human now, send the rest to a channel or ticket, let a higher alert (HostDown) inhibit the ones it explains, and use a silence with an expiry and a comment for planned maintenance. Deleting a rule to avoid noise removes the warning for good.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the rollout of the alert path in a safe order.",
+        items: [
+          { id: "fire", label: "Fire a test alert and confirm the on-call engineer receives it with the runbook link" },
+          { id: "amtool", label: "Run amtool check-config, then amtool config routes test with severity=page" },
+          { id: "reload", label: "Reload Prometheus and Alertmanager" },
+          { id: "promtool", label: "Run promtool check rules on the rule file" },
+          { id: "write", label: "Write the rule, route and receivers" },
+        ],
+        answer: ["write", "promtool", "amtool", "reload", "fire"],
+        explanation:
+          "Lessons 3 and 4: check the files with promtool and amtool before reloading, test the route without sending anything, then reload and prove the whole path end to end. An alert path nobody has tested is how a full disk pages no one.",
+      },
+      {
+        id: "otel",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "The developers plan to add OpenTelemetry traces next quarter. Which statements are true? Select every one.",
+        options: [
+          { id: "a", label: "The Collector receives, processes and exports telemetry to back ends; it is not a storage product, so you still need somewhere to keep the data." },
+          { id: "b", label: "As the sysadmin you usually run and secure the Collector; do not leave OTLP ports 4317 and 4318 open to untrusted networks without TLS and authentication." },
+          { id: "c", label: "Agree service names up front, so one application does not look like three." },
+          { id: "d", label: "OpenTelemetry replaces Prometheus and Loki, so the work in this ticket is not needed." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: OpenTelemetry is a vendor-neutral standard and a Collector that moves data, and it needs back ends such as Prometheus, Loki or a tracing store. OTLP listens on 4317 (gRPC) and 4318 (HTTP) by default and should be protected, and consistent service names keep traces readable.",
+      },
+    ],
+  },
+
 ];

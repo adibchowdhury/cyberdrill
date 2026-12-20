@@ -5862,7 +5862,7 @@
             "slug": "build-a-central-log-and-alert-pipeline",
             "title": "Build a Central Log and Alert Pipeline",
             "scenario": "Ship logs from three servers to central storage and route a disk-full alert to the on-call channel with a runbook link.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
