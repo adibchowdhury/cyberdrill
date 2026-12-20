@@ -6182,4 +6182,163 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "introduction-to-kubernetes-for-linux-admins",
+    slug: "deploy-and-scale-a-simple-app",
+    ticket: {
+      id: "REQ-3058",
+      title: "Deploy and Scale a Simple App",
+      priority: "Normal",
+      from: "Dana Fisher, Application Owner",
+      request:
+        "Deploy the demo app with three replicas and expose it inside the cluster. The team is trying Kubernetes for the first time, so the deployment must be repeatable from a manifest and checked, not typed in by hand.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, your kubectl contexts, the first manifest and a node report.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "note",
+        body:
+          "The demo app is the web server image nginx, version 1.27. I want it in the namespace web of our dev cluster, three copies running, and one stable name inside the cluster that other apps can use. Please keep the YAML in Git so anyone can rebuild it.",
+      },
+      {
+        id: "contexts",
+        title: "kubectl config get-contexts",
+        kind: "log",
+        body:
+          "CURRENT  NAME          CLUSTER       NAMESPACE\n*        prod-cluster  prod-cluster  default\n         dev-cluster   dev-cluster   web",
+      },
+      {
+        id: "manifest",
+        title: "First draft of web.yaml",
+        kind: "log",
+        body:
+          "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: webapp\n    spec:\n      containers:\n        - name: web\n          image: nginx:latest\n          ports:\n            - containerPort: 80",
+      },
+      {
+        id: "node",
+        title: "kubectl describe node worker-2 (excerpt)",
+        kind: "log",
+        body:
+          "Conditions:\n  Type            Status\n  MemoryPressure  False\n  DiskPressure    True\n  Ready           True\nEvents:\n  Warning  EvictionThresholdMet  kubelet  Attempting to reclaim ephemeral-storage\n\nSeveral pods on worker-2 show STATUS Evicted.",
+      },
+    ],
+    parts: [
+      {
+        id: "context",
+        kind: "single",
+        lesson: 3,
+        prompt: "The star shows prod-cluster is the current context. What do you do before applying anything?",
+        options: [
+          { id: "a", label: "Apply the manifest; the deployment will work out where it belongs." },
+          { id: "b", label: "Run kubectl config use-context dev-cluster and kubectl config current-context to confirm, with namespace web." },
+          { id: "c", label: "Share your kubeconfig with the team so they can check it." },
+          { id: "d", label: "Delete the prod-cluster context so it cannot be chosen by mistake." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: always know which context you are in before you change anything, because running a command against production by mistake is a classic error. A context pairs a cluster, a user and a default namespace.",
+      },
+      {
+        id: "objects",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the Kubernetes object that meets each need.",
+        columns: ["Object"],
+        rows: [
+          { id: "r-keep", label: "Keep three identical copies running and replace them when they fail", cells: [{ id: "c-keep", column: "Object" }] },
+          { id: "r-name", label: "One stable address and name that balances across the copies", cells: [{ id: "c-name", column: "Object" }] },
+          { id: "r-part", label: "A named partition of the cluster for the web team", cells: [{ id: "c-part", column: "Object" }] },
+          { id: "r-conf", label: "Ordinary, non-sensitive configuration", cells: [{ id: "c-conf", column: "Object" }] },
+        ],
+        options: [
+          { id: "dep", label: "Deployment" },
+          { id: "svc", label: "Service" },
+          { id: "ns", label: "Namespace" },
+          { id: "cm", label: "ConfigMap" },
+          { id: "pod", label: "A bare Pod" },
+          { id: "sec", label: "Secret" },
+        ],
+        answer: { "c-keep": "dep", "c-name": "svc", "c-part": "ns", "c-conf": "cm" },
+        explanation:
+          "Lesson 2: a deployment keeps the requested replicas running and replaces failed pods, a service gives a group of pods a stable address, a namespace separates teams or environments, and a ConfigMap holds ordinary configuration. A bare pod is not replaced if it fails.",
+      },
+      {
+        id: "manifest-faults",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which problems are in Dana's first draft of web.yaml? Choose all that apply.",
+        options: [
+          { id: "a", label: "The selector looks for app: web, but the pod template is labelled app: webapp, so the deployment would be rejected and a service would find no pods." },
+          { id: "b", label: "The image tag is latest, so you cannot tell or reproduce what is running; pin nginx:1.27." },
+          { id: "c", label: "There are no resource requests or limits, so one pod could starve others." },
+          { id: "d", label: "replicas: 3 is wrong, because Kubernetes only runs one copy of a deployment." },
+          { id: "e", label: "apiVersion: apps/v1 cannot be used for a Deployment." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 4: a deployment's selector.matchLabels must match the labels in its pod template, a version should be pinned instead of latest, and requests and limits stop one pod from starving others. replicas sets the number of copies, and apps/v1 is the correct apiVersion for a Deployment.",
+      },
+      {
+        id: "apply-steps",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps in order to deploy the fixed manifest and verify three replicas and the service.",
+        items: [
+          { id: "apply", label: "kubectl apply -f web.yaml" },
+          { id: "dry", label: "kubectl apply -f web.yaml --dry-run=client" },
+          { id: "rollout", label: "kubectl rollout status deployment/web" },
+          { id: "pods", label: "kubectl get pods -l app=web and confirm three are Running and ready" },
+          { id: "endpoints", label: "kubectl get endpoints web and confirm the service lists three pod addresses" },
+        ],
+        answer: ["dry", "apply", "rollout", "pods", "endpoints"],
+        explanation:
+          "Lesson 4: check the file with a dry run, apply it, and watch the rollout. Lesson 5 adds that a service with an empty list of endpoints matches no pods, so checking the endpoints proves the service really reaches the three copies.",
+      },
+      {
+        id: "status",
+        kind: "table",
+        lesson: 5,
+        prompt: "After scaling, other pods in the cluster show these states. Match each state to its usual meaning.",
+        columns: ["Usual meaning"],
+        rows: [
+          { id: "r-pending", label: "Pending", cells: [{ id: "c-pending", column: "Usual meaning" }] },
+          { id: "r-pull", label: "ImagePullBackOff", cells: [{ id: "c-pull", column: "Usual meaning" }] },
+          { id: "r-crash", label: "CrashLoopBackOff", cells: [{ id: "c-crash", column: "Usual meaning" }] },
+          { id: "r-ready", label: "Running, but 0/1 ready", cells: [{ id: "c-ready", column: "Usual meaning" }] },
+        ],
+        options: [
+          { id: "sched", label: "The scheduler could not place the pod, often for lack of CPU or memory" },
+          { id: "image", label: "The image name or tag is wrong, or the registry needs credentials" },
+          { id: "loop", label: "The container starts and exits repeatedly; read its logs with --previous" },
+          { id: "probe", label: "The readiness probe is failing" },
+          { id: "done", label: "The pod finished its work successfully" },
+          { id: "net", label: "The service has been deleted" },
+        ],
+        answer: { "c-pending": "sched", "c-pull": "image", "c-crash": "loop", "c-ready": "probe" },
+        explanation:
+          "Lesson 5: Pending usually means no node could take the pod, ImagePullBackOff points to the image name, tag or credentials, CrashLoopBackOff means the container keeps exiting (read the previous logs), and a pod that is Running but not ready is failing its readiness probe.",
+      },
+      {
+        id: "node-fault",
+        kind: "single",
+        lesson: 6,
+        prompt: "Pods on worker-2 are Evicted and the node reports DiskPressure True. What is the right first move?",
+        options: [
+          { id: "a", label: "Treat it as an application bug and redeploy the demo app." },
+          { id: "b", label: "Delete the evicted pods and move on; the problem is cleared." },
+          { id: "c", label: "Log in to the node and find what is filling the disk, for example with df -h /var/lib/kubelet /var/lib/containerd, and read journalctl -u kubelet." },
+          { id: "d", label: "Run kubectl drain worker-2 without --ignore-daemonsets to clear everything at once." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 6: look at the node's conditions before blaming the application. Deleting evicted pods without finding what filled the disk lets the pressure return, and kubectl drain refuses to continue without --ignore-daemonsets because daemon set pods cannot be moved.",
+      },
+    ],
+  },
 ];
