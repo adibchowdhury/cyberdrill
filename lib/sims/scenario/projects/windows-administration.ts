@@ -4277,4 +4277,184 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "group-policy-troubleshooting",
+    slug: "fix-policies-that-are-not-applying",
+    ticket: {
+      id: "INC-2080",
+      title: "Fix Policies That Are Not Applying",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "The new screen-lock policy applies to some PCs but not others. Find out why, fix it, show me it works and tell me what you found.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the gpresult excerpts, the policy's permissions and the Group Policy log.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: screen lock\n\nHi,\nThe new GPO \"Screen Lock 10 min\" (Computer Configuration > Interactive logon: Machine inactivity limit) was linked to the Workstations OU on Friday and I can see the link in GPMC. HQ-PC002 locks after 10 minutes, but HQ-PC014 never locks, and two other PCs behave differently again. Please work out why and fix it properly. Our auditor asks on Thursday.\nPriya",
+      },
+      {
+        id: "gpresult",
+        title: "gpresult /r /scope computer, on three PCs",
+        kind: "log",
+        body:
+          "HQ-PC002 (works)\n  Site Name: HQ-Site   Last time Group Policy was applied: today at 08:14\n  Applied Group Policy Objects: Default Domain Policy; Screen Lock 10 min; Workstation Baseline\n\nHQ-PC014 (never locks)\n  Site Name: HQ-Site   Last time Group Policy was applied: today at 08:20\n  Applied Group Policy Objects: Default Domain Policy; Workstation Baseline\n  The following GPOs were not applied because they were filtered out:\n    Screen Lock 10 min\n      Filtering: Denied (Security)\n\nHQ-PC031 (locks, but only after 3 hours)\n  Site Name: HQ-Site   Last time Group Policy was applied: today at 08:22\n  Applied Group Policy Objects: Default Domain Policy; Screen Lock 10 min; Kiosk Settings\n  (Kiosk Settings: link order 1 on the OU. Screen Lock 10 min: link order 2. Kiosk Settings sets the inactivity limit to 10800 seconds.)\n\nHQ-PC040 (nothing from the Workstations OU)\n  Site Name: HQ-Site   Last time Group Policy was applied: today at 08:25\n  Applied Group Policy Objects: Default Domain Policy\n  (Computer account distinguished name: CN=HQ-PC040,CN=Computers,DC=corp,DC=example,DC=com)",
+      },
+      {
+        id: "delegation",
+        title: "Screen Lock 10 min: Security Filtering and Delegation",
+        kind: "table",
+        body:
+          "Group | Permissions\nSales-PCs (HQ-PC014 is a member) | none\nFinance-PCs (HQ-PC002 is a member) | Read, Apply group policy\nDomain Admins | Edit settings, delete, modify security\nAuthenticated Users | removed last Friday",
+      },
+      {
+        id: "log",
+        title: "Group Policy log on HQ-PC058 and slow sign-in report",
+        kind: "log",
+        body:
+          "HQ-PC058, System log, source GroupPolicy:\n  08:31:02  Event 1058  The processing of Group Policy failed. Windows attempted to read the file \\\\corp.example.com\\SysVol\\corp.example.com\\Policies\\{3F1E...}\\gpt.ini and the file cannot be read. The group name is not known.\n  08:31:02  Event 1030  Windows cannot query for the list of Group Policy objects.\n\nHQ-PC071, Group Policy Operational log during a 4-minute sign-in:\n  08:40:01  Starting computer Group Policy processing, domain controller HQ-DC01 (HQ-Site)\n  08:40:03  Completed the Registry and Security extensions\n  08:40:04  Starting user Group Policy processing\n  08:40:06  Starting Drive Maps (Preferences) processing\n  08:44:01  Drive Maps: could not connect to \\\\HQ-FS-OLD\\Public, the network path was not found\n  08:44:02  Completed user Group Policy processing, 238 seconds",
+      },
+    ],
+    parts: [
+      {
+        id: "first",
+        kind: "single",
+        lesson: 1,
+        prompt: "Priya sees the link in GPMC and says the policy must be fine. What do you do first?",
+        options: [
+          { id: "a", label: "Run an elevated gpresult on an affected PC and on a working PC, and compare which GPOs applied and which were filtered out." },
+          { id: "b", label: "Edit the GPO's settings again and wait for PCs to lock." },
+          { id: "c", label: "Link the GPO to the whole domain so every PC gets it." },
+          { id: "d", label: "Trust the GPMC link view: if it is linked, it applies." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: find out what the client really did before changing anything. The client's report is the truth, and comparing an affected and a working computer shows where to look. Changing the policy first leaves nothing to compare.",
+      },
+      {
+        id: "scope",
+        kind: "single",
+        lesson: 1,
+        prompt: "The inactivity limit is under Computer Configuration. Which gpresult command shows the right half of the results for HQ-PC014?",
+        options: [
+          { id: "a", label: "gpresult /r /scope computer, run from an elevated prompt" },
+          { id: "b", label: "gpresult /r /scope user, run from a normal prompt" },
+          { id: "c", label: "gpupdate /force" },
+          { id: "d", label: "Get-GPOReport, which shows what the client applied" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: policy has computer and user halves, and the computer part needs an elevated prompt. gpupdate refreshes policy but reports nothing, and Get-GPOReport shows what a GPO contains, not what a client applied.",
+      },
+      {
+        id: "causes",
+        kind: "table",
+        lesson: 2,
+        prompt: "Use the gpresult excerpts to pick the cause for each PC.",
+        columns: ["Cause"],
+        rows: [
+          { id: "pc014", label: "HQ-PC014: Screen Lock 10 min is Denied (Security)", cells: [{ id: "pc014-c", column: "Cause" }] },
+          { id: "pc031", label: "HQ-PC031: applied, but locks after 3 hours (Kiosk Settings is link order 1)", cells: [{ id: "pc031-c", column: "Cause" }] },
+          { id: "pc040", label: "HQ-PC040: no Workstations OU policy; account is in CN=Computers", cells: [{ id: "pc040-c", column: "Cause" }] },
+        ],
+        options: [
+          { id: "filter", label: "Security filtering: the PC's group has no Read and Apply permission" },
+          { id: "order", label: "Link order: a competing GPO with a lower number wins" },
+          { id: "container", label: "The computer object is in the wrong container, so the OU's GPOs never reach it" },
+          { id: "wmi", label: "A WMI filter returned false" },
+        ],
+        answer: { "pc014-c": "filter", "pc031-c": "order", "pc040-c": "container" },
+        explanation:
+          "Lesson 2: Denied (Security) means the account lacks Apply permission. When two GPOs set the same value, the one with the lowest link number is processed last and wins. A computer left in the default Computers container misses the policies meant for an OU. Nothing in the evidence points at a WMI filter.",
+      },
+      {
+        id: "fix",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Authenticated Users was removed from Screen Lock 10 min last Friday and only Finance-PCs has Read and Apply. What is the correct fix for HQ-PC014 and the other PCs that are missing it?",
+        options: [
+          { id: "a", label: "Give a group that contains all the workstation computer accounts (or Authenticated Users) Read and Apply group policy permission on the GPO." },
+          { id: "b", label: "Set Enforced on the link so security filtering is ignored." },
+          { id: "c", label: "Turn on Block Inheritance on the Workstations OU." },
+          { id: "d", label: "Make the Sales-PCs group a member of Domain Admins." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a GPO applies only to accounts with both Read and Apply group policy, and a GPO with Authenticated Users removed applies to nobody who lacks another entry. Enforced and Block Inheritance change inheritance, not permissions.",
+      },
+      {
+        id: "sysvol",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "HQ-PC058 logs event 1058 and 1030 about reading gpt.ini under SYSVOL. Which check is the best next step?",
+        options: [
+          { id: "a", label: "From HQ-PC058, resolve the domain name with nslookup, open \\\\corp.example.com\\SYSVOL, check that the Group Policy Client service is running and check the clock." },
+          { id: "b", label: "Delete and recreate the GPO." },
+          { id: "c", label: "Ignore it: event 1058 only appears sometimes." },
+          { id: "d", label: "Read the Application log, where Group Policy errors are recorded." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: events 1058 and 1030 usually mean the client cannot reach SYSVOL, so the cause is more likely DNS, the network, SMB or Kerberos than the GPO itself. Group Policy events are in the System log and the Operational log, not the Application log.",
+      },
+      {
+        id: "slow",
+        kind: "single",
+        lesson: 4,
+        prompt: "In the Operational log for HQ-PC071's 4-minute sign-in, where did the time go and what should you do?",
+        options: [
+          { id: "a", label: "A Drive Maps item waited about 4 minutes for a retired server (HQ-FS-OLD). Remove or fix that drive mapping." },
+          { id: "b", label: "The Registry and Security extensions were slow, so delete the GPOs that use them." },
+          { id: "c", label: "The domain controller is in the wrong site, so move the subnet." },
+          { id: "d", label: "Slow link detection skipped the policy, so disable slow link detection for everyone." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: use the timestamps to find the slow step. Computer processing took 2 seconds, and the gap sits between starting Drive Maps (08:40:06) and the failure to reach \\\\HQ-FS-OLD (08:44:01). The log shows HQ-DC01 in HQ-Site, so the site is right, and a mapping to a server that no longer exists is the listed mistake.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the work for the HQ-PC014 screen-lock ticket in the right order.",
+        items: [
+          { id: "doc", label: "Write the ticket note: symptom, cause, change, how it was verified and when" },
+          { id: "verify", label: "Run gpupdate /force on HQ-PC014, run gpresult again and check the PC locks after 10 minutes" },
+          { id: "fix", label: "Add the missing computers group with Read and Apply group policy permission, changing only that" },
+          { id: "scope", label: "Define the symptom and its scope: which PCs, which OU, which site" },
+          { id: "backup", label: "Back up the GPO with Backup-GPO" },
+          { id: "compare", label: "Collect gpresult from an affected and a working PC and find the difference" },
+        ],
+        answer: ["scope", "compare", "backup", "fix", "verify", "doc"],
+        explanation:
+          "Lesson 5: define the symptom and scope, collect facts from an affected and a working computer, find the difference, back up before editing, change one thing, verify on the client and then document.",
+      },
+      {
+        id: "replication",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "After the permission change, HQ-PC014 still shows Denied (Security) five minutes later. It is using HQ-DC02, a branch domain controller. What is the sensible conclusion?",
+        options: [
+          { id: "a", label: "The fix may not have replicated to HQ-DC02 yet. Compare the GPO's version on each domain controller in GPMC, wait for replication and verify again." },
+          { id: "b", label: "The fix failed, so undo it and make several other changes at once." },
+          { id: "c", label: "Close the ticket because the permission is correct in GPMC." },
+          { id: "d", label: "Reinstall Windows on HQ-PC014." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a change made on one domain controller reaches the others through AD and SYSVOL replication, so a client on a domain controller that has not received it gets the old result. Check versions, wait, and confirm on the client. Closing without verifying is the listed mistake.",
+      },
+    ],
+  },
 ];
