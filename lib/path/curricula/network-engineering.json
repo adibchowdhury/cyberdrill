@@ -3515,7 +3515,7 @@
             "slug": "plan-a-core-switch-replacement",
             "title": "Plan a Core Switch Replacement",
             "scenario": "The core switch must be replaced this weekend with minimal downtime. Plan the change and the rollback.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
