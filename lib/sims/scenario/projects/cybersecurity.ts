@@ -12328,4 +12328,169 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "containment-eradication-and-recovery",
+    slug: "contain-a-compromised-account",
+    ticket: {
+      id: "INC-4056",
+      title: "Contain a Compromised Account",
+      priority: "Critical",
+      from: "SOC Queue, auto-generated",
+      request:
+        "A staff account is signing in from two countries within minutes. Contain it and restore it safely.",
+      requirements: [
+        "Use the evidence on this page: the alert, the sign-in log, the mailbox and account review, and the manager's note.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alert",
+        title: "Alert INC-4056",
+        kind: "note",
+        body:
+          "Account: jlee@corp.example (Finance)\nRule: impossible travel\nFirst sign-in 08:02 UTC from 198.51.100.20 (office country)\nSecond sign-in 08:09 UTC from 203.0.113.77 (another country)\nStatus: open, no analyst has acted yet",
+      },
+      {
+        id: "signins",
+        title: "Sign-in log (UTC)",
+        kind: "log",
+        body:
+          "08:02 jlee  198.51.100.20  MFA passed  Outlook on office laptop\n08:09 jlee  203.0.113.77   MFA passed  Browser, new device\n08:11 jlee  203.0.113.77   token issued to unknown app 'Mail Sync Helper'\n08:14 jlee  203.0.113.77   mailbox rule created\n08:20 jlee  203.0.113.77   10 files read in Finance share",
+      },
+      {
+        id: "review",
+        title: "Account and mailbox review",
+        kind: "table",
+        body:
+          "Item | Finding\nInbox rule 'Archive' | Forwards mail containing 'invoice' to an outside address\nMFA methods | A phone number the user does not recognise was added at 08:10\nApp consents | 'Mail Sync Helper' granted read access to mail\nRoot cause | Password reused from a breached site; the account had MFA but the user approved a prompt\nLog retention | Sign-in logs kept for 30 days",
+      },
+      {
+        id: "manager",
+        title: "Note from the Finance manager",
+        kind: "email",
+        body:
+          "Subject: Jo Lee's account\n\nJo is on leave until Monday and is not using the laptop. Please do not block anyone else in Finance. Month-end payments are due on Thursday, so Jo's mailbox needs to be back by then. Let me know when it is safe.\nMarcus Ford, Finance Manager",
+      },
+    ],
+    parts: [
+      {
+        id: "strategy",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which containment choice fits this incident best?",
+        options: [
+          { id: "a", label: "Restrict the one account now: disable it, revoke its sessions, and leave other Finance users working." },
+          { id: "b", label: "Shut down the whole Finance file share and all Finance accounts until the investigation is over." },
+          { id: "c", label: "Only monitor the attacker for a week to learn their goals." },
+          { id: "d", label: "Delete the account so it cannot be used again." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: weigh business impact against the risk of spread. The attacker is reading files and has set a forwarding rule, so waiting is risky, and shutting down everything is wider than needed. Prefer reversible actions such as disable rather than delete.",
+      },
+      {
+        id: "layers",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which actions contain the account itself? Choose all that apply.",
+        options: [
+          { id: "disable", label: "Disable the account so new sign-ins are blocked" },
+          { id: "revoke", label: "Revoke the account's sign-in sessions and refresh tokens" },
+          { id: "reset", label: "Reset the credentials (after the account is blocked)" },
+          { id: "isolate", label: "Network-isolate the office laptop only" },
+          { id: "email", label: "Email Jo to ask whether she was travelling" },
+        ],
+        answer: ["disable", "revoke", "reset"],
+        explanation:
+          "Lesson 2: account containment has three layers: disable, end active sessions, and reset credentials. Isolating the laptop does nothing about the attacker's session from another country, and asking from the compromised mailbox is not a safe channel.",
+      },
+      {
+        id: "order1",
+        kind: "order",
+        lesson: 6,
+        prompt: "Put the identity containment steps in the order the lessons give.",
+        items: [
+          { id: "reset", label: "Reset the password and re-enable with fresh MFA" },
+          { id: "persist", label: "Remove persistence: rule, MFA method, app consent" },
+          { id: "stop", label: "Stop access: disable sign-in and revoke sessions" },
+          { id: "evidence", label: "Export sign-in and audit logs" },
+        ],
+        answer: ["stop", "evidence", "persist", "reset"],
+        explanation:
+          "Lesson 6: first stop access, then preserve evidence, then remove persistence, then reset credentials and restore access. Resetting the password first can warn the attacker, and a password reset alone leaves persistence in place.",
+      },
+      {
+        id: "evidence",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which are correct evidence-handling steps for this case? Choose all that apply.",
+        options: [
+          { id: "export", label: "Export the sign-in and audit logs now, because they are kept for only 30 days" },
+          { id: "utc", label: "Record each action with a UTC time in the incident timeline" },
+          { id: "hash", label: "Hash exported files and work from copies" },
+          { id: "reboot", label: "Reboot the office laptop to clear it" },
+          { id: "delete", label: "Delete the inbox rule before taking a screenshot of it" },
+        ],
+        answer: ["export", "utc", "hash"],
+        explanation:
+          "Lesson 3: export logs before they roll off, keep a UTC timeline, and show integrity with a hash and work on copies. Rebooting destroys volatile evidence, and removing the rule before recording it destroys what you needed to show.",
+      },
+      {
+        id: "persistence",
+        kind: "table",
+        lesson: 4,
+        prompt: "Decide what to do with each thing the attacker left behind.",
+        columns: ["Finding", "Action"],
+        rows: [
+          { id: "rule", label: "Inbox rule 'Archive' forwarding invoice mail outside", cells: [{ id: "rule", column: "Action" }] },
+          { id: "mfa", label: "Unrecognised phone number added as an MFA method", cells: [{ id: "mfa", column: "Action" }] },
+          { id: "app", label: "'Mail Sync Helper' app consent", cells: [{ id: "app", column: "Action" }] },
+          { id: "cause", label: "Password reused from a breached site", cells: [{ id: "cause", column: "Action" }] },
+        ],
+        options: [
+          { id: "removerule", label: "Record it, then remove the rule" },
+          { id: "removemfa", label: "Remove the method and let the user register their own" },
+          { id: "revokeapp", label: "Revoke the consent and remove the app's access" },
+          { id: "rootcause", label: "Fix the root cause: a new unique password, with MFA that resists prompt approval, and user guidance" },
+          { id: "leave", label: "Leave it; the password reset will clear it" },
+        ],
+        answer: { rule: "removerule", mfa: "removemfa", app: "revokeapp", cause: "rootcause" },
+        explanation:
+          "Lesson 4: persistence such as mail rules, added MFA methods and app consents survives a password reset, so each must be found and removed. Eradication also fixes the root cause, or the attacker returns.",
+      },
+      {
+        id: "scope",
+        kind: "single",
+        lesson: 4,
+        prompt: "The attacker read 10 files in the Finance share. What should the team do about scope?",
+        options: [
+          { id: "a", label: "Search the logs of other accounts and hosts for the same indicators, such as the address 203.0.113.77 and the app name, and review what the account touched." },
+          { id: "b", label: "Assume this was the only affected account because only one alert fired." },
+          { id: "c", label: "Rebuild every Finance laptop immediately." },
+          { id: "d", label: "Close the incident once the account is disabled." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: scope before you clean. Search other hosts and accounts for the same indicators of compromise, because one affected account is often not the only one.",
+      },
+      {
+        id: "recovery",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Marcus needs the mailbox back by Thursday. Which recovery steps are right? Choose all that apply.",
+        options: [
+          { id: "fresh", label: "Re-enable only with a fresh password and fresh MFA registration" },
+          { id: "phone", label: "Confirm the handover with Jo by phone, not by email from her account" },
+          { id: "watch", label: "Add alerts for the incident's indicators and watch the account closely for about 30 days" },
+          { id: "write", label: "Finish the timeline and follow-ups and get the incident lead's sign-off" },
+          { id: "now", label: "Re-enable it today with the old password to hit the payments deadline" },
+        ],
+        answer: ["fresh", "phone", "watch", "write"],
+        explanation:
+          "Lesson 5: return access only with fresh credentials and MFA, tell the user through a trusted channel, watch closely afterwards, and close the incident with a complete timeline and sign-off. The deadline does not change the order.",
+      },
+    ],
+  },
 ];
