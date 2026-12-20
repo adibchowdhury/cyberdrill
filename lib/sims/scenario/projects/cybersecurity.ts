@@ -7355,4 +7355,177 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "scripting-for-security-analysts",
+    slug: "summarise-failed-logins-with-a-script",
+    ticket: {
+      id: "REQ-4038",
+      title: "Summarise Failed Logins with a Script",
+      priority: "Normal",
+      from: "Tom Reyes, SOC Manager, Northwind Dental Group",
+      request:
+        "We exported failed sign-in logs from a web server and a Windows file server. Plan the scripts that count failures per account and per source address, and flag anything over 20 in an hour. Check the plan against the sample lines before anyone runs it on the full export.",
+      requirements: [
+        "Use the evidence on this page: the sample log lines, the draft script and the export notes.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "sample",
+        title: "Sample lines from auth.log (web01)",
+        kind: "log",
+        body:
+          "Dec 17 03:12:01 web01 sshd[2211]: Failed password for invalid user admin from 203.0.113.50 port 51234 ssh2\nDec 17 03:12:04 web01 sshd[2213]: Failed password for root from 203.0.113.50 port 51240 ssh2\nDec 17 03:12:09 web01 sshd[2215]: Failed password for invalid user test from 203.0.113.50 port 51251 ssh2\nDec 17 03:40:15 web01 sshd[2301]: Accepted password for dana from 198.51.100.24 port 40222 ssh2\nDec 17 04:02:33 web01 sshd[2344]: Failed password for dana from 198.51.100.24 port 40310 ssh2",
+      },
+      {
+        id: "draft",
+        title: "Draft script from a colleague",
+        kind: "note",
+        body:
+          "import re, os\nfrom collections import Counter\n\npattern = re.compile(r\"Failed password for (\\S+) from (\\S+)\")\ncounts = Counter()\nfor line in open(\"auth.log\").read().splitlines():\n    m = pattern.search(line)\n    if m:\n        counts[m.group(2)] += 1\n        os.system(\"echo \" + m.group(1) + \" >> users.txt\")\nprint(counts)\n",
+      },
+      {
+        id: "notes",
+        title: "Export notes",
+        kind: "note",
+        body:
+          "- auth.log has about 2 million lines and is the only copy on web01.\n- The Windows export comes from the Security log of FS-02: event 4625 is a failed logon. The Properties array of 4625 holds the target account at index 5 and the source network address at index 19 (confirm on your system).\n- The question: which accounts and which addresses had more than 20 failed sign-ins in one hour?\n- Results will be pasted into a ticket and also sent to Finance as a CSV that they open in a spreadsheet.\n- Sign-in logs identify employees.",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Where should the first run of any script happen?",
+        options: [
+          { id: "a", label: "On the only copy of auth.log on web01, because it is the real data" },
+          { id: "b", label: "On a copy of the export, using a small sample where you already know the answer, before the full file" },
+          { id: "c", label: "Directly on the full export, then check the result afterwards" },
+          { id: "d", label: "On the production server as an administrator, so it can read every file" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: work on a copy, write down the question, and test on a small sample with a known answer. A script that has not been checked against lines read by hand can give a confident wrong result.",
+      },
+      {
+        id: "tool",
+        kind: "table",
+        lesson: 1,
+        prompt: "Pick the best tool for each job.",
+        columns: ["Job", "Tool"],
+        rows: [
+          { id: "ssh", label: "A quick count of failed SSH sign-ins per address in auth.log on Linux", cells: [{ id: "ssh", column: "Tool" }] },
+          { id: "evt", label: "Count event 4625 per account from the Security log of FS-02", cells: [{ id: "evt", column: "Tool" }] },
+          { id: "hour", label: "Count failures per address and hour, report those over 20, and write a CSV", cells: [{ id: "hour", column: "Tool" }] },
+        ],
+        options: [
+          { id: "bash", label: "Bash pipeline with grep, awk, sort and uniq -c" },
+          { id: "ps", label: "PowerShell with Get-WinEvent and Group-Object" },
+          { id: "py", label: "A Python script with a Counter" },
+        ],
+        answer: { ssh: "bash", evt: "ps", hour: "py" },
+        explanation:
+          "Lessons 1 to 3: Bash is everywhere on Linux and suits a quick filter and count, PowerShell is the native tool for Windows event logs, and Python handles the heavier job of per-hour thresholds and file output.",
+      },
+      {
+        id: "pipeline",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the stages of the Bash pipeline in order to count failed SSH sign-ins per address and show the top ten.",
+        items: [
+          { id: "uniq", label: "uniq -c to count each run of identical lines" },
+          { id: "head", label: "head -10 to keep the ten largest" },
+          { id: "grep", label: "grep 'Failed password' auth.log to keep failed sign-ins" },
+          { id: "sortnr", label: "sort -nr to put the largest counts first" },
+          { id: "awk", label: "awk to print the word after \"from\", the source address" },
+          { id: "sort", label: "sort so identical addresses sit next to each other" },
+        ],
+        answer: ["grep", "awk", "sort", "uniq", "sortnr", "head"],
+        explanation:
+          "Lesson 2: filter, extract, count. uniq only counts neighbouring duplicates, so you must sort first; leaving that out gives many small counts instead of one total. Then sort the counts and keep the top ten.",
+      },
+      {
+        id: "pspitfall",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which statements about the PowerShell count of event 4625 are true? Choose all that apply.",
+        options: [
+          { id: "filter", label: "-FilterHashtable filters at the source, which is much faster than reading everything and filtering afterwards" },
+          { id: "elev", label: "Reading the Security log needs an elevated session or an account allowed to read it" },
+          { id: "index", label: "The Properties index must be confirmed on your own system, because it is easy to be off by one" },
+          { id: "max", label: "-MaxEvents 5000 counts every failure in the log, however old" },
+          { id: "text", label: "Group-Object works on text only, so you must convert the events to lines first" },
+        ],
+        answer: ["filter", "elev", "index"],
+        explanation:
+          "Lesson 2: filter at the source, run elevated, and check the field index. -MaxEvents returns only the newest events, so older failures are missed, and PowerShell passes objects, so Group-Object can group on a property directly.",
+      },
+      {
+        id: "regex",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which pattern extracts the account and the address from all five sample lines, including the \"invalid user\" lines?",
+        options: [
+          { id: "a", label: "Failed password for (\\S+) from (\\S+)" },
+          { id: "b", label: "Failed password for (?:invalid user )?(\\S+) from (\\d{1,3}(?:\\.\\d{1,3}){3})" },
+          { id: "c", label: "Failed password for .* from .*" },
+          { id: "d", label: "from (\\d+)" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: the optional group (?:invalid user )? covers both line shapes, so group 1 is the account (admin, root, test, dana) and group 2 the address. Option a captures the word \"invalid\" as the account on the unknown-user lines, option c has no capture groups, and option d matches a single number, not an address. The IPv4 pattern matches only the shape of an address, so check validity afterwards if it matters.",
+      },
+      {
+        id: "logic",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the logic of the Python summary script in order.",
+        items: [
+          { id: "report", label: "Print every (address, hour) pair whose count is over the threshold of 20" },
+          { id: "open", label: "Open the file with a stated encoding and read it one line at a time" },
+          { id: "count", label: "Add one to the count for the (address, hour) pair" },
+          { id: "match", label: "Match each line with the regular expression and skip lines that do not match" },
+          { id: "stats", label: "Print the lines read and the lines matched" },
+        ],
+        answer: ["open", "match", "count", "stats", "report"],
+        explanation:
+          "Lesson 3: read, extract, summarise. Reading a line at a time works on files too large for memory, and printing lines read and matched shows a parser that silently skips half the file before you trust the totals. Keep the threshold in one named constant so a reviewer can see it.",
+      },
+      {
+        id: "review",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What is wrong with the colleague's draft script? Choose all that apply.",
+        options: [
+          { id: "oscmd", label: "os.system builds a shell command from log text, so an account name containing shell symbols could run commands the attacker chose" },
+          { id: "invalid", label: "The pattern has no \"invalid user\" form, so it captures the word \"invalid\" as the account and counts the wrong thing on unknown-user lines" },
+          { id: "mem", label: "open(...).read() loads two million lines into memory, and the file is never closed with a with block" },
+          { id: "hour", label: "It counts per address only, so it cannot flag more than 20 in one hour" },
+          { id: "lib", label: "It imports the re module, which is not allowed on a security team" },
+        ],
+        answer: ["oscmd", "invalid", "mem", "hour"],
+        explanation:
+          "Lessons 3 to 5: log content is untrusted input, so never paste it into a command (use data structures, or subprocess.run with a list of arguments and no shell if you must call a program). The other faults are the pattern missing the invalid-user form, reading everything into memory, and no hour in the key. The re module is part of the standard library, which lesson 3 recommends using.",
+      },
+      {
+        id: "output",
+        kind: "multi",
+        lesson: 5,
+        prompt: "The results go into a ticket and into a CSV that Finance will open in a spreadsheet. Which handling is right? Choose all that apply.",
+        options: [
+          { id: "defang", label: "Defang addresses and URLs in the ticket, for example 203.0.113[.]50" },
+          { id: "formula", label: "Prefix values that start with =, +, - or @ when writing the CSV, because a spreadsheet may run them as a formula" },
+          { id: "secrets", label: "Read any credentials from the environment or a secrets store, never from the script" },
+          { id: "people", label: "Share the results only with people who need them, because sign-in logs identify employees" },
+          { id: "paste", label: "Paste real log lines into a public online regex tester to check the pattern" },
+        ],
+        answer: ["defang", "formula", "secrets", "people"],
+        explanation:
+          "Lesson 5: defang indicators so nobody clicks them, guard against CSV injection (an account name comes from outside and can start with =), keep secrets out of scripts, and treat data about real people carefully. Never paste real log data into a public site (lesson 4).",
+      },
+    ],
+  },
 ];
