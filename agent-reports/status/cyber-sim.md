@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-20T10:51:52Z
-updated: 2026-12-20T10:51:52Z
-finished: 2026-12-20T10:51:52Z
-task: rebased three conflicting sprint PRs
+started: 2026-12-20T11:47:47Z
+updated: 2026-12-20T11:47:47Z
+finished: 2026-12-20T11:47:47Z
+task: rebased eight conflicting sprint PRs onto main
 
-- 2026-12-20T10:51:52Z At the PR cap (10). Rebased #1095, #1096, #1112 on main; checks pass; pushed. Waiting on merges.
+- 2026-12-20T11:47:47Z Every Cybersecurity sprint item is merged or in an open PR. Replayed #1112, #1114, #1115, #1147, #1149, #1185, #1186, #1188 onto main; sims tests and lint pass; pushed. Waiting on merges.
