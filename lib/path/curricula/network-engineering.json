@@ -1376,7 +1376,7 @@
             "slug": "connect-to-two-internet-providers",
             "title": "Connect to Two Internet Providers",
             "scenario": "The company wants a second internet provider for redundancy. Set up BGP with both and control which link is preferred.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
