@@ -5031,7 +5031,7 @@
             "slug": "review-a-container-deployment",
             "title": "Review a Container Deployment",
             "scenario": "The team deploys containers from public images. Review the images, permissions and network rules for risk.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
