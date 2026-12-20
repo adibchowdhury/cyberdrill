@@ -2182,7 +2182,7 @@
             "slug": "find-the-beacon-in-the-zeek-logs",
             "title": "Find the Beacon in the Zeek Logs",
             "scenario": "Analyse conn and dns logs to find a host calling out every 60 seconds with jitter, and show the evidence.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
