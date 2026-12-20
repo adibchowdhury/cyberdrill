@@ -7437,4 +7437,152 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "performance-monitoring",
+    slug: "diagnose-a-slow-server",
+    ticket: {
+      id: "INC-2072",
+      title: "Diagnose a Slow Server",
+      priority: "High",
+      from: "Sam Ortiz, Warehouse Supervisor",
+      request:
+        "The inventory app is slow every day between 10 and 11 AM. Find the bottleneck, name the process behind it and recommend a fix. Do not buy hardware until the data says to.",
+      requirements: [
+        "Use the evidence on this page: the baseline, the Data Collector Set log summary and the Resource Monitor notes.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "baseline",
+        title: "Baseline for APP-INV01 (typical weekday, 8:00 to 18:00)",
+        kind: "table",
+        body:
+          "Counter | Average | Peak\n\\Processor(_Total)\\% Processor Time | 28 | 55\n\\System\\Processor Queue Length | 1 | 3\n\\Memory\\Available MBytes | 5200 | 3900\n\\Memory\\Pages/sec | 6 | 40\n\\PhysicalDisk(_Total)\\Avg. Disk sec/Read | 0.006 | 0.014\n\\Network Interface(*)\\Bytes Total/sec | 9 MB/s | 31 MB/s (link is 1 Gbps)",
+      },
+      {
+        id: "dcs",
+        title: "Data Collector Set InvLog, 10:00 to 11:00 today (averages)",
+        kind: "table",
+        body:
+          "Counter | Average | Peak\n\\Processor(_Total)\\% Processor Time | 34 | 61\n\\System\\Processor Queue Length | 1 | 4\n\\Memory\\Available MBytes | 4900 | 3700\n\\Memory\\Pages/sec | 8 | 52\n\\PhysicalDisk(_Total)\\Avg. Disk sec/Read | 0.082 | 0.240\n\\PhysicalDisk(_Total)\\Avg. Disk sec/Write | 0.071 | 0.190\n\\PhysicalDisk(_Total)\\Current Disk Queue Length | 14 | 31\n\\Network Interface(*)\\Bytes Total/sec | 11 MB/s | 33 MB/s",
+      },
+      {
+        id: "resmon",
+        title: "Resource Monitor, Disk tab, 10:20",
+        kind: "log",
+        body:
+          "Image                 PID    Read B/s    Write B/s  Response ms\nMsMpEng.exe           3120   96 MB/s     0.1 MB/s   210\nsqlservr.exe          2288   3 MB/s      2 MB/s     180\ninvapp.exe            4412   1 MB/s      0.4 MB/s   175\n\nMsMpEng.exe is the antivirus engine. Task Scheduler shows a full scan of D:\\ set to start at 10:00 daily.",
+      },
+    ],
+    parts: [
+      {
+        id: "counters",
+        kind: "multi",
+        lesson: 1,
+        prompt:
+          "You will record the four core resources for two hours. Select the counters that belong in the Data Collector Set.",
+        options: [
+          { id: "cpu", label: "\\Processor(_Total)\\% Processor Time and \\System\\Processor Queue Length" },
+          { id: "mem", label: "\\Memory\\Available MBytes and \\Memory\\Pages/sec" },
+          { id: "disk", label: "\\PhysicalDisk(*)\\Avg. Disk sec/Read and Avg. Disk sec/Write" },
+          { id: "net", label: "\\Network Interface(*)\\Bytes Total/sec" },
+          { id: "all", label: "Every counter of every performance object, sampled once a second" },
+          { id: "one", label: "Only \\Processor(_Total)\\% Processor Time, because CPU is the usual cause" },
+        ],
+        answer: ["cpu", "mem", "disk", "net"],
+        explanation:
+          "Lesson 1: start with a small set of counters for each of the four core resources. Adding everything produces a tangle nobody can read, and watching one resource hides the real cause.",
+      },
+      {
+        id: "resmon-who",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "The counters show a disk problem during the slow hour. Which tool tells you which process is causing the disk activity right now?",
+        options: [
+          { id: "a", label: "Resource Monitor, Disk tab: sort Disk Activity by Total (B/sec) and read the processes and their files" },
+          { id: "b", label: "Performance Monitor, which names the process behind every counter automatically" },
+          { id: "c", label: "The Memory tab of Resource Monitor, because disk problems are memory problems" },
+          { id: "d", label: "Reading yesterday's Data Collector Set log, which lists a process for every sample" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: Performance Monitor says a resource is busy; Resource Monitor says who is using it. Resource Monitor shows only the present, so you must be watching during the slow hour.",
+      },
+      {
+        id: "dcs-setup",
+        kind: "multi",
+        lesson: 3,
+        prompt:
+          "Select the settings that make the Data Collector Set safe to leave running for a week.",
+        options: [
+          { id: "interval", label: "A sample interval of 15 seconds" },
+          { id: "size", label: "A size limit and a circular log (bincirc), so it cannot fill the disk" },
+          { id: "drive", label: "Write the log to a drive other than the one being measured, with enough free space" },
+          { id: "schedule", label: "A schedule or stop condition, for example weekdays 8:00 to 18:00" },
+          { id: "second", label: "A sample interval of one second, for the most detail" },
+          { id: "user", label: "Run it as a personal account whose password expires every 90 days" },
+        ],
+        answer: ["interval", "size", "drive", "schedule"],
+        explanation:
+          "Lesson 3: one-second sampling for days makes huge files and extra load, a log with no limit can fill a server's disk, and a set that runs as an account with an expiring password silently stops collecting.",
+      },
+      {
+        id: "baseline-compare",
+        kind: "table",
+        lesson: 4,
+        prompt:
+          "Compare today's 10:00 to 11:00 averages with the baseline. For each resource, choose whether it is normal or abnormal.",
+        columns: ["Compared with baseline"],
+        rows: [
+          { id: "cpu", label: "CPU (34% against 28%, queue 1)", cells: [{ id: "cpu-v", column: "Compared with baseline" }] },
+          { id: "disk", label: "Disk (read latency 82 ms against 6 ms, queue 14)", cells: [{ id: "disk-v", column: "Compared with baseline" }] },
+          { id: "mem", label: "Memory (4900 MB free against 5200 MB, Pages/sec 8)", cells: [{ id: "mem-v", column: "Compared with baseline" }] },
+          { id: "net", label: "Network (11 MB/s on a 1 Gbps link)", cells: [{ id: "net-v", column: "Compared with baseline" }] },
+        ],
+        options: [
+          { id: "normal", label: "Normal" },
+          { id: "abnormal", label: "Abnormal" },
+          { id: "unknown", label: "Cannot tell without more data" },
+          { id: "low", label: "Unusually low" },
+        ],
+        answer: { "cpu-v": "normal", "disk-v": "abnormal", "mem-v": "normal", "net-v": "normal" },
+        explanation:
+          "Lesson 4: a number only means something against a baseline. CPU, memory and network sit within their normal range. Disk latency is more than ten times the baseline and well past the 20 to 25 ms rule of thumb, with a long queue.",
+      },
+      {
+        id: "bottleneck",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Which statement names the bottleneck and the process behind it, using the evidence?",
+        options: [
+          { id: "a", label: "The disk is saturated, and MsMpEng.exe (the antivirus full scan of D:, scheduled for 10:00) is causing the reads that slow the app and SQL Server." },
+          { id: "b", label: "The CPU is the bottleneck, because sqlservr.exe is the busiest application." },
+          { id: "c", label: "Memory is the bottleneck, because Pages/sec reached 52 once." },
+          { id: "d", label: "The network is the bottleneck, because the peak reached 33 MB/s." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: find the one resource that limits the system and prove it with counters and the process. Memory is normal (a single peak is not a trend), CPU and network are near baseline, and the disk response time matches the 10:00 scan start.",
+      },
+      {
+        id: "fix",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps to fix and prove it in the right order.",
+        items: [
+          { id: "record", label: "Record the before and after counter values in the ticket" },
+          { id: "measure", label: "Measure again the next day with the same Data Collector Set and compare it with the baseline" },
+          { id: "change", label: "Change one thing: move the antivirus scan to run at night, outside business hours" },
+          { id: "prove", label: "Confirm the cause from the Disk tab and the scan schedule, instead of buying RAM or CPU first" },
+        ],
+        answer: ["prove", "change", "measure", "record"],
+        explanation:
+          "Lesson 5: do not add hardware without proof that it is the bottleneck, change one thing at a time so you know what fixed it, measure again with the same counters, and write down the result.",
+      },
+    ],
+  },
 ];

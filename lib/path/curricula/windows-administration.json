@@ -7186,7 +7186,7 @@
             "slug": "diagnose-a-slow-server",
             "title": "Diagnose a Slow Server",
             "scenario": "An application is slow at certain times of day. Collect data and find the bottleneck.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
