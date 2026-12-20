@@ -13153,4 +13153,172 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "compliance-and-regulations",
+    slug: "prepare-for-a-compliance-audit",
+    ticket: {
+      id: "REQ-4064",
+      title: "Prepare for a Compliance Audit",
+      priority: "High",
+      from: "Marcus Lee, Internal Auditor",
+      request:
+        "A customer wants proof of SOC 2 and PCI DSS compliance. Collect the evidence and list the gaps, so we know what to fix before the auditor arrives.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the control list and the extract from the customer's questionnaire.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Customer audit in six weeks\n\nHi,\nOur biggest customer has asked for a SOC 2 Type 2 report and for proof that we meet PCI DSS, because we take card payments for the shop. I believe we are compliant because we passed our last security review. We also hold names and email addresses of EU customers. I have a control list from last year, but I am not sure it matches what we do today. Please tell me what to collect and where the gaps are.\nThanks, Marcus",
+      },
+      {
+        id: "controls",
+        title: "Control list (as written last year)",
+        kind: "table",
+        body:
+          "Control | What it says | Latest evidence found\nAccess review | Quarterly review of user accounts | Spreadsheet dated 2025-09, none since\nMFA | Required on all admin access | Policy screenshot, no date or account shown; 2 legacy admins still use passwords\nLog retention | Logs kept 12 months | SIEM setting shows 90 days\nChange management | Every production change has an approved ticket | 300 tickets this period, 14 have no approval\nTraining | Security training for every new hire | Records for 40 of 43 new hires\nCard data | Payment page is hosted by the provider; no card numbers on our servers | Provider attestation, current",
+      },
+      {
+        id: "questionnaire",
+        title: "Customer questionnaire (extract)",
+        kind: "email",
+        body:
+          "1. Provide your most recent SOC 2 report (Type 2 preferred) covering the security criteria.\n2. State which of your systems store, process or transmit cardholder data.\n3. Confirm how you would notify us and the regulator after a breach of EU personal data.\n4. Provide a sample of change tickets from the period, and the full list the sample is drawn from.",
+      },
+    ],
+    parts: [
+      {
+        id: "notsecure",
+        kind: "single",
+        lesson: 1,
+        prompt: "Marcus believes passing the last security review means the company is compliant and secure. What is the best response?",
+        options: [
+          { id: "a", label: "He is right: passing a review proves the company is secure and compliant with every framework" },
+          { id: "b", label: "A pass is a point in time. Compliance means meeting the requirements that apply and being able to show it with evidence, and it is not the same as being secure" },
+          { id: "c", label: "Compliance only matters during the weeks before an audit, so nothing needs recording now" },
+          { id: "d", label: "The whole company should be treated as in scope for every framework" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: a framework sets a baseline at a point in time. An organisation can pass an audit and still be breached, and compliance is about requirements plus evidence. Preparing only just before an audit, and treating everything as in scope, are the mistakes the lesson warns about.",
+      },
+      {
+        id: "gdpr",
+        kind: "table",
+        lesson: 2,
+        prompt: "Answer the GDPR part of the questionnaire. Choose the right fact for each question.",
+        columns: ["Question", "Answer"],
+        rows: [
+          { id: "clock", label: "How long to tell the supervisory authority after becoming aware of a reportable breach?", cells: [{ id: "clock", column: "Answer" }] },
+          { id: "start", label: "When does that clock start?", cells: [{ id: "start", column: "Answer" }] },
+          { id: "map", label: "What must exist so access and erasure requests can be met?", cells: [{ id: "map", column: "Answer" }] },
+        ],
+        options: [
+          { id: "h72", label: "72 hours" },
+          { id: "d30", label: "30 days" },
+          { id: "aware", label: "When the organisation becomes aware of the breach" },
+          { id: "end", label: "When the investigation is finished" },
+          { id: "ropa", label: "A record of what personal data is held, why, where and who can see it" },
+        ],
+        answer: { clock: "h72", start: "aware", map: "ropa" },
+        explanation:
+          "Lesson 2: Article 33 gives 72 hours from becoming aware, unless the breach is unlikely to risk people. Starting the clock at the end of the investigation is a common mistake, so record the time of awareness. A record of processing is what lets you find and honour a person's data.",
+      },
+      {
+        id: "pci",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which statements about PCI DSS are true for this company? Choose all that apply.",
+        options: [
+          { id: "any", label: "It applies because the company takes card payments, however small" },
+          { id: "scope", label: "Using a hosted payment page keeps card numbers off our servers and reduces scope" },
+          { id: "cvv", label: "The card security code must never be stored after authorisation" },
+          { id: "law", label: "It is a law, so only a government regulator can enforce it" },
+          { id: "justincase", label: "Keeping full card details for convenience is fine if the server is locked" },
+        ],
+        answer: ["any", "scope", "cvv"],
+        explanation:
+          "Lesson 3: PCI DSS is set by the card brands and enforced through the acquiring bank, not by law. Any merchant taking cards is in scope, reducing scope is the best control, and sensitive authentication data is never stored after authorisation. Keeping card data 'just in case' widens scope and breach impact.",
+      },
+      {
+        id: "soc2",
+        kind: "single",
+        lesson: 4,
+        prompt: "What should the company tell the customer about the report they asked for?",
+        options: [
+          { id: "a", label: "A SOC 2 report is a legal certification that covers every system we own" },
+          { id: "b", label: "Type 1 and Type 2 are the same, so a one-day snapshot is enough" },
+          { id: "c", label: "A SOC 2 Type 2 report is an independent attestation, over a period, of the systems and criteria we described; it is shared under an NDA" },
+          { id: "d", label: "We can write the report ourselves and sign it" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 4: SOC 2 is an attestation by an independent CPA firm, not a certification. Type 2 tests operation over a period, and the report covers only the described scope. Share it under a non-disclosure agreement.",
+      },
+      {
+        id: "evidence",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which of these are good audit evidence? Choose all that apply.",
+        options: [
+          { id: "export", label: "A timestamped export of the Domain Admins group from the directory, noting who ran it" },
+          { id: "tickets", label: "The full list of 300 change tickets, plus the sample drawn from it" },
+          { id: "folder", label: "A signed access-review sheet filed as CC6.2-access-review-2026-Q1" },
+          { id: "shot", label: "An undated screenshot of the MFA policy with no account shown" },
+          { id: "backdate", label: "An approval written now and dated to last quarter" },
+        ],
+        answer: ["export", "tickets", "folder"],
+        explanation:
+          "Lesson 5: good evidence is relevant, complete, dated and traceable to a source system, and the auditor samples from a population you can produce. A weak screenshot is a gap in evidence, and back-dating is an integrity problem that can turn a finding into something far worse.",
+      },
+      {
+        id: "gaps",
+        kind: "table",
+        lesson: 5,
+        prompt: "Compare the control list with what the evidence shows. Classify each control.",
+        columns: ["Control", "Status"],
+        rows: [
+          { id: "access", label: "Quarterly access review", cells: [{ id: "access", column: "Status" }] },
+          { id: "retention", label: "Log retention of 12 months", cells: [{ id: "retention", column: "Status" }] },
+          { id: "training", label: "Security training for every new hire", cells: [{ id: "training", column: "Status" }] },
+          { id: "card", label: "Hosted payment page, no card data on our servers", cells: [{ id: "card", column: "Status" }] },
+        ],
+        options: [
+          { id: "noevid", label: "Control exists but evidence is missing for recent quarters" },
+          { id: "failed", label: "Control failed: it does not meet the stated requirement" },
+          { id: "partial", label: "Mostly met, with a small number of exceptions to fix" },
+          { id: "ok", label: "Met, with current evidence" },
+        ],
+        answer: { access: "noevid", retention: "failed", training: "partial", card: "ok" },
+        explanation:
+          "Lesson 5: a gap is a requirement with no control, a control with no evidence, or a control that failed. Ninety days of logs against a twelve-month requirement is a failure. Three missing training records is a small exception to fix. Record every gap with an owner and a date rather than hiding it.",
+      },
+      {
+        id: "map",
+        kind: "table",
+        lesson: 6,
+        prompt: "The quarterly access review control is mapped to several frameworks. Choose the coverage for each, using the lesson's example.",
+        columns: ["Framework", "Coverage"],
+        rows: [
+          { id: "soc", label: "SOC 2 logical access criteria", cells: [{ id: "soc", column: "Coverage" }] },
+          { id: "hipaa", label: "HIPAA information access management, where the list of ePHI systems is missing", cells: [{ id: "hipaa", column: "Coverage" }] },
+          { id: "pcir", label: "PCI DSS review of user accounts (cardholder systems only)", cells: [{ id: "pcir", column: "Coverage" }] },
+        ],
+        options: [
+          { id: "full", label: "Full" },
+          { id: "partial", label: "Partial" },
+          { id: "none", label: "None" },
+        ],
+        answer: { soc: "full", hipaa: "partial", pcir: "full" },
+        explanation:
+          "Lesson 6: record coverage as full, partial or none, and note what is missing, here the ePHI system list. Mappings are rarely exact, and passing one framework does not prove another.",
+      },
+    ],
+  },
 ];
