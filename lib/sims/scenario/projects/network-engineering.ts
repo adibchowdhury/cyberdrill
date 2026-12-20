@@ -11529,4 +11529,176 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "hybrid-connectivity",
+    slug: "connect-the-office-to-the-cloud",
+    ticket: {
+      id: "NET-62001",
+      title: "Connect the Office to the Cloud",
+      priority: "High",
+      from: "Dana Whitfield, Network Operations Lead",
+      request:
+        "The new order system goes live in a cloud network in three weeks, and the office and the data centre need private access to it. Please choose how we connect, find out why the first tunnel will not come up, and then why traffic still fails once it is up. I need the fix and the order of the checks written down for the night engineer.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the address plan, the tunnel and routing output.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Cloud link for the order system\n\nHi,\nthe order system moves to a cloud network on 11 January. We need the office and, later, the data centre to reach it privately. A dedicated circuit from our provider takes about eight weeks to deliver, and finance has said that anything carrying customer data must be encrypted in transit. The cloud team has already built the network and is waiting for us. The office router sits behind a NAT device at the edge, and one outage in the first month is acceptable but a total loss of the link is not.\nThanks, Dana",
+      },
+      {
+        id: "plan",
+        title: "Address plan",
+        kind: "table",
+        body:
+          "Network | Range\nOffice | 192.168.0.0/16\nData centre | 10.10.0.0/16\nCloud network (as built) | 10.10.0.0/16\nOrder app subnet (as built) | 10.10.11.0/24",
+      },
+      {
+        id: "tunnel",
+        title: "First tunnel attempt",
+        kind: "log",
+        body:
+          "Provider console (connection to the office router)\nTunnel 1: DOWN   IKE version 2, AES-256, SHA-256, DH group 14\nTunnel 2: DOWN   (no customer gateway answers)\n\nOffice-R1# show crypto ikev2 sa\n(no IKEv2 SAs)\nOffice-R1# show running-config | section ikev2\ncrypto ikev2 proposal CLOUD-PROP\n encryption aes-cbc-256\n integrity sha256\n group 5\ncrypto ikev2 policy CLOUD-POL\n proposal CLOUD-PROP\n (only the tunnel to the first provider endpoint is configured)\n\nEdge firewall rules from outside to the router's NAT address\npermit udp any any eq 500\npermit esp any any\ndeny ip any any log",
+      },
+      {
+        id: "after",
+        title: "After the tunnel came up",
+        kind: "log",
+        body:
+          "Office-R1# show ip bgp summary\nNeighbor      V   AS  Up/Down  State/PfxRcd\n169.254.10.1  4 64512  00:41:07  1\n\nOffice-R1# show ip route 10.20.0.0\nB   10.20.0.0/16 [20/0] via 169.254.10.1\n\nOffice-R1# ping 10.20.11.15\n!!!!!   (5/5 success)\nOffice-R1# ping 10.20.11.15 size 1450 df-bit\n.....   (0/5)\n\nFrom the file server at 192.168.10.5: ping 10.20.11.15 times out, and a large copy to the order app stalls after a few seconds.\n\nCloud route table rtb-app (subnet 10.20.11.0/24)\nDestination    Target\n10.20.0.0/16   local\n0.0.0.0/0      nat-gateway\n\nSecurity group sg-app, inbound\nTCP 445 from 10.20.0.0/16\nICMP from 10.20.0.0/16",
+      },
+    ],
+    parts: [
+      {
+        id: "design",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which design meets the go-live date, the encryption rule and the need for a backup?",
+        options: [
+          { id: "wait", label: "Order the dedicated circuit and delay go-live for eight weeks, because a VPN is never suitable for business traffic." },
+          { id: "vpn", label: "Start with a site-to-site VPN with both tunnels now, and add the dedicated link later with the VPN kept as its backup." },
+          { id: "single", label: "Build one VPN tunnel now and one dedicated circuit later, and drop the VPN once the circuit is live." },
+          { id: "open", label: "Publish the order system on the internet and secure it with passwords, so no link is needed." },
+        ],
+        answer: "vpn",
+        explanation:
+          "Lesson 1: a VPN is quick to set up, so it meets the date, and it is encrypted. A dedicated link gives steadier latency and takes longer to order, and the common pattern is a dedicated link as the main path with a VPN as the backup. A single connection with no backup is a common mistake.",
+      },
+      {
+        id: "overlap",
+        kind: "single",
+        lesson: 1,
+        prompt: "The cloud network was built as 10.10.0.0/16, the same as the data centre. Which range should the cloud team rebuild it with?",
+        options: [
+          { id: "dc", label: "10.10.64.0/18, a part of the data centre range, so the two stay close together." },
+          { id: "office", label: "192.168.50.0/24, because the office has plenty of room left." },
+          { id: "keep", label: "Keep 10.10.0.0/16 and use NAT on both sides to hide the overlap." },
+          { id: "new", label: "10.20.0.0/16, a range that does not overlap the office or the data centre." },
+        ],
+        answer: "new",
+        explanation:
+          "Lesson 1: the on-premises and cloud ranges must be different, or routing cannot tell them apart, and the overlap should be found before the cloud network is built. A range that sits inside the data centre or office ranges is still an overlap.",
+      },
+      {
+        id: "vpnfix",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which changes bring both tunnels up?",
+        options: [
+          { id: "dh", label: "Change the router's IKEv2 group from 5 to 14 so the proposal matches the provider's." },
+          { id: "second", label: "Configure the second tunnel to the other provider endpoint as well." },
+          { id: "nat", label: "Allow UDP 4500 from outside to the router's NAT address, as well as UDP 500 and ESP." },
+          { id: "plain", label: "Turn off encryption on the router so the two sides cannot disagree about it." },
+          { id: "key", label: "Make the pre-shared key longer on the router only." },
+        ],
+        answer: ["dh", "second", "nat"],
+        explanation:
+          "Lesson 2: both sides must agree on the IKE settings, so group 5 against 14 keeps the tunnel down. The router is behind NAT, so IPsec also needs UDP 4500. Both of the provider's tunnels should be configured so one can fail. Encryption is required, and a key must match on both ends.",
+      },
+      {
+        id: "mss",
+        kind: "single",
+        lesson: 2,
+        prompt: "Small pings work, but a 1450-byte DF ping fails and big file copies stall. What is the right fix?",
+        options: [
+          { id: "mss", label: "Lower the TCP maximum segment size on the tunnel to the provider's recommended value, around 1,350 bytes." },
+          { id: "jumbo", label: "Raise the MTU on the tunnel interface above 1500, so it is bigger than the packets." },
+          { id: "drop", label: "Block ICMP at the edge so the failing pings stop being sent." },
+          { id: "bgp", label: "Reset the BGP session, because large packets are lost when the session is old." },
+        ],
+        answer: "mss",
+        explanation:
+          "Lesson 2: IPsec adds overhead, so lower the TCP MSS on the tunnel so packets are not fragmented or dropped. Lesson 5 adds that ping working is not proof the MTU is right. The lesson's fix is a lower MSS on the tunnel, not a bigger MTU.",
+      },
+      {
+        id: "return",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The tunnel is up and BGP is established, but the file server cannot reach 10.20.11.15. Which two things are missing on the cloud side?",
+        options: [
+          { id: "static", label: "A static route for 10.20.0.0/16 on Office-R1, which already has the BGP route." },
+          { id: "route", label: "A route for the office range 192.168.0.0/16 in rtb-app pointing at the VPN gateway, for example by turning on route propagation." },
+          { id: "sg", label: "A rule in sg-app that allows the office range 192.168.0.0/16." },
+          { id: "reset", label: "A restart of the BGP session, so it re-sends the prefix." },
+          { id: "default", label: "An advertised default route 0.0.0.0/0 from the office." },
+        ],
+        answer: ["route", "sg"],
+        explanation:
+          "Lesson 4: the cloud route table needs a route back to the on-premises ranges through the gateway, and lesson 5 adds that the security rules must allow the other side's ranges. The office router already has the cloud route, and advertising a default route by accident would pull internet traffic through the link.",
+      },
+      {
+        id: "prefer",
+        kind: "single",
+        lesson: 4,
+        prompt: "When the dedicated link arrives, how should the data centre make sure the VPN is used only as the backup?",
+        options: [
+          { id: "equal", label: "Advertise the same prefixes with the same preference on both, so traffic is shared." },
+          { id: "static", label: "Use static routes on both, because they are removed automatically when a link fails." },
+          { id: "prepend", label: "Use BGP on both and make the VPN less preferred, for example by prepending its AS path or lowering its local preference." },
+          { id: "shut", label: "Shut the VPN down once the circuit is up and bring it back by hand." },
+        ],
+        answer: "prepend",
+        explanation:
+          "Lesson 4: with both a dedicated link and a VPN, make the dedicated link preferred by lengthening the AS path on the backup or setting local preference. BGP withdraws routes when a session drops, so traffic moves to the backup, while a static route stays after a failure. Equal preferences let the backup carry traffic while the main link is healthy.",
+      },
+      {
+        id: "encrypt",
+        kind: "single",
+        lesson: 3,
+        prompt: "Finance says the data centre's dedicated circuit is private, so customer data needs no further protection on it. What is the right reply?",
+        options: [
+          { id: "ipsec", label: "A dedicated circuit is private but not encrypted by default, so add IPsec over it or use MACsec or another provider option." },
+          { id: "agree", label: "Agree, because a private circuit never crosses the internet and is therefore encrypted." },
+          { id: "tls", label: "Agree, because BGP sessions are encrypted on a dedicated link." },
+          { id: "public", label: "Move the traffic to the public virtual interface, which the provider encrypts." },
+        ],
+        answer: "ipsec",
+        explanation:
+          "Lesson 3: a dedicated circuit is private, not encrypted. Where policy needs encryption, add an IPsec VPN over the link or use MACsec or another option the provider offers.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the checks for a hybrid connection that is not working in the order the night engineer should do them.",
+        items: [
+          { id: "names", label: "Check DNS for names, and MTU and MSS if small packets work and large ones fail" },
+          { id: "security", label: "Check cloud security groups and on-premises firewalls for the source and destination" },
+          { id: "link", label: "Check that the tunnel or circuit is up" },
+          { id: "routes", label: "Check the route tables on both sides and the prefixes each side advertises" },
+          { id: "bgp", label: "Check that the BGP session is established and prefixes are received" },
+        ],
+        answer: ["link", "bgp", "routes", "security", "names"],
+        explanation:
+          "Lesson 5: work from the bottom up: the circuit or tunnel first, then the BGP session and the routes in both directions, then the security rules, and then names and MTU. Test from both ends so you see both halves of the path.",
+      },
+    ],
+  },
 ];
