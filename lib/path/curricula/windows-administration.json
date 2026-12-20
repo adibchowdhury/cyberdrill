@@ -5732,7 +5732,7 @@
             "slug": "triage-a-lateral-movement-alert",
             "title": "Triage a Lateral Movement Alert",
             "scenario": "Defender for Identity flagged a service account moving between servers overnight; decide whether it is real and contain it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
