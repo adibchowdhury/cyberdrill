@@ -1347,6 +1347,23 @@ test("Risky upgrade lab: the mistakes the lessons warn about are rejected", () =
 });
 
 
+test("migration wave lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cloud-administration", "cloud-migration-strategies", "plan-the-first-migration-wave")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Starting without a landing zone is not acceptable.
+  assert.equal(isCorrect(part("landing"), "b"), false);
+  // Putting the critical order system in the pilot wave is rejected.
+  assert.equal(isCorrect(part("wave"), ["test", "build", "docs", "intra", "app"]), false);
+  assert.equal(isCorrect(part("wave"), ["test", "build", "docs", "intra", "report", "sql"]), false);
+  // Splitting dependent servers across waves is rejected.
+  assert.equal(isCorrect(part("dependency"), "b"), false);
+  // Deleting the source or calling a running VM a success removes the way back.
+  assert.equal(isCorrect(part("rollback"), ["keep", "decision", "accept", "copyback", "delete"]), false);
+  // Copying 30 TB over the shared link is not the plan.
+  assert.equal(isCorrect(part("data"), { orders: "online", reporting: "offline", archive: "network" }), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
