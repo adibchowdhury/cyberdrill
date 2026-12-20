@@ -8698,4 +8698,154 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "linux-performance-monitoring",
+    slug: "diagnose-a-slow-linux-server",
+    ticket: {
+      id: "INC-3059",
+      title: "Diagnose a Slow Linux Server",
+      priority: "High",
+      from: "Jo Alvarez, Support Lead",
+      request:
+        "The reports server app02 is slow every afternoon and the support desk is getting calls. Find the bottleneck, back it with the numbers, and tell me what to change. Please do not restart anything until we know the cause.",
+      requirements: [
+        "Use the evidence on this page: Jo's note, the live readings from app02 and the sar history.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jo's note",
+        kind: "email",
+        body:
+          "Subject: INC-3059 app02 slow in the afternoon\n\nHi,\nUsers say reports take minutes between about 14:00 and 16:00, and are fine in the morning. A nightly export job also runs on app02, and a new analytics job was added to the 14:00 schedule two weeks ago. app02 is an Ubuntu 24.04 virtual machine with 4 CPUs.\nJo",
+      },
+      {
+        id: "live",
+        title: "Readings on app02 at 14:40",
+        kind: "log",
+        body:
+          "$ nproc\n4\n\n$ uptime\n 14:40:12 up 31 days, 3:02, 2 users, load average: 6.80, 6.10, 3.20\n\n$ vmstat 1 4\nprocs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----\n r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st\n 1  6      0 412000  96000 5100000    0    0  9800  7200  900 1500  3  2 20 75  0\n 0  7      0 408000  96000 5110000    0    0 10100 6900  880 1450  2  2 18 78  0\n\n$ free -h\n               total        used        free      shared  buff/cache   available\nMem:            15Gi       4.1Gi       400Mi       210Mi        11Gi        11Gi\nSwap:          2.0Gi          0B       2.0Gi",
+      },
+      {
+        id: "disk",
+        title: "iostat and df on app02 at 14:42",
+        kind: "log",
+        body:
+          "$ iostat -x 1 2     (second report)\nDevice   r/s    w/s   rkB/s   wkB/s  r_await  w_await  %util\nsda      410    260   9900    7100    58.20    95.40   99.8\n\n$ df -h /data\nFilesystem  Size  Used Avail Use% Mounted on\n/dev/sda2   200G  120G   80G  60% /data\n\n$ df -i /data\nFilesystem   Inodes  IUsed   IFree IUse% Mounted on\n/dev/sda2  13107200 410211 12696989    4% /data\n\n$ sudo iotop -o -b -n 1 | head -4\n  PID USER   DISK READ  DISK WRITE  COMMAND\n 8841 analyt  9.1 M/s    6.4 M/s    python3 analytics_job.py",
+      },
+      {
+        id: "sar",
+        title: "sar -q and sar -u for today (excerpt)",
+        kind: "log",
+        body:
+          "$ sar -q -s 10:00:00 -e 16:00:00\n10:00:01  runq-sz plist-sz ldavg-1 ldavg-5 ldavg-15\n12:00:01        1      410    0.30    0.28    0.25\n13:50:01        1      412    0.40    0.35    0.30\n14:00:01        2      420    4.10    1.80    0.80\n14:30:01        1      425    6.90    6.20    3.00\n\n$ sar -u -s 13:50:00 -e 14:40:00\n          %user  %nice  %system  %iowait  %steal  %idle\n13:50:01   3.10   0.00     1.90     0.40    0.00  94.60\n14:10:01   2.80   0.00     2.10    71.20    0.00  23.90\n14:30:01   2.60   0.00     2.00    76.50    0.00  18.90",
+      },
+    ],
+    parts: [
+      {
+        id: "load",
+        kind: "single",
+        lesson: 1,
+        prompt: "How should you read the load average of 6.80, 6.10, 3.20 on app02?",
+        options: [
+          { id: "a", label: "It is above the 4 CPUs and rising, so tasks are waiting, but load alone does not say which resource is the cause." },
+          { id: "b", label: "It is below 10, so there is no problem." },
+          { id: "c", label: "It is high, which proves the CPUs are saturated." },
+          { id: "d", label: "The 15-minute value is the one that matters, so the server is healthy." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: compare load with the number of CPUs (nproc is 4) and read the trend: the 1-minute value is above the 15-minute value, so load is rising. On Linux, load also counts tasks in uninterruptible sleep, so a high load does not by itself mean busy CPUs.",
+      },
+      {
+        id: "cpu-mem",
+        kind: "multi",
+        lesson: 2,
+        prompt: "What do the vmstat and free readings rule out? Choose all that apply.",
+        options: [
+          { id: "cpu", label: "A CPU bottleneck: user plus system time is only about 5 percent and the CPUs are largely idle or waiting." },
+          { id: "mem", label: "A memory bottleneck: available memory is 11Gi, swap is unused and si and so are 0." },
+          { id: "free", label: "A memory problem, because free shows only 400Mi." },
+          { id: "steal", label: "Hypervisor steal: st is 0." },
+          { id: "oom", label: "Nothing, because the first vmstat line is the most reliable one." },
+        ],
+        answer: ["cpu", "mem", "steal"],
+        explanation:
+          "Lesson 2: look at available, not free, because the page cache uses spare memory and gives it back. With no swapping, low us and sy, and st at 0, the CPU, memory and hypervisor are not the problem. The first vmstat line is an average since boot and is ignored for current problems.",
+      },
+      {
+        id: "wa",
+        kind: "single",
+        lesson: 2,
+        prompt: "What does a wa value of 75 to 78 with 6 or 7 blocked tasks (b) point to?",
+        options: [
+          { id: "a", label: "The CPUs are waiting on slow disk or storage I/O, so look at the disk next." },
+          { id: "b", label: "The kernel is using too much CPU time." },
+          { id: "c", label: "The host is overcommitted and stealing CPU." },
+          { id: "d", label: "Programs are swapping heavily." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: high wa points to a disk or storage problem, not a CPU one. Blocked tasks (b) are waiting on I/O. High st would mean an overcommitted host, and swapping would show in si and so.",
+      },
+      {
+        id: "disk-evidence",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which readings show the disk is the bottleneck, and who is causing it? Choose all that apply.",
+        options: [
+          { id: "util", label: "The device sda is at about 99.8 percent %util with r_await of 58 ms and w_await of 95 ms." },
+          { id: "iotop", label: "iotop -o shows analytics_job.py (PID 8841) doing most of the reads and writes." },
+          { id: "space", label: "df -h and df -i show the filesystem is not full of space or inodes, so this is saturation, not exhaustion." },
+          { id: "net", label: "The network is dropping packets." },
+          { id: "full", label: "The /data filesystem is full." },
+        ],
+        answer: ["util", "iotop", "space"],
+        explanation:
+          "Lesson 3: a device near 100 percent utilisation with long await times is saturated, iotop names the process responsible, and df -h (60 percent) and df -i (4 percent) rule out a full filesystem or inode table. Nothing in the evidence shows network drops.",
+      },
+      {
+        id: "history",
+        kind: "single",
+        lesson: 4,
+        prompt: "What do the sar reports add to the live readings?",
+        options: [
+          { id: "a", label: "They show the trouble starts at 14:00 and that iowait jumps from under 1 percent to over 70 percent while the CPUs stay mostly idle, matching the new 14:00 job." },
+          { id: "b", label: "They show the problem began two weeks ago." },
+          { id: "c", label: "They prove the nightly export job is the cause." },
+          { id: "d", label: "They show nothing, because sar cannot show the past." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: sar -q and sar -u let you look back, and here they place the change at 14:00 with iowait rising while user and system time stay low. They cannot show the cause by themselves, so match them to what changed: the analytics job added to the 14:00 schedule.",
+      },
+      {
+        id: "report",
+        kind: "table",
+        lesson: 5,
+        prompt: "Complete the findings for Jo: pick the conclusion for each line.",
+        columns: ["Finding"],
+        rows: [
+          { id: "r-bottleneck", label: "The bottleneck", cells: [{ id: "c-bottleneck", column: "Finding" }] },
+          { id: "r-cause", label: "The most likely cause", cells: [{ id: "c-cause", column: "Finding" }] },
+          { id: "r-fix", label: "The recommended next step", cells: [{ id: "c-fix", column: "Finding" }] },
+        ],
+        options: [
+          { id: "disk", label: "Disk I/O on sda" },
+          { id: "cpu", label: "CPU" },
+          { id: "mem", label: "Memory" },
+          { id: "job", label: "The analytics job started at 14:00, which saturates the disk" },
+          { id: "leak", label: "A memory leak in the reports app" },
+          { id: "move", label: "Change one thing, such as moving the job off the peak hours or giving it its own disk, then measure again" },
+          { id: "cpus", label: "Add more CPUs and several tuning changes at once" },
+        ],
+        answer: { "c-bottleneck": "disk", "c-cause": "job", "c-fix": "move" },
+        explanation:
+          "Lesson 5: match the evidence to the cause (high wa, high disk await, idle CPUs, no swapping), change one thing at a time and measure again, and do not add hardware without evidence that the resource is the limit. A restart would not have changed the cause.",
+      },
+    ],
+  },
 ];
