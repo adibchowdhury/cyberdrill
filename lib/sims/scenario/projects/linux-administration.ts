@@ -8078,4 +8078,145 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "database-administration-basics",
+    slug: "install-and-back-up-a-database",
+    ticket: {
+      id: "REQ-3056",
+      title: "Install and Back Up a Database",
+      priority: "Normal",
+      from: "Dana Fisher, Application Owner",
+      request:
+        "The new orders app needs a PostgreSQL database on db02. Install it, give the app its own restricted user, let only the app server connect, and schedule a nightly backup. I want proof that the backup restores before we go live.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the pg_hba.conf draft and the first backup attempt.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3056 orders database\n\nHi,\ndb02 is a fresh Ubuntu 24.04 server at 10.0.0.11. The orders app runs on app01 at 10.0.0.20 and needs one database called ordersdb. It only reads and writes rows; developers change the tables themselves with a different account. Backups must not sit on the database disk: /backup is a separate mounted volume. Keep 7 daily copies.\nDana",
+      },
+      {
+        id: "hba",
+        title: "pg_hba.conf draft (written by a colleague)",
+        kind: "log",
+        body:
+          "# TYPE  DATABASE  USER      ADDRESS        METHOD\nhost    all       all       0.0.0.0/0      scram-sha-256\nhost    ordersdb  ordersapp 10.0.0.20/32   scram-sha-256\n\n# postgresql.conf\nlisten_addresses = '*'",
+      },
+      {
+        id: "backup",
+        title: "First backup attempt",
+        kind: "log",
+        body:
+          "$ cat /etc/cron.d/orders-backup\n30 2 * * * postgres pg_dump -Fc ordersdb > /var/lib/postgresql/ordersdb-$(date +\\%F).dump\n\n$ ls -l /var/lib/postgresql/\n-rw-r--r-- 1 postgres postgres 0 Dec 18 02:30 ordersdb-2026-12-18.dump\n\n$ sudo journalctl -u cron --since '02:30' --no-pager\nDec 18 02:30:01 db02 CRON[2210]: (postgres) CMD (pg_dump -Fc ordersdb > /var/lib/postgresql/ordersdb-$(date +\\%F).dump)\nDec 18 02:30:01 db02 CRON[2209]: (CRON) info (No MTA installed, discarding output)",
+      },
+    ],
+    parts: [
+      {
+        id: "install",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps in the order that gets PostgreSQL running on db02.",
+        items: [
+          { id: "check", label: "Check it with sudo -u postgres psql -c 'SELECT version();' and pg_isready" },
+          { id: "install", label: "Run sudo apt install postgresql" },
+          { id: "enable", label: "Run sudo systemctl enable --now postgresql so it starts at boot" },
+        ],
+        answer: ["install", "enable", "check"],
+        explanation:
+          "Lesson 2: install the package from the distribution, enable the service so it starts at boot, then confirm it answers with pg_isready and a version query through the postgres operating system user (peer authentication).",
+      },
+      {
+        id: "user",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which way of creating the application's access follows least privilege?",
+        options: [
+          { id: "a", label: "Create the role ordersapp with LOGIN and a database ordersdb, grant it only the access the app needs, and set its password with \\password so it never appears in history." },
+          { id: "b", label: "Let the app connect as the postgres superuser, because it just works." },
+          { id: "c", label: "Create the role ordersapp, and put its password in the cron file so every script can find it." },
+          { id: "d", label: "Give the developers' account and the app the same role, so there is only one to manage." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: one database and one user per application, the smallest set of privileges that works, and the password entered with \\password rather than typed on a command line. The superuser must never be the app's account, and developers who change tables need a separate account from the running app.",
+      },
+      {
+        id: "hba-fault",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Read the pg_hba.conf draft and the listen_addresses line. Which problems does it have? Choose all that apply.",
+        options: [
+          { id: "any", label: "The first rule lets every user reach every database from any address, and PostgreSQL uses the first matching line." },
+          { id: "listen", label: "listen_addresses = '*' opens the server on every address, when it only needs localhost and 10.0.0.11." },
+          { id: "order", label: "The narrow rule for ordersapp comes after the broad rule, so it never gets a chance to apply." },
+          { id: "method", label: "scram-sha-256 is a weak method and should be replaced with trust." },
+          { id: "port", label: "The rule names port 5432, which is not allowed." },
+        ],
+        answer: ["any", "listen", "order"],
+        explanation:
+          "Lesson 2: pg_hba.conf is read top to bottom and the first match wins, so the 0.0.0.0/0 line makes the later narrow rule pointless. listen_addresses should be limited to the addresses needed. scram-sha-256 is the recommended method, and trust would skip passwords entirely.",
+      },
+      {
+        id: "apply",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the setting for each line of the corrected access configuration.",
+        columns: ["Setting"],
+        rows: [
+          { id: "r-listen", label: "listen_addresses in postgresql.conf", cells: [{ id: "c-listen", column: "Setting" }] },
+          { id: "r-hba", label: "The pg_hba.conf line for the app", cells: [{ id: "c-hba", column: "Setting" }] },
+          { id: "r-apply", label: "How the listen_addresses change takes effect", cells: [{ id: "c-apply", column: "Setting" }] },
+        ],
+        options: [
+          { id: "narrow", label: "'localhost,10.0.0.11'" },
+          { id: "star", label: "'*'" },
+          { id: "one", label: "host ordersdb ordersapp 10.0.0.20/32 scram-sha-256" },
+          { id: "all", label: "host all all 0.0.0.0/0 scram-sha-256" },
+          { id: "restart", label: "sudo systemctl restart postgresql" },
+          { id: "reload", label: "sudo systemctl reload postgresql" },
+        ],
+        answer: { "c-listen": "narrow", "c-hba": "one", "c-apply": "restart" },
+        explanation:
+          "Lesson 2: listen only on localhost and the server's own address, allow one named user from one address to one database, and restart after changing listen_addresses. A reload is enough only for pg_hba.conf.",
+      },
+      {
+        id: "backup-fault",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Read the first backup attempt. What is wrong with it? Choose all that apply.",
+        options: [
+          { id: "disk", label: "The dump is written under /var/lib/postgresql, on the same disk as the database, not to /backup." },
+          { id: "empty", label: "The file is 0 bytes: the job produced no usable backup and nobody checked the size or exit status." },
+          { id: "late", label: "02:30 is too late in the night for a backup to be useful." },
+          { id: "format", label: "-Fc is not a valid pg_dump option." },
+          { id: "retain", label: "Nothing in the job keeps only 7 daily copies." },
+        ],
+        answer: ["disk", "empty", "retain"],
+        explanation:
+          "Lesson 4: a backup on the database disk is lost with the disk, an empty file is not a backup (check the exit status and the size). -Fc is the compressed custom format restored with pg_restore, and a retention rule such as find -mtime +7 -delete is part of the plan.",
+      },
+      {
+        id: "prove",
+        kind: "single",
+        lesson: 4,
+        prompt: "Dana wants proof the backup works before go-live. What does the lesson say to do?",
+        options: [
+          { id: "a", label: "Restore the dump into a scratch database with createdb and pg_restore, then check the tables with psql, and repeat the test on a schedule." },
+          { id: "b", label: "Check that the dump file exists and has a recent date." },
+          { id: "c", label: "Copy /var/lib/postgresql to /backup while the server runs, as a second backup." },
+          { id: "d", label: "Set up a replica, because replication is a backup." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: only a restore proves a backup, so load it into a scratch database and check the data. Copying the data directory of a running server is inconsistent, and Lesson 6 explains that a replica copies mistakes such as a dropped table within moments, so it is not a backup.",
+      },
+    ],
+  },
 ];

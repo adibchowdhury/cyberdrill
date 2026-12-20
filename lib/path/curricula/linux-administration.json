@@ -5143,7 +5143,7 @@
             "slug": "install-and-back-up-a-database",
             "title": "Install and Back Up a Database",
             "scenario": "An app needs a database.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
