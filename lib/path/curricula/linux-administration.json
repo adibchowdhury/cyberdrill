@@ -3363,7 +3363,7 @@
             "slug": "confine-a-service-with-apparmor",
             "title": "Confine a Service With AppArmor",
             "scenario": "A custom service should be confined.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
