@@ -24,7 +24,7 @@ const links: MapLink[] = [
 const zones: MapZone[] = [
   { label: "Servers", tone: "lan", wide: { x: 14, y: 14, w: 160, h: 346 }, narrow: { x: 8, y: 8, w: 324, h: 112 } },
   { label: "Central monitoring", tone: "lan2", wide: { x: 220, y: 14, w: 340, h: 346 }, narrow: { x: 8, y: 140, w: 324, h: 236 } },
-  { label: "On call", tone: "internet", wide: { x: 580, y: 14, w: 146, h: 346 }, narrow: { x: 8, y: 392, w: 324, h: 70 } },
+  { label: "On call", tone: "internet", wide: { x: 580, y: 14, w: 146, h: 346 }, narrow: { x: 8, y: 392, w: 324, h: 100 } },
 ];
 
 const flows: MapFlow[] = [
@@ -55,7 +55,7 @@ export function MonitoringPipelineAlert() {
       flows={flows}
       tags={tags}
       loop={15}
-      size={{ wide: [740, 372], narrow: [340, 470] }}
+      size={{ wide: [740, 372], narrow: [340, 505] }}
     />
   );
 }
