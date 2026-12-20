@@ -12655,4 +12655,242 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "malware-triage-and-safe-analysis",
+    slug: "triage-a-suspicious-attachment",
+    ticket: {
+      id: "INC-4058",
+      title: "Triage a Suspicious Attachment",
+      priority: "High",
+      from: "Tom Reyes, SOC Manager, Northwind Dental Group",
+      request:
+        "Mia Torres in accounts payable forwarded a suspicious invoice. Analyse it safely, decide what it is and what it does, and write up what we should block and search for. A second file from another mailbox needs a verdict as well.",
+      requirements: [
+        "Use the evidence on this page: Mia's message, the sample details, the strings output, the sandbox report, the second file and the draft YARA rules.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Message to the security mailbox",
+        kind: "email",
+        body:
+          "Subject: Odd invoice, forwarded as an attachment\n\nHi SOC,\nThis arrived at 08:42 from a sender I do not know, with the subject \"Overdue invoice March\". It asks me to enable editing and content. I did not click anything and I have left the message unopened since. I forwarded it to you as an attachment. The mail system shows it also went to three other people in finance.\nThanks, Mia\n\nNote from Tom: our policy says samples are not uploaded to public services without the security lead's approval. We have an internal sandbox.",
+      },
+      {
+        id: "sample",
+        title: "Sample details (from the quarantine copy)",
+        kind: "table",
+        body:
+          "Claimed name   invoice_march.docm\nSize           84 KB\nSHA-256        5a17c0de5a17c0de5a17c0de5a17c0de5a17c0de5a17c0de5a17c0de5a17c0de\nFirst bytes    50 4B 03 04\nThreat intel   Hash search: no results\n\nOther files seen in the same mail run (names and first bytes only)\nA  statement.pdf          first bytes 4D 5A 90 00\nB  receipt.docm           first bytes 50 4B 03 04\nC  report.pdf.exe         (not yet opened in the lab)",
+      },
+      {
+        id: "strings",
+        title: "olevba and strings output for invoice_march.docm (isolated lab VM)",
+        kind: "log",
+        body:
+          "AutoOpen                      macro runs when the document opens\npowershell -enc <encoded command>\nfiles.update-sync.example.com\n\\AppData\\Roaming\\Sync\\svchelper.exe\nSyncHelper\nAuthor: J. Smith              (document metadata)\nApplication: Microsoft Word   (document metadata)",
+      },
+      {
+        id: "sandbox",
+        title: "Internal sandbox report for invoice_march.docm (two runs, 2 minutes each)",
+        kind: "log",
+        body:
+          "Score: 8/10\n\nProcess tree\n  winword.exe  (opens invoice_march.docm)\n    powershell.exe  -enc <encoded command>\n\nNetwork\n  DNS lookup  files.update-sync.example.com -> 203.0.113.10\n  TCP 443     203.0.113.10\n\nFiles and registry\n  Created   C:\\Users\\sandbox\\AppData\\Roaming\\Sync\\svchelper.exe\n  Set       HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\SyncHelper -> svchelper.exe\n\nATT&CK listed: T1059, T1547\nNo later-stage payload observed.",
+      },
+      {
+        id: "second",
+        title: "Second file: installer_update.exe (lab VM, internal sandbox)",
+        kind: "log",
+        body:
+          "SHA-256   c0ffee01c0ffee01c0ffee01c0ffee01c0ffee01c0ffee01c0ffee01c0ffee01\nFormat    Windows executable (PE), 1.2 MB\nImports   2 only\nEntropy   7.8 out of 8\nStrings   no readable URLs, domains, paths or commands\n\nSandbox: score 0/10, 2-minute run, no network connections, no files created, no registry changes.",
+      },
+      {
+        id: "yara",
+        title: "Draft YARA rules for the file dropped by the macro (svchelper.exe)",
+        kind: "note",
+        body:
+          "Strings seen in the dropped file in the lab: the mutex Global\\InvMarchSync19, the path \\AppData\\Roaming\\Sync\\svchelper.exe and the command schtasks /create.\n\nRule A: matches when the text kernel32.dll is present. No meta section.\n\nRule B: meta (author, date, description, reference to INC-4058); strings for the mutex, the path and the command; condition: the file starts with MZ and is under 2 MB and 2 of the 3 strings are present.\n\nRule C: matches only when every byte of the sample in this ticket is present in the same order. Meta section included.",
+      },
+    ],
+    parts: [
+      {
+        id: "lab",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Before anything is opened, set up the analysis. Which of these are right? Choose all that apply.",
+        options: [
+          { id: "vm", label: "Use an isolated virtual machine with no route to the corporate network, and a clean snapshot to revert to after the sample" },
+          { id: "sharing", label: "Turn off shared folders, the shared clipboard and drag-and-drop between the VM and the host" },
+          { id: "network", label: "Keep networking off, or routed to a fake contained network, so the sample cannot report back to its operator" },
+          { id: "archive", label: "Keep the original sample unchanged and read-only in an encrypted archive, and record who handled it and when" },
+          { id: "forward", label: "Ask Mia to keep the message forwarded as an attachment rather than open the file or send it by chat" },
+          { id: "laptop", label: "Look at it just quickly on an analyst laptop on the corporate network, because it is only a Word file" },
+          { id: "folder", label: "Leave a shared folder open between the VM and the host so files are easy to move" },
+          { id: "corp", label: "Give the VM the corporate network so it behaves like Mia's computer" },
+        ],
+        answer: ["vm", "sharing", "network", "archive", "forward"],
+        explanation:
+          "Lesson 1: a suspect file is a hazard until proven otherwise. Work in an isolated VM with a clean snapshot, no shared folders, clipboard or drag-and-drop, and networking off or contained, because a sample that reaches the internet can report back or spread. Keep the original unchanged, read-only and in an encrypted archive, and ask for the message as a forwarded attachment. Analysing quickly on a connected laptop is the first mistake the lesson warns about.",
+      },
+      {
+        id: "filetype",
+        kind: "table",
+        lesson: 2,
+        prompt: "The other files in the same mail run have not been opened. Using the file's real content, not its name, say what each one is.",
+        columns: ["File", "What it is"],
+        rows: [
+          { id: "a", label: "A: statement.pdf, first bytes 4D 5A", cells: [{ id: "a", column: "What it is" }] },
+          { id: "b", label: "B: receipt.docm, first bytes 50 4B", cells: [{ id: "b", column: "What it is" }] },
+          { id: "c", label: "C: report.pdf.exe", cells: [{ id: "c", column: "What it is" }] },
+        ],
+        options: [
+          { id: "exe", label: "A Windows executable (MZ) with a misleading name" },
+          { id: "zip", label: "A ZIP-based container, as a macro Office document is; check it for macros" },
+          { id: "double", label: "A double extension meant to hide an executable; check the real type from its content" },
+          { id: "pdf", label: "A genuine PDF, because the name says so" },
+          { id: "text", label: "A plain text file" },
+        ],
+        answer: { a: "exe", b: "zip", c: "double" },
+        explanation:
+          "Lesson 2: do not trust the extension. Windows executables begin with MZ (4D 5A) and ZIP-based files begin with PK (50 4B), so statement.pdf is really an executable and the .docm is a ZIP container to inspect for macros. report.pdf.exe is a double extension, which is meant to disguise the file type.",
+      },
+      {
+        id: "reputation",
+        kind: "single",
+        lesson: 2,
+        prompt: "The SHA-256 of invoice_march.docm returns no results in our threat intelligence. What do you do?",
+        options: [
+          { id: "a", label: "Record it as unknown, not clean. Do not upload the file to a public service under our policy; continue with static analysis and the internal sandbox" },
+          { id: "b", label: "Treat no results as proof it is harmless and close the ticket" },
+          { id: "c", label: "Upload the file to a public reputation site to get a verdict quickly" },
+          { id: "d", label: "Ask Mia to open it and describe what happens" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: no result does not mean safe, because a fresh or targeted sample has no history. Uploading shares the file publicly, which may expose a targeted lure, so check policy first. Searching the hash is fine; the analysis continues in the isolated lab.",
+      },
+      {
+        id: "strings",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which findings from the strings and metadata should go in your notes as leads? Choose all that apply.",
+        options: [
+          { id: "domain", label: "files.update-sync.example.com, noted as found in the macro strings" },
+          { id: "path", label: "\\AppData\\Roaming\\Sync\\svchelper.exe, a dropped file path" },
+          { id: "enc", label: "powershell -enc followed by an encoded command, a strong sign to investigate further in a safe environment" },
+          { id: "author", label: "Author: J. Smith, recorded as proof of who wrote the malware" },
+          { id: "verdict", label: "The single URL string on its own, as a verdict that the file is malicious and nothing more is needed" },
+        ],
+        answer: ["domain", "path", "enc"],
+        explanation:
+          "Lesson 3: strings can reveal domains, paths and commands, and an encoded PowerShell command is a strong sign. Write each down with where you found it. Metadata can be forged, so treat the author as a clue, not proof, and one string is a lead, not a verdict.",
+      },
+      {
+        id: "packed",
+        kind: "single",
+        lesson: 3,
+        prompt: "installer_update.exe has 2 imports, entropy of 7.8 and no readable strings. What does static analysis tell you?",
+        options: [
+          { id: "a", label: "It looks packed. \"No suspicious strings\" is not a clean verdict; move on to the sandbox and keep it as unknown" },
+          { id: "b", label: "It is clean, because no suspicious strings were found" },
+          { id: "c", label: "It is malicious with high confidence, because of its entropy alone" },
+          { id: "d", label: "Run it on your analyst laptop to see what it does" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a packed file often shows few imports and high entropy, and hides its strings. Stopping at \"no suspicious strings\" when the file is packed is a common mistake, and heavy packing means moving to the sandbox rather than guessing. The lesson never suggests running a suspect file outside isolation.",
+      },
+      {
+        id: "sandbox",
+        kind: "table",
+        lesson: 4,
+        prompt: "Read the sandbox report for invoice_march.docm. What does each observation tell you?",
+        columns: ["Observation", "What it means"],
+        rows: [
+          { id: "tree", label: "winword.exe starts powershell.exe", cells: [{ id: "tree", column: "What it means" }] },
+          { id: "run", label: "Run key SyncHelper points at svchelper.exe", cells: [{ id: "run", column: "What it means" }] },
+          { id: "net", label: "DNS lookup then a connection to 203.0.113.10", cells: [{ id: "net", column: "What it means" }] },
+          { id: "score", label: "Score 8/10", cells: [{ id: "score", column: "What it means" }] },
+        ],
+        options: [
+          { id: "parent", label: "Suspicious parent and child: a classic sign of a malicious macro (T1059)" },
+          { id: "persist", label: "Persistence, so it survives a restart (T1547)" },
+          { id: "ioc", label: "Network indicators to record and defang" },
+          { id: "start", label: "A starting point only; read the evidence behind it" },
+          { id: "author", label: "Proof of who wrote it" },
+        ],
+        answer: { tree: "parent", run: "persist", net: "ioc", score: "start" },
+        explanation:
+          "Lesson 4: read the report in order. Word launching PowerShell is the classic macro sign, a Run key is persistence that maps to T1547, the DNS name and address are network indicators, and the score is only a starting point. Relying on the score alone is a mistake the lesson warns about.",
+      },
+      {
+        id: "quiet",
+        kind: "single",
+        lesson: 4,
+        prompt: "The sandbox report for installer_update.exe is quiet: score 0/10 after 2 minutes, nothing observed. What is the right conclusion?",
+        options: [
+          { id: "a", label: "Not final. The sample may wait, detect the sandbox or need specific files, so combine it with the static findings and state that the behaviour is unknown" },
+          { id: "b", label: "The file is harmless, because the score is 0" },
+          { id: "c", label: "Run it on an analyst laptop, because the sandbox showed nothing dangerous" },
+          { id: "d", label: "Release it to the user, because the report is clean" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: sandboxes can be evaded, and a quiet report does not prove a file is harmless. Combine it with the static findings, here a packed file, and say what you could not determine. Never run a suspect file outside isolation.",
+      },
+      {
+        id: "report",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Write up and act on invoice_march.docm. Which are right? Choose all that apply.",
+        options: [
+          { id: "block", label: "Add the domain and the hash to the email gateway, proxy or EDR block list, and write a detection for the macro-starts-PowerShell behaviour, not only the hash" },
+          { id: "search", label: "Search the mail logs for the three other recipients and the SIEM for hosts that contacted the domain or 203[.]0[.]113[.]10" },
+          { id: "iocs", label: "List the confirmed indicators defanged, each with its source and confidence, and keep facts apart from judgement" },
+          { id: "unsure", label: "State what you could not determine, such as a 2-minute run and no later-stage payload observed" },
+          { id: "opened", label: "Check whether anyone opened the file, and hand the case to incident response if they did" },
+          { id: "raw", label: "Paste the whole raw sandbox report into the ticket in place of a conclusion" },
+          { id: "all", label: "List every string found as an indicator so nothing is missed" },
+          { id: "done", label: "Block the hash and close the ticket, because the hash is the indicator" },
+        ],
+        answer: ["block", "search", "iocs", "unsure", "opened"],
+        explanation:
+          "Lesson 5: a triage report says what it is, what it does, how sure you are and what to do. Block and search, and write a detection for the behaviour because the hash is trivial for an attacker to change. List indicators with source and confidence, defanged, and say what is unknown, because \"not observed\" is not \"does not exist\". Check who opened it, since a run file moves the case to incident response. Raw dumps and noisy lists are the mistakes the lesson warns about.",
+      },
+      {
+        id: "yara",
+        kind: "single",
+        lesson: 6,
+        prompt: "Which draft rule for the dropped file would you take forward to testing?",
+        options: [
+          { id: "a", label: "Rule A: one common string, kernel32.dll, with no meta" },
+          { id: "b", label: "Rule B: three distinctive strings, an MZ header and size test, 2 of 3 required, with meta" },
+          { id: "c", label: "Rule C: matches only the exact sample, with meta" },
+          { id: "d", label: "None: a YARA rule cannot be built from triage findings" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 6: a good rule combines several independent, distinctive features (a mutex, a path, a command and a header test) and has meta so nobody forgets why it exists. A common string matches legitimate software, and a rule that matches only the exact sample is evaded by any small change.",
+      },
+      {
+        id: "deploy",
+        kind: "order",
+        lesson: 6,
+        prompt: "Put the rule's test and deployment steps in order.",
+        items: [
+          { id: "block", label: "Move to blocking only once the false positive rate is acceptable" },
+          { id: "clean", label: "Run it on a large set of clean files, where it should not match" },
+          { id: "alert", label: "After review, deploy it alert-only in the scanning tool" },
+          { id: "original", label: "Run it on the original sample in the isolated lab, where it must match" },
+          { id: "variants", label: "Run it on related variants" },
+        ],
+        answer: ["original", "variants", "clean", "alert", "block"],
+        explanation:
+          "Lesson 6: test the rule against the original sample (it must match), then related variants, then a large set of clean files (it should not match). Deploy it in a staged way, alert-only first, and block only when the false positive rate is acceptable. Deploying without testing against clean files is a common mistake.",
+      },
+    ],
+  },
 ];

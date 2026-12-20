@@ -5627,7 +5627,7 @@
             "slug": "triage-a-suspicious-attachment",
             "title": "Triage a Suspicious Attachment",
             "scenario": "A suspicious attachment reached a mailbox. Analyse it safely in an isolated environment and report what it does.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
