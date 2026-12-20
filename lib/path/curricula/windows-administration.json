@@ -4198,7 +4198,7 @@
             "slug": "recover-the-forest-after-ransomware",
             "title": "Recover the Forest After Ransomware",
             "scenario": "Every domain controller is encrypted; restore one DC per domain from backup in an isolated network, seize roles, reset krbtgt twice and clean up metadata.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
