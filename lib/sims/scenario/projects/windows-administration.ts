@@ -3449,6 +3449,168 @@ export const scenarioProjects: ScenarioProject[] = [
           "Lesson 4: IPsec authenticates computers, in a domain Kerberos is the simplest method, and Request lets you test before Require drops unauthenticated traffic. Setting Require before clients have the policy cuts them off.",
       },
     ],
+  },  {
+    path: "windows-administration",
+    module: "identity-security",
+    slug: "roll-out-mfa-and-conditional-access",
+    ticket: {
+      id: "REQ-2063",
+      title: "Roll Out MFA and Conditional Access",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "Require MFA for everyone without locking anyone out. Our Contoso tenant has Entra ID P2. Plan the rollout: which methods, which policies, how admins get their roles, how we react to risky sign-ins, and what protects us if a policy goes wrong.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the sign-in summary and the current policy list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: MFA before the insurance renewal\n\nHi,\nOur insurer wants MFA for everyone and for admins in particular. Last month someone's password was guessed and I do not want a repeat. Please do not lock the whole company out on day one, and make sure we can still get into the tenant if something goes wrong. The warehouse still has a scanner that sends mail with an old protocol.\nThanks, Priya",
+      },
+      {
+        id: "signins",
+        title: "Sign-in summary, last 7 days",
+        kind: "table",
+        body:
+          "Client | Sign-ins | Notes\nBrowser and modern apps | 41,200 | MFA registered by 72% of users\nPOP / IMAP / SMTP AUTH (legacy) | 1,380 | 1,310 from one external address, 70 from the warehouse scanner\nAdmin portal sign-ins | 96 | 6 people hold Global Administrator permanently\nRisky sign-ins (medium) | 14 | 11 from an anonymous IP, 3 from a user who travelled",
+      },
+      {
+        id: "policies",
+        title: "Policies and accounts today",
+        kind: "log",
+        body:
+          "PS> Get-MgIdentityConditionalAccessPolicy | Select-Object DisplayName, State\nDisplayName               State\nOld test - everyone       disabled\n\nPS> Get-MgUser -Filter \"startsWith(userPrincipalName,'emergency')\" | Select-Object UserPrincipalName\n(no results)\n\nPer-user MFA is enabled for 40 accounts. Security defaults: off.",
+      },
+    ],
+    parts: [
+      {
+        id: "methods",
+        kind: "table",
+        lesson: 1,
+        prompt: "Choose how each sign-in method should be treated in the rollout.",
+        columns: ["Treatment"],
+        rows: [
+          { id: "fido", label: "FIDO2 security key or passkey", cells: [{ id: "fido-t", column: "Treatment" }] },
+          { id: "auth", label: "Microsoft Authenticator with number matching", cells: [{ id: "auth-t", column: "Treatment" }] },
+          { id: "sms", label: "SMS text message", cells: [{ id: "sms-t", column: "Treatment" }] },
+        ],
+        options: [
+          { id: "pr", label: "Phishing-resistant: use for administrators" },
+          { id: "strong", label: "Strong: the standard method for staff" },
+          { id: "weak", label: "Weakest: only when nothing better is possible" },
+        ],
+        answer: { "fido-t": "pr", "auth-t": "strong", "sms-t": "weak" },
+        explanation:
+          "Lesson 1: passkeys and FIDO2 keys are tied to the real sign-in site so a fake page cannot capture them; Authenticator with number matching is strong; SMS and voice are the weakest because phone numbers can be hijacked.",
+      },
+      {
+        id: "enforce-order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the safe rollout of the require-MFA policy in order.",
+        items: [
+          { id: "on", label: "Switch the policy from Report-only to On" },
+          { id: "register", label: "Announce the date and have users register their methods, starting with a pilot group" },
+          { id: "review", label: "Read the Conditional Access results in the sign-in log and fix what surprised you" },
+          { id: "report", label: "Create the policy in Report-only mode" },
+          { id: "week", label: "Wait about a week while it records results" },
+        ],
+        answer: ["register", "report", "week", "review", "on"],
+        explanation:
+          "Lessons 1 and 2: enforcing before users have registered a method locks people out, and skipping report-only mode hides the problems until they hit users. Register, report-only for about a week, read the results, then switch on.",
+      },
+      {
+        id: "legacy",
+        kind: "single",
+        lesson: 2,
+        prompt: "1,310 legacy sign-ins come from one external address, yet MFA is required for everyone. Why do they still get in, and what is the fix?",
+        options: [
+          { id: "a", label: "Legacy protocols such as POP, IMAP and basic SMTP cannot do MFA; block legacy authentication with a policy that targets Other clients, and move the scanner to a modern method." },
+          { id: "b", label: "Require MFA a second time for legacy clients, since the first one failed." },
+          { id: "c", label: "Turn off Conditional Access so the scanner keeps working." },
+          { id: "d", label: "Ask attackers to use browsers instead." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: legacy authentication cannot do MFA, so attackers use it to bypass MFA. Block it with a policy that targets Other clients, and fix the one old device rather than leaving the door open.",
+      },
+      {
+        id: "policy-set",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Select every setting that belongs in the starting set of Conditional Access policies.",
+        options: [
+          { id: "a", label: "Require MFA for all users, with the emergency access group excluded, in Report-only first." },
+          { id: "b", label: "Block legacy authentication (Other clients)." },
+          { id: "c", label: "Require the Phishing-resistant MFA authentication strength for administrator roles." },
+          { id: "d", label: "Turn off the old per-user MFA states once Conditional Access covers those users, so one rule applies." },
+          { id: "e", label: "Require MFA for all users and exclude nobody, including the emergency accounts." },
+          { id: "f", label: "Leave per-user MFA and Conditional Access both on for everyone, to be safe." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lessons 1 and 2: the sensible starting set is require MFA for all users, block legacy authentication and phishing-resistant MFA for admin roles. Mixing per-user MFA with Conditional Access leaves nobody sure which rule applies, and excluding nobody locks everyone out if the policy goes wrong.",
+      },
+      {
+        id: "pim",
+        kind: "single",
+        lesson: 3,
+        prompt: "Six people hold Global Administrator all day. What should you do with them under Privileged Identity Management?",
+        options: [
+          { id: "a", label: "Make most of them eligible for narrower roles that fit their jobs, with time-bound activation, MFA and a justification, and keep few Global Administrators." },
+          { id: "b", label: "Make all six eligible for Global Administrator with the maximum activation time, to be convenient." },
+          { id: "c", label: "Leave the assignments permanent and add an access review once a year." },
+          { id: "d", label: "Give them all permanent Global Administrator and a longer password." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: PIM removes standing rights, assignments become eligible and time-bound, and you pick the least powerful role that does the job. Making everyone eligible for Global Administrator with the longest time defeats the point.",
+      },
+      {
+        id: "risk",
+        kind: "table",
+        lesson: 4,
+        prompt: "Choose the response to each risk situation, using Identity Protection and Conditional Access.",
+        columns: ["Response"],
+        rows: [
+          { id: "signin", label: "Medium or high sign-in risk", cells: [{ id: "signin-r", column: "Response" }] },
+          { id: "user", label: "High user risk (credentials found in a leak)", cells: [{ id: "user-r", column: "Response" }] },
+          { id: "confirmed", label: "An account is confirmed compromised", cells: [{ id: "confirmed-r", column: "Response" }] },
+        ],
+        options: [
+          { id: "mfa", label: "Require MFA" },
+          { id: "pwd", label: "Require a secure password change" },
+          { id: "reset", label: "Reset the password, revoke sessions and check mailbox forwarding rules" },
+          { id: "block", label: "Block every medium-risk sign-in" },
+        ],
+        answer: { "signin-r": "mfa", "user-r": "pwd", "confirmed-r": "reset" },
+        explanation:
+          "Lesson 4: the common pattern is MFA for medium or high sign-in risk and a secure password change for high user risk. For a confirmed compromise, resetting the password is not enough: revoke sessions and look for mailbox forwarding rules. Blocking medium risk locks legitimate users out with no way back.",
+      },
+      {
+        id: "breakglass",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Select every correct step for the emergency access accounts.",
+        options: [
+          { id: "a", label: "Create two cloud-only accounts on the onmicrosoft.com domain, not tied to one person." },
+          { id: "b", label: "Give them a permanent (active) Global Administrator assignment, not an eligible PIM one." },
+          { id: "c", label: "Put them in a group excluded from the Conditional Access policies, and alert on any sign-in." },
+          { id: "d", label: "Store long random passwords offline with more than one trusted person, give each account a different phishing-resistant method, and test them every few months." },
+          { id: "e", label: "Create only one account and use it for routine admin work." },
+          { id: "f", label: "Exclude them from the policies but do not monitor them." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 5: at least two cloud-only accounts, permanent Global Administrator because PIM needs a working sign-in, excluded from policies but monitored, with passwords stored offline, a phishing-resistant method and scheduled tests. One account, routine use or no monitoring are the listed mistakes.",
+      },
+    ],
   },
   {
     path: "windows-administration",

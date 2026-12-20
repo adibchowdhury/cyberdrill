@@ -6332,7 +6332,7 @@
             "slug": "roll-out-mfa-and-conditional-access",
             "title": "Roll Out MFA and Conditional Access",
             "scenario": "Require MFA for everyone without locking anyone out.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
