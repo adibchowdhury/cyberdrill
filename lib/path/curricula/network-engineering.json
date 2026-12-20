@@ -2032,7 +2032,7 @@
             "slug": "restrict-access-to-finance-servers",
             "title": "Restrict Access to Finance Servers",
             "scenario": "Only finance staff should reach the finance servers. Write and place access lists that enforce it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

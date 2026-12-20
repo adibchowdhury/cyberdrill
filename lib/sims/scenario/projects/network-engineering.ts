@@ -4953,4 +4953,177 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "access-control-lists",
+    slug: "restrict-access-to-finance-servers",
+    ticket: {
+      id: "NET-41001",
+      title: "Restrict Access to Finance Servers",
+      priority: "High",
+      from: "Marcus Bell, IT manager",
+      request:
+        "Only finance staff should reach the finance servers. A contractor laptop on the visitor VLAN opened the finance web page during an audit test, which should not be possible. Review the trial access list, write a correct one, place it and tell us how to prove it works without locking anyone out.",
+      requirements: [
+        "Use the evidence on this page: the addressing table, the trial access list and the test results.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "addressing",
+        title: "Addressing on the core router",
+        kind: "table",
+        body:
+          "Network | Subnet | Router interface\nFinance staff | 10.20.40.0/22 (10.20.40.0 to 10.20.43.255) | Gi0/1\nVisitor and contractor | 10.20.80.0/24 | Gi0/2\nFinance servers | 10.30.8.16/28 (10.30.8.16 to 10.30.8.31) | Gi0/3\n\nFinance servers listen on TCP 443 (web) and TCP 1433 (database). Marcus keeps a console cable and a change window on Saturday night.",
+      },
+      {
+        id: "trial",
+        title: "Trial access list and results",
+        kind: "log",
+        body:
+          "ip access-list extended TO-FINANCE\n 10 permit ip any any\n 20 permit tcp 10.20.40.0 255.255.252.0 10.30.8.16 0.0.0.15 eq 443\n 30 deny ip any 10.30.8.16 0.0.0.15\n!\ninterface GigabitEthernet0/3\n ip access-group TO-FINANCE out\n\nTest: contractor laptop 10.20.80.9 opened https://10.30.8.20 (allowed).\nshow access-lists TO-FINANCE:\n    10 permit ip any any (3120 matches)\n    20 permit tcp 10.20.40.0 255.255.252.0 10.30.8.16 0.0.0.15 eq 443 (0 matches)\n    30 deny ip any 10.30.8.16 0.0.0.15 (0 matches)",
+      },
+      {
+        id: "second",
+        title: "Another switch, same intent: a finance user is blocked",
+        kind: "log",
+        body:
+          "Finance user 10.20.41.15 cannot open https://10.30.8.20.\nshow access-lists TO-FINANCE-B:\n    10 deny ip any 10.30.8.16 0.0.0.15 (48 matches)\n    20 permit tcp 10.20.40.0 0.0.3.255 10.30.8.16 0.0.0.15 eq 443 (0 matches)\n    30 permit ip any any (212 matches)",
+      },
+    ],
+    parts: [
+      {
+        id: "wildcard",
+        kind: "single",
+        lesson: 3,
+        prompt: "What wildcard mask matches the finance staff subnet 10.20.40.0/22?",
+        options: [
+          { id: "a", label: "0.0.3.255" },
+          { id: "b", label: "255.255.252.0" },
+          { id: "c", label: "0.0.0.255" },
+          { id: "d", label: "0.0.252.0" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: subtract each octet of the subnet mask from 255. 255.255.252.0 becomes 0.0.3.255, which matches 10.20.40.0 through 10.20.43.255. 255.255.252.0 is the subnet mask, which is the mistake in the trial list.",
+      },
+      {
+        id: "masks",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each address to the right way to write it in an access list.",
+        columns: ["Match", "Write it as"],
+        rows: [
+          { id: "staff", label: "The finance staff subnet 10.20.40.0/22", cells: [{ id: "staff", column: "Write it as" }] },
+          { id: "servers", label: "The finance server range 10.30.8.16/28", cells: [{ id: "servers", column: "Write it as" }] },
+          { id: "one", label: "Only the finance web server 10.30.8.20", cells: [{ id: "one", column: "Write it as" }] },
+          { id: "all", label: "Any address", cells: [{ id: "all", column: "Write it as" }] },
+        ],
+        options: [
+          { id: "w22", label: "10.20.40.0 0.0.3.255" },
+          { id: "w28", label: "10.30.8.16 0.0.0.15" },
+          { id: "host", label: "host 10.30.8.20" },
+          { id: "any", label: "any" },
+          { id: "wrong", label: "10.30.8.16 255.255.255.240" },
+        ],
+        answer: { staff: "w22", servers: "w28", one: "host", all: "any" },
+        explanation:
+          "Lesson 3: a wildcard mask has 0 bits that must match and 1 bits that are ignored. A /28 leaves 4 bits free, so the wildcard is 0.0.0.15. host and any are shortcuts for 0.0.0.0 and 255.255.255.255. 255.255.255.240 is a subnet mask, not a wildcard.",
+      },
+      {
+        id: "flaws",
+        kind: "multi",
+        lesson: 4,
+        prompt: "What is wrong with the trial list? Choose all that apply.",
+        options: [
+          { id: "first", label: "Line 10, permit ip any any, is first, so the lines below it can never match" },
+          { id: "mask", label: "Line 20 uses a subnet mask (255.255.252.0) where a wildcard mask is needed" },
+          { id: "port", label: "Only TCP 443 is permitted, so the database port 1433 that finance applications need is missing" },
+          { id: "implicit", label: "The implicit deny at the end of the list is the cause, because it blocks the contractor" },
+          { id: "counters", label: "Zero matches on lines 20 and 30 and 3,120 on line 10 show that line 10 is catching everything" },
+        ],
+        answer: ["first", "mask", "port", "counters"],
+        explanation:
+          "Lesson 4 and lesson 5: the first match wins, so a broad permit above narrower lines makes them unreachable, and the counters show it. Lesson 3: a subnet mask is not a wildcard. Lesson 2: services are matched by port. The implicit deny is not the problem here; it is never reached because line 10 permits everything.",
+      },
+      {
+        id: "kind",
+        kind: "single",
+        lesson: 2,
+        prompt: "Why does this requirement need an extended list rather than a standard one?",
+        options: [
+          { id: "a", label: "A standard list matches only the source address, but this rule needs a destination and ports (TCP 443 and 1433)" },
+          { id: "b", label: "Extended lists are always faster than standard lists" },
+          { id: "c", label: "Standard lists cannot be applied to an interface" },
+          { id: "d", label: "Standard lists use wildcard masks and extended lists do not" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: standard lists match only the source IP address; extended lists match protocol, source, destination and ports. 'Finance staff may reach only these two ports on the finance servers' needs an extended list. Both kinds use wildcard masks.",
+      },
+      {
+        id: "placement",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which rule of thumb for placement is correct?",
+        options: [
+          { id: "a", label: "Place extended lists close to the source, and standard lists close to the destination" },
+          { id: "b", label: "Place standard lists close to the source, so they stop traffic early" },
+          { id: "c", label: "Place every list on the router's loopback interface" },
+          { id: "d", label: "Placement does not matter if the lines are right" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: extended lists are precise and stop unwanted traffic before it uses the network; a standard list near the source would block that source from everything else along the path. Direction matters too: in is checked before routing, out after it. Applying the list outbound on the server interface, as the trial does, also works and protects the servers even if other paths are added.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the correct entries in order.",
+        items: [
+          { id: "denyall", label: "deny ip any 10.30.8.16 0.0.0.15" },
+          { id: "sql", label: "permit tcp 10.20.40.0 0.0.3.255 10.30.8.16 0.0.0.15 eq 1433" },
+          { id: "permitrest", label: "permit ip any any" },
+          { id: "web", label: "permit tcp 10.20.40.0 0.0.3.255 10.30.8.16 0.0.0.15 eq 443" },
+        ],
+        answer: ["web", "sql", "denyall", "permitrest"],
+        explanation:
+          "Lesson 4: put the most specific entries first and the general ones last. The two permits for finance staff come first, then the deny for everyone else to the finance servers, then permit ip any any so the rest of the network keeps working. The first match wins.",
+      },
+      {
+        id: "troubleshoot",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "On the other switch, a finance user is blocked. The counters show 48 matches on the deny at line 10 and none on the permit at line 20. What is the fix?",
+        options: [
+          { id: "a", label: "The deny is above the permit: remove line 10 and add it back below line 20 (for example as sequence 25), then retest and check the counter on line 20" },
+          { id: "b", label: "Reload the router and hope for the best" },
+          { id: "c", label: "Add permit ip any any at the very top" },
+          { id: "d", label: "Change the wildcard on line 20 to 0.0.0.0" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: read the counters, find the entry that is matching, and check the order. Named lists use sequence numbers, so you can delete line 10 and add the deny back at 25. Change one thing, then repeat the same test and confirm the counter on the permit increases.",
+      },
+      {
+        id: "safe",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which steps make the change safe? Choose all that apply.",
+        options: [
+          { id: "console", label: "Keep a console or out-of-band way in, and make the change in the Saturday night window" },
+          { id: "reload", label: "Use a timed rollback such as reload in 10 before the risky change, and cancel it with reload cancel once the test works" },
+          { id: "remark", label: "Add remark lines and a change record so the next engineer knows which rule serves which requirement" },
+          { id: "test", label: "Test from a finance PC and from the contractor laptop, not from the router itself, and read the counters" },
+          { id: "peak", label: "Make the change at 9 am on Monday so the most people can report problems" },
+        ],
+        answer: ["console", "reload", "remark", "test"],
+        explanation:
+          "Lessons 4 and 5: keep a way in, schedule a quiet window, have a rollback, document the intent, and test with real traffic. Traffic that the router generates itself is not filtered by an outbound list on the same router, so a ping from the router gives a misleading result.",
+      },
+    ],
+  },
 ];
