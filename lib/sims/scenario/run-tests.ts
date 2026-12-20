@@ -1293,6 +1293,26 @@ test("Monday outage lab: the mistakes the lessons warn about are rejected", () =
 });
 
 
+test("Architecture review lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "security-architecture-and-zero-trust-design", "review-an-architecture-design")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Vague feedback, and a VPN with MFA called zero trust, are wrong.
+  assert.equal(isCorrect(part("decision"), "c"), false);
+  assert.equal(isCorrect(part("zt"), ["verify", "breach", "approach", "vpn"]), false);
+  // Checking a flow that crosses no boundary first is not required, and missing flows are wrong.
+  assert.equal(isCorrect(part("boundary"), ["f1", "f3", "f4", "f2"]), false);
+  assert.equal(isCorrect(part("boundary"), ["f1"]), false);
+  // Silent risk acceptance is wrong.
+  assert.equal(isCorrect(part("tradeoff"), ["comp", "exception", "adr", "silent"]), false);
+  // Keeping the flat VPN, and failing open, are wrong.
+  assert.equal(isCorrect(part("remote"), "b"), false);
+  assert.equal(isCorrect(part("failclosed"), ["tenant", "closed", "logs", "open"]), false);
+  // A tool tied to no threat is wrong; the right STRIDE mapping is accepted.
+  assert.equal(isCorrect(part("controls"), { "c-login": "tool", "c-admin": "named", "c-link": "expire", "c-key": "vault" }), false);
+  assert.equal(isCorrect(part("stride"), { t1: "s", t2: "t", t3: "r", t4: "i", t5: "e" }), true);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
