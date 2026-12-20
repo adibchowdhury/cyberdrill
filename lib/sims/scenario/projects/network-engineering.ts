@@ -6870,4 +6870,152 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-attacks-and-mitigation",
+    slug: "respond-to-a-man-in-the-middle-attack",
+    ticket: {
+      id: "NET-5001",
+      title: "Respond to a Man-in-the-Middle Attack",
+      priority: "High",
+      from: "Dana Whitfield, Office Manager",
+      request:
+        "Since about 9:15 this morning, people on the second floor see certificate warnings on sites that worked yesterday, and the internet feels slow. Please confirm whether someone is intercepting our traffic, shut it down, and tell me what to change so it cannot happen again.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the ARP table from a second-floor PC, the switch MAC table and the switch log.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Strange warnings on floor 2\n\nHi,\nSeveral people on floor 2 get a red warning page for sites like our bank, then it goes away if they click Continue. Two of them clicked Continue. Everything on floor 1 is normal. The gateway for VLAN 20 is 10.20.0.1. Please check before anyone logs in to anything else today.\nThanks,\nDana",
+      },
+      {
+        id: "arp",
+        title: "arp -a on a floor 2 PC",
+        kind: "log",
+        body:
+          "Interface: 10.20.0.54\n  Internet Address   Physical Address     Type\n  10.20.0.1          00-50-56-aa-bb-01    dynamic\n  10.20.0.23         00-50-56-aa-bb-01    dynamic\n  10.20.0.40         00-1b-21-3c-4d-5e    dynamic\n\nThe router's own interface MAC address is 00-1a-2b-3c-4d-01.",
+      },
+      {
+        id: "mac",
+        title: "Switch MAC address table (VLAN 20)",
+        kind: "table",
+        body:
+          "Vlan | Mac Address | Port | Notes\n20 | 001a.2b3c.4d01 | Gi1/0/48 | uplink to the router\n20 | 0050.56aa.bb01 | Gi1/0/17 | wall socket in a meeting room\n20 | 001b.213c.4d5e | Gi1/0/9 | printer\n20 | 5c0a.1234.5678 | Gi1/0/21 | reception PC",
+      },
+      {
+        id: "log",
+        title: "Switch log (excerpt)",
+        kind: "log",
+        body:
+          "09:14:31 %LINK-3-UPDOWN: Interface GigabitEthernet1/0/17, changed state to up\n09:14:52 %SW_MATM-4-MACFLAP_NOTIF: Host 0050.56aa.bb01 in vlan 20 is flapping between port Gi1/0/17 and port Gi1/0/48\n\nConfiguration notes: ip dhcp snooping vlan 10 and ip arp inspection vlan 10 only. Gi1/0/17 is an access port in VLAN 20 with no port security.",
+      },
+    ],
+    parts: [
+      {
+        id: "confirm",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which finding in the evidence confirms the attack rather than just suggesting it?",
+        options: [
+          { id: "a", label: "The gateway 10.20.0.1 and the host 10.20.0.23 share MAC address 00-50-56-aa-bb-01, which is not the router's MAC address, so the PC's ARP cache is poisoned." },
+          { id: "b", label: "Users on floor 1 see no warnings." },
+          { id: "c", label: "The internet feels slow." },
+          { id: "d", label: "The printer has a MAC address that starts with 001b." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: two IP addresses with the same MAC address, one of them the gateway, is the sign of a poisoned cache, and here the gateway's MAC is not the router's own. Slowness and certificate warnings are symptoms that could have other causes.",
+      },
+      {
+        id: "locate",
+        kind: "single",
+        lesson: 2,
+        prompt: "Where is the attacker's device connected?",
+        options: [
+          { id: "a", label: "Gi1/0/17, the wall socket in a meeting room, where MAC 0050.56aa.bb01 was learned" },
+          { id: "b", label: "Gi1/0/48, the uplink to the router" },
+          { id: "c", label: "Gi1/0/9, the printer port" },
+          { id: "d", label: "Gi1/0/21, the reception PC" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: look up the suspicious MAC address with show mac address-table. It sits on an access port that should only hold a laptop, and the DAI messages in the log name the same port.",
+      },
+      {
+        id: "cause",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which gaps let this happen? Pick all that apply.",
+        options: [
+          { id: "dai", label: "Dynamic ARP Inspection is on for VLAN 10 only, not VLAN 20" },
+          { id: "snoop", label: "DHCP snooping is not protecting VLAN 20 with a binding table" },
+          { id: "socket", label: "A live wall socket in a meeting room is open to anyone who plugs in" },
+          { id: "tls", label: "The bank's website uses TLS" },
+          { id: "gw", label: "The gateway is a router and not a firewall" },
+        ],
+        answer: ["dai", "snoop", "socket"],
+        explanation:
+          "Lessons 1 and 5: DAI and DHCP snooping must cover the VLAN to be checked, and an open access port lets an attacker onto it. TLS is the reason users see warnings, which is the protection working, not a gap.",
+      },
+      {
+        id: "triage",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the response in the order the lessons recommend.",
+        items: [
+          { id: "fix", label: "Turn on DHCP snooping and DAI for VLAN 20 and restrict the port" },
+          { id: "clear", label: "Clear the ARP caches on the affected PCs and check the gateway MAC is correct" },
+          { id: "shut", label: "Shut down port Gi1/0/17" },
+          { id: "record", label: "Record the MAC address, port, time and log lines in the ticket" },
+          { id: "tell", label: "Tell the two people who clicked Continue to change their passwords and report it" },
+        ],
+        answer: ["record", "shut", "clear", "fix", "tell"],
+        explanation:
+          "Lesson 5: note what you saw, contain the port, then confirm the hosts relearn the correct gateway MAC, and then fix the cause. Anyone who clicked through the warning may have exposed credentials, so they need to be told and the incident process followed.",
+      },
+      {
+        id: "commands",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each step to the command that does it.",
+        columns: ["Command"],
+        rows: [
+          { id: "find", label: "Find the port that learned the attacker's MAC address", cells: [{ id: "find", column: "Command" }] },
+          { id: "contain", label: "Stop the attack from that port", cells: [{ id: "contain", column: "Command" }] },
+          { id: "flush", label: "Make a Linux host relearn its neighbours", cells: [{ id: "flush", column: "Command" }] },
+        ],
+        options: [
+          { id: "mac", label: "show mac address-table address 0050.56aa.bb01" },
+          { id: "shut", label: "interface GigabitEthernet1/0/17, then shutdown" },
+          { id: "neigh", label: "ip neighbour flush all" },
+          { id: "trunk", label: "show interfaces trunk" },
+        ],
+        answer: { find: "mac", contain: "shut", flush: "neigh" },
+        explanation:
+          "Lesson 2: the MAC table locates the device, shutdown on its port contains it, and ip neighbour flush all (or arp -d * on Windows) clears the false entries once the attacker is gone.",
+      },
+      {
+        id: "prevent",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which changes stop this attack from working again? Pick all that apply.",
+        options: [
+          { id: "snoopvlan", label: "Add VLAN 20 to ip dhcp snooping vlan and ip arp inspection vlan, trusting only the uplink" },
+          { id: "static", label: "Give printers and servers with static addresses a static ARP inspection entry or trusted port" },
+          { id: "unused", label: "Shut down unused ports and turn on port security or 802.1X on user ports" },
+          { id: "cc", label: "Tell users to click Continue on certificate warnings if the site looks right" },
+          { id: "trustall", label: "Mark every port trusted so DAI never drops anything" },
+        ],
+        answer: ["snoopvlan", "static", "unused"],
+        explanation:
+          "Lessons 1 and 5: DHCP snooping and DAI with only the uplink trusted, entries for static hosts so they are not dropped, and tighter access ports remove the gap. Clicking through warnings and trusting every port both remove the protection.",
+      },
+    ],
+  },
 ];
