@@ -51,7 +51,7 @@ export function TcpRetransmitTimeline() {
             {ack(1, 3.1, true)}
             {ack(1, 3.6, true)}
             <Show from={3.6 + TRAVEL} to={LOOP}>
-              <Tag x={a + (narrow ? 10 : 40)} y={back + 75} text="3 duplicate ACKs: resend 2" color={COLORS.amber} />
+              <Tag x={a + (narrow ? 70 : 40)} y={back + 75} text="3 duplicate ACKs: resend 2" color={COLORS.amber} />
             </Show>
             {seg(2, 5.6)}
             {ack(5, 5.6 + TRAVEL + 0.2, false)}
