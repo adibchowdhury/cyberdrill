@@ -9043,4 +9043,182 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "backup-resilience-and-recovery-security",
+    slug: "make-backups-ransomware-safe",
+    ticket: {
+      id: "CHG-4054",
+      title: "Make Backups Ransomware-Safe",
+      priority: "High",
+      from: "Priya Nair, Chief Operating Officer",
+      request:
+        "Our backups sit on the same network as the servers. Make them safe from ransomware and prove we can restore.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the current backup layout, the recovery targets and the restore log.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: After the competitor's ransomware attack\n\nHi,\nA competitor was hit by ransomware last month and lost their backups as well. Our backups sit on a server in the same domain as everything else, and our file share is copied to a second disk every night. I am told this is 'backed up'. I want to know whether it would survive an attack, what we should change, and how we prove we can restore. Please keep it practical.\nPriya",
+      },
+      {
+        id: "layout",
+        title: "Current backup layout",
+        kind: "table",
+        body:
+          "Item | Where | Notes\nFile share and finance database | Production servers, 192.0.2.0/24 | Live data\nNightly copy of the file share | Second disk in the same server | Synchronised copy, overwritten nightly\nBackup server (bk01) | Same domain and VLAN as the servers | Managed by the domain admins group\nBackup repository | Disk on bk01, retention 7 days | One copy; delete rights for domain admins\nBackup encryption key | Stored on bk01 only | No other copy\nRestore test | Never done | Jobs show green",
+      },
+      {
+        id: "targets",
+        title: "Recovery targets and measurements",
+        kind: "table",
+        body:
+          "System | RPO | RTO | Backup frequency | Measured restore\nFinance database | 1 hour | 4 hours | Hourly | 6 hours\nFile server | 24 hours | 2 days | Daily | 9 hours\nHR system | 4 hours | 8 hours | Nightly | 5 hours",
+      },
+      {
+        id: "restore",
+        title: "First restore test (the commands the team ran)",
+        kind: "log",
+        body:
+          "restic -r /srv/example-backups snapshots\nrestic -r /srv/example-backups check\nrestic -r /srv/example-backups restore latest --target /tmp/restore-test --include /etc/example-app\ndiff -r /etc/example-app /tmp/restore-test/etc/example-app",
+      },
+    ],
+    parts: [
+      {
+        id: "replication",
+        kind: "single",
+        lesson: 1,
+        prompt: "Priya has been told the nightly copy of the file share to a second disk is a backup. What is the right answer?",
+        options: [
+          { id: "a", label: "It is a synchronised copy, not a backup: deletions and encryption are copied across, and there are no older versions to go back to" },
+          { id: "b", label: "It is a full backup, because the data exists in two places" },
+          { id: "c", label: "It is a backup as long as the second disk is a different brand" },
+          { id: "d", label: "It is a backup, because ransomware cannot touch a second disk in the same server" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: replication is not backup. A copy that overwrites itself replicates bad changes within hours, whereas a backup keeps older versions. Ransomware operators also look for backup servers and credentials first (ATT&CK T1490, Inhibit System Recovery).",
+      },
+      {
+        id: "layout",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Look at the current layout. Which problems does it have? Choose all that apply.",
+        options: [
+          { id: "samenet", label: "All the copies are on the same network, domain and admin group as production, so one compromised domain admin reaches everything" },
+          { id: "retention", label: "Seven days of retention may be shorter than the time an attacker stays hidden, so every version could already be encrypted" },
+          { id: "one", label: "There is one copy on one disk with no offsite or immutable copy, so the 3-2-1 rule is not met" },
+          { id: "key", label: "The only copy of the encryption key is on the server being backed up and restored" },
+          { id: "fine", label: "There is no problem, because the jobs show green" },
+        ],
+        answer: ["samenet", "retention", "one", "key"],
+        explanation:
+          "Lessons 2 and 4: 3-2-1 means three copies on two kinds of storage with one offsite, ideally with one immutable or offline. Retention should be longer than the time an attacker might stay hidden, and keys need a protected copy that does not depend on the system being restored. A green job only proves the job ran, not that anything can be restored (lesson 5).",
+      },
+      {
+        id: "immutable",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which offsite design stops an attacker who has stolen administrator credentials from deleting the backups?",
+        options: [
+          { id: "a", label: "Object storage with object lock in compliance mode, with a retention period set by the business, so nobody can delete versions before it ends" },
+          { id: "b", label: "A shared folder on another server in the same domain" },
+          { id: "c", label: "A soft-delete or governance setting that an administrator can switch off" },
+          { id: "d", label: "chattr +i on the backup files on the same server" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: immutable means the copy cannot be altered or deleted until retention ends, even by an administrator. Settings an administrator can turn off, and flags root can remove, are not true immutability.",
+      },
+      {
+        id: "targets",
+        kind: "table",
+        lesson: 3,
+        prompt: "Compare the measurements with the targets. What does each system achieve?",
+        columns: ["System", "Result"],
+        rows: [
+          { id: "fin", label: "Finance database: RPO 1 hour, RTO 4 hours, hourly backup, measured restore 6 hours", cells: [{ id: "fin", column: "Result" }] },
+          { id: "file", label: "File server: RPO 24 hours, RTO 2 days, daily backup, measured restore 9 hours", cells: [{ id: "file", column: "Result" }] },
+          { id: "hr", label: "HR system: RPO 4 hours, RTO 8 hours, nightly backup, measured restore 5 hours", cells: [{ id: "hr", column: "Result" }] },
+        ],
+        options: [
+          { id: "ok", label: "Meets both targets" },
+          { id: "rto", label: "Misses the RTO (restore too slow)" },
+          { id: "rpo", label: "Misses the RPO (backups not frequent enough)" },
+        ],
+        answer: { fin: "rto", file: "ok", hr: "rpo" },
+        explanation:
+          "Lesson 3: RPO is the most data the business can lose, so backups must be at least that frequent. RTO is the longest outage, so the measured restore must fit inside it. The finance database is backed up often enough but restores too slowly, and the HR system restores quickly but a nightly backup can lose up to a day of data against a 4-hour RPO. Raise gaps with the owner as something to fix or a risk to accept.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the restore order in sequence for a full recovery.",
+        items: [
+          { id: "file", label: "File server and other user-facing systems" },
+          { id: "app", label: "The finance database and the applications that depend on it" },
+          { id: "identity", label: "Identity (directory) and DNS" },
+          { id: "clean", label: "Confirm the intruder's access is removed and the backup is clean" },
+        ],
+        answer: ["clean", "identity", "app", "file"],
+        explanation:
+          "Lessons 3 and 5: make sure the restore will not bring the attacker straight back, bring identity and DNS up first because everything else depends on them, then the critical systems the business ranks highest, and then the rest. Write the restore order down before you need it.",
+      },
+      {
+        id: "protect",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which changes protect the backup system and its credentials? Choose all that apply.",
+        options: [
+          { id: "domain", label: "Take the backup servers out of the main domain's admin group, so a domain admin cannot delete backups" },
+          { id: "mfa", label: "Use unique credentials from a vault and MFA on the backup console" },
+          { id: "writeonly", label: "Let the account that writes backups add data but not delete old versions, with deletion kept on a separate, tightly controlled account" },
+          { id: "segment", label: "Place the backup network in its own segment and block remote administration from ordinary workstations" },
+          { id: "keys", label: "Keep a protected copy of the encryption key somewhere that does not depend on the systems being restored" },
+          { id: "reuse", label: "Reuse the domain admin password so staff only remember one" },
+        ],
+        answer: ["domain", "mfa", "writeonly", "segment", "keys"],
+        explanation:
+          "Lesson 4: treat the backup system like a domain controller. Separate its identity, use least privilege, MFA and segmentation, patch it, and keep the key copy separate. Also alert on failed jobs, jobs that suddenly shrink, retention changes and deletion requests.",
+      },
+      {
+        id: "teststeps",
+        kind: "order",
+        lesson: 5,
+        prompt: "Read the commands the team ran. Put a good restore test in order.",
+        items: [
+          { id: "record", label: "Record the date, what was restored, who did it, how long it took and what failed" },
+          { id: "restore", label: "Restore a sample into an isolated folder or network" },
+          { id: "list", label: "List the snapshots and check the repository's integrity" },
+          { id: "compare", label: "Compare the restored data with the source and check it opens" },
+          { id: "time", label: "Compare the measured time and data age with the RTO and RPO" },
+        ],
+        answer: ["list", "restore", "compare", "time", "record"],
+        explanation:
+          "Lesson 5: list the snapshots and check integrity first, restore somewhere isolated, check the result is complete and usable, measure the actual time against the targets, then record it so the board and the auditor can see that recovery works.",
+      },
+      {
+        id: "isolated",
+        kind: "single",
+        lesson: 5,
+        prompt: "After a real ransomware attack, the team wants to restore the encrypted server straight back onto the production network to save time. What should they do?",
+        options: [
+          { id: "a", label: "Restore into an isolated network first, confirm the backup is clean and the intruder's access is removed, and only then reconnect" },
+          { id: "b", label: "Restore straight onto production, because speed matters most" },
+          { id: "c", label: "Restore only the files, with no checks, because they were encrypted by the attack" },
+          { id: "d", label: "Skip restoring, because backups cannot be trusted" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: restoring a system that carries malware, or before the intruder's access is removed, invites the same attack again. An isolated restore has no path to production, so a problem can be found before it spreads.",
+      },
+    ],
+  },
 ];
