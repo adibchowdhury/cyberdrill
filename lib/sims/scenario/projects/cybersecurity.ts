@@ -9614,6 +9614,195 @@ export const scenarioProjects: ScenarioProject[] = [
   },
   {
     path: "cybersecurity",
+    module: "secure-software-development",
+    slug: "add-security-to-our-release-process",
+    ticket: {
+      id: "CHG-4043",
+      title: "Add Security to Our Release Process",
+      priority: "Normal",
+      from: "Tomas Novak, Web Team Lead, Northwind Dental Group",
+      request:
+        "Developers ship weekly with no security checks. Add practical, low-friction security steps to the process.",
+      requirements: [
+        "Use the evidence on this page: Tomas's note, the current process, the data flow of the booking login and the tools shortlist.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Tomas's note",
+        kind: "email",
+        body:
+          "Subject: Weekly releases and security\n\nWe ship the patient booking site every Friday. Today the only security step is one penetration test a year. Last month a developer committed a test key by mistake, and a customer told us an error page showed a database error. I do not want to slow the team down. Please propose checks for each stage, and tell us what should actually stop a release.\nThanks, Tomas",
+      },
+      {
+        id: "process",
+        title: "Current process",
+        kind: "table",
+        body:
+          "Stage         What happens today\nRequirements  Product owner writes stories; no security wording\nDesign        Whiteboard sketch, not kept\nCoding        Two developers; changes merged without review when in a hurry\nTesting       Unit tests only\nRelease       Friday deploy by hand from a laptop",
+      },
+      {
+        id: "flow",
+        title: "Data flow: booking login",
+        kind: "note",
+        body:
+          "Patient browser --(HTTPS, across the internet trust boundary)--> web server 198.51.100.20\nWeb server --(across the internal trust boundary)--> database 198.51.100.30 (patient records)\nProposed threats raised in the workshop:\nT1  Someone logs in as another patient using a stolen password\nT2  Someone changes a booking's appointment time in transit or in the database\nT3  A patient claims they never cancelled an appointment and there is no record\nT4  The login error text reveals whether an email address is registered\nT5  Thousands of login requests make the site unavailable\nT6  A normal patient account reaches the staff admin page by changing the URL",
+      },
+      {
+        id: "tools",
+        title: "Tools the team shortlisted",
+        kind: "table",
+        body:
+          "Tool or check          What it is\nSemgrep                Reads source code for risky patterns\nnpm audit / pip-audit  Lists known-vulnerable packages\nGitleaks               Looks for keys and tokens in the repository and its history\nOWASP ZAP baseline     Sends requests to a running test copy of the site\nPenetration test       Yearly, human-led, by an outside firm",
+      },
+    ],
+    parts: [
+      {
+        id: "stages",
+        kind: "table",
+        lesson: 1,
+        prompt: "Map one typical security activity to each stage of the release process.",
+        columns: ["Stage", "Activity"],
+        rows: [
+          { id: "req", label: "Requirements", cells: [{ id: "req", column: "Activity" }] },
+          { id: "design", label: "Design", cells: [{ id: "design", column: "Activity" }] },
+          { id: "coding", label: "Coding", cells: [{ id: "coding", column: "Activity" }] },
+          { id: "testing", label: "Testing", cells: [{ id: "testing", column: "Activity" }] },
+          { id: "release", label: "Release", cells: [{ id: "release", column: "Activity" }] },
+        ],
+        options: [
+          { id: "reqs", label: "Write testable security requirements" },
+          { id: "threat", label: "Threat modelling" },
+          { id: "review", label: "Secure coding standard and code review" },
+          { id: "scan", label: "SAST, DAST and dependency checks" },
+          { id: "sign", label: "Signing and configuration checks with an approved change" },
+        ],
+        answer: { req: "reqs", design: "threat", coding: "review", testing: "scan", release: "sign" },
+        explanation:
+          "Lesson 1: each stage has a typical activity: requirements get security requirements, design gets threat modelling, coding gets standards and review, testing gets SAST, DAST and dependency checks, and release gets signing, configuration checks and an approved change. Record who does each and what evidence it leaves.",
+      },
+      {
+        id: "shiftleft",
+        kind: "single",
+        lesson: 1,
+        prompt: "Tomas asks whether moving the yearly penetration test earlier would be enough. What is the best answer?",
+        options: [
+          { id: "a", label: "Yes; a penetration test is the only security activity a team needs" },
+          { id: "b", label: "No; shift left by adding cheap checks to design, coding and testing where fixes cost least, and keep later checks such as testing and monitoring too" },
+          { id: "c", label: "No; drop all testing after release because earlier checks cover everything" },
+          { id: "d", label: "Yes, but only if the security team owns the whole process alone" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: a penetration test as the only activity, just before launch, is a common mistake. Shift left means earlier checks where problems are cheapest to fix, not dropping later ones, and security is a shared job.",
+      },
+      {
+        id: "stride",
+        kind: "table",
+        lesson: 2,
+        prompt: "Classify each threat from the workshop with a STRIDE type.",
+        columns: ["Threat", "STRIDE type"],
+        rows: [
+          { id: "t1", label: "T1: someone logs in as another patient using a stolen password", cells: [{ id: "t1", column: "STRIDE type" }] },
+          { id: "t2", label: "T2: a booking's time is changed in transit or in the database", cells: [{ id: "t2", column: "STRIDE type" }] },
+          { id: "t3", label: "T3: a patient denies cancelling and there is no record", cells: [{ id: "t3", column: "STRIDE type" }] },
+          { id: "t4", label: "T4: the login error reveals whether an email is registered", cells: [{ id: "t4", column: "STRIDE type" }] },
+          { id: "t5", label: "T5: floods of login requests make the site unavailable", cells: [{ id: "t5", column: "STRIDE type" }] },
+          { id: "t6", label: "T6: a patient account reaches the staff admin page by changing the URL", cells: [{ id: "t6", column: "STRIDE type" }] },
+        ],
+        options: [
+          { id: "S", label: "Spoofing" },
+          { id: "T", label: "Tampering" },
+          { id: "R", label: "Repudiation" },
+          { id: "I", label: "Information disclosure" },
+          { id: "D", label: "Denial of service" },
+          { id: "E", label: "Elevation of privilege" },
+        ],
+        answer: { t1: "S", t2: "T", t3: "R", t4: "I", t5: "D", t6: "E" },
+        explanation:
+          "Lesson 2: spoofing pretends to be someone else, tampering changes data, repudiation denies an action with no proof, information disclosure leaks data, denial of service removes availability, and elevation of privilege gains rights not granted.",
+      },
+      {
+        id: "requirement",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which is a proper security requirement for threat T4?",
+        options: [
+          { id: "a", label: "The login must be secure" },
+          { id: "b", label: "The login returns the same error text and similar timing whether the email or the password is wrong" },
+          { id: "c", label: "Developers should think about errors" },
+          { id: "d", label: "No error messages are ever shown to anyone" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: a requirement states what the system must do in a way that can be checked, and the lesson's login example uses identical error text for a wrong user or wrong password. \"Must be secure\" cannot be tested.",
+      },
+      {
+        id: "reviewchecks",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Choose the checks to add to the pull request template for code review.",
+        options: [
+          { id: "input", label: "Is input validated on the server, and are database queries parameterised?" },
+          { id: "access", label: "Is access checked on the server for every request, not just by hiding a button?" },
+          { id: "secrets", label: "Are secrets absent from the code and the logs?" },
+          { id: "errors", label: "Do errors fail safely, with a generic message to the user and detail in the log?" },
+          { id: "style", label: "Only whether the code style matches the team's formatting" },
+        ],
+        answer: ["input", "access", "secrets", "errors"],
+        explanation:
+          "Lesson 3: the short checklist is input validation, access checks, no secrets, error handling and nothing sensitive logged. Reviewing only style and logic and skipping security is a listed mistake, and fixes the database-error page Tomas described.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each shortlisted tool to the problem it finds.",
+        columns: ["Tool", "Finds"],
+        rows: [
+          { id: "semgrep", label: "Semgrep", cells: [{ id: "semgrep", column: "Finds" }] },
+          { id: "audit", label: "npm audit / pip-audit", cells: [{ id: "audit", column: "Finds" }] },
+          { id: "gitleaks", label: "Gitleaks", cells: [{ id: "gitleaks", column: "Finds" }] },
+          { id: "zap", label: "OWASP ZAP baseline against a staging copy", cells: [{ id: "zap", column: "Finds" }] },
+        ],
+        options: [
+          { id: "sast", label: "Risky patterns in source code (SAST)" },
+          { id: "sca", label: "Known-vulnerable third-party libraries (SCA)" },
+          { id: "secret", label: "Keys and tokens committed to the repository" },
+          { id: "dast", label: "Problems in a running application, such as missing headers (DAST)" },
+        ],
+        answer: { semgrep: "sast", audit: "sca", gitleaks: "secret", zap: "dast" },
+        explanation:
+          "Lesson 4: SAST reads code without running it, SCA matches libraries to known vulnerabilities, secret scanning looks for committed keys, and DAST tests a running application from outside. Use DAST against your own staging copy, not production.",
+      },
+      {
+        id: "gates",
+        kind: "table",
+        lesson: 5,
+        prompt: "Decide what each result does in the pipeline.",
+        columns: ["Result", "Pipeline action"],
+        rows: [
+          { id: "secret", label: "A live key is found in a commit", cells: [{ id: "secret", column: "Pipeline action" }] },
+          { id: "exploited", label: "A dependency with a known-exploited vulnerability and a fix available", cells: [{ id: "exploited", column: "Pipeline action" }] },
+          { id: "newhigh", label: "A new high-severity SAST finding in the pull request", cells: [{ id: "newhigh", column: "Pipeline action" }] },
+          { id: "low", label: "A low-severity finding in an old module the change does not touch", cells: [{ id: "low", column: "Pipeline action" }] },
+        ],
+        options: [
+          { id: "block", label: "Block the merge or release" },
+          { id: "ticket", label: "Do not block; record it in the tracker with an owner and priority" },
+          { id: "off", label: "Switch the check off so it stops producing findings" },
+          { id: "wait", label: "Hold every release until the yearly penetration test" },
+        ],
+        answer: { secret: "block", low: "ticket", exploited: "block", newhigh: "block" },
+        explanation:
+          "Lesson 5: a quality gate should stop real risk without blocking everything. Block on committed secrets, new high-severity findings and known-exploited vulnerable dependencies; track the long tail like any other defect, in the same tracker.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
     module: "secrets-dependencies-and-the-supply-chain",
     slug: "respond-to-a-leaked-api-key",
     ticket: {

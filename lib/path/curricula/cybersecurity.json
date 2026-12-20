@@ -3999,7 +3999,7 @@
             "slug": "add-security-to-our-release-process",
             "title": "Add Security to Our Release Process",
             "scenario": "Developers ship weekly with no security checks. Add practical security steps to each stage of their process.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

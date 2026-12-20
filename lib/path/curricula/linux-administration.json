@@ -5548,7 +5548,7 @@
             "slug": "diagnose-a-hung-binary-without-the-source-code",
             "title": "Diagnose a Hung Binary Without the Source Code",
             "scenario": "A vendor binary hangs on startup and support has no source. Use strace, /proc and lsof to find what it is waiting on.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
