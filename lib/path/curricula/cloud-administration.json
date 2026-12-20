@@ -4161,7 +4161,7 @@
             "slug": "set-slos-for-the-checkout-service",
             "title": "Set SLOs for the Checkout Service",
             "scenario": "Leadership asks how reliable checkout really is, so define SLIs and SLOs and build the dashboard that shows the error budget.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
