@@ -10669,4 +10669,183 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "incident-leadership-and-major-outages",
+    slug: "run-the-bridge-call-headquarters-is-down",
+    ticket: {
+      id: "NET-6901",
+      title: "Run the Bridge Call: Headquarters Is Down",
+      priority: "Critical",
+      from: "Priya Raman, IT Director",
+      request:
+        "Headquarters lost all connectivity at 09:12 and the reports coming in disagree. Please lead the incident: set up the response, keep the executive team informed, restore service and open the carrier ticket. Afterwards, plan the review.",
+      requirements: [
+        "Use the alarm summary, the bridge call chat and the circuit record on this page. All names, times and IDs are examples.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alarms",
+        title: "Alarm summary (example)",
+        kind: "log",
+        body:
+          "09:12 HQ-EDGE1 Gi0/0/0 line protocol down\n09:12 HQ-EDGE1 BGP neighbor 192.0.2.1 Down (interface down)\n09:13 Branch sites: all reachable, internet and data centre fine\n09:14 Help desk: 31 calls, all from headquarters (about 400 staff)\n09:20 Front desk: card payments work offline, no new online bookings",
+      },
+      {
+        id: "chat",
+        title: "Bridge call chat (example)",
+        kind: "note",
+        body:
+          "Sam (WAN): I am on HQ-EDGE1 now. I think it is the fibre.\nAlex (service desk): The CEO asked me for a time for a fix.\nJo (network): I am also about to restart HQ-EDGE1 to see if it clears.\nMarcus (director): Who is running this? I want an update at 09:45.\nPriya (IT Director): Nobody is in charge yet. We need to fix that.",
+      },
+      {
+        id: "circuit",
+        title: "Circuit record (example IDs)",
+        kind: "table",
+        body:
+          "Item | Value\nPrimary circuit ID | CKT-48210\nCarrier support | 0800 555 0100 (example), account ACC-7731\nSite | 1 Example Street, HQ\nBackup | LTE router HQ-LTE1, installed, last tested 14 months ago\nSLA | Severity 1: 4 hour repair target",
+      },
+    ],
+    parts: [
+      {
+        id: "roles",
+        kind: "table",
+        lesson: 1,
+        prompt: "Assign the roles. For each person, choose the role that fits the bridge call.",
+        columns: ["Role"],
+        rows: [
+          { id: "priya", label: "Priya Raman", cells: [{ id: "priya", column: "Role" }] },
+          { id: "sam", label: "Sam (WAN engineer)", cells: [{ id: "sam", column: "Role" }] },
+          { id: "alex", label: "Alex (service desk)", cells: [{ id: "alex", column: "Role" }] },
+          { id: "jo", label: "Jo (network engineer)", cells: [{ id: "jo", column: "Role" }] },
+        ],
+        options: [
+          { id: "ic", label: "Incident commander" },
+          { id: "tech", label: "Technical lead" },
+          { id: "comms", label: "Communications lead" },
+          { id: "scribe", label: "Scribe" },
+        ],
+        answer: { priya: "ic", sam: "tech", alex: "comms", jo: "scribe" },
+        explanation:
+          "Lesson 1: the commander coordinates and decides without typing on devices, the technical lead investigates and changes, the communications lead speaks to stakeholders, and the scribe records the timeline. Putting Jo, who wanted to restart the router, on the timeline also stops two people changing the same device.",
+      },
+      {
+        id: "declare",
+        kind: "single",
+        lesson: 1,
+        prompt: "What should Priya say first when she takes command?",
+        options: [
+          { id: "a", label: "Declare a severity 1, say she is incident commander, name the roles, state the impact since 09:12 and give the time of the next update" },
+          { id: "b", label: "Ask everybody to try fixing whatever they think is wrong and report back" },
+          { id: "c", label: "Log in to HQ-EDGE1 herself so she can see the fault first-hand" },
+          { id: "d", label: "Wait until the cause is known before announcing anything" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: declaring the incident starts the process and tells everyone who is in charge. The commander does not debug, and a bridge call opens with the roles, the impact and the next checkpoint.",
+      },
+      {
+        id: "scope",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which facts in the alarm summary narrow the scope? Choose all that apply.",
+        options: [
+          { id: "a", label: "Only headquarters is affected; branches, internet and the data centre are fine" },
+          { id: "b", label: "The WAN interface on HQ-EDGE1 shows line protocol down" },
+          { id: "c", label: "The BGP neighbour went down at the same moment as the interface" },
+          { id: "d", label: "Sam thinks it is the fibre" },
+          { id: "e", label: "31 calls arrived in two minutes" },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: scope is one site, one interface and a BGP session that dropped with it, which points at the circuit and not at configuration. A guess is not evidence, and a count of calls shows impact, not scope.",
+      },
+      {
+        id: "triage",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put Priya's decisions in the order the triage lesson recommends.",
+        items: [
+          { id: "backup", label: "Fail over to the LTE backup link and confirm staff can reach the data centre" },
+          { id: "logs", label: "Save the interface status and logging output from HQ-EDGE1 before anything is restarted" },
+          { id: "changes", label: "Check the change calendar and carrier maintenance notices" },
+          { id: "carrier", label: "Open the carrier ticket for the circuit" },
+          { id: "review", label: "Leave the deeper root cause analysis for the review" },
+        ],
+        answer: ["changes", "logs", "backup", "carrier", "review"],
+        explanation:
+          "Lesson 3: ask what changed, keep the evidence, then mitigate, because service comes before understanding. Chase the carrier once service is back, and leave the deeper analysis for the review. Restarting the router first would have cleared the logs.",
+      },
+      {
+        id: "restart",
+        kind: "single",
+        lesson: 3,
+        prompt: "Jo is about to restart HQ-EDGE1 \"to see if it clears\" and Sam is about to change the BGP configuration. What does the commander do?",
+        options: [
+          { id: "a", label: "Let both go ahead at once to save time" },
+          { id: "b", label: "Hold both, save the logs, and allow one change at a time with the technical lead owning it and the scribe recording it" },
+          { id: "c", label: "Restart the router straight away because the interface is already down" },
+          { id: "d", label: "Tell them to stop and not touch anything until the carrier replies" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: change one thing at a time and keep evidence before a reboot. Lesson 1: changes are tracked by one technical lead. Making no change at all would leave staff down when a backup link is available.",
+      },
+      {
+        id: "update",
+        kind: "single",
+        lesson: 2,
+        prompt: "Alex sends the 09:45 update to the executive team. Which message is best?",
+        options: [
+          { id: "a", label: "09:45 update. Headquarters has had no network connectivity since 09:12 and about 400 staff are affected. Card payments at the front desk are working offline. We are investigating the carrier circuit. Next update 10:15, sooner if anything changes." },
+          { id: "b", label: "BGP is down on HQ-EDGE1 because the fibre is cut. We expect to fix it within the hour." },
+          { id: "c", label: "No update yet. We will tell you when we know the cause." },
+          { id: "d", label: "Sam, Jo and Priya are all working on it and are checking the router, the carrier and the backup link." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: say what is known, who is affected and when you will report again, in plain language and without guessing the cause or promising a fix time. Silence and technical detail both fail the audience.",
+      },
+      {
+        id: "carrier",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Priya's team has proved the router interface and the optic are fine. Which details should the carrier call start with? Choose all that apply.",
+        options: [
+          { id: "a", label: "Circuit ID CKT-48210, account ACC-7731 and the site address" },
+          { id: "b", label: "The fault began at 09:12 and what your own checks showed" },
+          { id: "c", label: "Severity 1: the site is fully down and about 400 staff are affected" },
+          { id: "d", label: "A request for the ticket number, an estimated time to repair and the time of the next update" },
+          { id: "e", label: "Who on your team caused the problem" },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 4: have the circuit ID and account ready, show your own checks first, state severity and impact, and ask for a ticket number, a repair estimate and the next update. Blame is not useful on a carrier call.",
+      },
+      {
+        id: "review",
+        kind: "table",
+        lesson: 5,
+        prompt: "After service is restored, sort each item from the incident into the right section of the blameless review.",
+        columns: ["Section"],
+        rows: [
+          { id: "single", label: "Headquarters depended on one carrier circuit", cells: [{ id: "single", column: "Section" }] },
+          { id: "backup", label: "The LTE backup took over within minutes", cells: [{ id: "backup", column: "Section" }] },
+          { id: "test", label: "Test the LTE backup quarterly. Owner: network team. Due: end of next quarter.", cells: [{ id: "test", column: "Section" }] },
+          { id: "alert", label: "The carrier loss alert reached the team late", cells: [{ id: "alert", column: "Section" }] },
+        ],
+        options: [
+          { id: "factor", label: "Contributing factor" },
+          { id: "well", label: "What went well" },
+          { id: "action", label: "Action item" },
+          { id: "blame", label: "Person to blame" },
+        ],
+        answer: { single: "factor", backup: "well", test: "action", alert: "factor" },
+        explanation:
+          "Lesson 5: a review lists several contributing factors across design and detection, keeps what worked, and ends with actions that have an owner and a due date. Naming a person is not part of it.",
+      },
+    ],
+  },
 ];
