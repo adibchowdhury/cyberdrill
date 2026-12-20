@@ -2616,4 +2616,147 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "linux-network-troubleshooting",
+    slug: "find-why-a-service-is-unreachable",
+    ticket: {
+      id: "INC-3034",
+      title: "Find Why a Service Is Unreachable",
+      priority: "High",
+      from: "Jo Alvarez, Support Lead",
+      request:
+        "Nobody in the office can open the internal app at app01:8080 since this morning. Find which layer is failing, show the evidence and tell me what fixed it. Please do not guess.",
+      requirements: [
+        "Use the evidence on this page: Jo's note, the tests from a client and the tests on app01.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jo's note",
+        kind: "email",
+        body:
+          "Subject: INC-3034 app01 down?\n\nHi,\nThe app on app01 (192.0.2.10) port 8080 times out for everyone in the office (192.0.2.50 is my desk). Patching ran on app01 last night. The monitoring dashboard says the app process is up. Please find the cause and tell me what fixed it.\nJo",
+      },
+      {
+        id: "client",
+        title: "From Jo's desk (192.0.2.50)",
+        kind: "log",
+        body:
+          "$ ip -br addr\neth0  UP  192.0.2.50/24\n$ ip route\ndefault via 192.0.2.1 dev eth0\n$ ping -c 2 192.0.2.10\n2 packets transmitted, 2 received, 0% packet loss\n$ getent hosts app01\n192.0.2.10      app01\n$ nc -vz -w 5 app01 8080\nnc: connect to app01 (192.0.2.10) port 8080 (tcp) timed out: Operation now in progress\n$ nc -vz -w 5 app01 22\nConnection to app01 (192.0.2.10) 22 port [tcp/ssh] succeeded!",
+      },
+      {
+        id: "server",
+        title: "On app01 (console)",
+        kind: "log",
+        body:
+          "$ sudo ss -tlnp | grep ':8080'\nLISTEN 0 511 0.0.0.0:8080 0.0.0.0:* users:((\"node\",pid=2214,fd=19))\n\n$ curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8080/\n200\n\n$ sudo tcpdump -ni any -nn 'tcp port 8080 and host 192.0.2.50'\nIP 192.0.2.50.51514 > 192.0.2.10.8080: Flags [S], seq 1000, length 0\nIP 192.0.2.50.51514 > 192.0.2.10.8080: Flags [S], seq 1000, length 0\nIP 192.0.2.50.51514 > 192.0.2.10.8080: Flags [S], seq 1000, length 0\n\n$ sudo nft list ruleset\ntable inet filter {\n  chain input {\n    type filter hook input priority filter; policy drop;\n    ct state established,related accept\n    iif \"lo\" accept\n    tcp dport 22 accept\n    icmp type echo-request accept\n  }\n}",
+      },
+    ],
+    parts: [
+      {
+        id: "layers",
+        kind: "table",
+        lesson: 1,
+        prompt: "Work up the layers using Jo's desk output. Pick what each test proves.",
+        columns: ["Proves"],
+        rows: [
+          { id: "r-addr", label: "ip -br addr and ip route", cells: [{ id: "c-addr", column: "Proves" }] },
+          { id: "r-ping", label: "ping -c 2 192.0.2.10 succeeded", cells: [{ id: "c-ping", column: "Proves" }] },
+          { id: "r-name", label: "getent hosts app01 returned 192.0.2.10", cells: [{ id: "c-name", column: "Proves" }] },
+          { id: "r-port", label: "nc -vz -w 5 app01 8080 timed out", cells: [{ id: "c-port", column: "Proves" }] },
+        ],
+        options: [
+          { id: "addr", label: "The client has an address and a gateway" },
+          { id: "reach", label: "The path to app01 works in both directions" },
+          { id: "dns", label: "The name resolves correctly" },
+          { id: "port", label: "The first failing layer is the port: a firewall or path is dropping the connection" },
+          { id: "down", label: "app01 is down" },
+        ],
+        answer: { "c-addr": "addr", "c-ping": "reach", "c-name": "dns", "c-port": "port" },
+        explanation:
+          "Lessons 1 to 3: each test proves or rules out one layer. The link, address, reachability and name layers pass, so the first failure is the port. A timeout, unlike a refusal, points at a drop or an unreachable path, and the host clearly is not down.",
+      },
+      {
+        id: "timeout",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The same test on port 22 succeeds, and port 8080 times out. What does a timeout, rather than \"Connection refused\", suggest?",
+        options: [
+          { id: "a", label: "Packets are being dropped silently (for example by a firewall); a refusal would mean a host replied that nothing listens." },
+          { id: "b", label: "Nothing listens on port 8080, because a timeout and a refusal mean the same." },
+          { id: "c", label: "DNS is broken." },
+          { id: "d", label: "The cable is unplugged, so port 22 should fail as well." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: connection refused means the host replied that nothing listens on the port, while a timeout usually means a firewall dropped the packets or the route is unreachable. Port 22 working on the same host rules out a dead cable.",
+      },
+      {
+        id: "service",
+        kind: "single",
+        lesson: 3,
+        prompt: "What do the ss and curl results on app01 prove?",
+        options: [
+          { id: "a", label: "The service runs and listens on all IPv4 addresses on port 8080 and answers locally, so the application is healthy." },
+          { id: "b", label: "The service listens only on 127.0.0.1, so it must be reconfigured." },
+          { id: "c", label: "The service is not running." },
+          { id: "d", label: "The clients are using the wrong port." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: 0.0.0.0:8080 accepts connections on every IPv4 address, and a local 200 shows the application answers. A service bound only to 127.0.0.1 would show that address in ss, and a local success separates a service problem from a network one.",
+      },
+      {
+        id: "capture",
+        kind: "single",
+        lesson: 6,
+        prompt:
+          "The capture on app01 shows the same [S] repeated three times and no reply. What does it prove?",
+        options: [
+          { id: "a", label: "The SYNs reach app01 but nothing answers: a drop on the server, because a reset [R.] would mean nothing listens and a SYN-ACK [S.] would mean it worked." },
+          { id: "b", label: "No packets arrive at app01, so the problem is a router before the server." },
+          { id: "c", label: "The server rejected the connection with a reset." },
+          { id: "d", label: "The handshake completed normally." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 4 and 6: repeated SYNs with no reply, with the packets visible on the server, mean they arrived and were dropped. A capture on the server only proves what arrived, and here the SYNs did arrive. Nothing arriving at all would point before the server.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 3,
+        prompt: "Read the nft ruleset. What is the cause, and what fixes it without opening more than needed?",
+        options: [
+          { id: "a", label: "The input chain has policy drop and no rule for tcp dport 8080 (the patch reloaded a ruleset without it). Add a rule for tcp dport 8080, test it and save it." },
+          { id: "b", label: "Change the policy to accept for the whole input chain." },
+          { id: "c", label: "Run nft flush ruleset to clear the firewall." },
+          { id: "d", label: "Restart the node application." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: when a service listens locally but clients time out, check the firewall. The policy drop chain allows only SSH and ping, so the port needs its own rule. Accepting everything or flushing the ruleset removes the protection, and restarting a healthy application changes nothing.",
+      },
+      {
+        id: "proof",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps in the order that fixes it and proves it for the report.",
+        items: [
+          { id: "report", label: "Write the cause and the fix, with the before and after evidence, in the ticket" },
+          { id: "add", label: "Add the rule for tcp dport 8080 to the input chain and save it in the firewall configuration" },
+          { id: "client", label: "Retest from Jo's desk: nc -vz app01 8080, then curl -I http://app01:8080/" },
+          { id: "read", label: "Read the ruleset with sudo nft list ruleset and note that 8080 is missing" },
+          { id: "other", label: "Check that the other services (port 22) still work" },
+        ],
+        answer: ["read", "add", "client", "other", "report"],
+        explanation:
+          "Lessons 1 and 5: make one change on the evidence, then test from the client side (a success from the server proves nothing about clients), check you did not break anything else, and document the cause and fix in the ticket.",
+      },
+    ],
+  },
 ];
