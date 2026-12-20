@@ -6466,7 +6466,7 @@
             "slug": "manage-laptops-with-intune",
             "title": "Manage Laptops With Intune",
             "scenario": "Bring company laptops under cloud management and enforce compliance.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
