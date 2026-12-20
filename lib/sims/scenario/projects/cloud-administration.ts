@@ -9481,4 +9481,173 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "secure-cicd-pipelines-for-infrastructure",
+    slug: "stop-the-pipeline-leaking-deploy-rights",
+    ticket: {
+      id: "REQ-3056",
+      title: "Stop the Pipeline Leaking Deploy Rights",
+      priority: "High",
+      from: "Dr Okafor, Head of Platform Engineering",
+      request:
+        "The audit says our infrastructure pipeline uses a long-lived credential and any contributor can trigger a production apply. Please work out what is wrong in the current setup, fix the sign-in, the approvals, the plan and apply split and the workflow itself, and tell me how changes should reach production.",
+      requirements: [
+        "Use the evidence on this page: the audit finding, the current workflow, the federated credential settings and the branch and environment settings.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "audit",
+        title: "Audit finding",
+        kind: "email",
+        body:
+          "Subject: Infrastructure pipeline findings\n\nFinding 1: the pipeline signs in to Azure with a client secret stored as a repository secret. It was created 14 months ago and has never been rotated.\nFinding 2: the service principal holds Contributor on the whole production subscription.\nFinding 3: the apply job runs on every push to every branch, with no approval.\nFinding 4: a third-party action is referenced by a branch name, and workflows use the default write permissions.\nFinding 5: the same state file and identity are used for dev, test and prod.\n\nPlease respond with a remediation plan.",
+      },
+      {
+        id: "workflow",
+        title: "Current workflow (.github/workflows/infra.yml)",
+        kind: "log",
+        body:
+          "name: infra\non:\n  push:\n    branches: ['**']\n  pull_request_target:\n\njobs:\n  apply:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: acme-tools/terraform-setup@main\n      - run: az login --service-principal -u $CLIENT_ID -p ${{ secrets.AZURE_CLIENT_SECRET }} --tenant $TENANT_ID\n      - run: echo \"Deploying ${{ github.event.pull_request.title }}\"\n      - run: terraform apply -auto-approve",
+      },
+      {
+        id: "federation",
+        title: "Federated credential being drafted for production",
+        kind: "table",
+        body:
+          "Setting | Draft value\nIssuer | https://token.actions.githubusercontent.com\nAudience | api://AzureADTokenExchange\nSubject | repo:contoso/infra:environment:prod\nRole | Contributor\nScope | /subscriptions/<SUBSCRIPTION_ID>/resourceGroups/rg-app-prod",
+      },
+      {
+        id: "settings",
+        title: "Repository and environment settings today",
+        kind: "table",
+        body:
+          "Setting | Today\nmain branch protection | None\nprod environment | Exists, no required reviewers, any branch may deploy\nPlan identity | Same identity as apply\nState and identity per stage | One shared state and one identity for dev, test and prod",
+      },
+    ],
+    parts: [
+      {
+        id: "secret",
+        kind: "single",
+        lesson: 1,
+        prompt: "Finding 1 is the long-lived client secret. What is the right fix?",
+        options: [
+          { id: "a", label: "Use workload identity federation: the workflow gets a short-lived OIDC token, Entra exchanges it for an Azure token and no secret is stored." },
+          { id: "b", label: "Keep the client secret but rotate it every year." },
+          { id: "c", label: "Move the secret to a file in the repository so everyone can find it." },
+          { id: "d", label: "Give the pipeline an Owner role so it never needs to re-authenticate." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: federation removes the stored secret entirely. A rotated secret is still a secret that can leak, and a more powerful role does not fix the sign-in method.",
+      },
+      {
+        id: "credential",
+        kind: "table",
+        lesson: 1,
+        prompt: "Review the draft federated credential. For each setting, say whether it is right as drafted.",
+        columns: ["Verdict"],
+        rows: [
+          { id: "subject", label: "Subject: repo:contoso/infra:environment:prod", cells: [{ id: "subject", column: "Verdict" }] },
+          { id: "scope", label: "Scope: the rg-app-prod resource group", cells: [{ id: "scope", column: "Verdict" }] },
+          { id: "audience", label: "Audience: api://AzureADTokenExchange", cells: [{ id: "audience", column: "Verdict" }] },
+          { id: "secret", label: "Also keeping the old client secret \"just in case\"", cells: [{ id: "secret", column: "Verdict" }] },
+        ],
+        options: [
+          { id: "ok", label: "Correct: keep it" },
+          { id: "remove", label: "Wrong: remove it" },
+          { id: "narrow", label: "Wrong: widen it to every branch" },
+          { id: "defer", label: "Wrong: decide later" },
+        ],
+        answer: { secret: "remove", subject: "ok", scope: "ok", audience: "ok" },
+        explanation:
+          "Lesson 1: tying the subject to the prod environment means only jobs that passed the approval gate can sign in, the resource-group scope is narrower than the subscription, and the audience is the standard value. A leftover secret defeats the point of federation.",
+      },
+      {
+        id: "protection",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Finding 3 says any contributor can trigger a production apply. Which settings fix this? Choose all that apply.",
+        options: [
+          { id: "pr", label: "Protect main: changes only by pull request with at least one approval from someone other than the author" },
+          { id: "reviewers", label: "Add required reviewers to the prod environment and limit it to the main branch" },
+          { id: "admins", label: "Include administrators in the rules so there is no quiet bypass" },
+          { id: "codeowners", label: "Use CODEOWNERS so changes to workflow files need the platform team" },
+          { id: "label", label: "Keep the prod environment with no reviewers, since it already works as a label" },
+          { id: "self", label: "Let the author approve their own deployment to save time" },
+        ],
+        answer: ["pr", "reviewers", "admins", "codeowners"],
+        explanation:
+          "Lesson 2: branch protection, an environment with required reviewers and a branch limit, and CODEOWNERS on workflow files put people between a change and production. An environment without reviewers is only a label, and self-approval breaks separation of duties.",
+      },
+      {
+        id: "split",
+        kind: "table",
+        lesson: 3,
+        prompt: "Design the plan and apply split. For each job, pick the identity and trigger it should use.",
+        columns: ["Setting"],
+        rows: [
+          { id: "plan", label: "Plan job on pull requests", cells: [{ id: "plan", column: "Setting" }] },
+          { id: "apply", label: "Apply job on merge to main", cells: [{ id: "apply", column: "Setting" }] },
+        ],
+        options: [
+          { id: "readonly", label: "Read-only identity with the pull_request subject; shows the plan to reviewers" },
+          { id: "writer", label: "Write identity with the environment:prod subject; runs after approval" },
+          { id: "any", label: "One powerful identity on every push to any branch" },
+        ],
+        answer: { plan: "readonly", apply: "writer" },
+        explanation:
+          "Lesson 3: use different identities, so a pull request from a branch cannot change anything. Planning is read-only and shows reviewers the change, and only the apply identity, tied to the approved prod environment, can write.",
+      },
+      {
+        id: "workflowfix",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Look at the current workflow. Which changes reduce its supply-chain and injection risk? Choose all that apply.",
+        options: [
+          { id: "sha", label: "Pin acme-tools/terraform-setup to a full commit SHA instead of @main" },
+          { id: "env", label: "Pass the pull request title through an environment variable instead of putting it in the run command" },
+          { id: "perm", label: "Set the workflow permissions to contents: read and grant more only per job" },
+          { id: "target", label: "Stop using pull_request_target to run untrusted code with secrets" },
+          { id: "lock", label: "Commit .terraform.lock.hcl and pin module versions" },
+          { id: "write", label: "Grant write-all token permissions so jobs never fail on permissions" },
+        ],
+        answer: ["sha", "env", "perm", "target", "lock"],
+        explanation:
+          "Lesson 4: a branch name can be moved, so pin to a commit SHA. A pull request title put in a run command is script injection, so pass it as environment data. Read-only default permissions, avoiding pull_request_target and a committed lock file all shrink what an attacker can reach. write-all does the opposite.",
+      },
+      {
+        id: "promotion",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the path of one change to production in order.",
+        items: [
+          { id: "prod", label: "Prod stage: environment approval, then plan review and apply with the prod identity" },
+          { id: "dev", label: "Dev stage: deploy automatically with the dev parameter file and dev identity" },
+          { id: "test", label: "Test stage: run automatic checks and integration tests with the test identity" },
+          { id: "build", label: "Merge the reviewed pull request to main so the same code is used in every stage" },
+        ],
+        answer: ["build", "dev", "test", "prod"],
+        explanation:
+          "Lesson 5: build once and promote the same change, dev then test, and only prod sits behind the approval gate. Each stage has its own identity and state, and only the parameters differ.",
+      },
+      {
+        id: "reply",
+        kind: "single",
+        lesson: 2,
+        prompt: "Dr Okafor asks for a one-line summary of the remediation. Which is correct?",
+        options: [
+          { id: "a", label: "Replace the secret with a federated credential scoped to the prod environment, require reviewers and branch protection, split a read-only plan from a gated apply, pin and lock the pipeline's dependencies, and give each stage its own identity and state." },
+          { id: "b", label: "Rotate the secret quarterly and add a warning banner to the repository." },
+          { id: "c", label: "Remove the apply job so nothing is deployed from the pipeline any more." },
+          { id: "d", label: "Make the production identity an Owner so approvals are unnecessary." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 1 to 5: the answer addresses each audit finding with the controls the module teaches, instead of a cosmetic change or removing the pipeline.",
+      },
+    ],
+  },
 ];
