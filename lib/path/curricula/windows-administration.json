@@ -5080,7 +5080,7 @@
             "slug": "harden-a-server-to-a-baseline",
             "title": "Harden a Server to a Baseline",
             "scenario": "A server failed a security review. Apply a baseline and document every exception.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

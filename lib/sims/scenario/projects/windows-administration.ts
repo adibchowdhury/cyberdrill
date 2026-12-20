@@ -2950,4 +2950,162 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "security-hardening",
+    slug: "harden-a-server-to-a-baseline",
+    ticket: {
+      id: "INC-2052",
+      title: "Harden a Server to a Baseline",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "HQ-FS01 failed a security review. Bring it up to a recognized baseline and document every exception: SMBv1 disabled, NTLMv1 refused, audit policy per the baseline, and a before and after compliance score.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the server's current settings and the exception register.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: HQ-FS01 review\n\nThe reviewer says HQ-FS01 does not meet our baseline. It is our busiest file server and the label scanner on the second floor still saves to it, so please do not break it. I would like a score from before and after, and a list of anything we choose not to fix with the reason and who agreed.\nPriya",
+      },
+      {
+        id: "state",
+        title: "Current state of HQ-FS01",
+        kind: "log",
+        body:
+          "PS> Get-SmbServerConfiguration | Select EnableSMB1Protocol, EnableSMB2Protocol, RequireSecuritySignature\nTrue  True  False\n\nPS> Get-ItemProperty HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa -Name LmCompatibilityLevel\nLmCompatibilityLevel : 1\n\nPS> auditpol /get /subcategory:\"Logon\"\nLogon   No Auditing\n\nServer role: member server (not a domain controller). OU: Servers. Baseline in use: none.",
+      },
+      {
+        id: "register",
+        title: "Exception register (draft)",
+        kind: "table",
+        body:
+          "Setting | Baseline wants | HQ-FS01 | Reason | Owner | Review date\nSMBv1 disabled | Disabled | Enabled | Label scanner on floor 2 saves scans over SMBv1 | (empty) | (empty)\nAudit Logon | Success and Failure | No auditing | (none yet) | (empty) | (empty)",
+      },
+    ],
+    parts: [
+      {
+        id: "choose-baseline",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which CIS Benchmark profile fits HQ-FS01, and where do you start?",
+        options: [
+          { id: "a", label: "The Member Server profile, Level 1" },
+          { id: "b", label: "The Domain Controller profile, Level 2, to be as strict as possible" },
+          { id: "c", label: "The Member Server profile, Level 2, on day one" },
+          { id: "d", label: "The Benchmark for an older Windows Server version, which is close enough" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: pick the profile that matches the role (HQ-FS01 is a member server) and start at Level 1, which is meant to have little effect on how the server works. Level 2 can break things nobody tested.",
+      },
+      {
+        id: "read-state",
+        kind: "table",
+        lesson: 1,
+        prompt: "Read the current state. What does each setting show against the baseline?",
+        columns: ["Finding"],
+        rows: [
+          { id: "smb", label: "EnableSMB1Protocol True", cells: [{ id: "smb-f", column: "Finding" }] },
+          { id: "lm", label: "LmCompatibilityLevel 1", cells: [{ id: "lm-f", column: "Finding" }] },
+          { id: "aud", label: "Logon: No Auditing", cells: [{ id: "aud-f", column: "Finding" }] },
+        ],
+        options: [
+          { id: "legacy", label: "Old protocol still enabled" },
+          { id: "weak", label: "Allows NTLMv1; baseline wants NTLMv2 only (5)" },
+          { id: "log", label: "Missing audit evidence for sign-ins" },
+        ],
+        answer: { "smb-f": "legacy", "lm-f": "weak", "aud-f": "log" },
+        explanation:
+          "Lessons 1, 2 and 5: SMBv1 is a legacy item to remove, LmCompatibilityLevel 5 means send NTLMv2 only and refuse LM and NTLM, and the baseline turns on audit subcategories such as Logon.",
+      },
+      {
+        id: "stig-order",
+        kind: "order",
+        lesson: 3,
+        prompt: "A contract asks for the DISA STIG as well. Put the steps in order.",
+        items: [
+          { id: "fix", label: "Fix each Open item or document it as an exception" },
+          { id: "find", label: "Find the STIG that matches this Windows Server version and check it is the current release" },
+          { id: "scan", label: "Scan or review the server and record each rule in the checklist" },
+          { id: "import", label: "Import the policy package into a test GPO" },
+        ],
+        answer: ["find", "import", "scan", "fix"],
+        explanation:
+          "Lesson 3: find the right STIG, import the policy package into a test GPO, scan or review the server, then fix or document each Open item. CAT I findings come first.",
+      },
+      {
+        id: "tools",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Select every correct statement about Microsoft's Security Compliance Toolkit.",
+        options: [
+          { id: "a", label: "Policy Analyzer shows the differences between the baseline GPOs and the server's current policy before you change anything." },
+          { id: "b", label: "The Member Server GPO is the one for HQ-FS01; the Domain Controller GPO is not." },
+          { id: "c", label: "Import the GPO backup into a test OU first, for example with Import-GPO." },
+          { id: "d", label: "LGPO.exe settings applied locally always beat a domain GPO." },
+          { id: "e", label: "Link the baseline GPO to the whole domain on day one so nothing is missed." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 4: measure with Policy Analyzer, use the GPO that matches the role and import into a test OU first. A domain GPO can overwrite local policy, and linking to the whole domain on day one is a listed mistake.",
+      },
+      {
+        id: "apply",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps for hardening HQ-FS01 in order.",
+        items: [
+          { id: "measure", label: "Measure again and record the after score and the exceptions" },
+          { id: "backup", label: "Back up first: a snapshot and Backup-GPO" },
+          { id: "pilot", label: "Apply the baseline to a pilot, one setting group at a time" },
+          { id: "inventory", label: "Inventory the role and what uses the server, such as the label scanner" },
+          { id: "test", label: "Test the real jobs: shares, backups and the scanner" },
+        ],
+        answer: ["inventory", "backup", "pilot", "test", "measure"],
+        explanation:
+          "Lesson 5: inventory, back up, pilot, test what the server is for (not just that it boots), then measure. Changing many settings at once hides which one broke something.",
+      },
+      {
+        id: "exceptions",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "The label scanner still needs SMBv1. Select every correct way to handle it.",
+        options: [
+          { id: "a", label: "Turn on SMB auditing first to confirm who still uses SMBv1, and plan to replace or update the scanner." },
+          { id: "b", label: "Record an exception with the reason, an owner, a risk note and a review date." },
+          { id: "c", label: "Put the exception in an override GPO linked only to the affected server, not in the shared baseline." },
+          { id: "d", label: "Leave SMBv1 on and say nothing, because the score is fine." },
+          { id: "e", label: "Edit the shared baseline GPO to allow SMBv1 on every server." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lessons 5 and 6: check who uses a protocol before turning it off, document each exception with an owner, reason and review date, and keep it in an override for the affected server. Editing the shared baseline silently weakens it everywhere.",
+      },
+      {
+        id: "rollout",
+        kind: "multi",
+        lesson: 6,
+        prompt: "After HQ-FS01, the baseline goes to the other 40 servers. Select every correct step.",
+        options: [
+          { id: "a", label: "Put servers in OUs by role and link each baseline GPO to its role's OU." },
+          { id: "b", label: "Use a pilot ring of low-risk servers and wait a full business cycle before the next ring." },
+          { id: "c", label: "Apply the member-server baseline to the domain controllers too, to save time." },
+          { id: "d", label: "Test the rollback: unlinking a GPO does not always revert every setting." },
+          { id: "e", label: "Re-run the compliance check on a schedule to catch drift." },
+          { id: "f", label: "Wait one day between rings." },
+        ],
+        answer: ["a", "b", "d", "e"],
+        explanation:
+          "Lesson 6: scope by role, roll out in rings with enough time for weekly and monthly jobs to run, test the way back in the lab and measure drift. A member-server baseline does not belong on a domain controller.",
+      },
+    ],
+  },
 ];
