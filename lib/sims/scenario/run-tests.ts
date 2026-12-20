@@ -696,4 +696,22 @@ test("AD attack paths lab: the mistakes the lessons warn about are rejected", ()
   assert.equal(isCorrect(part("path"), "a"), false);
 });
 
+test("Monitoring lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "enterprise-monitoring", "set-up-monitoring-and-alerts")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Two overlapping tools, or agents under a domain admin account, are wrong.
+  assert.equal(isCorrect(part("platform"), "c"), false);
+  assert.equal(isCorrect(part("platform"), "d"), false);
+  // An alert nobody can act on is wrong.
+  assert.equal(isCorrect(part("text"), "b"), false);
+  // Testing starts on a safe target, not on a production volume.
+  assert.equal(isCorrect(part("test"), ["cause", "target", "confirm", "restore"]), false);
+  // Collecting everything and alerts with no action group are wrong.
+  assert.equal(isCorrect(part("azure"), ["a", "b", "c", "e"]), false);
+  assert.equal(isCorrect(part("azure"), ["a", "b", "c", "d", "f"]), false);
+  // 85 percent used is under 15 percent free, not over 85 free.
+  assert.equal(isCorrect(part("kql"), "b"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);

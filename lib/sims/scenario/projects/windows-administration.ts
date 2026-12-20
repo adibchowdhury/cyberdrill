@@ -4614,4 +4614,185 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "enterprise-monitoring",
+    slug: "set-up-monitoring-and-alerts",
+    ticket: {
+      id: "REQ-2074",
+      title: "Set Up Monitoring and Alerts",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "Outages keep being reported by users first. Set up monitoring that warns us before they notice. We have 12 servers and a team of two.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the server list and last month's alert history.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: We hear about outages from users\n\nHi,\nLast month the file server filled up on a Friday afternoon and the intranet was down for an hour before anyone in IT knew. We are a team of two, we already have an Azure subscription and all 12 servers are Arc-enabled, and I have no budget for a new licensed product or for someone to run a monitoring database. Alerts should go to the IT on-call mailbox (it-oncall@example.com).\nThanks, Priya",
+      },
+      {
+        id: "servers",
+        title: "Server list",
+        kind: "table",
+        body:
+          "Server | Role\nHQ-DC01 | Domain controller\nHQ-FS01 | File server (data volume D:)\nHQ-WEB01 | Intranet web server\nHQ-MAIL01 | Mail relay\n8 more servers | Application and print servers",
+      },
+      {
+        id: "history",
+        title: "Last month's alerts from the old tool",
+        kind: "log",
+        body:
+          "Count  Alert\n412    CPU above 90 percent (any duration), email to the whole IT team\n57     Router RT-HQ-01 unreachable: 57 server-down alerts, one per server behind it\n9      Disk free space low, no alert before the Friday outage because the threshold was 2 percent\n0      Anyone replied to or acted on the first two kinds",
+      },
+    ],
+    parts: [
+      {
+        id: "extra",
+        kind: "table",
+        lesson: 1,
+        prompt: "Every server gets ping, CPU, memory, free disk space and key services. For each of these, what role-specific check goes on top?",
+        columns: ["Added check"],
+        rows: [
+          { id: "dc", label: "HQ-DC01 (domain controller)", cells: [{ id: "dc-c", column: "Added check" }] },
+          { id: "web", label: "HQ-WEB01 (intranet web server)", cells: [{ id: "web-c", column: "Added check" }] },
+          { id: "mail", label: "HQ-MAIL01 (mail relay)", cells: [{ id: "mail-c", column: "Added check" }] },
+          { id: "fs", label: "HQ-FS01 (file server, data volume D:)", cells: [{ id: "fs-c", column: "Added check" }] },
+        ],
+        options: [
+          { id: "repl", label: "Replication health" },
+          { id: "synthetic", label: "A synthetic check that loads the intranet home page" },
+          { id: "queue", label: "Queue length" },
+          { id: "free", label: "Free space on the D: data volume as well as C:" },
+          { id: "wallpaper", label: "The desktop wallpaper" },
+        ],
+        answer: { "dc-c": "repl", "web-c": "synthetic", "mail-c": "queue", "fs-c": "free" },
+        explanation:
+          "Lesson 1: add role-specific checks on top of the basics: replication health for a domain controller, a user-style synthetic check for the web server, queue length for mail, and free space on every volume, which is what failed on the file server.",
+      },
+      {
+        id: "platform",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which approach fits Priya's team, budget and servers?",
+        options: [
+          { id: "a", label: "Azure Monitor: the servers are already Arc-enabled, so install the Azure Monitor Agent through a data collection rule, with a dedicated low-privilege service account for anything that needs one. Decide which single system pages the on-call person, and monitor the monitor." },
+          { id: "b", label: "Install SCOM management packs with a new database, because it has the longest feature list." },
+          { id: "c", label: "Run the old tool and a new tool side by side and let both email the whole team." },
+          { id: "d", label: "Install agents on every server with a domain administrator account so nothing is blocked." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: choose by estate size, budget and skills. A team of two with Azure and Arc already in place needs the lighter tool. Avoid two overlapping tools paging, avoid domain administrator accounts for agents, and remember that if the monitor stops, silence looks like health.",
+      },
+      {
+        id: "alerts",
+        kind: "table",
+        lesson: 3,
+        prompt: "Set up the alerts. Choose the right design for each situation from the alert history.",
+        columns: ["Design"],
+        rows: [
+          { id: "disk", label: "Disk over 85 percent used (about 15 percent free)", cells: [{ id: "disk-d", column: "Design" }] },
+          { id: "cpu", label: "CPU above 90 percent for one second", cells: [{ id: "cpu-d", column: "Design" }] },
+          { id: "router", label: "Router RT-HQ-01 down, so 8 servers behind it cannot be reached", cells: [{ id: "router-d", column: "Design" }] },
+          { id: "svc", label: "A key service on HQ-WEB01 stopped", cells: [{ id: "svc-d", column: "Design" }] },
+        ],
+        options: [
+          { id: "warn", label: "Warning to the on-call mailbox, with a critical level set higher" },
+          { id: "dur", label: "No alert for a one-second spike: require a duration such as 10 minutes" },
+          { id: "dep", label: "One alert for the router; the dependent servers are suppressed" },
+          { id: "act", label: "An alert to the on-call mailbox that says what stopped, where, and what to try first" },
+        ],
+        answer: { "disk-d": "warn", "cpu-d": "dur", "router-d": "dep", "svc-d": "act" },
+        explanation:
+          "Lesson 3: use warning and critical levels, add a duration so brief spikes do not alert, use dependencies so one router failure is one alert and not 57, and send actionable alerts to where a person will see them. That is how you avoid the 412 ignored CPU emails in the history.",
+      },
+      {
+        id: "text",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which alert message helps the person who is woken at 3 AM?",
+        options: [
+          { id: "a", label: "Disk D: on HQ-FS01 is 92 percent full (threshold 85). Check for backup or temporary file growth." },
+          { id: "b", label: "Alert 4172" },
+          { id: "c", label: "WARNING: a server has a problem" },
+          { id: "d", label: "CPU high!!!" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: write the alert for the person who receives it: what is wrong, where, how bad against the threshold, and what to try first.",
+      },
+      {
+        id: "test",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the end-to-end test of the disk alert in order.",
+        items: [
+          { id: "restore", label: "Restore the volume to normal and confirm the alert clears; record the result" },
+          { id: "confirm", label: "Confirm the on-call mailbox received the message with the right server, volume and text" },
+          { id: "target", label: "Pick a safe test target, such as a test volume, never a production data volume" },
+          { id: "cause", label: "Fill the test volume past 85 percent so the real condition occurs" },
+        ],
+        answer: ["target", "cause", "confirm", "restore"],
+        explanation:
+          "Lesson 3: test with a real failure on something safe, confirm that the right person receives a useful message, then restore and record. Testing only that the platform can send mail proves nothing about the alert.",
+      },
+      {
+        id: "dash",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The service desk wants a dashboard of server health. Select the panels that belong on it.",
+        options: [
+          { id: "a", label: "A large count of servers down now, with a label as well as a colour" },
+          { id: "b", label: "A table of the five fullest disks" },
+          { id: "c", label: "A green, amber or red tile for each server role, with an icon or label" },
+          { id: "d", label: "A line chart of CPU for the last 24 hours, with units shown" },
+          { id: "e", label: "Every counter that can be collected, one panel each" },
+          { id: "f", label: "Red and green tiles with no labels or icons" },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 4: status first, the right chart for each question, a short list of panels, and colour that never carries meaning alone. A dashboard with every metric and no question is not read.",
+      },
+      {
+        id: "azure",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Select every step needed to get Azure Monitor alerting on the servers without a surprise bill or silent alerts.",
+        options: [
+          { id: "a", label: "Create a Log Analytics workspace." },
+          { id: "b", label: "Create a data collection rule with only the counters and events you need, such as % Free Space, Available MBytes, processor time and Error and Warning events." },
+          { id: "c", label: "Associate the rule with the servers, so the Azure Monitor Agent is installed and data flows." },
+          { id: "d", label: "Create alert rules with an action group that emails the on-call mailbox." },
+          { id: "e", label: "Send every counter and every event to the workspace." },
+          { id: "f", label: "Create alert rules with no action group." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 5: a workspace receives the data, a rule says what to collect and where to send it, the association puts the agent on the machines, and the action group is what tells a person. Collecting everything is billed by volume.",
+      },
+      {
+        id: "kql",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which query finds servers whose C: drive has less than 15 percent free space (more than 85 percent used)?",
+        options: [
+          { id: "a", label: "Perf | where ObjectName == \"LogicalDisk\" and CounterName == \"% Free Space\" and InstanceName == \"C:\" | where CounterValue < 15 | summarize arg_max(TimeGenerated, CounterValue) by Computer" },
+          { id: "b", label: "Perf | where ObjectName == \"LogicalDisk\" and CounterName == \"% Free Space\" and InstanceName == \"C:\" | where CounterValue > 85 | summarize arg_max(TimeGenerated, CounterValue) by Computer" },
+          { id: "c", label: "Perf | where CounterName == \"Available MBytes\" | where CounterValue < 15" },
+          { id: "d", label: "Event | where EventID == 7034" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: the counter is % Free Space, so 85 percent used is a value below 15. Option b would find nearly empty disks. summarize arg_max keeps the latest reading for each computer.",
+      },
+    ],
+  },
 ];

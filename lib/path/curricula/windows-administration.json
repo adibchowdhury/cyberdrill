@@ -7372,7 +7372,7 @@
             "slug": "set-up-monitoring-and-alerts",
             "title": "Set Up Monitoring and Alerts",
             "scenario": "Outages are found by users first. Set up monitoring that alerts IT before they notice.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
