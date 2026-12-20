@@ -10160,4 +10160,193 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "cve-cvss-and-risk-based-prioritisation",
+    slug: "prioritise-200-findings",
+    ticket: {
+      id: "REQ-4041",
+      title: "Prioritise 200 Findings",
+      priority: "High",
+      from: "Ines Duarte, Infrastructure Manager",
+      request:
+        "The scan found 200 findings and we have time to fix about thirty. Rank them so we fix the riskiest first, and explain how you did it.",
+      requirements: [
+        "Use the evidence on this page: Ines's note, an extract of the findings with their exploit data, the asset list and the scan's CVE entry.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Ines's note",
+        kind: "email",
+        body:
+          "Subject: 200 findings\n\nHi,\nThe scanner gave us 200 findings and the board wants them all gone. We can fix about thirty before the end of the month. Last time we sorted by CVSS and fixed the criticals first, and the one that got us a call from the auditor was a medium. Please rank them and tell me in plain words why the order is what it is.\nThanks, Ines",
+      },
+      {
+        id: "findings",
+        title: "Extract of the findings (all identifiers are made up)",
+        kind: "table",
+        body:
+          "Finding | CVE | CVSS (v3.1 base) | On KEV | EPSS | Host\nF1 | CVE-2026-10001 | 9.8 | No | 0.01 | LAB-04\nF2 | CVE-2026-10002 | 7.5 | Yes | 0.92 | WEB-01\nF3 | CVE-2026-10003 | 8.8 | No | 0.45 | FIN-02\nF4 | CVE-2026-10004 | 6.5 | No | 0.02 | HR-05\nF5 | CVE-2026-10005 | 9.1 | No | 0.03 | WEB-01",
+      },
+      {
+        id: "assets",
+        title: "Asset list",
+        kind: "table",
+        body:
+          "Host | Role | Exposure | Criticality | Notes\nWEB-01 | Customer portal | Internet-facing | High | Holds customer data\nFIN-02 | Finance file server | Internal, many users | High | Payroll files\nHR-05 | HR workstation | Internal | Medium | -\nLAB-04 | Spare test server | Isolated network segment | Low | Planned for retirement\nDB-01 | Orders database | Internal only | High | Only WEB-01 can reach it",
+      },
+      {
+        id: "cve",
+        title: "Record for CVE-2026-10003 (made up)",
+        kind: "note",
+        body:
+          "Product: ExampleShare 3.1.0 to 3.1.7\nType: Improper input validation (CWE-20)\nCondition: Remote, needs a valid user account, only if the optional preview service is enabled\nVector: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H\nFix: Upgrade to 3.1.8, or disable the preview service\nReference: Vendor advisory ES-2026-031",
+      },
+    ],
+    parts: [
+      {
+        id: "cve-questions",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Before ranking F3, which questions should you answer from its CVE record? Choose all that apply.",
+        options: [
+          { id: "run", label: "Do we run ExampleShare, and which version?" },
+          { id: "pre", label: "What must be true for the flaw to be used, such as a login or the preview service being on?" },
+          { id: "fix", label: "What fix or mitigation does the vendor advisory give?" },
+          { id: "id", label: "Record the CVE id in the ticket so every team names the same flaw" },
+          { id: "score", label: "Does the CVE number itself tell us how severe it is?" },
+          { id: "title", label: "Is the title alone enough to decide?" },
+        ],
+        answer: ["run", "pre", "fix", "id"],
+        explanation:
+          "Lesson 1: a CVE is only a name. Read the affected versions, the conditions and the fix, and use the id so every tool and team refers to the same flaw. The record carries no score, and the title alone is not enough.",
+      },
+      {
+        id: "vector",
+        kind: "single",
+        lesson: 2,
+        prompt: "Read the vector in the CVE record for F3. What does it tell you?",
+        options: [
+          { id: "a", label: "Reachable over the network, low complexity, a low-privilege login needed, no user action, and high impact on confidentiality, integrity and availability" },
+          { id: "b", label: "Needs physical access to the server and no login" },
+          { id: "c", label: "Reachable over the network with no login and no user action" },
+          { id: "d", label: "Needs a user to click a link and has low impact" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: AV:N is network, AC:L low complexity, PR:L a low-privilege login, UI:N no user action and C:H/I:H/A:H high impact on all three. Reading the vector tells you why the number is what it is.",
+      },
+      {
+        id: "cvss-limits",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Why did sorting by CVSS fail last time? Choose all that apply.",
+        options: [
+          { id: "likely", label: "The base score says how bad a flaw could be, not how likely it is to be used" },
+          { id: "system", label: "It does not know the system: the same flaw on an isolated test box and on an internet-facing server differs in risk" },
+          { id: "cluster", label: "Many flaws bunch at High and Critical, so the score does not separate them" },
+          { id: "sources", label: "Different sources and versions can give different scores for the same CVE" },
+          { id: "risk", label: "CVSS is a measure of risk, so the highest score is always the biggest risk" },
+          { id: "wrong", label: "CVSS scores are random and should never be used" },
+        ],
+        answer: ["likely", "system", "cluster", "sources"],
+        explanation:
+          "Lesson 2: CVSS measures technical severity, not risk. It is a good starting input and a poor single deciding factor.",
+      },
+      {
+        id: "signals",
+        kind: "table",
+        lesson: 3,
+        prompt: "What does the exploit data say about each finding? Pick one reading for every cell.",
+        columns: ["Reading"],
+        rows: [
+          { id: "f1", label: "F1: CVSS 9.8, not on KEV, EPSS 0.01", cells: [{ id: "f1", column: "Reading" }] },
+          { id: "f2", label: "F2: CVSS 7.5, on KEV, EPSS 0.92", cells: [{ id: "f2", column: "Reading" }] },
+          { id: "f3", label: "F3: CVSS 8.8, not on KEV, EPSS 0.45", cells: [{ id: "f3", column: "Reading" }] },
+        ],
+        options: [
+          { id: "now", label: "Already exploited in the wild: top priority" },
+          { id: "low", label: "No known use and a very low chance, so a high score alone does not make it urgent" },
+          { id: "watch", label: "Not known to be exploited, but likely enough to watch and fix soon" },
+          { id: "safe", label: "Safe, because it is not on KEV" },
+        ],
+        answer: { f1: "low", f2: "now", f3: "watch" },
+        explanation:
+          "Lesson 3: KEV says a flaw is already being used, EPSS predicts the chance of use in the next 30 days. A High flaw on KEV is more urgent than a Critical one with a very low EPSS score. Missing from KEV is not proof of safety.",
+      },
+      {
+        id: "context",
+        kind: "table",
+        lesson: 4,
+        prompt: "Add business context. Pick the tier each finding belongs in, using the tiers in the lessons.",
+        columns: ["Tier"],
+        rows: [
+          { id: "f2", label: "F2 on WEB-01: KEV, internet-facing, customer data", cells: [{ id: "f2", column: "Tier" }] },
+          { id: "f3", label: "F3 on FIN-02: high EPSS, internal, many users, payroll files", cells: [{ id: "f3", column: "Tier" }] },
+          { id: "f1", label: "F1 on LAB-04: Critical, but isolated, low value and due for retirement", cells: [{ id: "f1", column: "Tier" }] },
+        ],
+        options: [
+          { id: "t1", label: "Tier 1: fix in days" },
+          { id: "t2", label: "Tier 2: fix within 30 days" },
+          { id: "t3", label: "Tier 3: next maintenance cycle, or retire the system" },
+        ],
+        answer: { f2: "t1", f3: "t2", f1: "t3" },
+        explanation:
+          "Lesson 4: a KEV match on an internet-facing system with customer data is Tier 1; a likely flaw on an internal system many people use is Tier 2; a Critical score on an isolated, low-value box that is being retired goes last, and retiring the system removes the finding.",
+      },
+      {
+        id: "owner-questions",
+        kind: "multi",
+        lesson: 4,
+        prompt: "F5 (CVSS 9.1, EPSS 0.03) is also on WEB-01. Which facts about the surrounding systems make it matter more than its exploit data suggests? Choose all that apply.",
+        options: [
+          { id: "path", label: "WEB-01 is the only system that can reach DB-01, so an attacker on it is closer to the orders database" },
+          { id: "exposed", label: "WEB-01 is internet-facing, so anyone can try" },
+          { id: "data", label: "WEB-01 holds customer data" },
+          { id: "control", label: "Check whether a compensating control, such as a firewall rule or a disabled feature, already lowers the risk" },
+          { id: "internal", label: "Internal systems are always safe, so exposure can be ignored" },
+          { id: "score", label: "Its CVSS score is the only input that matters" },
+        ],
+        answer: ["path", "exposed", "data", "control"],
+        explanation:
+          "Lesson 4: exposure, data sensitivity and attack path raise priority, and a compensating control may justify a later date but never ignoring the flaw. Internal does not mean safe.",
+      },
+      {
+        id: "list",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What should the ranked list for Ines contain? Choose all that apply.",
+        options: [
+          { id: "clean", label: "Findings cleaned first: duplicates and false positives removed and findings grouped by fix" },
+          { id: "thirty", label: "Thirty items, with a note of what is next" },
+          { id: "why", label: "For each item: what, where, one sentence on why it is ranked there, the owner, the fix and a due date" },
+          { id: "notlisted", label: "What is not on the list and why, with any accepted risk following the exception process" },
+          { id: "all", label: "All 200 findings in one list" },
+          { id: "cvss", label: "A ranking by CVSS alone, with no reasons" },
+        ],
+        answer: ["clean", "thirty", "why", "notlisted"],
+        explanation:
+          "Lesson 5: clean and group, keep the list short and finite, give reasons, owners and dates, and show what was left out and why. Two hundred items is not a plan, and a ranking without reasons is not trusted.",
+      },
+      {
+        id: "method",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the work in order.",
+        items: [
+          { id: "rescan", label: "Rescan after the fixes and update the list as new KEV entries arrive" },
+          { id: "tiers", label: "Add exposure, criticality and compensating controls, then sort into tiers" },
+          { id: "clean", label: "Clean the findings: remove duplicates and false positives and group by fix" },
+          { id: "signals", label: "Add the CVSS, KEV and EPSS columns" },
+          { id: "write", label: "Agree the method with Ines, then write the top thirty with reasons, owners and dates" },
+        ],
+        answer: ["clean", "signals", "tiers", "write", "rescan"],
+        explanation:
+          "Lessons 4 and 5: clean first, add severity and exploit signals, add business context, agree the method before sharing the list, then rescan and update because a new KEV entry can change the order overnight.",
+      },
+    ],
+  },
 ];

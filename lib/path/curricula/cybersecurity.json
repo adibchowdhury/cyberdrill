@@ -3819,7 +3819,7 @@
             "slug": "prioritise-200-findings",
             "title": "Prioritise 200 Findings",
             "scenario": "The scan found 200 findings and there is time to fix thirty. Rank them using CVSS, exploit data and business context.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
