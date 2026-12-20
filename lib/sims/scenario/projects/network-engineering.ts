@@ -2609,4 +2609,176 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "wireless-fundamentals",
+    slug: "explain-poor-wi-fi-in-a-conference-room",
+    ticket: {
+      id: "NET-35001",
+      title: "Explain Poor Wi-Fi in a Conference Room",
+      priority: "Medium",
+      from: "Priya Nair, office manager",
+      request:
+        "Video meetings in Conference Room B freeze and drop every ten or fifteen minutes. The same laptops are fine at their desks. Please use the numbers from a walk of the room to explain what is wrong, and say what to change.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the walk survey and the nearby networks list.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Room B and video calls\n\nRoom B is the glass-walled room at the end of the corridor, next to the kitchenette. The only access point we can see is AP-07, above the lift lobby, behind the concrete core. Calls are worst at lunch time. People say the bars on their laptops still look fine.\nThanks, Priya",
+      },
+      {
+        id: "survey",
+        title: "Walk survey of Conference Room B (one laptop, three readings)",
+        kind: "table",
+        body:
+          "Reading | Band | Channel | Signal | Noise floor | SNR\nA: table, door closed | 5 GHz | 52 | -78 dBm | -92 dBm | 14 dB\nB: table, microwave running next door | 2.4 GHz | 6 | -62 dBm | -78 dBm | 16 dB\nC: standing at the door of the corridor | 5 GHz | 36 | -55 dBm | -92 dBm | 37 dB, but airtime is shared with 11 other networks on channel 36\n\nGuidelines your vendor gives: signal -67 dBm or better for voice and video; SNR 25 dB or more.",
+      },
+      {
+        id: "nearby",
+        title: "Nearby networks on 2.4 GHz (netsh wlan show networks mode=bssid, trimmed)",
+        kind: "log",
+        body:
+          "AP-07 (ours)     channel 1    -71 dBm\nAP-09 (ours)     channel 6    -80 dBm\nGuest-Cafe       channel 3    -64 dBm\nPrinter-Direct   channel 9    -58 dBm\n\nFloor plan: Room B has glass walls on two sides, the kitchenette on the third and a metal-framed whiteboard wall on the fourth.",
+      },
+    ],
+    parts: [
+      {
+        id: "snr",
+        kind: "single",
+        lesson: 5,
+        prompt: "In reading A the signal is -78 dBm and the noise floor is -92 dBm. What is the SNR?",
+        options: [
+          { id: "a", label: "14 dB" },
+          { id: "b", label: "170 dB" },
+          { id: "c", label: "-14 dB" },
+          { id: "d", label: "92 dB" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: SNR is signal minus noise, in dB. -78 minus -92 is 14 dB, below the 25 dB that is considered good. Both numbers are negative dBm, so you subtract the lower from the higher.",
+      },
+      {
+        id: "causes",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each reading to the most likely cause.",
+        columns: ["Reading", "Likely cause"],
+        rows: [
+          { id: "a", label: "A: signal -78 dBm, noise -92 dBm, 5 GHz", cells: [{ id: "a", column: "Likely cause" }] },
+          { id: "b", label: "B: signal -62 dBm, noise -78 dBm, 2.4 GHz, microwave running", cells: [{ id: "b", column: "Likely cause" }] },
+          { id: "c", label: "C: signal -55 dBm, SNR 37 dB, 11 other networks on the channel", cells: [{ id: "c", column: "Likely cause" }] },
+        ],
+        options: [
+          { id: "weak", label: "Weak signal: the AP is too far away or a wall is in the way" },
+          { id: "noise", label: "A raised noise floor from interference, not a weak signal" },
+          { id: "busy", label: "A busy channel: co-channel interference, so devices wait their turn" },
+          { id: "cable", label: "A faulty patch cable on the AP" },
+        ],
+        answer: { a: "weak", b: "noise", c: "busy" },
+        explanation:
+          "Lesson 5: weak signal points to distance or a wall; a strong signal with a low SNR points to a raised noise floor (a microwave oven sits on 2.4 GHz); strong signal and good SNR but still slow points to a busy channel. Lesson 3 explains co-channel interference as devices taking turns.",
+      },
+      {
+        id: "path",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "A client 10 m from an AP in open space reads -55 dBm. Roughly what do you expect at 20 m in open space, before any wall?",
+        options: [
+          { id: "a", label: "About -61 dBm, because doubling the distance costs about 6 dB" },
+          { id: "b", label: "About -110 dBm, because the signal halves with each metre" },
+          { id: "c", label: "About -55 dBm, because distance does not matter indoors" },
+          { id: "d", label: "About -52 dBm, because the signal gets stronger further away" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: free-space path loss costs about 6 dB each time the distance doubles. A concrete wall in the path can cost far more, which is why the AP behind the concrete core in Room B reads so weak.",
+      },
+      {
+        id: "bands",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which statements about the bands are true for this room? Choose all that apply.",
+        options: [
+          { id: "pen", label: "2.4 GHz reaches furthest and goes through walls best, but it is crowded" },
+          { id: "dfs", label: "Short random drops on 5 GHz can be a DFS radar event, because the AP must leave the channel" },
+          { id: "worse", label: "Moving a distant client to a higher band does not fix weak coverage and can make it worse" },
+          { id: "six", label: "Switching on 6 GHz fixes the room for every laptop, including old ones" },
+          { id: "micro", label: "A microwave oven shares 2.4 GHz and can raise the noise floor there" },
+        ],
+        answer: ["pen", "dfs", "worse", "micro"],
+        explanation:
+          "Lesson 2: each band trades range against capacity; 2.4 GHz is crowded and shares spectrum with microwave ovens, some 5 GHz channels need DFS, and higher bands lose more power over distance. Only clients that support 6 GHz can use it, so old laptops gain nothing.",
+      },
+      {
+        id: "channels",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The nearby list shows 2.4 GHz networks on channels 1, 3, 6 and 9. If your own three APs on this floor must avoid overlapping each other on 2.4 GHz, which plan do you set (20 MHz wide)?",
+        options: [
+          { id: "a", label: "Channels 1, 6 and 11 on 20 MHz" },
+          { id: "b", label: "Channels 2, 5 and 9 on 20 MHz" },
+          { id: "c", label: "Channels 1, 6 and 11 on 40 MHz" },
+          { id: "d", label: "All three on channel 6 so they agree with each other" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: in the United States only channels 1, 6 and 11 do not overlap on 2.4 GHz, and 20 MHz is the right width there. Wider channels leave no room for a clean plan, and putting every AP on one channel makes them share airtime.",
+      },
+      {
+        id: "fix",
+        kind: "single",
+        lesson: 5,
+        prompt: "What is the best change for Room B?",
+        options: [
+          { id: "a", label: "Add or move an access point closer, for example a ceiling AP in or beside Room B, at moderate power" },
+          { id: "b", label: "Set AP-07 to maximum power so it shouts through the concrete" },
+          { id: "c", label: "Turn off 5 GHz so everyone uses 2.4 GHz next to the microwave" },
+          { id: "d", label: "Ask people to stop using video" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: both sides must hear each other, and a laptop transmits at far lower power than an AP, so raising AP power does not fix the link back. Bringing the AP closer fixes the weak signal; lesson 3 adds that cells at lower power avoid overlapping on the same channel.",
+      },
+      {
+        id: "method",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps for presenting this problem in order.",
+        items: [
+          { id: "remeasure", label: "Re-measure the same spots and show the new signal, noise and SNR" },
+          { id: "walk", label: "Walk the room and record signal, noise and channel at each spot" },
+          { id: "change", label: "Make the smallest change that addresses the cause" },
+          { id: "compare", label: "Compare the numbers with the guidelines (-67 dBm, 25 dB SNR)" },
+          { id: "cause", label: "Name the cause: weak signal, high noise or a busy channel" },
+        ],
+        answer: ["walk", "compare", "cause", "change", "remeasure"],
+        explanation:
+          "Lesson 5: present the finding as numbers, not as 'Wi-Fi is bad'. Measure, compare with the guidelines, name the cause, change one thing and measure again so you can show it worked.",
+      },
+      {
+        id: "wifi7",
+        kind: "single",
+        lesson: 6,
+        prompt: "Marcus asks whether buying Wi-Fi 7 access points would fix Room B. What do you say?",
+        options: [
+          { id: "a", label: "Not on its own: the room has a coverage and noise problem, and a faster standard does not make a distant AP closer or an old laptop newer" },
+          { id: "b", label: "Yes, Wi-Fi 7 removes the need to place APs near rooms" },
+          { id: "c", label: "Yes, because Wi-Fi 7 makes walls transparent to radio" },
+          { id: "d", label: "No, because Wi-Fi 7 cannot work in a glass room" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: ask what is broken first. A new standard helps dense sites and new clients, but it does little for coverage holes or old clients, and 6 GHz is absorbed by walls a little more than 5 GHz. Placement comes first.",
+      },
+    ],
+  },
 ];
