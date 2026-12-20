@@ -3341,7 +3341,7 @@
             "slug": "run-a-small-threat-hunt",
             "title": "Run a Small Threat Hunt",
             "scenario": "A new report suggests attackers abuse scheduled tasks. Form a hypothesis, hunt through logs and record the result.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
