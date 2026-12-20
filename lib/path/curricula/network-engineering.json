@@ -1626,7 +1626,7 @@
             "slug": "route-ipv6-between-sites",
             "title": "Route IPv6 Between Sites",
             "scenario": "IPv6 works inside each site but not between them. Route it across the network alongside IPv4.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
