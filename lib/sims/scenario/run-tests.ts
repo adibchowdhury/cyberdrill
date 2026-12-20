@@ -355,4 +355,19 @@ test("VLAN lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("steps"), ["save", "vlan", "range", "access"]), false);
 });
 
+test("spanning tree lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "spanning-tree-protocol", "stop-a-network-meltdown")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // The root is the lowest MAC at equal priority, not a core switch by default.
+  assert.equal(isCorrect(part("root"), "core1"), false);
+  assert.equal(isCorrect(part("root"), "old"), true);
+  // Blocking is normal, turning STP off or putting PortFast on a switch link is not protection.
+  assert.equal(isCorrect(part("roles"), { g1: "root", g2: "broken", g5: "desg" }), false);
+  assert.equal(isCorrect(part("protect"), ["portfast", "bpduguard", "rapid", "stpoff", "pfswitch"]), false);
+  assert.equal(isCorrect(part("fixroot"), "b"), false);
+  // Re-protecting before removing the cable is the wrong order.
+  assert.equal(isCorrect(part("response"), ["protect", "why", "find", "remove"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
