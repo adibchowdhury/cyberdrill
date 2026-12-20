@@ -154,3 +154,11 @@ health: green. Latest main commit's CI was still pending at run start; the previ
 - Rebased #1255 (N-P65) onto main: its branch carried about 260 old commits after main was force-updated, so I replayed only its own commit.
 - Rebased #1254 (N-P62) onto main the same way.
 - lint, test:sims, test:sim, test:diagrams and build passed.
+
+# [site-health] 2026-12-20 did work
+started: 2026-12-20T19:55:50Z
+finished: 2026-12-20T20:00:14Z
+health: red: main CI fails (End-to-end tests: monitoring-pipeline-alert "page sent" outside the drawing at 375px, from the C-P69-era Linux module 72 diagram); fix in PR #1297
+- Fixed it by making the narrow drawing and On call zone taller: https://github.com/adibchowdhury/cyberdrill/pull/1297. lint, test:sim, test:sims, test:diagrams, build and the diagram e2e check pass locally.
+- Open earlier site-health PRs for the same kind of failure: #1294, #1295, #1296.
+- Sprint run: skipped project items because red main comes first. Live-site checks, npm audit and alerts not done this run.
