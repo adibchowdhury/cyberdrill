@@ -1329,7 +1329,7 @@
             "slug": "read-an-inherited-eigrp-network",
             "title": "Take Over an Inherited EIGRP Network",
             "scenario": "A newly acquired site runs EIGRP and nobody has documentation. Map the topology, find the successors and plan the move to OSPF.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -2384,4 +2384,229 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "eigrp-and-is-is-awareness",
+    slug: "read-an-inherited-eigrp-network",
+    ticket: {
+      id: "NET-27001",
+      title: "Take Over an Inherited EIGRP Network",
+      priority: "High",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "We bought Riverside Print last month and its network now connects to ours. Nobody there wrote anything down, and the only person who knew it left. Their routers run EIGRP, ours run OSPF, and the board wants one standard. Before anyone touches a router, read the evidence, tell me which paths are in use and which are only backups, why the WAN keeps flapping, and how we move Riverside to OSPF without an outage.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the topology table from the Riverside hub router R1, the log from last Tuesday, the branch inventory, the provider's note and the migration checklist.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: Riverside network\n\nHi,\nRiverside has a hub router (R1) at its head office and a router at each of its depots. The depots reach head office over leased lines. Last Tuesday the lines flapped and the whole of Riverside, including the order system, stopped for several minutes. A new router at the Eastgate depot (R5) was added the same week and it does not show up on R1 at all.\nThere is no diagram and no password list. The old engineer left a single sentence: \"it is EIGRP, and the AS is 100.\"\nMarta",
+      },
+      {
+        id: "topology",
+        title: "show ip eigrp topology on R1 (excerpt) and show ip eigrp neighbors",
+        kind: "log",
+        body:
+          "R1# show ip eigrp topology\nP 10.20.0.0/16, 1 successors, FD is 3072\n        via 10.10.1.2 (3072/2816), GigabitEthernet0/0\n        via 10.10.2.2 (5120/2816), GigabitEthernet0/1\nP 10.30.0.0/16, 1 successors, FD is 3072\n        via 10.10.1.2 (3072/2816), GigabitEthernet0/0\n        via 10.10.2.2 (3584/3328), GigabitEthernet0/1\n\nR1# show ip eigrp neighbors\nH   Address        Interface   Hold  Uptime    SRTT  RTO   Q   Seq\n0   10.10.1.2      Gi0/0       13    41:02:11  1     100   0   88\n1   10.10.2.2      Gi0/1       12    41:02:09  1     100   0   64\n(the Eastgate router, 10.10.5.2, is not listed)\n\nR5# show running-config | section eigrp\nrouter eigrp CORP\n address-family ipv4 unicast autonomous-system 200\n  network 10.10.5.0 0.0.0.255",
+      },
+      {
+        id: "log",
+        title: "R1 log, last Tuesday",
+        kind: "log",
+        body:
+          "09:14:02  %DUAL-5-NBRCHANGE: EIGRP-IPv4 100: Neighbor 10.10.3.2 (Gi0/2) is down: holding time expired\n09:14:02  Route 10.40.0.0/16 has no feasible successor and goes active\n09:14:02  Query sent to 6 neighbors for 10.40.0.0/16\n09:14:44  Each depot router passed the query on to its other neighbors\n09:16:02  %DUAL-3-SIA: Route 10.40.0.0/16 stuck-in-active state in EIGRP-IPv4 100. Cleaning up\n09:16:03  %DUAL-5-NBRCHANGE: EIGRP-IPv4 100: Neighbor 10.10.1.2 (Gi0/0) is down: stuck in active\n09:16:03  %DUAL-5-NBRCHANGE: EIGRP-IPv4 100: Neighbor 10.10.2.2 (Gi0/1) is down: stuck in active\n09:21:30  Neighbors re-established, routing table restored",
+      },
+      {
+        id: "branches",
+        title: "Branch inventory",
+        kind: "table",
+        body:
+          "Router | Where | Links | Notes\nR2 | Depot North | One leased line to R1 | LAN only behind it\nR3 | Depot South | One leased line to R1, one to Depot West | LAN behind it\nR4 | Depot West | One leased line to R1, one to Depot South | Carries traffic between R1 and R3 when R3's line is busy\nR6 | Depot East | One leased line to R1 | LAN only behind it",
+      },
+      {
+        id: "provider",
+        title: "Note from the leased-line provider",
+        kind: "email",
+        body:
+          "Subject: Your circuits\n\nFor your records: our backbone runs IS-IS and your circuits are delivered as layer 3 handoffs. Our core routers use system IDs in the 0100.0000.xxxx range, for example NET 49.0001.0100.0000.0001.00 on the core router serving your head office. You do not need to run IS-IS yourselves; this is only so you can recognize it if you see it in traces or tickets.\nSupport desk",
+      },
+      {
+        id: "checklist",
+        title: "Migration checklist from the board",
+        kind: "note",
+        body:
+          "Move Riverside from EIGRP to OSPF.\nNo outage for the order system.\nEvery change must be reversible on the same evening.\nEIGRP routes currently have administrative distance 90; OSPF routes have 110.\nNo site is changed until the OSPF design is reviewed.",
+      },
+    ],
+    parts: [
+      {
+        id: "adjacency",
+        kind: "single",
+        lesson: 1,
+        prompt: "R5 at Eastgate does not appear in R1's neighbor table. What is the most likely cause?",
+        options: [
+          { id: "a", label: "R5 is configured with autonomous system 200 but the network uses 100, so no adjacency forms." },
+          { id: "b", label: "R5's network statement uses a wildcard mask instead of a subnet mask." },
+          { id: "c", label: "EIGRP does not allow more than six neighbors on one router." },
+          { id: "d", label: "R5 must first be listed as a feasible successor on R1." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: neighbors must use the same autonomous system number, and a mismatch forms no adjacency and gives no useful log message. The wildcard mask is the correct form for a network statement, and feasible successors are chosen after neighbors form.",
+      },
+      {
+        id: "roles",
+        kind: "table",
+        lesson: 1,
+        prompt: "Read R1's topology table. For each path, pick its role.",
+        columns: ["Role"],
+        rows: [
+          { id: "p20a", label: "10.20.0.0/16 via 10.10.1.2 (3072/2816)", cells: [{ id: "p20a-role", column: "Role" }] },
+          { id: "p20b", label: "10.20.0.0/16 via 10.10.2.2 (5120/2816)", cells: [{ id: "p20b-role", column: "Role" }] },
+          { id: "p30b", label: "10.30.0.0/16 via 10.10.2.2 (3584/3328)", cells: [{ id: "p30b-role", column: "Role" }] },
+        ],
+        options: [
+          { id: "succ", label: "Successor" },
+          { id: "fs", label: "Feasible successor" },
+          { id: "nofs", label: "Not a feasible successor" },
+        ],
+        answer: { "p20a-role": "succ", "p20b-role": "fs", "p30b-role": "nofs" },
+        explanation:
+          "Lesson 1: the successor has the lowest feasible distance (3072). A backup is a feasible successor only when its reported distance is lower than that feasible distance: 2816 is lower than 3072, so the second path to 10.20.0.0/16 qualifies. The second path to 10.30.0.0/16 reports 3328, which is not lower than 3072, so it fails the condition.",
+      },
+      {
+        id: "active",
+        kind: "single",
+        lesson: 1,
+        prompt: "The link on Gi0/0 fails. What does R1 do for 10.30.0.0/16?",
+        options: [
+          { id: "a", label: "It switches to 10.10.2.2 at once, because every backup path is used immediately." },
+          { id: "b", label: "It has no feasible successor, so the route goes active and R1 queries its neighbors before using any other path." },
+          { id: "c", label: "It removes the route permanently until an engineer clears the topology table." },
+          { id: "d", label: "It keeps sending traffic to 10.10.1.2 until the holding time expires, then switches without a query." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: with a feasible successor (as for 10.20.0.0/16) the router switches at once with no query. Without one, the route goes active, queries are sent and R1 waits for replies, and a slow answer can leave the route stuck in active.",
+      },
+      {
+        id: "sia",
+        kind: "single",
+        lesson: 2,
+        prompt: "The log shows queries spreading and the route stuck in active. What is the best fix to keep this from happening again?",
+        options: [
+          { id: "a", label: "Run EIGRP stub on R2 and R6, the depot routers that only have one line and a LAN behind them, so R1 does not send queries to them." },
+          { id: "b", label: "Configure eigrp stub on R1, the hub, so it stops asking questions." },
+          { id: "c", label: "Raise the autonomous system number on every router so queries are ignored." },
+          { id: "d", label: "Turn off all passive interfaces so every router hears about the failure sooner." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a stub tells neighbors not to send it queries, which stops the query at the stub's edge. The stub setting goes on the branch router, not the hub. Summaries toward the core would also hide small failures.",
+      },
+      {
+        id: "stub",
+        kind: "table",
+        lesson: 2,
+        prompt: "Decide which depot routers can safely be configured as EIGRP stubs. Use the branch inventory.",
+        columns: ["Decision"],
+        rows: [
+          { id: "r2", label: "R2, Depot North (one line to R1, LAN only)", cells: [{ id: "r2-d", column: "Decision" }] },
+          { id: "r4", label: "R4, Depot West (line to R1 and a line to Depot South)", cells: [{ id: "r4-d", column: "Decision" }] },
+          { id: "r6", label: "R6, Depot East (one line to R1, LAN only)", cells: [{ id: "r6-d", column: "Decision" }] },
+        ],
+        options: [
+          { id: "stub", label: "Stub (eigrp stub connected summary)" },
+          { id: "keep", label: "Not a stub: it carries traffic between other sites" },
+          { id: "none", label: "Remove EIGRP from it and use a static default route" },
+        ],
+        answer: { "r2-d": "stub", "r4-d": "keep", "r6-d": "stub" },
+        explanation:
+          "Lesson 2: a stub must never be a transit path. R4 carries traffic between R1 and R3 over its second line, so making it a stub would cut it off from that traffic. R2 and R6 only have a LAN behind them, so they are safe stubs.",
+      },
+      {
+        id: "summary",
+        kind: "single",
+        lesson: 2,
+        prompt: "An engineer adds summary-address 10.20.0.0 255.255.0.0 on R2's uplink. A subnet 10.20.40.0/24 actually lives behind R4. What happens to traffic for it?",
+        options: [
+          { id: "a", label: "It follows the summary to R2, where the discard route to Null0 (administrative distance 5) drops it unless R2 has a more specific route." },
+          { id: "b", label: "It is delivered normally, because a summary never hides specific routes." },
+          { id: "c", label: "R2 forwards it to R4 automatically using the autosummary table." },
+          { id: "d", label: "R1 rejects the summary because it overlaps an existing route." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a router that creates a summary also installs a discard route to Null0 with administrative distance 5. A summary that covers addresses behind a different router attracts traffic that is then dropped, so summaries must match the real address plan.",
+      },
+      {
+        id: "net",
+        kind: "single",
+        lesson: 3,
+        prompt: "The provider's core router has the NET 49.0001.0100.0000.0001.00. Which part is its system ID?",
+        options: [
+          { id: "a", label: "49.0001" },
+          { id: "b", label: "0100.0000.0001" },
+          { id: "c", label: "00" },
+          { id: "d", label: "49" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: a NET has an area ID at the front (49.0001), a fixed six-byte system ID (0100.0000.0001) that must be unique in the domain, and a final NSEL byte that is 00 for a router.",
+      },
+      {
+        id: "isis",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The provider says its backbone runs IS-IS. Which statements are true and useful to know?",
+        options: [
+          { id: "a", label: "IS-IS is common in service provider backbones and in some data center underlays." },
+          { id: "b", label: "IS-IS runs directly over layer 2, not over IP, so a layer 3 trace alone will not show its adjacencies." },
+          { id: "c", label: "Riverside must migrate its depots to IS-IS to match the provider." },
+          { id: "d", label: "IS-IS is the usual choice in small office networks, which is why Riverside should have used it." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lessons 3 and 4: IS-IS is mostly seen inside provider and fabric networks, and it uses its own layer 2 protocol, so you look for it with IS-IS commands such as show isis neighbors. It is awareness only here: it is the provider's internal protocol, and it is rare in enterprise networks.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the migration to OSPF in a safe order.",
+        items: [
+          { id: "lower", label: "Lower the OSPF distance below 90 on one site at a time" },
+          { id: "map", label: "Map every router, link, summary, stub setting and redistribution point" },
+          { id: "remove", label: "After a stable period, remove EIGRP and update the documentation" },
+          { id: "verify", label: "Compare the OSPF routes with the EIGRP routes prefix by prefix" },
+          { id: "design", label: "Design the OSPF areas and summarization points" },
+          { id: "parallel", label: "Enable OSPF alongside EIGRP on the same links" },
+        ],
+        answer: ["map", "design", "parallel", "verify", "lower", "remove"],
+        explanation:
+          "Lesson 5: map first, design the target, run both protocols in parallel, verify OSPF, then switch by preference one site at a time, and remove EIGRP last. Removing EIGRP first is the classic mistake.",
+      },
+      {
+        id: "ad",
+        kind: "single",
+        lesson: 5,
+        prompt: "OSPF is switched on beside EIGRP on a depot router and nothing changes for users. Why, and how do you move that router to OSPF later?",
+        options: [
+          { id: "a", label: "OSPF's distance of 110 loses to EIGRP's 90, so EIGRP still carries traffic; later, set the OSPF distance to 80 on that router, and remove the line to roll back." },
+          { id: "b", label: "OSPF routes are never installed while EIGRP is running; delete EIGRP first, then OSPF takes over." },
+          { id: "c", label: "OSPF has the lower metric, so it should already be used; the router needs a reload to switch." },
+          { id: "d", label: "Both protocols share the load equally, so users notice no change; set OSPF's cost to 0 to prefer it." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: administrative distance chooses between protocols, and EIGRP's 90 beats OSPF's 110, which makes a parallel run safe. Lowering OSPF's distance below 90 moves traffic one router at a time, and removing that line returns to EIGRP at once, which meets the board's rollback rule.",
+      },
+    ],
+  },
 ];
