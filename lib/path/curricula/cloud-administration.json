@@ -3437,7 +3437,7 @@
             "slug": "fix-a-publicly-readable-bucket",
             "title": "Fix a Publicly Readable Bucket",
             "scenario": "A bucket of customer files is world-readable. Close it, check the damage and prevent a repeat.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -7624,4 +7624,220 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "storage-security-and-encryption",
+    slug: "fix-a-publicly-readable-bucket",
+    ticket: {
+      id: "INC-3037",
+      title: "Fix a Publicly Readable Bucket",
+      priority: "Critical",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "A researcher says they can read our customer files without logging in. Please close it now, find out what was exposed and whether anyone outside took it, and stop it happening again.",
+      requirements: [
+        "Remove public access immediately",
+        "Find what was exposed",
+        "Check access logs",
+        "Block public access at account level",
+      ],
+    },
+    evidence: [
+      {
+        id: "report",
+        title: "The researcher's report",
+        kind: "email",
+        body:
+          "Subject: Customer files readable without sign-in\n\nHello,\nWhile testing I opened https://stshopdata.blob.core.windows.net/invoices/2026/inv-0412.pdf in a private browser window with no login and it downloaded. The same worked for the exports container. I have not shared anything. I would like to hear back.\nRegards, an independent researcher",
+      },
+      {
+        id: "containers",
+        title: "Containers in stshopdata",
+        kind: "log",
+        body:
+          "$ az storage account show --name stshopdata --resource-group rg-shop --query allowBlobPublicAccess\ntrue\n\n$ az storage container list --account-name stshopdata --auth-mode login --query \"[].{name:name, access:properties.publicAccess}\" --output table\n\nName       Access\n---------  ---------\ninvoices   blob\nexports    container\nreports    None\nlogos      blob",
+      },
+      {
+        id: "contents",
+        title: "What each container holds",
+        kind: "table",
+        body:
+          "Container | Contents\ninvoices | Customer invoices (names, addresses)\nexports | Weekly customer exports (contact details)\nreports | Internal sales reports\nlogos | Public company logos for the website",
+      },
+      {
+        id: "logs",
+        title: "Storage blob log, last 24 hours (excerpt)",
+        kind: "table",
+        body:
+          "Time (UTC) | Operation | Authorization | Caller IP | Object\n08:14 | GetBlob | OAuth | 203.0.113.20 | invoices/2026/inv-0398.pdf\n09:51 | GetBlob | Anonymous | 198.51.100.77 | invoices/2026/inv-0412.pdf\n09:52 | ListBlobs | Anonymous | 198.51.100.77 | exports\n09:53 | GetBlob | Anonymous | 198.51.100.77 | exports/customers-wk50.csv\n11:30 | GetBlob | Anonymous | 192.0.2.41 | logos/logo.png\n13:05 | GetBlob | SharedKey | 203.0.113.8 | invoices/2026/inv-0405.pdf",
+      },
+    ],
+    parts: [
+      {
+        id: "exposed",
+        kind: "table",
+        lesson: 5,
+        prompt: "Read the container list. Mark whether each container allows anonymous reads while the account setting stays on.",
+        columns: ["Container", "Anonymous reads"],
+        rows: [
+          { id: "invoices", label: "invoices", cells: [{ id: "invoices", column: "Anonymous reads" }] },
+          { id: "exports", label: "exports", cells: [{ id: "exports", column: "Anonymous reads" }] },
+          { id: "reports", label: "reports", cells: [{ id: "reports", column: "Anonymous reads" }] },
+          { id: "logos", label: "logos", cells: [{ id: "logos", column: "Anonymous reads" }] },
+        ],
+        options: [
+          { id: "blob", label: "Blobs readable if the URL is known" },
+          { id: "list", label: "Blobs readable and the container can be listed" },
+          { id: "none", label: "Not readable anonymously" },
+          { id: "write", label: "Readable and writable by anyone" },
+        ],
+        answer: { invoices: "blob", exports: "list", reports: "none", logos: "blob" },
+        explanation:
+          "Lesson 5: the public access level of each container is private (None), blob or container. Anonymous reads work only when both the account setting and the container permit them. Here the account allows it, so invoices and logos give blobs to anyone with the URL, and exports also lets anyone list it.",
+      },
+      {
+        id: "first",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which single action closes every container at once?",
+        options: [
+          { id: "a", label: "Set each container to private, one by one, and hope none is missed" },
+          { id: "b", label: "Turn off allow blob anonymous access on the storage account" },
+          { id: "c", label: "Rotate the account keys" },
+          { id: "d", label: "Turn on customer-managed keys" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: switching the account setting off overrides every container, so it is both the fastest fix and the best guardrail. Keys do not matter for anonymous reads, and encryption protects stored media, not a request the service is willing to answer.",
+      },
+      {
+        id: "logos",
+        kind: "single",
+        lesson: 5,
+        prompt: "The website loads logos/logo.png anonymously. What should you do about that when you close the account?",
+        options: [
+          { id: "a", label: "Nothing: anonymous access can stay on for the whole account just for the logos" },
+          { id: "b", label: "Move the public logos to a separate account, or serve them through a front end such as a CDN, and keep this account private" },
+          { id: "c", label: "Move the invoices into the logos container" },
+          { id: "d", label: "Leave the setting on and rely on the file names being hard to guess" },
+        ],
+        answer: "b",
+        explanation:
+          "Lessons 2 and 5: separate accounts for separate security needs are easier to secure. Customer data and public images should not share an account whose guardrail has to stay open.",
+      },
+      {
+        id: "outside",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Read the blob log. Which requests were made by someone outside without signing in? Choose all that apply.",
+        options: [
+          { id: "r1", label: "09:51 GetBlob invoices/2026/inv-0412.pdf from 198.51.100.77" },
+          { id: "r2", label: "09:52 ListBlobs exports from 198.51.100.77" },
+          { id: "r3", label: "09:53 GetBlob exports/customers-wk50.csv from 198.51.100.77" },
+          { id: "r4", label: "08:14 GetBlob invoices/2026/inv-0398.pdf from 203.0.113.20" },
+          { id: "r5", label: "13:05 GetBlob invoices/2026/inv-0405.pdf from 203.0.113.8" },
+        ],
+        answer: ["r1", "r2", "r3"],
+        explanation:
+          "Lesson 5: the Authorization column shows how each request was authorised. Anonymous means no credentials, so the three requests from 198.51.100.77 read an invoice, listed the exports container and downloaded a customer file. The OAuth and SharedKey requests were signed in. (The logo request at 11:30 was anonymous too, but logos are public by design.)",
+      },
+      {
+        id: "authtypes",
+        kind: "table",
+        lesson: 6,
+        prompt: "Match each Authorization value in the log to what it means.",
+        columns: ["Authorization value", "Meaning"],
+        rows: [
+          { id: "oauth", label: "OAuth", cells: [{ id: "oauth", column: "Meaning" }] },
+          { id: "sharedkey", label: "SharedKey", cells: [{ id: "sharedkey", column: "Meaning" }] },
+          { id: "anon", label: "Anonymous", cells: [{ id: "anon", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "entra", label: "Signed in with Entra ID, so the log can name the identity" },
+          { id: "key", label: "Signed with an account key: full control and no way to tell who used it" },
+          { id: "none", label: "No credentials at all" },
+        ],
+        answer: { oauth: "entra", sharedkey: "key", anon: "none" },
+        explanation:
+          "Lesson 6: storage logs record how each request was authorised. Shared Key requests are the weak spot, since the account key cannot say who used it, which is why identity-based access is preferred.",
+      },
+      {
+        id: "exposure",
+        kind: "single",
+        lesson: 5,
+        prompt: "What do the logs tell you about the exposure?",
+        options: [
+          { id: "a", label: "Nothing was taken, because nobody signed in" },
+          { id: "b", label: "At least one outside address read an invoice and a customer export, so this is a data exposure incident to report to the security team and the data owner" },
+          { id: "c", label: "Only the logos were requested anonymously" },
+          { id: "d", label: "The logs cannot help, because storage never records requests" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: check the logs for who requested what and from where. Here customer data was downloaded by an outside address. Without logging turned on beforehand you could not tell, so confirm logging stays enabled.",
+      },
+      {
+        id: "guardrails",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which measures stop this happening again? Choose all that apply.",
+        options: [
+          { id: "setting", label: "Keep allow blob anonymous access off at the account level" },
+          { id: "policy", label: "An Azure Policy that denies or audits storage accounts that allow public access" },
+          { id: "defender", label: "Use Defender for Cloud to report exposed storage" },
+          { id: "cmk", label: "Switch to customer-managed keys, because that blocks anonymous reads" },
+          { id: "tls", label: "Set the minimum TLS version higher, because that makes the container private" },
+        ],
+        answer: ["setting", "policy", "defender"],
+        explanation:
+          "Lesson 5: fix the cause with a guardrail that prevents the mistake, and monitoring that reports it. Keys and TLS settings protect other things, but neither stops a service that is allowed to answer anonymous requests.",
+      },
+      {
+        id: "partner",
+        kind: "single",
+        lesson: 3,
+        prompt: "A partner still needs to download one invoice. What is the safest way to share it?",
+        options: [
+          { id: "a", label: "Send the account key" },
+          { id: "b", label: "Turn the invoices container public again for a day" },
+          { id: "c", label: "Create a read-only user delegation SAS for that one blob that expires in an hour" },
+          { id: "d", label: "Create an account SAS with full permissions valid for a year" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 3: a SAS grants limited, time-bound access. Use the least permission and the shortest life, and prefer the user delegation type that is signed with Entra credentials rather than the account key. A SAS is a bearer token, so send it over a safe channel.",
+      },
+      {
+        id: "afterwards",
+        kind: "multi",
+        lesson: 5,
+        prompt: "After closing the access, which follow-up steps are needed? Choose all that apply.",
+        options: [
+          { id: "confirm", label: "Confirm from outside that an anonymous request now fails and record the time" },
+          { id: "report", label: "Write an incident report with the timeline and tell the security team and the data owner" },
+          { id: "rotate", label: "Rotate any account keys or SAS tokens that may have leaked" },
+          { id: "close", label: "Close the ticket because the container is private now" },
+          { id: "delete", label: "Delete the logs so the exposure cannot be seen again" },
+        ],
+        answer: ["confirm", "report", "rotate"],
+        explanation:
+          "Lesson 5: closing access is not the end. Prove it from outside, rotate anything that may have leaked, and write the report. The logs are the evidence and must be kept.",
+      },
+      {
+        id: "keys",
+        kind: "single",
+        lesson: 6,
+        prompt: "The SharedKey request at 13:05 came from the office. What is the long-term improvement?",
+        options: [
+          { id: "a", label: "Give everyone the Owner role so keys are not needed" },
+          { id: "b", label: "Move users and applications to Entra ID with data roles such as Storage Blob Data Reader, then turn off shared key access" },
+          { id: "c", label: "Post the account key in the team chat so it is easy to find" },
+          { id: "d", label: "Do nothing: shared keys are the safest option" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 6: an account key gives full control and cannot name the user. Check the logs for what still depends on keys, move those to Entra ID data roles (management roles such as Owner do not grant blob data access), and then turn off shared key access.",
+      },
+    ],
+  },
 ];
