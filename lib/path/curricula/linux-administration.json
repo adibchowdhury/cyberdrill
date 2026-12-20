@@ -3620,7 +3620,7 @@
             "slug": "create-a-patching-routine",
             "title": "Create a Patching Routine",
             "scenario": "Servers are months behind on updates.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
