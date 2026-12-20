@@ -6846,4 +6846,316 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "virtualisation-with-kvm",
+    slug: "host-test-vms-on-a-linux-server",
+    ticket: {
+      id: "REQ-3054",
+      title: "Host Test VMs on a Linux Server",
+      priority: "Normal",
+      from: "Dana Fisher, Application Owner",
+      request:
+        "Developers need three identical test VMs. Check that the new server can host them, build one base VM, clone it three times from that template and manage them with virsh.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the host check output and the clone attempt.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Three test VMs\n\nHi,\nThe developers want three Debian 12 test VMs on the new server kvm01. They must be independent, each reachable from the host, and I want the commands written down so anyone can repeat them. Please do not hand-install the OS three times.\nThanks, Dana",
+      },
+      {
+        id: "host",
+        title: "Host check on kvm01",
+        kind: "log",
+        body:
+          "$ grep -E -c '(vmx|svm)' /proc/cpuinfo\n0\n$ ls -l /dev/kvm\nls: cannot access '/dev/kvm': No such file or directory\n$ virsh list --all   (run as a normal user)\n Id   Name   State\n--------------------\n\n$ sudo virsh list --all\n Id   Name        State\n------------------------\n -    test-base   shut off",
+      },
+      {
+        id: "clone",
+        title: "Clone attempt",
+        kind: "log",
+        body:
+          "$ sudo virt-clone --original test-base --name test-01 --auto-clone\n(works)\n$ sudo virsh start test-01 && ssh dev@192.168.122.57\nhostname: debian\n$ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub   (on test-01, and again on test-02)\n256 SHA256:Hb3... root@debian   <- same fingerprint on both clones\n\n$ sudo virsh destroy test-01\nDomain 'test-01' destroyed\n(Dana asks: \"did that delete the VM?\")",
+      },
+    ],
+    parts: [
+      {
+        id: "hardware",
+        kind: "single",
+        lesson: 1,
+        prompt: "The vmx/svm count is 0 and /dev/kvm is missing. What is the most likely cause and the next step?",
+        options: [
+          { id: "a", label: "The CPU's virtualisation extension (Intel VT-x or AMD-V) is switched off in firmware, or kvm01 is itself a VM without nested virtualisation. Enable it in the BIOS or UEFI (or turn nested virtualisation on) and check again." },
+          { id: "b", label: "libvirtd is not installed. Installing it creates /dev/kvm." },
+          { id: "c", label: "The user is not in the libvirt group, which hides the CPU flags." },
+          { id: "d", label: "KVM needs the vmx flag removed from /proc/cpuinfo." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: KVM uses Intel VT-x (vmx) or AMD-V (svm). Without them, or with them off in firmware, /dev/kvm does not exist. Inside another VM, nested virtualisation must be enabled. Installing libvirt does not add the CPU feature.",
+      },
+      {
+        id: "visible",
+        kind: "single",
+        lesson: 3,
+        prompt: "virsh list --all as a normal user shows nothing, but sudo virsh list --all shows test-base. Why?",
+        options: [
+          { id: "a", label: "Without sudo, virsh connects to the user session (qemu:///session) instead of the system connection (qemu:///system), so the VMs created as root are in the other one." },
+          { id: "b", label: "The VM was destroyed and sudo restored it." },
+          { id: "c", label: "virsh list only works as root on every distribution." },
+          { id: "d", label: "The VM is hidden until autostart is enabled." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 1 and 3: the user session and the system connection are separate. Use sudo, or virsh -c qemu:///system, or join the libvirt group so system VMs can be managed without sudo.",
+      },
+      {
+        id: "template",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps to turn test-base into three independent test VMs in a sensible order.",
+        items: [
+          { id: "clone", label: "virt-clone --original test-base --name test-01 --auto-clone (and again for 02 and 03)" },
+          { id: "update", label: "Build test-base once, update it and clean it" },
+          { id: "sysprep", label: "sudo virt-sysprep -d test-base" },
+          { id: "shutdown", label: "sudo virsh shutdown test-base" },
+          { id: "list", label: "sudo virsh list --all" },
+        ],
+        answer: ["update", "shutdown", "sysprep", "clone", "list"],
+        explanation:
+          "Lesson 5: build and clean a template once, shut it down (cloning a running VM gives an inconsistent disk), run virt-sysprep so clones do not share a hostname, SSH host keys and machine ID, clone for each request, and then check with virsh list --all.",
+      },
+      {
+        id: "identity",
+        kind: "single",
+        lesson: 5,
+        prompt: "test-01 and test-02 show the same hostname and SSH host key fingerprint. What went wrong?",
+        options: [
+          { id: "a", label: "The template was cloned without virt-sysprep, so every clone kept the original's hostname, SSH host keys and machine ID." },
+          { id: "b", label: "virt-clone does not copy disks, so both machines share one." },
+          { id: "c", label: "The VMs are on the NAT network, which copies SSH keys between guests." },
+          { id: "d", label: "Snapshots always duplicate host keys." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: virt-clone gives a new name, UUID and MAC address, but the guest's hostname, SSH host keys and machine ID are inside the disk. virt-sysprep (or cloud-init for cloud images) removes them so each clone is unique.",
+      },
+      {
+        id: "destroy",
+        kind: "table",
+        lesson: 3,
+        prompt: "Dana asked whether virsh destroy deleted test-01. Match each command to what it really does.",
+        columns: ["What it does"],
+        rows: [
+          { id: "r-destroy", label: "virsh destroy test-01", cells: [{ id: "c-destroy", column: "What it does" }] },
+          { id: "r-shutdown", label: "virsh shutdown test-01", cells: [{ id: "c-shutdown", column: "What it does" }] },
+          { id: "r-undefine", label: "virsh undefine test-01 --remove-all-storage", cells: [{ id: "c-undefine", column: "What it does" }] },
+          { id: "r-auto", label: "virsh autostart test-01", cells: [{ id: "c-auto", column: "What it does" }] },
+        ],
+        options: [
+          { id: "poweroff", label: "Immediate power-off, like pulling the plug; the VM and its disk remain" },
+          { id: "clean", label: "A clean shutdown, like pressing the power button" },
+          { id: "remove", label: "Removes the definition and its disk images" },
+          { id: "boot", label: "Starts the VM when the host boots" },
+        ],
+        answer: { "c-destroy": "poweroff", "c-shutdown": "clean", "c-undefine": "remove", "c-auto": "boot" },
+        explanation:
+          "Lesson 3: destroy only powers a VM off and can corrupt the guest's filesystem, so prefer shutdown. undefine removes the definition, and the disks too only with --remove-all-storage. autostart starts the VM when the host boots.",
+      },
+      {
+        id: "network",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The VMs get 192.168.122.x addresses. Which statements are true about this setup? Choose all that apply.",
+        options: [
+          { id: "a", label: "The default network is NAT behind the virbr0 bridge, with its own DHCP and DNS, so the host and guests can reach each other and guests reach out." },
+          { id: "b", label: "Machines elsewhere on the LAN cannot reach these VMs unless ports are forwarded or the VM is attached to a bridge that includes the host's physical interface." },
+          { id: "c", label: "virsh domifaddr test-01 shows the address to use with ssh from the host." },
+          { id: "d", label: "qcow2 images take their full virtual size on disk immediately." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 4: the default network is NAT on virbr0, usually 192.168.122.0/24, so outside machines cannot reach in without a bridge such as --network bridge=br0. Lesson 3: virsh domifaddr shows addresses. qcow2 grows as data is written (thin provisioning), which is why host disk space needs watching.",
+      },
+    ],
+  },
+  {
+    path: "linux-administration",
+    module: "linux-security-fundamentals",
+    slug: "harden-a-fresh-server-to-a-baseline",
+    ticket: {
+      id: "REQ-3035",
+      title: "Harden a Fresh Server to a Baseline",
+      priority: "High",
+      from: "Rosa Delgado, Security Analyst",
+      request:
+        "Apply our baseline to web02 before it goes live and show what you changed. web02 serves the company site over HTTPS and needs SSH for administrators. It needs nothing else.",
+      requirements: [
+        "Use the evidence on this page: Rosa's note, the listening ports, the account review and the SSH output.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Rosa's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3035 web02 baseline\n\nHi,\nweb02 is Ubuntu 24.04, built from the standard image. It goes live on Monday. Our baseline: no unneeded services, no root login over SSH, key logins only, sudo for named people only, a host firewall, and a checklist with evidence for every line. Administrators are in the group sshusers. The site's own database runs on this server for now.\nRosa",
+      },
+      {
+        id: "ports",
+        title: "sudo ss -tulpn on web02",
+        kind: "log",
+        body:
+          "Netid State  Local Address:Port  Process\ntcp   LISTEN 0.0.0.0:22         sshd\ntcp   LISTEN 0.0.0.0:23         telnetd\ntcp   LISTEN 0.0.0.0:80         nginx\ntcp   LISTEN 0.0.0.0:443        nginx\ntcp   LISTEN 0.0.0.0:445        smbd\ntcp   LISTEN 127.0.0.1:5432     postgres\ntcp   LISTEN 127.0.0.1:631      cupsd\nudp   UNCONN 0.0.0.0:5353       avahi-daemon",
+      },
+      {
+        id: "accounts",
+        title: "Account and sudo review",
+        kind: "log",
+        body:
+          "$ awk -F: '$3 == 0 {print $1}' /etc/passwd\nroot\nbackup2\n\n$ sudo grep -rE -v '^\\s*(#|$)' /etc/sudoers.d/\n/etc/sudoers.d/90-deploy: deploy ALL=(ALL) NOPASSWD: ALL\n\n$ getent group sudo\nsudo:x:27:ravi,dana\n\n$ grep www-data /etc/passwd\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin",
+      },
+      {
+        id: "ssh",
+        title: "SSH configuration",
+        kind: "log",
+        body:
+          "$ ls /etc/ssh/sshd_config.d/\n50-cloud-init.conf  99-hardening.conf\n\n$ cat 50-cloud-init.conf\nPasswordAuthentication yes\n\n$ cat 99-hardening.conf\nPermitRootLogin no\nPasswordAuthentication no\nAllowGroups sshusers\n\n$ sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication|allowgroups'\npermitrootlogin no\npasswordauthentication yes\nallowgroups sshusers",
+      },
+    ],
+    parts: [
+      {
+        id: "listeners",
+        kind: "multi",
+        lesson: 2,
+        prompt: "web02 needs only SSH and HTTPS (plus HTTP for the redirect). Which listeners reduce the attack surface if you remove them? Select every one.",
+        options: [
+          { id: "telnet", label: "telnetd on 0.0.0.0:23" },
+          { id: "smbd", label: "smbd on 0.0.0.0:445" },
+          { id: "avahi", label: "avahi-daemon on UDP 5353" },
+          { id: "cups", label: "cupsd on 127.0.0.1:631" },
+          { id: "postgres", label: "postgres on 127.0.0.1:5432 (the site's database)" },
+          { id: "nginx", label: "nginx on 80 and 443" },
+        ],
+        answer: ["telnet", "smbd", "avahi", "cups"],
+        explanation:
+          "Lessons 2 and 3: telnet, Samba and mDNS are exposed on every address and the server does not need them, and printing has no place on a web server. The database is needed and listens on 127.0.0.1 only, so it is reachable just from the server itself. Removing nginx would end the job.",
+      },
+      {
+        id: "disable",
+        kind: "single",
+        lesson: 3,
+        prompt: "How do you stop cups for good, so a socket unit cannot bring it back?",
+        options: [
+          { id: "a", label: "sudo systemctl disable --now cups.service cups.socket, then confirm with systemctl is-enabled." },
+          { id: "b", label: "sudo systemctl stop cups.service only." },
+          { id: "c", label: "Kill the cupsd process." },
+          { id: "d", label: "Delete /etc/cups and leave the service enabled." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: disable --now stops it and keeps it from starting at boot, and the socket unit has to be disabled too or a connection starts the service again. Stopping alone or killing the process returns at the next reboot. Mask is the stronger step when you need to block any start.",
+      },
+      {
+        id: "accounts-findings",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which findings in the account review must be fixed or explained? Select every one.",
+        options: [
+          { id: "uid0", label: "backup2 has UID 0, and only root should." },
+          { id: "nopasswd", label: "deploy has ALL=(ALL) NOPASSWD: ALL, which is far wider than a deploy job needs." },
+          { id: "root", label: "root has UID 0." },
+          { id: "www", label: "www-data has /usr/sbin/nologin as its shell." },
+          { id: "sudo", label: "Two named administrators are in the sudo group." },
+        ],
+        answer: ["uid0", "nopasswd"],
+        explanation:
+          "Lesson 2: a second UID 0 account is a hidden root, and a blanket passwordless sudo rule defeats least privilege. Root with UID 0 is expected, a service account with nologin is correct, and sudo for named people is exactly the pattern the lesson recommends.",
+      },
+      {
+        id: "ssh-why",
+        kind: "single",
+        lesson: 4,
+        prompt: "sshd -T still prints passwordauthentication yes. Why, and what is the fix?",
+        options: [
+          { id: "a", label: "OpenSSH uses the first value it reads and files are read alphabetically, so 50-cloud-init.conf wins over 99-hardening.conf. Rename the hardening file to something like 10-hardening.conf and check sshd -T again." },
+          { id: "b", label: "sshd -T shows the file as shipped, not the running settings, so ignore it." },
+          { id: "c", label: "The last value wins, so add the line again at the bottom of 99-hardening.conf." },
+          { id: "d", label: "PasswordAuthentication can only be changed in the main sshd_config." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: for each setting the first value read is used, and drop-ins are read in alphabetical order, so a low number wins. sshd -T prints what the server will really use, which is why the lesson says to confirm every change with it.",
+      },
+      {
+        id: "ssh-table",
+        kind: "table",
+        lesson: 4,
+        prompt: "Pick the value the baseline needs for each setting once key logins are proven to work.",
+        columns: ["Value"],
+        rows: [
+          { id: "r-root", label: "PermitRootLogin", cells: [{ id: "c-root", column: "Value" }] },
+          { id: "r-allow", label: "AllowGroups", cells: [{ id: "c-allow", column: "Value" }] },
+          { id: "r-pw", label: "PasswordAuthentication", cells: [{ id: "c-pw", column: "Value" }] },
+        ],
+        options: [
+          { id: "no", label: "no" },
+          { id: "yes", label: "yes" },
+          { id: "sshusers", label: "sshusers" },
+          { id: "all", label: "all users" },
+        ],
+        answer: { "c-root": "no", "c-allow": "sshusers", "c-pw": "no" },
+        explanation:
+          "Lesson 4: no direct root login, no password logins once keys work, and a named group allowed to connect. Test the key first and keep a second session open while you reload, so a mistake cannot lock you out.",
+      },
+      {
+        id: "pass-order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the hardening pass in the order the lesson gives.",
+        items: [
+          { id: "verify", label: "Verify by re-running the checks and record the evidence" },
+          { id: "ssh", label: "Fix SSH settings and check them with sshd -T" },
+          { id: "update", label: "Update the system with apt update and apt upgrade" },
+          { id: "firewall", label: "Run ufw allow OpenSSH (and the web ports), then ufw enable" },
+          { id: "services", label: "Remove unneeded services and packages" },
+          { id: "accounts", label: "Fix accounts and sudo" },
+        ],
+        answer: ["update", "accounts", "ssh", "services", "firewall", "verify"],
+        explanation:
+          "Lesson 5: update, accounts, SSH, services and packages, firewall, then verify and record. The firewall rule for SSH comes before ufw enable, or you cut off your own session.",
+      },
+      {
+        id: "checklist",
+        kind: "table",
+        lesson: 4,
+        prompt: "Record each line of the checklist with the right result.",
+        columns: ["Result"],
+        rows: [
+          { id: "r-ssh", label: "sshd -T shows permitrootlogin no and passwordauthentication no", cells: [{ id: "c-ssh", column: "Result" }] },
+          { id: "r-auto", label: "unattended-upgrades is not installed yet and the owner has not decided", cells: [{ id: "c-auto", column: "Result" }] },
+          { id: "r-ports", label: "ss -tulpn shows only 22, 80 and 443 on all addresses, and postgres on 127.0.0.1", cells: [{ id: "c-ports", column: "Result" }] },
+          { id: "r-samba", label: "Samba was removed, so its share settings do not apply", cells: [{ id: "c-samba", column: "Result" }] },
+        ],
+        options: [
+          { id: "pass", label: "PASS" },
+          { id: "fail", label: "FAIL (raise a ticket)" },
+          { id: "na", label: "N/A" },
+          { id: "skip", label: "Leave the line out of the checklist" },
+        ],
+        answer: { "c-ssh": "pass", "c-auto": "fail", "c-ports": "pass", "c-samba": "na" },
+        explanation:
+          "Lesson 4: each line is pass, fail or not applicable, with the command output as evidence. A gap you cannot close yourself is a fail with a ticket, not a quiet omission, and a passed checklist is a minimum, not proof the server is secure.",
+      },
+    ],
+  },
 ];
