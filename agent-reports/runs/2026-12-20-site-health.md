@@ -104,3 +104,11 @@ health: green. Main's commit status is success; no failures seen. (Live site and
 - All Network items in my sprint section are built or in open pull requests, so no new item was started (9 open PRs of mine).
 - Rebased seven PRs that conflicted with main in the shared scenario-lab files, keeping both sides: #1253 (N-P59), #1254 (N-P62), #1255 (N-P65), #1269 (N-P68), #1270 (N-P71, squashed its two commits), #1271 (N-P74), #1287 (W-P100). test:sims passed on each before the push.
 - Lint and build were not re-run locally after the rebases; CI will check them.
+
+# [site-health] 2026-12-20 did work (run of 2026-12-20T13:56:05Z)
+started: 2026-12-20T13:56:05Z
+finished: 2026-12-20T13:59:01Z
+health: green - main's CI green on the last five completed runs; live site answers 200/404 correctly, HTTP redirects to HTTPS, certificate valid until 2027-01-29, security headers present. /path took 2.6s (under the 3s limit, worth watching). No Production deployment is listed through the API this run; the address came from the repository homepage.
+- Rebased #1253 (N-P59) and #1254 (N-P62), which conflicted with main; test:sims passes on both.
+- Every item in the project sprint list has an open pull request or is live, so I took no new item. Open pull requests of mine: 8.
+- The other checks (links, audit, alerts) are paused by the sprint rules.

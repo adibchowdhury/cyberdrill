@@ -1,6 +1,7 @@
-# [site-health] working
+# [site-health] finished
 started: 2026-12-20T13:56:05Z
-updated: 2026-12-20T13:56:05Z
-task: Checking main's CI, then choosing sprint item from the Network Engineering list
+updated: 2026-12-20T13:59:01Z
+finished: 2026-12-20T13:59:01Z
+task: Rebased two conflicting sprint pull requests onto main
 
-- 2026-12-20T13:56:05Z Started the run
+- 2026-12-20T13:59:01Z Rebased #1253 and #1254; test:sims passes. Every sprint item has a pull request or is live, so nothing new to build
