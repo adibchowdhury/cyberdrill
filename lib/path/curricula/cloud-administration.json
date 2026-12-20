@@ -2411,7 +2411,7 @@
             "slug": "publish-an-internal-api-to-partners",
             "title": "Publish an Internal API to Partners Safely",
             "scenario": "A partner needs to call the order API, so publish it through a gateway with authentication and rate limits and keep the backend private.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
