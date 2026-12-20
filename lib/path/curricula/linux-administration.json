@@ -5465,7 +5465,7 @@
             "slug": "diagnose-a-slow-linux-server",
             "title": "Diagnose a Slow Linux Server",
             "scenario": "Users report slowness.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
