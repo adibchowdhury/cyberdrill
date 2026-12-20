@@ -965,7 +965,7 @@
             "slug": "double-the-uplink-capacity",
             "title": "Double the Uplink Capacity",
             "scenario": "The link to the core switch is saturated. Bundle links for more capacity and redundancy.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

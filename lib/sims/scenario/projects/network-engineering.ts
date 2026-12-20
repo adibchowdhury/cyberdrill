@@ -1795,4 +1795,197 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "link-aggregation",
+    slug: "double-the-uplink-capacity",
+    ticket: {
+      id: "NET-20001",
+      title: "Double the Uplink Capacity",
+      priority: "High",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "The link from the floor 2 access switch to the core is full every morning and the nightly backup crawls. Tomas ran two more cables and set up a bundle on Thursday, but the uplink is still slow and one of the cables looks unused. Please find out what is wrong with the bundle and tell me what we can honestly promise the users.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the utilisation chart, the bundle summary and log, and the settings of the backup link.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: Uplink still slow after the new cables\n\nHi,\nBefore the change the link ACC-2 to CORE-1 was at about 94% from 08:30 to 11:00. Tomas bundled three cables (ports Gi1/0/46 to 48) into one connection. The backup server (10.20.0.50) copies one big 400 GB file to the NAS (10.20.0.60) every night and the backup team was promised it would now run at three times the speed.\nThanks, Marta",
+      },
+      {
+        id: "summary",
+        title: "ACC-2: show etherchannel summary",
+        kind: "log",
+        body:
+          "ACC-2# show etherchannel summary\nFlags:  D - down   P - bundled in port-channel\n        I - stand-alone  s - suspended\n        H - Hot-standby (LACP only)\n        R - Layer3  S - Layer2  U - in use  w - waiting to be aggregated\n\nGroup  Port-channel  Protocol    Ports\n------+-------------+-----------+---------------------------\n1      Po1(SU)         LACP      Gi1/0/46(P)  Gi1/0/47(P)  Gi1/0/48(s)",
+      },
+      {
+        id: "log",
+        title: "Log message on ACC-2",
+        kind: "log",
+        body:
+          "%EC-5-CANNOT_BUNDLE2: Gi1/0/48 is not compatible with Gi1/0/46 and will be suspended (speed of Gi1/0/48 is 100M, Gi1/0/46 is 1000M)",
+      },
+      {
+        id: "util",
+        title: "Utilisation of the three members at 09:00",
+        kind: "table",
+        body:
+          "Member | Utilisation\nGi1/0/46 | 88%\nGi1/0/47 | 4%\nGi1/0/48 | suspended\n\nHash method on ACC-2: src-dst-mac. Almost all traffic leaves ACC-2 toward CORE-1's single MAC address.",
+      },
+      {
+        id: "backup",
+        title: "Settings on the backup link (a separate pair of switches)",
+        kind: "table",
+        body:
+          "Switch | Port | channel-group mode\nSW-DC-A | Gi1/0/1 | passive\nSW-DC-B | Gi1/0/1 | passive",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "What happens to a healthy bundle of three links if one of the member cables is cut?",
+        options: [
+          { id: "a", label: "The other two members keep carrying traffic and the logical link stays up." },
+          { id: "b", label: "The whole bundle goes down until the cable is replaced." },
+          { id: "c", label: "Spanning tree blocks the two remaining links to avoid a loop." },
+          { id: "d", label: "The bundle turns into a static bundle automatically." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a bundle gives redundancy as well as bandwidth. Spanning tree treats the bundle as one link, and if a member fails the others keep forwarding, usually within a fraction of a second.",
+      },
+      {
+        id: "modes",
+        kind: "table",
+        lesson: 2,
+        prompt: "Say whether a bundle forms for each pair of modes, and why not if it does not.",
+        columns: ["One end / other end", "Result"],
+        rows: [
+          { id: "aa", label: "active / active", cells: [{ id: "aa", column: "Result" }] },
+          { id: "pp", label: "passive / passive", cells: [{ id: "pp", column: "Result" }] },
+          { id: "on", label: "on / active", cells: [{ id: "on", column: "Result" }] },
+          { id: "ap", label: "active / passive", cells: [{ id: "ap", column: "Result" }] },
+        ],
+        options: [
+          { id: "forms", label: "Bundle forms" },
+          { id: "nostart", label: "No bundle: neither side starts negotiation" },
+          { id: "static", label: "No bundle: static mode does not speak LACP" },
+          { id: "pagp", label: "No bundle: PAgP and LACP cannot be mixed" },
+        ],
+        answer: { aa: "forms", pp: "nostart", on: "static", ap: "forms" },
+        explanation:
+          "Lesson 2: LACP forms a bundle when at least one end is active. Two passive ends wait for each other forever, and on is a static bundle with no negotiation, so it cannot pair with active or passive.",
+      },
+      {
+        id: "backupfix",
+        kind: "single",
+        lesson: 2,
+        prompt: "The data centre backup bundle uses passive on both switches and never comes up. What is the right fix?",
+        options: [
+          { id: "a", label: "Set mode active on both ends, which forms reliably and makes a mismatch visible." },
+          { id: "b", label: "Set mode on on one end and leave the other passive." },
+          { id: "c", label: "Leave both ends passive and add a third cable." },
+          { id: "d", label: "Switch one end to PAgP desirable and keep LACP on the other." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: two passive ends never start negotiation. The lesson recommends active on both ends, and reserves static on for equipment that cannot run LACP. Mixing on with active, or PAgP with LACP, is a common failure.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the work on the floor 2 uplink in a safe order.",
+        items: [
+          { id: "verify", label: "Check show etherchannel summary for (P) on every member, then save with copy running-config startup-config" },
+          { id: "cable", label: "Connect or enable the member ports, only once both ends are configured" },
+          { id: "plan", label: "Plan the members: the same two switches, the same speed on every port" },
+          { id: "config", label: "Configure both switches: matching members, shared trunk settings on Port-channel1, channel-group 1 mode active" },
+        ],
+        answer: ["plan", "config", "cable", "verify"],
+        explanation:
+          "Lesson 3: members must match in speed, duplex and trunk settings, shared settings go on the port-channel interface, and the cables or ports are enabled only after both ends are configured so a half-built bundle cannot cause a loop. Then verify and save.",
+      },
+      {
+        id: "balance",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which statements about how this bundle shares traffic are true? Pick all that apply.",
+        options: [
+          { id: "oneflow", label: "One flow, such as the nightly 400 GB copy, uses only one member link" },
+          { id: "hash", label: "The switch picks the member from a hash of fields such as addresses and ports" },
+          { id: "mac", label: "A MAC-only hash on a link to a single router or firewall can put nearly all traffic on one member" },
+          { id: "round", label: "Frames of one conversation are sent out the members in turn" },
+          { id: "other", label: "Changing the method on ACC-2 changes it on CORE-1 too" },
+          { id: "even", label: "Traffic is always split exactly evenly across the members" },
+        ],
+        answer: ["oneflow", "hash", "mac"],
+        explanation:
+          "Lesson 4: a hash keeps each conversation on one link so its frames stay in order, which means one flow never exceeds one member. MAC-only hashing toward a single router or firewall has almost no variety, so one member does the work, and each switch chooses its own method for its own direction.",
+      },
+      {
+        id: "promise",
+        kind: "single",
+        lesson: 4,
+        prompt: "What can Marta honestly tell the backup team about the nightly 400 GB copy?",
+        options: [
+          { id: "a", label: "A single copy still runs over one member, so it will not be three times faster. The bundle adds capacity for many flows at once, so everyone else gets more room." },
+          { id: "b", label: "It will run at three times the speed as soon as the third cable is fixed." },
+          { id: "c", label: "It will run at exactly twice the speed once the bundle is static." },
+          { id: "d", label: "It will be faster if the bundle is changed to passive on both ends." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: one flow never uses more than one member link. Link aggregation gives many conversations more total room, and a bundle is not a faster single link. Promising the combined speed for one transfer is a listed mistake.",
+      },
+      {
+        id: "flags",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each flag in the show etherchannel summary legend to its meaning.",
+        columns: ["Flag", "Meaning"],
+        rows: [
+          { id: "p", label: "P", cells: [{ id: "p", column: "Meaning" }] },
+          { id: "s", label: "s", cells: [{ id: "s", column: "Meaning" }] },
+          { id: "i", label: "I", cells: [{ id: "i", column: "Meaning" }] },
+          { id: "d", label: "D", cells: [{ id: "d", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "bundled", label: "Bundled in the port-channel (healthy)" },
+          { id: "suspended", label: "Suspended, because the port or the other end does not match" },
+          { id: "standalone", label: "Stand-alone, not part of a bundle" },
+          { id: "down", label: "Down" },
+          { id: "standby", label: "Hot standby: more members than the maximum" },
+        ],
+        answer: { p: "bundled", s: "suspended", i: "standalone", d: "down" },
+        explanation:
+          "Lesson 5: P is bundled, s is suspended (usually a mismatch), I is stand-alone, D is down, and H is hot standby when there are more members than the maximum.",
+      },
+      {
+        id: "fix",
+        kind: "single",
+        lesson: 5,
+        prompt: "Gi1/0/48 is suspended because it runs at 100M while the others run at 1000M. What do you do?",
+        options: [
+          { id: "a", label: "Find why that member negotiated 100M (cable, patch or port), fix it so every member matches, then confirm Gi1/0/48 shows (P)." },
+          { id: "b", label: "Change the bundle to mode on so the port is forced in." },
+          { id: "c", label: "Replace the core switch." },
+          { id: "d", label: "Remove Gi1/0/48 and add it again with settings that differ from the others." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a suspended port is a mismatch, and members must match in speed and duplex. The flag already shows a configuration or physical mismatch, so fix the cause at the member, and fix both ends if needed. Forcing the port in with mode on hides the problem, and re-adding a port with different settings repeats it.",
+      },
+    ],
+  },
 ];
