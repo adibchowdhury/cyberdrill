@@ -12044,4 +12044,154 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-change-management",
+    slug: "plan-a-core-switch-replacement",
+    ticket: {
+      id: "NET-71001",
+      title: "Plan a Core Switch Replacement",
+      priority: "High",
+      from: "Dana Whitfield, Network Operations Lead",
+      request:
+        "CORE-1 is failing and has to be replaced with CORE-1B this weekend. The first draft plan was written in a hurry by a colleague. Please review it, then give me the shape of the change request, the window, the rollback and the checks, so the night engineer can run it without calling me.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the draft plan, the business calendar and the draft rollback.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: CORE-1 replacement\n\nHi,\nCORE-1 has been rebooting itself every few days and the vendor has agreed to replace it. The spare, CORE-1B, is racked next to it and has been tested on the bench. Everything at head office goes through CORE-1: the access switches, the firewall and the links to the three branches. We have an out-of-band console server in the rack. Backups of the old configs are stored on CORE-1's own flash. Please do not make this one of those weekends where everyone is surprised on Monday.\nThanks, Dana",
+      },
+      {
+        id: "calendar",
+        title: "Business calendar",
+        kind: "table",
+        body:
+          "Date | Event\nSat 12 Dec | Warehouse stock count (needs the file server, 08:00 to 16:00)\nSat 19 Dec | Quiet\nSat 26 Dec to Sun 3 Jan | Finance year-end change freeze\nMon 21 Dec | Month-end billing run from 06:00",
+      },
+      {
+        id: "draft",
+        title: "Draft plan from the first colleague",
+        kind: "note",
+        body:
+          "Change: replace the core switch\nReason: it is old\nWindow: Saturday 19 December, start 20:00, no end time set\nSteps: 1. Unplug the cables from CORE-1. 2. Plug them into CORE-1B. 3. Paste the config from my notes. 4. Check it works.\nImpact: none expected\nRollback: put the cables back\nApprover: me\nNotifications: none needed, it is a weekend",
+      },
+      {
+        id: "trunk",
+        title: "One line from the pasted notes",
+        kind: "log",
+        body:
+          "interface GigabitEthernet1/0/48\n switchport mode trunk\n switchport trunk allowed vlan 20\n! existing uplink to the branches carries VLANs 10, 20 and 30",
+      },
+      {
+        id: "rollback",
+        title: "Draft rollback",
+        kind: "note",
+        body:
+          "1. If anything is wrong, reconnect the cables to CORE-1.\n2. Save to startup config once the new switch is up.\nBackups: running-config copy on CORE-1 flash.",
+      },
+    ],
+    parts: [
+      {
+        id: "type",
+        kind: "single",
+        lesson: 1,
+        prompt: "What type of change is replacing the core switch this weekend, and how much process does it need?",
+        options: [
+          { id: "a", label: "A normal change: high impact because everything at head office depends on it, so it goes through full review and approval" },
+          { id: "b", label: "A standard change: it is repeatable, so it is pre-approved" },
+          { id: "c", label: "An emergency change: it is late, so review can wait until afterwards" },
+          { id: "d", label: "No change: it is a like-for-like swap, so no record is needed" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: weight the process by risk, which is impact times likelihood. A core switch has a large impact. Using the emergency path for work that was merely late is one of the listed mistakes, and nothing is outage-fixing right now.",
+      },
+      {
+        id: "request",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which problems in the draft plan must be fixed before it can be a reviewable change request? Pick all that apply.",
+        options: [
+          { id: "steps", label: "The steps are vague ('paste the config', 'check it works'); they need the exact commands in order" },
+          { id: "impact", label: "'Impact: none expected' is wrong: the file server, firewall and branch links depend on CORE-1, so the services and the duration must be listed" },
+          { id: "trunk", label: "The pasted trunk line replaces the allowed list with VLAN 20 only and would cut off VLANs 10 and 30; a peer reviewer should catch it and the command should keep all three VLANs" },
+          { id: "approver", label: "The author is the only approver; a second engineer must review and someone with authority must approve" },
+          { id: "reason", label: "The reason is fine as it is" },
+        ],
+        answer: ["steps", "impact", "trunk", "approver"],
+        explanation:
+          "Lesson 2: a request states what and why, lists the exact steps, states impact for dependent services, names the approver and gets peer review. 'switchport trunk allowed vlan 20' replaces the whole list, which is exactly what a reviewer is there to catch. 'It is old' is not a reason a reviewer can assess.",
+      },
+      {
+        id: "window",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which window is best for the replacement?",
+        options: [
+          { id: "a", label: "Saturday 19 December 20:00 to 02:00, with a rollback decision point written in, because it is quiet, before the freeze and the billing run, and long enough for the rollback" },
+          { id: "b", label: "Saturday 12 December 08:00, because the warehouse count is the best test of the new switch" },
+          { id: "c", label: "Saturday 26 December, after the other weekend, with no end time" },
+          { id: "d", label: "Sunday 20 December from 03:00 to 08:00 so it can run into Monday's billing run if needed" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: choose a quiet time using the business calendar, avoid freezes and busy periods, and make the window long enough to include verification and rollback, with a decision point. A window with no end time has no point at which to stop.",
+      },
+      {
+        id: "prep",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which preparations should be done before the window opens? Pick all that apply.",
+        options: [
+          { id: "backup", label: "Save the running configuration and the show outputs somewhere outside CORE-1, not only on its own flash" },
+          { id: "tell", label: "Tell users, the service desk, application owners and the branches what is affected, when, and who to contact" },
+          { id: "monitor", label: "Put the affected devices into maintenance mode in monitoring, so a real fault is still noticed" },
+          { id: "silence", label: "Switch monitoring off completely for the weekend" },
+          { id: "skip", label: "Skip notifying the service desk, because it is a weekend" },
+        ],
+        answer: ["backup", "tell", "monitor"],
+        explanation:
+          "Lesson 3: back up before you start, tell everyone affected in advance, and silence monitoring noise deliberately in a maintenance mode, not by turning monitoring off. Backups kept only on the device being replaced do not exist when you need them.",
+      },
+      {
+        id: "rollback",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which changes would turn the draft rollback into a real plan? Pick all that apply.",
+        options: [
+          { id: "trigger", label: "Write the trigger in advance, for example: if a check fails and cannot be fixed within 15 minutes of the decision point, roll back" },
+          { id: "offbox", label: "Store the saved configuration where it can be reached with the network down, such as on a console laptop, and not only on CORE-1" },
+          { id: "oob", label: "Keep out-of-band console access to both switches during the work" },
+          { id: "save", label: "Do not save to startup until the change is verified, so a reload is still a way back" },
+          { id: "cables", label: "Keep 'put the cables back' as the entire plan" },
+        ],
+        answer: ["trigger", "offbox", "oob", "save"],
+        explanation:
+          "Lesson 4: write the trigger before the change, keep the old configuration where you can reach it even if the network is down, keep a second path in, and do not save to startup too early. 'Undo the change' alone is not a plan, and it leaves the order of the steps to chance.",
+      },
+      {
+        id: "mop",
+        kind: "order",
+        lesson: 6,
+        prompt: "Put the main parts of the method of procedure in the order the night engineer will run them.",
+        items: [
+          { id: "verify", label: "Post-change checks from a real client: VLANs 10, 20 and 30 forwarding, the branch links up, and results compared with the saved before outputs" },
+          { id: "gonogo", label: "Go/no-go decision by phone with the change lead, before the point of no return" },
+          { id: "pre", label: "Pre-conditions: backup saved off the device, show outputs saved, spare staged and tested, approvals and notices in place" },
+          { id: "swap", label: "Move the cables and load the reviewed configuration, one command per step with the expected output after each" },
+          { id: "close", label: "Close the record, end maintenance mode, and update diagrams and documentation" },
+        ],
+        answer: ["pre", "gonogo", "swap", "verify", "close"],
+        explanation:
+          "Lessons 5 and 6: start with pre-conditions, put a go or no-go decision before the point of no return, run one action per step with a check, verify from the user's side against the baseline, and close the loop by ending maintenance mode and updating the documents.",
+      },
+    ],
+  },
 ];
