@@ -40,6 +40,9 @@ jobs:
       - name: Merge and rebase
         shell: bash
         run: |
+          # Actions runs bash with -e; this script checks each command's result itself (a grep that finds
+          # nothing is the normal case), so turn it off.
+          set +e
           set -uo pipefail
 
           # main must be green: the latest finished CI run on main (cancelled runs aside) must not have failed.
