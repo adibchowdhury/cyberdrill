@@ -4185,7 +4185,7 @@
             "slug": "summarise-log-data-for-management",
             "title": "Summarise Log Data for Management",
             "scenario": "Management wants a table of errors by hour.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
