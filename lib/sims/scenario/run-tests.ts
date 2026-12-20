@@ -384,6 +384,22 @@ test("routing lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("connected"), "b"), false);
 });
 
+test("VPN lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "vpns", "connect-a-branch-with-a-site-to-site-vpn")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // QM_IDLE means phase 1 is up, so the failure is phase 2 and the traffic rule, not the key.
+  assert.equal(isCorrect(part("stage"), "p1"), false);
+  assert.equal(isCorrect(part("mismatch"), "key"), false);
+  assert.equal(isCorrect(part("fix"), "b"), false);
+  assert.equal(isCorrect(part("nat"), "off"), false);
+  assert.equal(isCorrect(part("test"), "plain"), false);
+  // Reachability first, routing and NAT last.
+  assert.equal(isCorrect(part("order"), ["p1", "reach", "p2", "route"]), false);
+  assert.equal(isCorrect(part("remote"), ["mfa", "least", "patch", "pool", "pw"]), false);
+  assert.equal(isCorrect(part("ikev2"), { np: "dh", ke: "algs", auth: "id", ts: "sel" }), false);
+});
+
 test("Database server lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "database-administration", "set-up-a-database-server-for-an-app")!;
   assert.ok(project);

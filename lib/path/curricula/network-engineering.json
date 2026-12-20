@@ -2140,7 +2140,7 @@
             "slug": "connect-a-branch-with-a-site-to-site-vpn",
             "title": "Connect a Branch with a Site-to-Site VPN",
             "scenario": "A branch office needs secure access to headquarters over the internet. Build the tunnel and fix the phase that fails.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
