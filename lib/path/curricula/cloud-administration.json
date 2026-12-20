@@ -6161,7 +6161,7 @@
             "slug": "design-and-defend-the-platform",
             "title": "Design and Defend the Platform",
             "scenario": "Present a full landing zone, network and disaster recovery design, with costs, for a fictional mid-size company.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

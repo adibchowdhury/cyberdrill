@@ -14290,4 +14290,216 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "capstone-design-and-defend-an-architecture",
+    slug: "design-and-defend-the-platform",
+    ticket: {
+      id: "REQ-3062",
+      title: "Design and Defend the Platform",
+      priority: "High",
+      from: "Hannah Brooks, Operations Director",
+      request:
+        "The board meets in two weeks to approve the move of Contoso Retail's web shop and stock system to Azure before the data centre lease ends. I need you to turn our requirements into a design, put numbers and risks on it, and be ready to defend it. Please work through the evidence and make the calls.",
+      requirements: [
+        "Work from measurable requirements.",
+        "Record decisions with alternatives.",
+        "Choose a disaster recovery option from the evidence.",
+        "Present cost as a range and rank risks.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "brief",
+        title: "Hannah's brief",
+        kind: "email",
+        body:
+          "Subject: Board approval for the platform\n\nHi,\nWe are a retailer with 600 staff, a web shop used by customers across Europe, and a stock system. We have 4 TB of data, a six-person IT team and about 25,000 euros a month to spend. Card payments go through a third party. The data centre lease ends in 12 months. Checkout must be available 99.9% of the month and must recover within an hour with at most 15 minutes of order data lost. I think sales days could reach 700 orders a minute but nobody has confirmed it.\nThanks, Hannah",
+      },
+      {
+        id: "recovery",
+        title: "Disaster recovery options for the order system (practice figures)",
+        kind: "table",
+        body:
+          "Option | Expected extra cost per month (EUR) | Recovery time we tested or expect | Meets the 1 hour recovery target\nBackup and restore | about 200 | about 10 hours | No\nWarm standby in North Europe | about 700 | 38 minutes in the last game day | Yes\nActive-active in two regions | about 2,100 | a few minutes | Yes",
+      },
+      {
+        id: "estimate",
+        title: "Cost estimate in progress (illustrative practice figures)",
+        kind: "table",
+        body:
+          "Item | Monthly (EUR, expected)\nWeb tier, three zones | about 800\nAzure SQL, zone redundant | about 1,400\nAzure Firewall Standard and data | about 1,100\nFront Door and WAF | about 450\nBackup and DR replication | about 700\nLog Analytics, 60 GB per day | about 4,600\nSupport plan | about 100\nEstimate date and region: December 2026, West Europe. Confirm every line in the pricing calculator.",
+      },
+      {
+        id: "risks",
+        title: "Draft risk list (likelihood and impact scored 1 to 5)",
+        kind: "table",
+        body:
+          "ID | Risk | Likelihood | Impact\nR1 | Single region outage | 2 | 5\nR2 | Leaked automation credential | 3 | 4\nR3 | Log costs overrun the budget | 4 | 4\nR4 | Migration misses the lease end | 3 | 5",
+      },
+    ],
+    parts: [
+      {
+        id: "measurable",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which of these is a measurable requirement the design can be tested against?",
+        options: [
+          { id: "a", label: "Checkout is available 99.9% of the month, recovers within 1 hour and loses at most 15 minutes of orders" },
+          { id: "b", label: "The shop must be highly available" },
+          { id: "c", label: "The system should be fast and secure" },
+          { id: "d", label: "We want best-practice architecture" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: requirements must be measurable, such as an availability target plus an RTO and an RPO. \"Highly available\" cannot be tested.",
+      },
+      {
+        id: "classify",
+        kind: "table",
+        lesson: 1,
+        prompt: "Classify each statement from Hannah's brief.",
+        columns: ["Kind"],
+        rows: [
+          { id: "orders", label: "Customers can place orders", cells: [{ id: "orders-c", column: "Kind" }] },
+          { id: "sla", label: "Checkout is available 99.9% of the month", cells: [{ id: "sla-c", column: "Kind" }] },
+          { id: "lease", label: "The data centre lease ends in 12 months", cells: [{ id: "lease-c", column: "Kind" }] },
+          { id: "peak", label: "Sales days could reach 700 orders a minute (not confirmed)", cells: [{ id: "peak-c", column: "Kind" }] },
+        ],
+        options: [
+          { id: "functional", label: "Functional requirement" },
+          { id: "nonfunctional", label: "Non-functional requirement" },
+          { id: "constraint", label: "Constraint" },
+          { id: "assumption", label: "Assumption" },
+        ],
+        answer: { "orders-c": "functional", "sla-c": "nonfunctional", "lease-c": "constraint", "peak-c": "assumption" },
+        explanation:
+          "Lesson 1: functional requirements say what the system does, non-functional ones say how well, constraints are limits you did not choose, and assumptions are believed but unconfirmed, so each needs an owner to confirm it.",
+      },
+      {
+        id: "adr-order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the parts of an architecture decision record for the network design in order.",
+        items: [
+          { id: "decision", label: "Decision: hub-and-spoke with a firewall in the hub" },
+          { id: "title", label: "Title: ADR-004 Use a hub-and-spoke network" },
+          { id: "consequences", label: "Consequences: what gets easier, what gets harder, new risks" },
+          { id: "context", label: "Context: the requirements and forces behind the decision" },
+          { id: "status", label: "Status: accepted" },
+          { id: "options", label: "Options considered and why each was rejected" },
+        ],
+        answer: ["title", "status", "context", "options", "decision", "consequences"],
+        explanation:
+          "Lesson 2: an ADR has a title, a status, the context, the options considered, the decision and the consequences, each tied back to a requirement.",
+      },
+      {
+        id: "supersede",
+        kind: "single",
+        lesson: 2,
+        prompt: "Six months later the team changes the firewall decision. What should happen to ADR-004?",
+        options: [
+          { id: "a", label: "Write a new ADR and mark ADR-004 as superseded by it, so the reasoning trail stays visible" },
+          { id: "b", label: "Edit ADR-004 to show the new decision" },
+          { id: "c", label: "Delete ADR-004" },
+          { id: "d", label: "Leave it unchanged and record nothing" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: ADRs are immutable history. A changed decision gets a new ADR and the old one is marked superseded.",
+      },
+      {
+        id: "diagram",
+        kind: "multi",
+        lesson: 3,
+        prompt: "The security reviewer will check the network diagram. Which items belong on it? Choose all that apply.",
+        options: [
+          { id: "a", label: "Real names and address ranges, such as the hub 10.0.0.0/16" },
+          { id: "b", label: "Arrows with direction and port, such as HTTPS 443" },
+          { id: "c", label: "Trust boundaries and the recovery path" },
+          { id: "d", label: "The local administrator password of each server" },
+          { id: "e", label: "Unlabelled boxes so the picture looks tidy" },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: label real names and numbers, show data flows with direction and protocol, and show trust boundaries and the recovery path. A diagram of unlabelled boxes cannot be reviewed, and credentials never belong on one.",
+      },
+      {
+        id: "dr-choice",
+        kind: "single",
+        lesson: 4,
+        prompt: "Using the recovery table and the 1 hour target, which option should you recommend, and why?",
+        options: [
+          { id: "a", label: "Warm standby: it meets the target (38 minutes tested) for about 700 euros a month, where active-active costs about three times as much" },
+          { id: "b", label: "Backup and restore: it is the cheapest, and 10 hours is close enough to 1 hour" },
+          { id: "c", label: "Active-active: always choose the most expensive option" },
+          { id: "d", label: "No disaster recovery: the cloud never fails" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: link each disaster recovery option to the RTO and RPO it can meet. Backup and restore is cheapest and slowest and misses the target. Warm standby meets it, and the extra cost of active-active is not justified by this requirement.",
+      },
+      {
+        id: "range",
+        kind: "single",
+        lesson: 4,
+        prompt: "How should the cost estimate for the board be presented?",
+        options: [
+          { id: "a", label: "As a range (low, expected, high) with the drivers of each, the date and the region, built from the pricing calculator" },
+          { id: "b", label: "As one exact number, to show confidence" },
+          { id: "c", label: "As the compute cost only, because the rest is small" },
+          { id: "d", label: "Without the logging and backup lines, to look cheaper" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: give a range, not a single number, note the date and region, and include hidden costs such as logs, backup and replication. In this estimate Log Analytics is the biggest line and deserves attention.",
+      },
+      {
+        id: "risk-rank",
+        kind: "order",
+        lesson: 4,
+        prompt: "Score each risk as likelihood multiplied by impact and rank them, highest score first.",
+        items: [
+          { id: "r1", label: "R1 Single region outage" },
+          { id: "r4", label: "R4 Migration misses the lease end" },
+          { id: "r2", label: "R2 Leaked automation credential" },
+          { id: "r3", label: "R3 Log costs overrun the budget" },
+        ],
+        answer: ["r3", "r4", "r2", "r1"],
+        explanation:
+          "Lesson 4: score likelihood and impact from 1 to 5 and multiply. R3 is 4 x 4 = 16, R4 is 3 x 5 = 15, R2 is 3 x 4 = 12 and R1 is 2 x 5 = 10. Every risk then needs a response and an owner.",
+      },
+      {
+        id: "lead",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which opening best presents the disaster recovery recommendation to the board?",
+        options: [
+          { id: "a", label: "\"We recommend a warm standby in North Europe. It meets the one-hour recovery target for about 700 euros a month.\"" },
+          { id: "b", label: "\"First, let me walk through every box on the diagram, starting at the left.\"" },
+          { id: "c", label: "\"There are no risks with this design.\"" },
+          { id: "d", label: "\"It should probably work.\"" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: lead with the decision, then the reason, linked to evidence such as the requirement, the cost and the game day result. Claiming no risks, or walking through every box, loses the audience.",
+      },
+      {
+        id: "unknown-question",
+        kind: "single",
+        lesson: 5,
+        prompt: "The finance director asks what happens to the cost if sales days become monthly, and you do not know. What do you do?",
+        options: [
+          { id: "a", label: "Say you do not know, restate the question, and promise a time to come back with the answer from the calculator" },
+          { id: "b", label: "Give a confident number to avoid looking unprepared" },
+          { id: "c", label: "Argue that the question is not relevant" },
+          { id: "d", label: "End the meeting without a decision or owner" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: do not bluff. Say you will find out and by when, and finish with a clear decision, owner and next step.",
+      },
+    ],
+  },
 ];
