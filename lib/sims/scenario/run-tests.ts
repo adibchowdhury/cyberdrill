@@ -845,4 +845,18 @@ test("Encryption lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("lifecycle"), ["generate", "store", "use", "retire", "rotate", "destroy"]), false);
 });
 
+test("Cloud guardrails lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "cloud-security-posture-and-architecture", "add-guardrails-to-a-new-cloud-landing-zone")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Findings are ranked by context, an SCP grants nothing, Deny comes after Audit, and an external ID is not a shared password.
+  assert.equal(isCorrect(part("rank"), "b"), false);
+  assert.equal(isCorrect(part("scp"), "b"), false);
+  assert.equal(isCorrect(part("rollout"), ["write", "deny", "audit", "review"]), false);
+  assert.equal(isCorrect(part("extid"), "c"), false);
+  assert.equal(isCorrect(part("gate"), ["fail", "pr", "plan", "drift", "global"]), false);
+  assert.equal(isCorrect(part("trustreview"), ["legacy", "shared", "vendor"]), false);
+  assert.equal(isCorrect(part("baseline"), ["logs", "idp", "network", "tags", "owner"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);

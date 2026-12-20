@@ -4984,7 +4984,7 @@
             "slug": "add-guardrails-to-a-new-cloud-landing-zone",
             "title": "Add Guardrails to a New Cloud Landing Zone",
             "scenario": "Teams are about to onboard to a new cloud account. Define the guardrails, scan the infrastructure templates and block the risky patterns before launch.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

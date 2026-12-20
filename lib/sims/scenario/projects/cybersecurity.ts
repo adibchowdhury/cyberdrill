@@ -11100,4 +11100,223 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "cloud-security-posture-and-architecture",
+    slug: "add-guardrails-to-a-new-cloud-landing-zone",
+    ticket: {
+      id: "REQ-4063",
+      title: "Add Guardrails to a New Cloud Landing Zone",
+      priority: "High",
+      from: "Priya Raman, Cloud Platform Lead",
+      request:
+        "Three teams onboard to a new cloud account next week. Define the guardrails, say how the infrastructure templates will be scanned and blocked, and review the cross-account trusts before launch.",
+      requirements: [
+        "Use the evidence on this page: the posture report, the template scan results and the cross-account trust list.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "posture",
+        title: "Posture tool findings from the old account",
+        kind: "table",
+        body:
+          "Finding | Resource | Context\nStorage open to the internet | test-samples bucket | Sample data only, no customer data\nDatabase reachable from the internet | orders-db | Holds customer data; reachable from a role with admin rights\nResource missing the owner tag | scratch-vm-02 | No data\nAccess key not used for 14 months | build-user | Read-only permissions",
+      },
+      {
+        id: "template",
+        title: "Terraform scan results for the teams' first templates (invented example)",
+        kind: "log",
+        body:
+          "FAIL aws_s3_bucket.reports: acl = \"public-read\"\nFAIL aws_security_group_rule.admin: ingress port 22 from 0.0.0.0/0\nFAIL aws_db_instance.orders: storage_encrypted = false\nFAIL aws_iam_policy.deploy: Action \"*\" on Resource \"*\"\nPASS aws_s3_bucket_versioning.reports\nNote: the build pipeline currently prints these results but does not stop the deployment.",
+      },
+      {
+        id: "trusts",
+        title: "Cross-account trust list for account 111122223333",
+        kind: "table",
+        body:
+          "Role | Who may assume it | Condition | Notes\nvendor-monitoring | A monitoring vendor's account | Unique external ID per customer | Contract active\nlegacy-migration | A migration vendor's account | None | Project finished 14 months ago\nshared-tools | Any principal (\"*\") | None | Nobody knows who created it\nlog-writer | The logging service | aws:SourceArn and aws:SourceAccount set | Writes to the central log bucket",
+      },
+    ],
+    parts: [
+      {
+        id: "rank",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which posture finding should be fixed first, and why?",
+        options: [
+          { id: "a", label: "orders-db: it is public, holds customer data and is reachable from a role with admin rights, so the combined attack path is the most serious." },
+          { id: "b", label: "test-samples: any public storage bucket is always the top finding." },
+          { id: "c", label: "scratch-vm-02: the missing owner tag, because every finding needs an owner before anything else." },
+          { id: "d", label: "build-user: the oldest finding is always the worst." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: findings need context to be ranked. A public bucket with test data is lower risk than a public database holding customer data that a high-privilege role can reach. Good tools show the attack path, not just single findings.",
+      },
+      {
+        id: "types",
+        kind: "table",
+        lesson: 3,
+        prompt: "Classify each control as preventive, detective or proactive.",
+        columns: ["Control", "Type"],
+        rows: [
+          { id: "deny", label: "An Azure Policy Deny that blocks public storage when the request is made", cells: [{ id: "deny", column: "Type" }] },
+          { id: "cspm", label: "A posture tool that reports an open database after it has been deployed", cells: [{ id: "cspm", column: "Type" }] },
+          { id: "iac", label: "A scan of the template in the pipeline before anything is deployed", cells: [{ id: "iac", column: "Type" }] },
+          { id: "audit", label: "An Azure Policy with the Audit effect that records non-compliance", cells: [{ id: "audit", column: "Type" }] },
+        ],
+        options: [
+          { id: "preventive", label: "Preventive" },
+          { id: "detective", label: "Detective" },
+          { id: "proactive", label: "Proactive" },
+          { id: "manual", label: "A manual review only" },
+        ],
+        answer: { deny: "preventive", cspm: "detective", iac: "proactive", audit: "detective" },
+        explanation:
+          "Lesson 3: preventive guardrails stop an action (SCPs, Deny), detective guardrails report it (Config rules, Audit, posture tools) and proactive guardrails check a template before deployment.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each guardrail to the policy tool that fits it.",
+        columns: ["Guardrail", "Tool"],
+        rows: [
+          { id: "trail", label: "Nobody in the member AWS accounts can stop the audit trail or leave the organisation", cells: [{ id: "trail", column: "Tool" }] },
+          { id: "plan", label: "A Terraform plan that opens SSH to the world fails the pipeline", cells: [{ id: "plan", column: "Tool" }] },
+          { id: "region", label: "Azure resources may be created only in approved regions", cells: [{ id: "region", column: "Tool" }] },
+          { id: "diag", label: "Azure resources missing diagnostic logs get them created automatically", cells: [{ id: "diag", column: "Tool" }] },
+        ],
+        options: [
+          { id: "scp", label: "An AWS service control policy (SCP)" },
+          { id: "rego", label: "An Open Policy Agent rule in Rego, run with Conftest" },
+          { id: "deny", label: "An Azure Policy with the Deny effect" },
+          { id: "dine", label: "An Azure Policy with the DeployIfNotExists effect" },
+          { id: "tag", label: "A reminder email to the teams" },
+        ],
+        answer: { trail: "scp", plan: "rego", region: "deny", diag: "dine" },
+        explanation:
+          "Lesson 2: SCPs set the maximum permissions for member accounts, Rego rules check JSON such as a Terraform plan, Azure Policy Deny blocks requests and DeployIfNotExists creates a missing setting.",
+      },
+      {
+        id: "scp",
+        kind: "single",
+        lesson: 2,
+        prompt: "A team lead says the new SCP \"gives developers access to storage\". What is the accurate answer?",
+        options: [
+          { id: "a", label: "An SCP grants nothing. It limits the maximum permissions of accounts, and identities still need their own allow permissions." },
+          { id: "b", label: "That is right: an SCP allows whatever it lists." },
+          { id: "c", label: "An SCP applies to the management account too, so it can lock the administrators out." },
+          { id: "d", label: "An SCP can be overridden by any account administrator who needs the action." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: SCPs set the maximum permissions and do not grant any. If an SCP denies an action, no account administrator can allow it. They do not apply to the management account.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the safe rollout of a new Deny guardrail in order.",
+        items: [
+          { id: "deny", label: "Switch the effect to Deny, with an exemption process" },
+          { id: "review", label: "Read the compliance report and see what would break" },
+          { id: "write", label: "Write the rule as code and review it in version control" },
+          { id: "audit", label: "Apply it with the Audit effect first" },
+        ],
+        answer: ["write", "audit", "review", "deny"],
+        explanation:
+          "Lesson 2: write the policy as reviewed code, test it with Audit, read the report, then move to Deny. Denying on day one stops legitimate work and creates pressure to remove the policy, so exceptions need an owner and an end date.",
+      },
+      {
+        id: "baseline",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which items belong in the landing zone baseline for each new account? Choose all that apply.",
+        options: [
+          { id: "logs", label: "Logs flow to a central logging account that member accounts can write to but not change" },
+          { id: "idp", label: "Administrators sign in through the organisation's identity provider, not local users with long-lived keys" },
+          { id: "network", label: "No public subnets until a request is approved" },
+          { id: "tags", label: "Tag and budget rules, so unknown resources stand out" },
+          { id: "owner", label: "An owner role for every team on its own account, as the only control besides guardrails" },
+          { id: "sandbox", label: "An unguarded sandbox that is connected to the corporate network" },
+        ],
+        answer: ["logs", "idp", "network", "tags"],
+        explanation:
+          "Lesson 3: the baseline includes central logging, identity-provider sign-in, a network with no public access by default and tag and budget rules. Giving every team an owner role relies on guardrails alone, and an unguarded sandbox on the corporate network is a named mistake.",
+      },
+      {
+        id: "fixes",
+        kind: "table",
+        lesson: 4,
+        prompt: "Pick the fix for each failed check in the template scan.",
+        columns: ["Failed check", "Fix"],
+        rows: [
+          { id: "bucket", label: "aws_s3_bucket.reports has acl = \"public-read\"", cells: [{ id: "bucket", column: "Fix" }] },
+          { id: "ssh", label: "aws_security_group_rule.admin allows port 22 from 0.0.0.0/0", cells: [{ id: "ssh", column: "Fix" }] },
+          { id: "db", label: "aws_db_instance.orders has storage_encrypted = false", cells: [{ id: "db", column: "Fix" }] },
+          { id: "iam", label: "aws_iam_policy.deploy allows Action \"*\" on Resource \"*\"", cells: [{ id: "iam", column: "Fix" }] },
+        ],
+        options: [
+          { id: "private", label: "Make the bucket private and block public access, encrypt it and enable versioning" },
+          { id: "range", label: "Allow port 22 only from the administration range, or remove the rule and use the organisation's approved admin access" },
+          { id: "encrypt", label: "Turn on storage encryption" },
+          { id: "scope", label: "List only the actions and resources the deployment needs" },
+          { id: "suppress", label: "Add a comment that suppresses the check, with no explanation" },
+        ],
+        answer: { bucket: "private", ssh: "range", db: "encrypt", iam: "scope" },
+        explanation:
+          "Lesson 4: IaC scanning finds public storage, open security groups, missing encryption and wildcard permissions before deployment, and each has a specific fix. A suppression needs a reason and regular review; it is not a fix.",
+      },
+      {
+        id: "gate",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The pipeline prints the scan results but does not stop the deployment. Which changes fix that? Choose all that apply.",
+        options: [
+          { id: "fail", label: "Make the pipeline fail on high-severity findings, for example with a non-zero exit code" },
+          { id: "pr", label: "Also scan in the pull request for fast feedback" },
+          { id: "plan", label: "Scan the Terraform plan as well as the code, because the plan shows the values that will really be used" },
+          { id: "drift", label: "Keep a posture tool, because a resource can still be changed in the console after deployment" },
+          { id: "global", label: "Turn off the noisy checks for every team" },
+          { id: "manual", label: "Let teams deploy by hand when the pipeline blocks them" },
+        ],
+        answer: ["fail", "pr", "plan", "drift"],
+        explanation:
+          "Lesson 4: a check that can be skipped is a suggestion. Scan in the pull request and as an enforced pipeline gate, scan the plan, and keep detective controls for drift. Suppressing checks globally or deploying by hand bypasses the controls.",
+      },
+      {
+        id: "extid",
+        kind: "single",
+        lesson: 5,
+        prompt: "The vendor-monitoring role works for several of the vendor's customers. What stops another customer tricking the vendor into using your role?",
+        options: [
+          { id: "a", label: "A condition in the trust policy that requires an external ID that is unique to your account (sts:ExternalId)." },
+          { id: "b", label: "Keeping the role's name secret." },
+          { id: "c", label: "Using the same external ID for every customer, so the vendor only has one to remember." },
+          { id: "d", label: "Treating the external ID as a password and giving the role administrator rights." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: an external ID unique per customer defends against the confused deputy problem. It is not a password, so the role's permissions must still follow least privilege.",
+      },
+      {
+        id: "trustreview",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which trusts in the list need action before launch? Choose all that apply.",
+        options: [
+          { id: "legacy", label: "legacy-migration: a finished project's vendor trust with no condition" },
+          { id: "shared", label: "shared-tools: trusts any principal (\"*\") with no condition" },
+          { id: "vendor", label: "vendor-monitoring: an active vendor with a unique external ID" },
+          { id: "logwriter", label: "log-writer: the logging service limited by aws:SourceArn and aws:SourceAccount" },
+        ],
+        answer: ["legacy", "shared"],
+        explanation:
+          "Lesson 5: remove trusts for finished projects and former vendors, and never trust a wildcard principal. A vendor with a unique external ID and a service limited by SourceArn and SourceAccount follow the recommended patterns, so they need review, not removal.",
+      },
+    ],
+  },
 ];
