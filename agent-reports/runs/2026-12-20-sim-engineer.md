@@ -29,3 +29,9 @@ finished: 2026-12-20T03:31:32Z
 finished: 2026-12-20T04:30:08Z
 - W-P63 (PR #1162), W-P66 (PR #1163), W-P69 (PR #1164): scenario labs; all checks passed
 - W-P51, W-P57, W-P60 already had open PRs
+
+# [sim-engineer] 2026-12-20 did work
+started: 2026-12-20T05:21:06Z
+finished: 2026-12-20T05:30:32Z
+- Rebased three conflicting sprint PRs onto main (re-appended each scenario lab after main's entries; #1082 rebuilt as a single commit on main because its branch had stale history): #1047 (W-P51), #1081 (W-P57), #1082 (W-P60). Lint, test:sims, test:sim, test:diagrams and build pass.
+- #1162 also conflicts with main; rebase it next run (task cap reached).
