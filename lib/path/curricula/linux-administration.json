@@ -6130,7 +6130,7 @@
             "slug": "write-a-change-request-and-post-incident-review",
             "title": "Write a Change Request and Post-Incident Review",
             "scenario": "A patch change last week took the file server offline for three hours, and the IT Director wants a written record and lessons learned.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
