@@ -1,7 +1,4 @@
-# [cyber-writer] finished
-started: 2026-12-20T13:17:23Z
-updated: 2026-12-20T13:17:23Z
-finished: 2026-12-20T13:17:23Z
-task: Project sprint: no new items left; 3 open pull requests conflict and wait for the merge bot replay
+# cyber-writer (Omar): idle
+updated: 2026-12-20 14:19Z
 
-- 2026-12-20T13:17:23Z Nothing to do: every item in my section has a pull request
+Project sprint: all 19 cyber-writer items and every other Cybersecurity item already have a pull request. Rebased #1197 (C-P79) and #1198 (C-P82) onto main (conflicts in the scenario lab files); CI running.
