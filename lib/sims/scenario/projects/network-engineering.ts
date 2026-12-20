@@ -4481,4 +4481,243 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "vpns",
+    slug: "connect-a-branch-with-a-site-to-site-vpn",
+    ticket: {
+      id: "NET-43001",
+      title: "Connect a Branch with a Site-to-Site VPN",
+      priority: "High",
+      from: "Tomas Reyes, IT Manager",
+      request:
+        "The Northgate branch (10.2.0.0/16) should reach the file server at headquarters (10.1.5.20) over an IPsec tunnel across the internet. I configured both routers last night. Staff at the branch still cannot open the server. Work out which stage of the tunnel is failing and what to change, then help me with the checks and the remote access question that came with it.",
+      requirements: [
+        "Use the evidence on this page: Tomas's note, the two router configurations, the branch security associations and the NAT list.",
+        "Complete all eleven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Tomas's note",
+        kind: "email",
+        body:
+          "Subject: Branch VPN still down\n\nThe branch router is R-BRANCH (public address 198.51.100.2) and headquarters is R-HQ (203.0.113.2). Both can ping each other's public address and the firewall in front allows the VPN. I used the same ISAKMP policy and pre-shared key on both. When a branch laptop opens \\\\10.1.5.20 it just times out. Marta also wants two finance staff to work from home next month, so I need a plan for that too.\nTomas",
+      },
+      {
+        id: "branch-config",
+        title: "R-BRANCH configuration (extract)",
+        kind: "log",
+        body:
+          "crypto isakmp policy 10\n encryption aes 256\n hash sha256\n authentication pre-share\n group 14\n!\ncrypto isakmp key Use-A-Long-Random-Key address 203.0.113.2\n!\ncrypto ipsec transform-set TS-AES esp-aes 256 esp-sha256-hmac\n mode tunnel\n!\nip access-list extended VPN-TRAFFIC\n permit ip 10.2.0.0 0.0.255.255 10.1.0.0 0.0.255.255\n!\ncrypto map BRANCH-MAP 10 ipsec-isakmp\n set peer 203.0.113.2\n set transform-set TS-AES\n match address VPN-TRAFFIC\n!\ninterface GigabitEthernet0/1\n description Internet\n crypto map BRANCH-MAP",
+      },
+      {
+        id: "hq-config",
+        title: "R-HQ configuration (extract)",
+        kind: "log",
+        body:
+          "crypto isakmp policy 10\n encryption aes 256\n hash sha256\n authentication pre-share\n group 14\n!\ncrypto isakmp key Use-A-Long-Random-Key address 198.51.100.2\n!\ncrypto ipsec transform-set TS-AES esp-aes 256 esp-sha256-hmac\n mode tunnel\n!\nip access-list extended VPN-TRAFFIC\n permit ip 10.1.0.0 0.0.0.255 10.2.0.0 0.0.255.255\n!\ncrypto map HQ-MAP 10 ipsec-isakmp\n set peer 198.51.100.2\n set transform-set TS-AES\n match address VPN-TRAFFIC\n!\ninterface GigabitEthernet0/1\n description Internet\n crypto map HQ-MAP",
+      },
+      {
+        id: "sa",
+        title: "R-BRANCH: show crypto isakmp sa",
+        kind: "log",
+        body:
+          "IPv4 Crypto ISAKMP SA\ndst             src             state          conn-id status\n203.0.113.2     198.51.100.2    QM_IDLE           1001 ACTIVE",
+      },
+      {
+        id: "nat",
+        title: "R-BRANCH internet NAT list",
+        kind: "log",
+        body:
+          "ip access-list extended NAT-INSIDE\n permit ip 10.2.0.0 0.0.255.255 any\n!\nip nat inside source list NAT-INSIDE interface GigabitEthernet0/1 overload",
+      },
+    ],
+    parts: [
+      {
+        id: "stage",
+        kind: "single",
+        lesson: 5,
+        prompt: "The branch router shows the ISAKMP security association in QM_IDLE. Which stage has not worked yet?",
+        options: [
+          { id: "reach", label: "Reachability: the two public addresses cannot reach each other." },
+          { id: "p1", label: "Phase 1: the peers never authenticated each other." },
+          { id: "p2", label: "Phase 2 and the traffic that should use the tunnel." },
+          { id: "none", label: "Nothing: QM_IDLE means the whole tunnel is working." },
+        ],
+        answer: "p2",
+        explanation:
+          "Lesson 5: work in order. The peers can reach each other and QM_IDLE shows phase 1 is established with IKEv1, so the failure is in phase 2 or in the traffic that is supposed to use the tunnel.",
+      },
+      {
+        id: "mismatch",
+        kind: "single",
+        lesson: 3,
+        prompt: "Compare the two VPN-TRAFFIC access lists. What is wrong?",
+        options: [
+          { id: "mirror", label: "R-HQ's list is not a mirror image of R-BRANCH's: it covers only 10.1.0.0/24, not 10.1.0.0/16." },
+          { id: "key", label: "The pre-shared keys are different on the two routers." },
+          { id: "group", label: "The two routers use different Diffie-Hellman groups." },
+          { id: "map", label: "R-HQ's crypto map has a different name from R-BRANCH's, so the peers cannot match." },
+        ],
+        answer: "mirror",
+        explanation:
+          "Lesson 3: the two sites must write mirrored lists, so the source of one is the destination of the other. The branch protects 10.2.0.0/16 to 10.1.0.0/16, but headquarters offers only 10.1.0.0/24 to 10.2.0.0/16, so phase 2 cannot match. The keys, group and policy are the same on both routers, and crypto map names are local to each router.",
+      },
+      {
+        id: "fix",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which line should replace the permit line in R-HQ's VPN-TRAFFIC list?",
+        options: [
+          { id: "a", label: "permit ip 10.1.0.0 0.0.255.255 10.2.0.0 0.0.255.255" },
+          { id: "b", label: "permit ip 10.2.0.0 0.0.255.255 10.1.0.0 0.0.255.255" },
+          { id: "c", label: "permit ip any 10.2.0.0 0.0.255.255" },
+          { id: "d", label: "permit ip 10.1.0.0 0.0.0.255 10.2.0.0 0.0.0.255" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: headquarters must mirror the branch list, so its source is 10.1.0.0/16 and its destination is 10.2.0.0/16. Copying the branch line word for word is not a mirror, and any or narrower ranges would not match the other side.",
+      },
+      {
+        id: "nat",
+        kind: "single",
+        lesson: 3,
+        prompt: "R-BRANCH also translates branch traffic to its public address for the internet. What must be added so the VPN traffic is not translated?",
+        options: [
+          { id: "deny", label: "In NAT-INSIDE, put a deny for 10.2.0.0/16 to 10.1.0.0/16 before the permit line." },
+          { id: "permit", label: "In NAT-INSIDE, add a permit for 10.1.0.0/16 to 10.2.0.0/16 after the existing line." },
+          { id: "off", label: "Remove the NAT overload command, so no branch traffic is translated." },
+          { id: "map", label: "Apply the crypto map to the branch LAN interface as well." },
+        ],
+        answer: "deny",
+        explanation:
+          "Lesson 3: if the router translates 10.2.0.0/16 to its public address before encryption, the traffic no longer matches the VPN rule. Add a NAT exemption for traffic between the sites, placed before the permit that matches everything else. Removing NAT would break the branch's internet access, and the crypto map belongs on the internet-facing interface only.",
+      },
+      {
+        id: "ports",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each job to the port or protocol the firewall in front of the VPN device must allow.",
+        columns: ["Job", "Port or protocol"],
+        rows: [
+          { id: "ike", label: "IKE negotiation of keys", cells: [{ id: "ike", column: "Port or protocol" }] },
+          { id: "natt", label: "IKE and ESP when a NAT device sits between the peers", cells: [{ id: "natt", column: "Port or protocol" }] },
+          { id: "esp", label: "ESP, the protocol that carries the protected data", cells: [{ id: "esp", column: "Port or protocol" }] },
+          { id: "ah", label: "Authentication Header, which gives integrity without encryption", cells: [{ id: "ah", column: "Port or protocol" }] },
+        ],
+        options: [
+          { id: "udp500", label: "UDP 500" },
+          { id: "udp4500", label: "UDP 4500" },
+          { id: "p50", label: "IP protocol 50" },
+          { id: "p51", label: "IP protocol 51" },
+          { id: "tcp443", label: "TCP 443" },
+        ],
+        answer: { ike: "udp500", natt: "udp4500", esp: "p50", ah: "p51" },
+        explanation:
+          "Lesson 2: IKE uses UDP port 500, ESP is IP protocol 50 and Authentication Header is IP protocol 51. Plain ESP has no port numbers for NAT to translate, so with NAT in the path the traffic is wrapped in UDP port 4500. TCP 443 is what an SSL/TLS remote access VPN uses.",
+      },
+      {
+        id: "counters",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "After the fixes, show crypto ipsec sa on R-BRANCH shows #pkts encaps rising but #pkts decaps stuck at 0. Where do you look next?",
+        options: [
+          { id: "far", label: "At the far end: the branch is sending, but nothing is coming back through the tunnel (R-HQ's routing, NAT and firewall)." },
+          { id: "local", label: "At the branch laptops: traffic is not reaching R-BRANCH at all." },
+          { id: "phase1", label: "At phase 1: encaps only rises when phase 1 has failed." },
+          { id: "key", label: "At the pre-shared key, which is the only thing that stops decryption." },
+        ],
+        answer: "far",
+        explanation:
+          "Lesson 5: if encaps rises and decaps stays at zero, the local router sends but hears nothing back, so look at the far end. If neither counter rose, the traffic would not be matching the rule or not reaching the router.",
+      },
+      {
+        id: "test",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which test proves the tunnel carries branch traffic to the headquarters server?",
+        options: [
+          { id: "src", label: "ping 10.1.5.20 source GigabitEthernet0/0, using the branch LAN interface as the source." },
+          { id: "plain", label: "ping 10.1.5.20 with no source, so the router uses its public address." },
+          { id: "peer", label: "ping 203.0.113.2, headquarters' public address." },
+          { id: "dbg", label: "Leave debug crypto isakmp running all day and wait for a message." },
+        ],
+        answer: "src",
+        explanation:
+          "Lesson 5: test with a source address from the protected range, because a ping from the router's public interface does not match the tunnel rule. A ping to the peer's public address only shows reachability, and debugging should be brief and turned off with undebug all.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the checks in the order the lessons recommend for a tunnel that is down.",
+        items: [
+          { id: "route", label: "Routing, NAT exemption and firewall rules for the decrypted traffic" },
+          { id: "p2", label: "Phase 2: transform set, mirrored access lists and PFS" },
+          { id: "reach", label: "The two public addresses reach each other, and UDP 500, UDP 4500 and ESP are allowed" },
+          { id: "p1", label: "Phase 1: encryption, hash, DH group, authentication and the pre-shared key" },
+        ],
+        answer: ["reach", "p1", "p2", "route"],
+        explanation:
+          "Lesson 5: check reachability and the firewall first, then phase 1, then phase 2, and finally routing and NAT. Each stage depends on the one before it, and changing one thing at a time keeps you from losing track of what fixed it.",
+      },
+      {
+        id: "mss",
+        kind: "single",
+        lesson: 5,
+        prompt: "Once the tunnel is up, small pings work, but copying large files to the server stalls. What is the likely cause and fix?",
+        options: [
+          { id: "mtu", label: "Tunnel headers make packets bigger than the path allows; lower the TCP MSS on the tunnel and test again." },
+          { id: "psk", label: "The pre-shared key is too short; lengthen it on both routers." },
+          { id: "acl", label: "The access lists are not mirrored; rewrite them." },
+          { id: "group", label: "The Diffie-Hellman group is wrong; change it on one side." },
+        ],
+        answer: "mtu",
+        explanation:
+          "Lesson 5: large packets fail while small ones work when the tunnel's extra headers push packets past the path's MTU. Lower the TCP maximum segment size on the tunnel and test again. A key, group or access list problem would stop the tunnel from forming at all, not only for big packets.",
+      },
+      {
+        id: "remote",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Marta's two finance staff will connect from home to the finance servers. Which choices follow the lessons? Choose all that apply.",
+        options: [
+          { id: "mfa", label: "Require multi-factor authentication, not only a password, on the gateway." },
+          { id: "least", label: "Give the finance group access only to the finance servers and ports it needs." },
+          { id: "patch", label: "Apply vendor security updates to the VPN gateway promptly." },
+          { id: "pool", label: "Choose a VPN address pool that does not overlap networks users have at home, such as 192.168.1.0/24." },
+          { id: "wide", label: "Give every VPN user the same wide access to the whole network, to keep rules simple." },
+          { id: "pw", label: "Allow password-only logins, because the gateway is only used by two people." },
+        ],
+        answer: ["mfa", "least", "patch", "pool"],
+        explanation:
+          "Lesson 4: a stolen password on a VPN gives an outsider a way into the network, so use MFA. Treat VPN users as less trusted, give groups only what they need, patch the gateway because it faces the internet, and avoid a pool that overlaps a home network. Wide access and password-only logins are listed as common mistakes.",
+      },
+      {
+        id: "ikev2",
+        kind: "table",
+        lesson: 6,
+        prompt: "The team plans to move to IKEv2. Match each notification to the first thing to look at.",
+        columns: ["Notification", "Look at"],
+        rows: [
+          { id: "np", label: "NO_PROPOSAL_CHOSEN", cells: [{ id: "np", column: "Look at" }] },
+          { id: "ke", label: "INVALID_KE_PAYLOAD", cells: [{ id: "ke", column: "Look at" }] },
+          { id: "auth", label: "AUTHENTICATION_FAILED", cells: [{ id: "auth", column: "Look at" }] },
+          { id: "ts", label: "TS_UNACCEPTABLE", cells: [{ id: "ts", column: "Look at" }] },
+        ],
+        options: [
+          { id: "algs", label: "Encryption, integrity and group proposals on both sides" },
+          { id: "dh", label: "The Diffie-Hellman group, so both sides use the same one" },
+          { id: "id", label: "The pre-shared key, certificate and identity values" },
+          { id: "sel", label: "Traffic selectors, which should mirror each other" },
+        ],
+        answer: { np: "algs", ke: "dh", auth: "id", ts: "sel" },
+        explanation:
+          "Lesson 6: every failure maps to a step. NO_PROPOSAL_CHOSEN means no shared algorithm combination, INVALID_KE_PAYLOAD points at the Diffie-Hellman group, AUTHENTICATION_FAILED is about the key, certificate or identity, and TS_UNACCEPTABLE is about traffic selectors, which should mirror each other at both ends.",
+      },
+    ],
+  },
 ];
