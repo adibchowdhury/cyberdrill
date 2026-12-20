@@ -9052,4 +9052,158 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "infrastructure-design",
+    slug: "design-infrastructure-for-a-growing-company",
+    ticket: {
+      id: "REQ-2090",
+      title: "Design Infrastructure for a Growing Company",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "We are doubling in size across three sites over the next three years. Design the infrastructure and justify every choice. Use the requirements, the current environment and the storage figures below, and be ready to explain the trade-offs to the board.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the requirements, the current environment and the storage figures.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Priya",
+        kind: "email",
+        body:
+          "Hi,\nWe have Headquarters and one branch today, and a second branch opens next year. Staff will double from 120 to about 240. The order system must be back within 1 hour if a server fails and we can lose at most 15 minutes of orders. The board will want to see why we chose each option and what it costs us, not only what we picked.\nThanks,\nPriya",
+      },
+      {
+        id: "reqs",
+        title: "Requirements",
+        kind: "table",
+        body:
+          "Requirement | Detail\nGrowth | 120 to 240 staff in 3 years, 1 new branch next year, more sites possible after\nOrder system | RTO 1 hour, RPO 15 minutes\nFile data | Plan for 3 years with 25% headroom\nSecurity | Auditors want segmentation and separate admin accounts\nDelivery | New branches should be quick to open",
+      },
+      {
+        id: "env",
+        title: "Current environment",
+        kind: "log",
+        body:
+          "Identity: one domain controller (DC01) at HQ, which also runs DNS. The Branch has none and signs in over the VPN.\nStorage: one file server with a single disk array.\nInternet: one ISP at HQ.\nHypervisor: one host runs the order system and most other servers.\nNetwork: one flat network at HQ; servers, staff PCs and guest Wi-Fi share it.\nAdmin: the same domain admin accounts are used on servers and on workstations.\nBackups: written nightly to a share on the same domain, using domain admin credentials.",
+      },
+      {
+        id: "storage",
+        title: "File storage figures",
+        kind: "table",
+        body:
+          "Item | Value\nUsed today | 8 TB\nGrowth | 25% a year (compound)\nPlanning period | 3 years\nHeadroom wanted | 25% on top of the year-3 figure",
+      },
+    ],
+    parts: [
+      {
+        id: "capacity",
+        kind: "single",
+        lesson: 1,
+        prompt: "How much usable file storage should the design provide at year 3?",
+        options: [
+          { id: "a", label: "About 19.5 TB: 8 x 1.25 x 1.25 x 1.25 is about 15.6 TB, plus 25% headroom" },
+          { id: "b", label: "About 14 TB: 8 TB plus 25% of 8 TB for each of 3 years" },
+          { id: "c", label: "About 15.6 TB: the year-3 figure with no headroom" },
+          { id: "d", label: "About 16 TB: double today's figure because the company doubles" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: growth compounds, so apply the rate each year (8 -> 10 -> 12.5 -> 15.6 TB) and then add the stated headroom (about 19.5 TB). Leaving out headroom or compounding is how first failures become overloads. Write the assumptions next to the number so they can be revisited.",
+      },
+      {
+        id: "spof",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Walking a request from user to data, which items in the current environment are single points of failure? Pick all that apply.",
+        options: [
+          { id: "dc", label: "Identity and DNS: one domain controller (DC01)" },
+          { id: "isp", label: "One internet connection from one ISP" },
+          { id: "host", label: "One hypervisor host running the order system" },
+          { id: "storage", label: "A single disk array holding the file data" },
+          { id: "naming", label: "The server naming convention" },
+        ],
+        answer: ["dc", "isp", "host", "storage"],
+        explanation:
+          "Lesson 2: anything with only one of it is a candidate, from identity and DNS to network, compute and storage. A naming convention is not a component that fails and stops the service.",
+      },
+      {
+        id: "redundancy",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each design choice to the requirement it serves for the order system (RTO 1 hour, RPO 15 minutes).",
+        columns: ["Serves"],
+        rows: [
+          { id: "cluster", label: "A three-node cluster with one node of spare capacity", cells: [{ id: "cluster-c", column: "Serves" }] },
+          { id: "repl", label: "Frequent replication or log shipping of the order data to a second location", cells: [{ id: "repl-c", column: "Serves" }] },
+          { id: "backup", label: "Nightly backups kept apart from production credentials", cells: [{ id: "backup-c", column: "Serves" }] },
+        ],
+        options: [
+          { id: "rto", label: "Restore in time: a host can fail and the service restarts within the RTO" },
+          { id: "rpo", label: "Limit data loss to the RPO of 15 minutes" },
+          { id: "deleted", label: "Recover from deletion or ransomware, which redundancy does not cover" },
+        ],
+        answer: { "cluster-c": "rto", "repl-c": "rpo", "backup-c": "deleted" },
+        explanation:
+          "Lesson 2: tie each layer to a stated objective. A spare node keeps compute within the RTO, replication keeps data loss within the RPO, and separate backups are the answer to deleted or encrypted files, because a deleted file is deleted from every copy.",
+      },
+      {
+        id: "scale",
+        kind: "multi",
+        lesson: 3,
+        prompt: "New branches must be quick to open and more sites may follow. Which design choices support that? Pick all that apply.",
+        options: [
+          { id: "standard", label: "A standard site design (same firewall pair, switches, two domain controllers and file server layout) used at every branch" },
+          { id: "addr", label: "A summarizable /16 per site with spare blocks held for future sites" },
+          { id: "auto", label: "Build templates and a script to create each site's AD site and subnet" },
+          { id: "unique", label: "Design each branch differently to fit its local needs" },
+          { id: "all", label: "Use up all of 10.0.0.0/8 now so no space is left unplanned" },
+        ],
+        answer: ["standard", "addr", "auto"],
+        explanation:
+          "Lesson 3: repeatable building blocks, addressing with room to grow and automation make the fifth site as easy as the second. Different layouts at each site cannot be reused, and using all the address space leaves no room for growth.",
+      },
+      {
+        id: "tiers",
+        kind: "table",
+        lesson: 4,
+        prompt: "Place each system in the tier or zone of the security architecture.",
+        columns: ["Placement"],
+        rows: [
+          { id: "dc", label: "Domain controllers and the PKI", cells: [{ id: "dc-c", column: "Placement" }] },
+          { id: "file", label: "File server and order system servers", cells: [{ id: "file-c", column: "Placement" }] },
+          { id: "pc", label: "Staff PCs", cells: [{ id: "pc-c", column: "Placement" }] },
+          { id: "web", label: "A reverse proxy for internet-facing services", cells: [{ id: "web-c", column: "Placement" }] },
+        ],
+        options: [
+          { id: "t0", label: "Tier 0" },
+          { id: "t1", label: "Tier 1" },
+          { id: "t2", label: "Tier 2" },
+          { id: "dmz", label: "DMZ" },
+        ],
+        answer: { "dc-c": "t0", "file-c": "t1", "pc-c": "t2", "web-c": "dmz" },
+        explanation:
+          "Lesson 4: Tier 0 is identity (domain controllers and PKI), Tier 1 is servers, Tier 2 is workstations, and internet-facing services sit in a DMZ. Each tier has its own admin accounts, and higher tiers never sign in to lower ones, which fixes the shared domain admin accounts in the current environment.",
+      },
+      {
+        id: "doc",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the sections of the design document in a sensible order for the board and the engineers who will build it.",
+        items: [
+          { id: "rollout", label: "Rollout plan and open decisions" },
+          { id: "summary", label: "Summary, requirements and constraints" },
+          { id: "design", label: "Capacity, redundancy, scalability and security design" },
+          { id: "assume", label: "Assumptions, such as the growth rate and the staff numbers" },
+          { id: "cost", label: "Operations, cost and risks, with the trade-offs for each decision" },
+        ],
+        answer: ["summary", "assume", "design", "cost", "rollout"],
+        explanation:
+          "Lesson 5: begin with the requirements and constraints, state the assumptions so a reader can see what changes if they are wrong, present the design sections, then operations, cost, risks and trade-offs (with a decision record for each important choice), and end with a phased rollout plan and the decisions still open.",
+      },
+    ],
+  },
 ];
