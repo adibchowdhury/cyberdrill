@@ -5410,7 +5410,7 @@
             "slug": "reduce-domain-admin-exposure",
             "title": "Reduce Domain Admin Exposure",
             "scenario": "Help desk staff are all Domain Admins. Give them only what they need.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

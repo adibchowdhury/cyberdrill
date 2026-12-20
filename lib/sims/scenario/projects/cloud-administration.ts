@@ -10012,4 +10012,155 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "governing-ai-workloads-in-the-cloud",
+    slug: "lock-down-the-teams-ai-endpoint",
+    ticket: {
+      id: "REQ-3064",
+      title: "Lock Down the Team's AI Endpoint",
+      priority: "High",
+      from: "Mei Tanaka, Head of Support Engineering",
+      request:
+        "My team put a chat model behind a new Azure OpenAI resource last month. Security says it has a public address and one shared key that four apps and two contractors use, and Finance cannot see what it costs us. Please make it private, get rid of the shared key safely, stop one app starving the others, and make sure the cost lands on my team.",
+      requirements: [
+        "Use the evidence on this page: Mei's note, the resource settings, the usage log and the proposed change plan.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Mei's note",
+        kind: "email",
+        body:
+          "Subject: AI endpoint: please lock it down\n\nHi,\nThe resource is aoai-support-prod in rg-ai, UK South. One deployment, chat-prod, shared by the ticket-summary app, the chat widget, the nightly report job and the QA tool. Everyone uses the same key from a config file. Last Friday the report job looped on errors and the chat widget stopped working for two hours. Security wants it private, and the data must stay in the UK. Finance wants the cost charged to Support.\nMei",
+      },
+      {
+        id: "settings",
+        title: "Resource settings",
+        kind: "log",
+        body:
+          "$ az cognitiveservices account show --name aoai-support-prod --resource-group rg-ai \\\n    --query \"{publicAccess:properties.publicNetworkAccess, localAuth:properties.disableLocalAuth, tags:tags}\"\n\n{\n  \"publicAccess\": \"Enabled\",\n  \"localAuth\": false,\n  \"tags\": null\n}\n\n$ az cognitiveservices account deployment show --name aoai-support-prod --resource-group rg-ai --deployment-name chat-prod --query sku\n{ \"name\": \"GlobalStandard\", \"capacity\": 200 }\n\n$ nslookup aoai-support-prod.openai.azure.com   (from a VM in vnet-support)\nAddress: 20.50.0.7",
+      },
+      {
+        id: "usage",
+        title: "Usage and errors, last Friday",
+        kind: "table",
+        body:
+          "App | Calls | Result\nTicket-summary app | 1,900 | Mostly 200\nChat widget | 2,300 | 41% returned 429\nNightly report job | 61,000 | Retried every 100 ms after a 429, no delay\nQA tool | 150 | Mostly 200",
+      },
+      {
+        id: "plan",
+        title: "Proposed change plan",
+        kind: "note",
+        body:
+          "1. Disable public network access.\n2. Disable local authentication (keys).\n3. Add a private endpoint in vnet-support.\n4. Give each app a managed identity and the Cognitive Services OpenAI User role on the resource.\n5. Create the private DNS zone and link it to the virtual network.\nNote: the contractors' laptops are outside the virtual network.",
+      },
+    ],
+    parts: [
+      {
+        id: "hosting",
+        kind: "single",
+        lesson: 1,
+        prompt: "Security says the data must stay in the UK. The deployment type is GlobalStandard. What should you tell Mei?",
+        options: [
+          { id: "a", label: "A global type may process in any region. Check the data location policy and move to a regional or data zone type that keeps processing in the chosen geography if the policy requires it." },
+          { id: "b", label: "The resource is in UK South, so processing is always in the UK whatever the deployment type." },
+          { id: "c", label: "Switch to provisioned throughput, which always keeps data in the UK." },
+          { id: "d", label: "Nothing to check: the deployment type only affects the price." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the deployment type sets where processing happens and how you pay. A resource's region is not the same as where a global deployment processes prompts, so match the type to the policy and check the provider's data location documentation.",
+      },
+      {
+        id: "network",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps to make the endpoint private and remove the shared key in a safe order.",
+        items: [
+          { id: "keys", label: "Disable local authentication so keys stop working" },
+          { id: "public", label: "Disable public network access" },
+          { id: "identity", label: "Give each app a managed identity with the OpenAI User role and switch it to that identity" },
+          { id: "pe", label: "Create the private endpoint and the private DNS zone, linked to the virtual network, and check the name resolves to a 10.x address" },
+        ],
+        answer: ["pe", "public", "identity", "keys"],
+        explanation:
+          "Lesson 2: build the private path and its DNS first, close the public path once the name resolves privately, move every app to an identity, and disable keys last. Disabling keys before every app uses an identity causes an outage.",
+      },
+      {
+        id: "plancheck",
+        kind: "table",
+        lesson: 2,
+        prompt: "Review each line of the proposed change plan.",
+        columns: ["Verdict"],
+        rows: [
+          { id: "order", label: "Disable public access and keys first (steps 1 and 2), then build the rest", cells: [{ id: "order", column: "Verdict" }] },
+          { id: "dns", label: "Create the private DNS zone and link it (step 5)", cells: [{ id: "dns", column: "Verdict" }] },
+          { id: "role", label: "Grant each app Cognitive Services OpenAI User at the resource scope (step 4)", cells: [{ id: "role", column: "Verdict" }] },
+        ],
+        options: [
+          { id: "ok", label: "Right as drafted" },
+          { id: "fix", label: "Needs a change" },
+          { id: "drop", label: "Should be dropped" },
+        ],
+        answer: { order: "fix", dns: "ok", role: "ok" },
+        explanation:
+          "Lesson 2: disabling public access and keys before the private endpoint, DNS and identities exist would cut every caller off. The DNS zone is needed or the name still resolves to a public address, and the OpenAI User role is the narrow role a calling app needs.",
+      },
+      {
+        id: "contractors",
+        kind: "single",
+        lesson: 2,
+        prompt: "The two contractors work from laptops outside the virtual network. What is the right way to deal with them?",
+        options: [
+          { id: "a", label: "Give them a way into the connected network, and an identity with the OpenAI User role, rather than re-enabling public access or sharing the key." },
+          { id: "b", label: "Leave public network access enabled for everyone so the contractors keep working." },
+          { id: "c", label: "Keep the shared key enabled just for the contractors." },
+          { id: "d", label: "Give the contractors the Contributor role on the resource." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: callers reach a private endpoint only from the network or a connected one, and each caller should have its own identity. Re-enabling public access or keeping the key keeps the leak risk alive, and Contributor lets someone manage the resource, which they do not need.",
+      },
+      {
+        id: "throttle",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Look at the usage table. Which actions fix the way one app starved the others? Choose all that apply.",
+        options: [
+          { id: "backoff", label: "Make the report job retry with exponential backoff and respect the Retry-After header" },
+          { id: "split", label: "Give the report job its own deployment, or put a gateway in front that limits tokens per caller" },
+          { id: "quota", label: "Divide the subscription quota between deployments on purpose, and request an increase if needed" },
+          { id: "instant", label: "Have the report job retry immediately in a loop until it succeeds" },
+          { id: "capacity", label: "Raise the deployment capacity and assume the quota increase is automatic" },
+        ],
+        answer: ["backoff", "split", "quota"],
+        explanation:
+          "Lesson 3: after a 429 a client should back off and respect Retry-After. One deployment shared by every app has no per-caller limit, so separate deployments or a gateway keep one app from exhausting it. Quota is divided between deployments and an increase can need approval.",
+      },
+      {
+        id: "cost",
+        kind: "table",
+        lesson: 3,
+        prompt: "Decide what each cost control is for.",
+        columns: ["Purpose"],
+        rows: [
+          { id: "tag", label: "Tag the resource owner=support-team and costcenter=cc-4410", cells: [{ id: "tag", column: "Purpose" }] },
+          { id: "budget", label: "Add a budget and an alert on rg-ai", cells: [{ id: "budget", column: "Purpose" }] },
+          { id: "estimate", label: "Estimate monthly spend from input and output tokens at their separate prices", cells: [{ id: "estimate", column: "Purpose" }] },
+        ],
+        options: [
+          { id: "chargeback", label: "Charge the cost back to the team that caused it" },
+          { id: "warn", label: "Warn early when spending grows faster than planned" },
+          { id: "forecast", label: "Forecast the bill before the change" },
+          { id: "secure", label: "Block unauthorised callers" },
+        ],
+        answer: { tag: "chargeback", budget: "warn", estimate: "forecast" },
+        explanation:
+          "Lesson 3: tags let cost analysis group the bill by team for chargeback. A budget and alert catch token spend, which can move faster than other services, and an estimate uses tokens, not the number of requests, with input and output priced separately.",
+      },
+    ],
+  },
 ];
