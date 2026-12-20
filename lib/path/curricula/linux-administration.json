@@ -2359,7 +2359,7 @@
             "slug": "give-a-server-a-static-address",
             "title": "Give a Server a Static Address",
             "scenario": "A server must move to a fixed IP.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
