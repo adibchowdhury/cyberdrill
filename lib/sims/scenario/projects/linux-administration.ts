@@ -5850,4 +5850,164 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "ansible-roles-variables-and-vault",
+    slug: "build-a-reusable-web-server-role",
+    ticket: {
+      id: "CHG-3050",
+      title: "Build a Reusable Web Server Role",
+      priority: "Normal",
+      from: "Dana Fisher, Application Owner",
+      request:
+        "Package our web server setup as a role with variables and an encrypted password, so any team can apply it to their servers.",
+      requirements: [
+        "Parameterise with variables",
+        "Use a template",
+        "Encrypt secrets",
+        "Use the evidence on this page: Dana's note and the current playbook. Complete all seven parts; a part counts only when it is correct, and you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: One web server setup for everyone\n\nHi,\nThree teams now copy our web server playbook and edit it. The port and the site title differ per team, the content of the home page must show the server's own name, nginx should only be reloaded when its configuration really changed, and the stats-page password is currently typed into the playbook in plain text. I would like one role that every team can use, with the password encrypted so the role can live in our Git repository.\nThanks, Dana",
+      },
+      {
+        id: "playbook",
+        title: "Current playbook (site.yml)",
+        kind: "log",
+        body:
+          "- hosts: web\n  become: true\n  vars:\n    http_port: 8080\n    site_title: \"Company intranet\"\n    stats_password: \"hunter2\"\n  tasks:\n    - name: Install nginx\n      ansible.builtin.package:\n        name: nginx\n        state: present\n    - name: Deploy nginx configuration\n      ansible.builtin.copy:\n        src: nginx.conf\n        dest: /etc/nginx/nginx.conf\n        mode: 0644\n    - name: Restart nginx\n      ansible.builtin.service:\n        name: nginx\n        state: restarted",
+      },
+    ],
+    parts: [
+      {
+        id: "layout",
+        kind: "table",
+        lesson: 4,
+        prompt:
+          "The role is created with ansible-galaxy role init roles/webserver. Match each part of the old playbook to the folder of the role where it belongs.",
+        columns: ["Role folder"],
+        rows: [
+          { id: "install", label: "The install and configure tasks", cells: [{ id: "install-cell", column: "Role folder" }] },
+          { id: "reload", label: "The nginx reload", cells: [{ id: "reload-cell", column: "Role folder" }] },
+          { id: "conf", label: "The configuration file that needs the port", cells: [{ id: "conf-cell", column: "Role folder" }] },
+          { id: "port", label: "The default port callers may change", cells: [{ id: "port-cell", column: "Role folder" }] },
+        ],
+        options: [
+          { id: "tasks", label: "tasks/main.yml" },
+          { id: "handlers", label: "handlers/main.yml" },
+          { id: "templates", label: "templates/" },
+          { id: "defaults", label: "defaults/main.yml" },
+          { id: "vars", label: "vars/main.yml" },
+          { id: "meta", label: "meta/main.yml" },
+        ],
+        answer: { "install-cell": "tasks", "reload-cell": "handlers", "conf-cell": "templates", "port-cell": "defaults" },
+        explanation:
+          "Lesson 4: a role loads tasks from tasks/main.yml, handlers from handlers/main.yml, templates from templates/ and its lowest-precedence, easy-to-override variables from defaults/main.yml. vars/main.yml is for values that should not normally be overridden.",
+      },
+      {
+        id: "precedence",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The role's defaults/main.yml sets http_port: 8080, group_vars/web.yml sets http_port: 8081, and the engineer runs ansible-playbook site.yml -e \"http_port=9090\". Which port does nginx use?",
+        options: [
+          { id: "a", label: "9090, because extra vars from -e have the highest precedence." },
+          { id: "b", label: "8080, because the role's own default is always used." },
+          { id: "c", label: "8081, because group_vars always beat the command line." },
+          { id: "d", label: "The run fails, because a variable may only be set in one place." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: when a variable is set in several places the higher-precedence one wins. Role defaults are the lowest and -e extra vars are the highest, which is why defaults belong in defaults/main.yml.",
+      },
+      {
+        id: "template",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Which task deploys a home page that shows each server's own name and leaves the file alone when it is already correct?",
+        options: [
+          { id: "a", label: "ansible.builtin.template with src: index.html.j2, where the template uses {{ inventory_hostname }}, and mode: \"0644\" quoted." },
+          { id: "b", label: "ansible.builtin.copy of one static index.html, which gives every server the same page." },
+          { id: "c", label: "ansible.builtin.template with mode: 0644 unquoted, which YAML reads as a number." },
+          { id: "d", label: "A shell task that runs echo with the hostname on every run." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the template module renders the Jinja2 file on the control node with each host's variables and is idempotent, so a matching file reports ok. Quote the mode as a string, and use copy only for files that need no per-host values.",
+      },
+      {
+        id: "handler",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The old playbook restarts nginx on every run. How should the role change this?",
+        options: [
+          { id: "a", label: "Have the configuration task notify a handler named Reload nginx, so nginx is reloaded once, only when the file changed." },
+          { id: "b", label: "Keep the restart as a normal task and run the playbook less often." },
+          { id: "c", label: "Move the restart to defaults/main.yml." },
+          { id: "d", label: "Add notify with a slightly different name from the handler, to make it optional." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a handler runs only when a task that notifies it reports changed, at most once per play, after the tasks finish. A name that does not match the handler exactly means it never runs, and reload is preferred to restart because it does not drop connections.",
+      },
+      {
+        id: "build",
+        kind: "order",
+        lesson: 4,
+        prompt:
+          "Put the steps of building and trying the role in the order you would do them.",
+        items: [
+          { id: "use", label: "Apply the role from a play with roles: and become: true" },
+          { id: "tasks", label: "Move the tasks into tasks/main.yml and point them at the template" },
+          { id: "init", label: "Create the layout with ansible-galaxy role init roles/webserver" },
+          { id: "check", label: "Run with --check --diff, then run it for real and run it again" },
+          { id: "defaults", label: "Replace hard-coded values with variables and document them in defaults/main.yml" },
+        ],
+        answer: ["init", "defaults", "tasks", "use", "check"],
+        explanation:
+          "Lesson 4: create the layout, turn hard-coded values into documented defaults, move the tasks in, apply the role with become: true, then preview the change and run it twice. The second run should change nothing.",
+      },
+      {
+        id: "vault",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "How should the stats-page password be stored so the role can live in Git?",
+        options: [
+          { id: "a", label: "Encrypted with ansible-vault in group_vars/web/vault.yml as vault_stats_password, referred to by name from a plain variables file." },
+          { id: "b", label: "In plain text in defaults/main.yml, because the repository is private." },
+          { id: "c", label: "Encrypted, with the vault password file kept in the same repository." },
+          { id: "d", label: "Base64-encoded in the playbook, which hides it from a casual reader." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: Vault encrypts the file with AES-256 and the vault_ prefix shows where a value comes from. The vault password must stay outside the repository, and an encoding such as Base64 is not encryption.",
+      },
+      {
+        id: "secrets",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "What else keeps the secret safe in daily use? Select every one.",
+        options: [
+          { id: "a", label: "Add no_log: true to the task that handles the password so it is not printed in the output." },
+          { id: "b", label: "Keep the vault password file outside the project with permissions 600, or use the organisation's secrets manager." },
+          { id: "c", label: "Supply the password at run time with --ask-vault-pass or --vault-password-file." },
+          { id: "d", label: "Commit the plain file first and encrypt it later; Git history is private enough." },
+          { id: "e", label: "Install a shared role from Ansible Galaxy without reading it, since it is popular." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: hide secret output with no_log, keep the vault password out of the repository with restrictive permissions, and supply it at run time. A secret committed in plain text stays in the Git history, so it must be changed, and a shared Galaxy role runs with your privileges, so read it first.",
+      },
+    ],
+  },
 ];
