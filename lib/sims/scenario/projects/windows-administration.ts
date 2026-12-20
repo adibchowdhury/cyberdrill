@@ -7271,4 +7271,170 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "privileged-access-and-enterprise-access-model",
+    slug: "lock-down-domain-admins",
+    ticket: {
+      id: "CHG-2463",
+      title: "Lock Down Domain Admins",
+      priority: "High",
+      from: "Marcus Webb, Infrastructure Manager",
+      request:
+        "An audit found that 14 people in Domain Admins sign in to ordinary workstations with the same account they use for email. Plan how to lock this down: which systems belong to the control plane, how admins should sign in, how to make admin rights temporary, and which protections to turn on for the accounts and the computers.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the audit extract and the sign-in report.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Audit finding on admin accounts\n\nHi,\nThe auditor says one stolen password could hand over the whole domain. Fourteen of us are in Domain Admins and most of us are signed in with those accounts all day, on our own laptops, reading email as well. I would like admin work to happen somewhere safe, rights to switch on only when they are needed, and the most important accounts to be harder to steal. Please do not break the SQL service, which still needs old-style sign-in.\nThanks, Marcus",
+      },
+      {
+        id: "audit",
+        title: "Audit extract",
+        kind: "table",
+        body:
+          "Item | Detail\nDomain Admins members | 14, including akhan and bsingh\nakhan | One account for email, browsing and domain administration\nbsingh | Has adm-bsingh for admin work, signs in only to HQ-PAW01\nHQ-DC01 | Domain controller (Windows Server 2025)\nHQ-AAD01 | Microsoft Entra Connect server, syncs identities to the cloud\nHQ-INTUNE | Admin role used to manage laptops and servers\nHQ-FIN-SQL | Finance database server, service account svc-sql needs NTLM and delegation\nHQ-PAW01 | New dedicated admin workstation, not yet hardened",
+      },
+      {
+        id: "signins",
+        title: "Sign-in report, last 7 days",
+        kind: "log",
+        body:
+          "Account | Signed in to | Count\nakhan | HQ-DC01 | 9\nakhan | HQ-LAPTOP-AK (daily laptop) | 41\nakhan | HQ-LAPTOP-AK, mail and web | 212\nadm-bsingh | HQ-PAW01 | 18\nsvc-sql | HQ-FIN-SQL | 640",
+      },
+    ],
+    parts: [
+      {
+        id: "planes",
+        kind: "table",
+        lesson: 1,
+        prompt: "Place each system in the Enterprise Access Model plane it belongs to.",
+        columns: ["Plane"],
+        rows: [
+          { id: "dc", label: "HQ-DC01 (domain controller)", cells: [{ id: "dc-p", column: "Plane" }] },
+          { id: "mgmt", label: "HQ-INTUNE (the role that manages laptops and servers)", cells: [{ id: "mgmt-p", column: "Plane" }] },
+          { id: "sync", label: "HQ-AAD01 (Entra Connect sync server)", cells: [{ id: "sync-p", column: "Plane" }] },
+          { id: "sql", label: "HQ-FIN-SQL (finance database)", cells: [{ id: "sql-p", column: "Plane" }] },
+        ],
+        options: [
+          { id: "control", label: "Control plane" },
+          { id: "management", label: "Management plane" },
+          { id: "workload", label: "Data and workload plane" },
+          { id: "user", label: "User access" },
+        ],
+        answer: { "dc-p": "control", "mgmt-p": "management", "sync-p": "control", "sql-p": "workload" },
+        explanation:
+          "Lesson 1: the control plane is everything that controls identity and access, so it holds the domain controller and also the sync server that can change identities. Device and server administration is the management plane, and the apps and data the business runs on are the data and workload plane. Under the clean source principle, anything that controls a resource must be at least as trusted as that resource.",
+      },
+      {
+        id: "accounts",
+        kind: "single",
+        lesson: 1,
+        prompt: "What should happen to akhan's one account that does email, browsing and domain administration?",
+        options: [
+          { id: "a", label: "Keep it, but ask akhan to sign out of the laptop when not working on the domain." },
+          { id: "b", label: "Make a separate named admin account, adm-akhan, for administration and remove admin rights from the everyday account." },
+          { id: "c", label: "Rename the account to adm-akhan so it is easier to spot in the logs." },
+          { id: "d", label: "Add the account to a group called T0-Admins and leave its other rights alone." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: privileged access is segmented. An account used in one plane is not used in another, so an administrator has a separate, named admin account, and the everyday account has no admin rights. Naming, groups and signing out do not stop a stolen email session from holding Domain Admin rights.",
+      },
+      {
+        id: "paw",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which of these belong on the plan for the Tier 0 Privileged Access Workstation (PAW)? Choose all that apply.",
+        options: [
+          { id: "dedicated", label: "Used only for administration: no everyday email, general web browsing or chat" },
+          { id: "harden", label: "Secure Boot, BitLocker, Credential Guard and an application allow list (App Control for Business or AppLocker)" },
+          { id: "logon", label: "An OU and Group Policy Object whose Allow log on locally right is limited to the named admin group" },
+          { id: "jump", label: "Reach servers through a jump server or Remote Desktop Gateway instead of connecting straight to each one" },
+          { id: "shortcut", label: "Add an admin tools shortcut to each admin's normal laptop and call it a PAW" },
+          { id: "vm", label: "Run the PAW as a virtual machine on the admin's everyday workstation" },
+          { id: "mail", label: "Allow email on the PAW so admins can see alerts" },
+        ],
+        answer: ["dedicated", "harden", "logon", "jump"],
+        explanation:
+          "Lesson 2: a PAW is a dedicated, hardened computer that only named admins can sign in to, and it uses an intermediary to reach targets. A shortcut on a normal laptop, a PAW hosted inside a less trusted machine and email on the PAW all put the admin session at the mercy of the everyday one.",
+      },
+      {
+        id: "jit",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Marcus wants Domain Admin rights only when needed. For on-premises Active Directory, which design does that?",
+        options: [
+          { id: "a", label: "Leave permanent membership in place and also add everyone to a second group with a 3-day activation." },
+          { id: "b", label: "Keep standing membership but require a reason in the help desk ticket." },
+          { id: "c", label: "Enable the Privileged Access Management feature after testing it (it cannot be turned off), and add admins to the group with Add-ADGroupMember -MemberTimeToLive of a few hours." },
+          { id: "d", label: "Move all admins to Protected Users so their rights expire after four hours." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 3: time-bound group membership in the AD Privileged Access Management feature removes the member automatically, and it shortens the Kerberos ticket to match. The feature cannot be removed once enabled, so test first. Leaving the permanent assignment, activations of days and Protected Users (which limits how accounts sign in, not whether they hold rights) do not give just-in-time rights.",
+      },
+      {
+        id: "protected",
+        kind: "table",
+        lesson: 4,
+        prompt: "Decide what to do with each account for the Protected Users group.",
+        columns: ["Decision"],
+        rows: [
+          { id: "adm", label: "adm-akhan (admin account, used on up-to-date PAWs)", cells: [{ id: "adm-d", column: "Decision" }] },
+          { id: "dc", label: "HQ-DC01$ (a computer account)", cells: [{ id: "dc-d", column: "Decision" }] },
+          { id: "sql", label: "svc-sql (service account that needs NTLM and delegation)", cells: [{ id: "sql-d", column: "Decision" }] },
+        ],
+        options: [
+          { id: "add", label: "Add to Protected Users" },
+          { id: "computer", label: "Leave out: computer accounts do not belong in it" },
+          { id: "service", label: "Leave out: it would break the service" },
+          { id: "silo", label: "Add to a silo only and never to Protected Users" },
+        ],
+        answer: { "adm-d": "add", "dc-d": "computer", "sql-d": "service" },
+        explanation:
+          "Lesson 4: Protected Users stops NTLM, CredSSP and Digest caching, Kerberos delegation and weak Kerberos ciphers, which suits admin accounts on current systems. Computer accounts and service accounts that need NTLM or delegation must not be added, because it would break them. Test with a few admins first.",
+      },
+      {
+        id: "silo",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps to limit adm-akhan to the control plane silo without locking the admin out in the right order.",
+        items: [
+          { id: "enforce", label: "Switch the policy and silo to enforce mode" },
+          { id: "grant", label: "Grant adm-akhan access to the silo with Grant-ADAuthenticationPolicySiloAccess and set the user's silo" },
+          { id: "create", label: "Create the authentication policy and silo without -Enforce (audit mode)" },
+          { id: "events", label: "Read the Authentication Policy Failures log and confirm only the expected sign-ins would fail" },
+        ],
+        answer: ["create", "grant", "events", "enforce"],
+        explanation:
+          "Lesson 4: create the policy and silo in audit mode, tie the account to the silo, read the Authentication Policy Failures events, and only then enforce. Enforcing before testing can lock out the only admin account.",
+      },
+      {
+        id: "guard",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which statements about Credential Guard and Remote Credential Guard are true? Choose all that apply.",
+        options: [
+          { id: "vbs", label: "Credential Guard uses virtualization-based security, so it needs UEFI with Secure Boot and a supported edition" },
+          { id: "dc", label: "It is not supported on domain controllers, so HQ-DC01 is protected by other means" },
+          { id: "live", label: "It does not stop an attacker who already controls a live session or a keylogger" },
+          { id: "rcg", label: "Remote Credential Guard, started with mstsc /remoteGuard, keeps reusable credentials off the remote server during Remote Desktop" },
+          { id: "all", label: "It protects local accounts and Microsoft accounts as well as domain credentials" },
+          { id: "lock", label: "Enable it with UEFI lock on every PC first, because it is easy to undo later" },
+        ],
+        answer: ["vbs", "dc", "live", "rcg"],
+        explanation:
+          "Lesson 5: Credential Guard isolates domain credentials in LSAIso using VBS and needs UEFI and Secure Boot. It does not run on domain controllers, does not protect local or Microsoft accounts and does not stop a live session. Remote Credential Guard keeps credentials on the client. UEFI lock needs a firmware visit to remove, so test with the unlocked setting first.",
+      },
+    ],
+  },
 ];

@@ -1031,3 +1031,27 @@ test("Incident response lab: the mistakes the lessons warn about are rejected", 
   // The root cause is not a recommendation.
   assert.equal(isCorrect(part("report"), { "t-s": "timeline", "r-s": "recs", "i-s": "scope", "f-s": "rootcause" }), false);
 });
+
+test("Lock down Domain Admins lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "privileged-access-and-enterprise-access-model", "lock-down-domain-admins")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // The sync server is control plane, and the database is not.
+  assert.equal(isCorrect(part("planes"), { "dc-p": "control", "sync-p": "workload", "mgmt-p": "management", "sql-p": "workload" }), false);
+  // Renaming or grouping the one account does not separate everyday and admin use.
+  assert.equal(isCorrect(part("accounts"), "c"), false);
+  assert.equal(isCorrect(part("accounts"), "d"), false);
+  // A shortcut, a PAW hosted on the everyday workstation and email on the PAW are rejected.
+  assert.equal(isCorrect(part("paw"), ["dedicated", "harden", "logon", "jump", "mail"]), false);
+  assert.equal(isCorrect(part("paw"), ["dedicated", "harden", "shortcut", "vm"]), false);
+  // Permanent plus day-long eligibility is standing access; Protected Users is not just-in-time.
+  assert.equal(isCorrect(part("jit"), "a"), false);
+  assert.equal(isCorrect(part("jit"), "d"), false);
+  // Service and computer accounts must not go into Protected Users.
+  assert.equal(isCorrect(part("protected"), { "adm-d": "add", "dc-d": "add", "sql-d": "add" }), false);
+  // Enforcing before the audit run is the wrong order.
+  assert.equal(isCorrect(part("silo"), ["enforce", "create", "grant", "events"]), false);
+  // Credential Guard does not protect local accounts and UEFI lock is not the first step.
+  assert.equal(isCorrect(part("guard"), ["vbs", "dc", "live", "rcg", "all"]), false);
+  assert.equal(isCorrect(part("guard"), ["vbs", "dc", "live", "rcg", "lock"]), false);
+});
