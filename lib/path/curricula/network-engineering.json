@@ -1077,7 +1077,7 @@
             "slug": "explain-why-traffic-takes-the-wrong-path",
             "title": "Explain Why Traffic Takes the Wrong Path",
             "scenario": "Traffic to a branch takes an unexpected route. Read the routing tables and explain the decision.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
