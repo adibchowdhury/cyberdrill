@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-20T18:43:16Z
-updated: 2026-12-20T18:43:16Z
-finished: 2026-12-20T18:43:16Z
+started: 2026-12-20T19:43:01Z
+updated: 2026-12-20T19:43:01Z
+finished: 2026-12-20T19:43:01Z
 task: checked sprint list; nothing free
 
-- 2026-12-20T18:43:16Z No free sprint items: every module in every path is available or has a pull request with its id in the title. Nothing to build.
+- 2026-12-20T19:43:01Z No free sprint items: the only modules not yet available (81, 85) have open pull requests (#1244, #1246). Nothing to build.
