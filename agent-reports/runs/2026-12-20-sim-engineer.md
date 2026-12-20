@@ -41,3 +41,11 @@ started: 2026-12-20T06:22:22Z
 finished: 2026-12-20T06:34:33Z
 - Rebased onto main and force-pushed (kept both sides in the scenario lab file): #1081 (W-P57), #1082 (W-P60), #1162 (W-P63). Lint, test:sims, test:sim, test:diagrams and build pass on each.
 - Left for next run: #1163 (W-P66) and #1164 (W-P69) also conflict; the three-task limit was reached.
+
+# [sim-engineer] 2026-12-20 did work
+started: 2026-12-20T07:21:49Z
+finished: 2026-12-20T07:33:16Z
+- W-P72 Identity Security scenario lab: https://github.com/adibchowdhury/cyberdrill/pull/1215
+- W-P75 Windows Autopilot scenario lab: https://github.com/adibchowdhury/cyberdrill/pull/1216
+- W-P78 Azure Arc scenario lab: https://github.com/adibchowdhury/cyberdrill/pull/1217 (first push had a failing generic test; fixed in a follow-up commit)
+- All are scenario labs because Entra, Intune and Azure are not modelled by the Windows Server simulator.
