@@ -2635,7 +2635,7 @@
             "slug": "move-branches-to-sd-wan",
             "title": "Move Branches to SD-WAN",
             "scenario": "Expensive private links are being replaced. Plan an SD-WAN rollout that keeps critical apps fast.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
