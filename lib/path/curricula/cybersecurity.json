@@ -4265,7 +4265,7 @@
             "slug": "respond-to-a-leaked-api-key",
             "title": "Respond to a Leaked API Key",
             "scenario": "A developer committed a live API key to a repository. Rotate it, find where else it exists and prevent a repeat.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
