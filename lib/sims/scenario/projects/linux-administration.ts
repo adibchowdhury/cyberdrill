@@ -9004,4 +9004,166 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "linux-performance-analysis-use-perf-ebpf",
+    slug: "find-why-api-p99-latency-doubled-since-the-patch",
+    ticket: {
+      id: "INC-3069",
+      title: "API p99 Latency Doubled Since the Patch",
+      priority: "High",
+      from: "Priya Nair, API Team Lead",
+      request:
+        "Since last night's patch window the orders API p99 has doubled and the team wants to roll back the new kernel. Use the performance evidence to show which resource is the real bottleneck before anyone rolls anything back, and say what to do next.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the triage output, the pressure files, the I/O latency histogram and the CPU profile.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: INC-3069 orders API p99 doubled\n\nHi,\nSince the patch window the p99 for the orders API went from about 180 ms to about 400 ms. Average latency barely moved. Load average on the host is 6 on a 4-core machine, so the team thinks the new kernel is eating CPU and wants to roll it back. Before we do that, can you show where the time is really going? The service is orders-api, PID 2210.\nThanks, Priya",
+      },
+      {
+        id: "triage",
+        title: "60-second triage on the API host",
+        kind: "log",
+        body:
+          "$ uptime\n 10:41:07 up 1 day, 3 users, load average: 6.02, 5.80, 3.10\n\n$ dmesg | tail -n 2\n[85012.41] nvme0n1: I/O 118 QID 3 timeout, completion polled\n[85030.77] nvme0n1: I/O 207 QID 2 timeout, completion polled\n\n$ vmstat 1 3\nprocs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----\n r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st\n 1  6      0 812004  61020 5210332    0    0  9120  1432 2210 4100 14  4 22 60  0\n 0  5      0 811876  61020 5210980    0    0  8870  1510 2188 3920 12  3 25 60  0\n 1  6      0 811990  61020 5211210    0    0  9304  1488 2250 4210 13  4 23 60  0\n\n$ iostat -xz 1 2   (second report)\nDevice  r/s    w/s   r_await w_await aqu-sz %util\nnvme0n1 410.0  95.0  38.20   4.10    18.40  99.0\n\n$ ps -eo state,pid,cmd | grep '^D' | wc -l\n6\n\n$ free -m\n              total   used   free  shared  buff/cache   available\nMem:           7900   2140    793      60        5100        5560\nSwap:          2047      0   2047",
+      },
+      {
+        id: "psi",
+        title: "Pressure files",
+        kind: "log",
+        body:
+          "$ cat /proc/pressure/cpu\nsome avg10=3.10 avg60=2.80 avg300=1.40 total=912000\n\n$ cat /proc/pressure/memory\nsome avg10=0.00 avg60=0.00 avg300=0.00 total=1800\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n\n$ cat /proc/pressure/io\nsome avg10=71.40 avg60=68.20 avg300=40.10 total=9981234567\nfull avg10=58.30 avg60=55.90 avg300=31.20 total=7122345678",
+      },
+      {
+        id: "bio",
+        title: "biolatency-bpfcc 10 1 (disk I/O latency, microseconds)",
+        kind: "log",
+        body:
+          "     usecs               : count     distribution\n       128 -> 255        : 310      |**                                      |\n       256 -> 511        : 1480     |**********                              |\n       512 -> 1023       : 2210     |***************                         |\n      1024 -> 2047       : 1630     |***********                             |\n      2048 -> 4095       : 905      |******                                  |\n      4096 -> 8191       : 480      |***                                     |\n      8192 -> 16383      : 1900     |*************                           |\n     16384 -> 32767      : 5720     |****************************************|\n     32768 -> 65535      : 3105     |*********************                   |\n     65536 -> 131071     : 410      |**                                      |",
+      },
+      {
+        id: "perf",
+        title: "CPU profile of orders-api (perf record -F 99 -g -p 2210 -- sleep 30)",
+        kind: "log",
+        body:
+          "$ sudo perf report --stdio --no-children | head -n 14\n# Samples: 2K of event 'cpu-clock'\n# Overhead  Command     Symbol\n    11.20%  orders-api  [.] json_encode\n     8.40%  orders-api  [.] parse_request\n     5.90%  orders-api  [k] copy_user_enhanced_fast_string\n     4.10%  orders-api  [.] sql_prepare\n     3.80%  orders-api  [k] _raw_spin_lock\n    (no single function above 12 percent; nothing new since last week's profile)\n\n$ top -b -n1 | head -n 4\n%Cpu(s): 14.2 us,  4.1 sy,  0.0 ni, 21.9 id, 59.4 wa\n  PID USER   %CPU COMMAND\n 2210 orders  38.0 orders-api",
+      },
+    ],
+    parts: [
+      {
+        id: "load",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The team reads load average 6 on 4 cores as a CPU problem. What do the triage figures say?",
+        options: [
+          { id: "a", label: "The load is mostly tasks waiting for disk: vmstat shows 5 to 6 blocked tasks, almost no run queue (r is 0 or 1) and 60% iowait, and ps shows six D-state tasks." },
+          { id: "b", label: "The CPU is saturated, because a load of 6 is higher than 4 cores." },
+          { id: "c", label: "Memory is the problem, because free memory is only 793 MB." },
+          { id: "d", label: "The network is the problem, because the swap columns are zero." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: on Linux the load average counts tasks waiting for disk as well as tasks wanting a CPU. Here the run queue (r) is 0 or 1, the blocked column (b) is 5 or 6, iowait is 60 percent and six tasks are in D state, so the load is an I/O wait. Low free memory is normal because the page cache uses spare memory, and available is 5560 MB.",
+      },
+      {
+        id: "use",
+        kind: "table",
+        lesson: 1,
+        prompt:
+          "Fill in the USE table for the host. For each resource, choose the finding that the evidence supports.",
+        columns: ["Finding"],
+        rows: [
+          { id: "cpu", label: "CPU", cells: [{ id: "cpu-v", column: "Finding" }] },
+          { id: "mem", label: "Memory", cells: [{ id: "mem-v", column: "Finding" }] },
+          { id: "disk", label: "Disk nvme0n1", cells: [{ id: "disk-v", column: "Finding" }] },
+        ],
+        options: [
+          { id: "idle", label: "Not the bottleneck: low run queue, 22 percent idle, no CPU saturation" },
+          { id: "swap", label: "Saturated: the system is swapping heavily" },
+          { id: "sat", label: "Saturated, with errors: 99 percent busy, queue about 18, high read await and timeout messages in dmesg" },
+          { id: "fine", label: "No pressure: no swapping and no memory stalls, with plenty available" },
+          { id: "net", label: "The network interface is dropping packets" },
+        ],
+        answer: { "cpu-v": "idle", "mem-v": "fine", "disk-v": "sat" },
+        explanation:
+          "Lesson 1: the USE method checks utilization, saturation and errors for each resource. CPU has a short run queue and idle time. Memory shows si and so at zero and no memory pressure. The disk is at 99 percent utilization with an average queue near 18 requests, a read await of 38 ms, and timeout messages in dmesg, which counts as errors.",
+      },
+      {
+        id: "psi",
+        kind: "multi",
+        lesson: 2,
+        prompt:
+          "Read the pressure files. Select every conclusion that the numbers support.",
+        options: [
+          { id: "a", label: "I/O pressure is severe: full avg10 is 58.30, so about 58 percent of the time every non-idle task was stalled on I/O at once." },
+          { id: "b", label: "The 300-second averages are lower than the 10-second ones, which fits a problem that began recently, around the patch window." },
+          { id: "c", label: "Memory pressure is zero in both lines, so memory is not the cause." },
+          { id: "d", label: "CPU pressure of 3.10 is the main problem, because it is above zero." },
+          { id: "e", label: "A full line for CPU is shown, so all tasks are stalled on the CPU." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 2: full means every non-idle task was stalled at the same time, so a steady 55 to 58 percent is a real stall. The avg300 figure (31.20) is lower than avg10 (58.30), so the pressure has risen recently. Memory reads zero. A little CPU some pressure is normal, and the CPU file here has no full line.",
+      },
+      {
+        id: "bio",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "Look at the biolatency histogram. What does it show?",
+        options: [
+          { id: "a", label: "Two groups of requests: most finish in under 8 ms, but a large group sits at 16 to 65 ms, and that slow group lines up with the doubled p99." },
+          { id: "b", label: "Every request takes about 300 microseconds, so the disk is fast." },
+          { id: "c", label: "The disk is idle, because the bars are spread out." },
+          { id: "d", label: "The values are in milliseconds, so the slowest request took 131 seconds." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: bcc latency tools print microseconds by default, so the 16384 to 32767 and 32768 to 65535 rows are 16 to 65 milliseconds. A histogram reveals the slow second group that an average would hide, and that tail matches a p99 that doubled while the average barely moved.",
+      },
+      {
+        id: "cpu",
+        kind: "multi",
+        lesson: 3,
+        prompt:
+          "Priya asks whether the patched kernel is burning CPU. Select every statement the CPU profile and top output support.",
+        options: [
+          { id: "a", label: "The profile is spread out: no single function is above 12 percent, and the kernel spin lock is only 3.8 percent." },
+          { id: "b", label: "top shows 59 percent iowait and 22 percent idle, so the CPUs are waiting for I/O and not out of capacity." },
+          { id: "c", label: "A CPU profile cannot explain time a request spends blocked, because that time is off the CPU, so it is the wrong tool for this slowdown." },
+          { id: "d", label: "The profile proves the patch is at fault, because json_encode is the top function." },
+          { id: "e", label: "Raising the sampling rate to 999 Hz will turn the blocked time into on-CPU samples." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lessons 3 and 5: a CPU profile only samples what is running, so blocked time is invisible to it, and here the profile looks the same as last week's. A higher sampling rate gives more samples of running code, not of waiting. The top function being JSON encoding says nothing about the patch.",
+      },
+      {
+        id: "next",
+        kind: "order",
+        lesson: 5,
+        prompt:
+          "Put the next steps in a safe order, from confirming the cause to resolving it.",
+        items: [
+          { id: "offcpu", label: "Run sudo offcputime-bpfcc -df -p 2210 10 to see which orders-api code paths wait on I/O and for how long" },
+          { id: "report", label: "Report to Priya that the slowdown is storage latency with the evidence, and hold the kernel rollback" },
+          { id: "nvme", label: "Ask the platform team about the nvme0n1 timeouts, such as a firmware or driver change at the patch window, or a failing device" },
+          { id: "recheck", label: "After the fix, rerun biolatency-bpfcc and read /proc/pressure/io again to confirm the tail and the pressure fell" },
+          { id: "rollback", label: "Roll back the kernel only if the storage team ties the timeouts to it" },
+        ],
+        answer: ["offcpu", "report", "nvme", "rollback", "recheck"],
+        explanation:
+          "Lesson 5: confirm where tasks wait with an off-CPU trace limited to the one process, report the finding before anyone changes the kernel, and ask the people who own the storage about the timeouts. Roll back only if they link the timeouts to the new kernel, then measure again with the same tools to prove the change helped.",
+      },
+    ],
+  },
 ];
