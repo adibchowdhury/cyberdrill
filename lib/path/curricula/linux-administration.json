@@ -4970,7 +4970,7 @@
             "slug": "host-test-vms-on-a-linux-server",
             "title": "Host Test VMs on a Linux Server",
             "scenario": "Developers need VMs.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
