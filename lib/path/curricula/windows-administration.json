@@ -4903,7 +4903,7 @@
             "slug": "encrypt-company-laptops",
             "title": "Encrypt Company Laptops",
             "scenario": "Laptops leave the office unencrypted. Roll out BitLocker and store recovery keys safely.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
