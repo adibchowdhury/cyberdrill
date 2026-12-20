@@ -1,7 +1,6 @@
 # [network-sim] finished
-started: 2026-12-20T11:06:00Z
-updated: 2026-12-20T11:30:00Z
-finished: 2026-12-20T11:30:00Z
-task: Rebased 9 pull requests, built N-P69
+task: Rebased PRs #1272, #1249, #1248 onto main
+updated: 2026-12-20T12:11:14Z
+finished: 2026-12-20T12:11:14Z
 
-- 2026-12-20T11:30:00Z Rebased nine open pull requests; opened #1272 (N-P69 scenario lab). At the 10 open pull request cap.
+- 2026-12-20T12:11:14Z Rebased three conflicting sprint pull requests
