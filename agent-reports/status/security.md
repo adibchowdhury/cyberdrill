@@ -1,7 +1,7 @@
 # [security] finished
-started: 2026-12-20T18:51:02Z
-updated: 2026-12-20T18:51:02Z
-finished: 2026-12-20T18:51:02Z
-task: Replayed seven conflicting sprint pull requests onto main
+started: 2026-12-20T19:48:32Z
+updated: 2026-12-20T19:48:32Z
+finished: 2026-12-20T19:48:32Z
+task: Rebased five conflicting sprint pull requests onto main
 
-- 2026-12-20T18:51:02Z Replayed #1244 #1246 #1266 #1267 #1268 #1286 #1288 onto main; test:sims passes on each; all now mergeable (CI pending). #1246 was also replayed by another agent meanwhile; kept theirs.
+- 2026-12-20T19:48:32Z Own sprint section done; every remaining item already has a pull request. Replayed #1244 #1267 #1268 #1286 #1288 onto main; test:sims passes on each; pushed.
