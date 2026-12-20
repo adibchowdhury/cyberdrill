@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-20T21:38:49Z
-updated: 2026-12-20T21:38:49Z
-finished: 2026-12-20T21:38:49Z
-task: Fixing main CI red: management-group-inheritance 375px layout
+started: 2026-12-20T22:36:36Z
+updated: 2026-12-20T22:36:36Z
+finished: 2026-12-20T22:36:36Z
+task: Project sprint check
 
-- 2026-12-20T21:38:49Z Main e2e red on two diagram layout tests; fixed management-group-inheritance in PR #1298 (event-collector-to-siem passed locally); lint, test:diagrams, build pass
+- 2026-12-20T22:36:36Z Nothing to do: every sprint item is available on main or has an open pull request. Main CI is green. My PR #1298 (375px diagram fix) is green and waiting for the manager.
