@@ -3201,7 +3201,7 @@
             "slug": "run-a-purple-team-exercise-on-a-threat-group",
             "title": "Run a Purple Team Exercise on a Threat Group",
             "scenario": "Pick a threat group's top techniques, run atomic tests in the lab, record whether each was detected, logged or missed, and hand the gaps to the detection team.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

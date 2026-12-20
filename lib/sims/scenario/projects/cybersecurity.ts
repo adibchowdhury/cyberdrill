@@ -7176,4 +7176,183 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "purple-teaming-and-adversary-emulation",
+    slug: "run-a-purple-team-exercise-on-a-threat-group",
+    ticket: {
+      id: "REQ-4041",
+      title: "Run a Purple Team Exercise on a Threat Group",
+      priority: "Normal",
+      from: "Dana Whitfield, Head of Security",
+      request:
+        "Intelligence says a group we call HARBOUR HERON targets regional retailers like us. Plan a purple team exercise in the lab, record what we detect, and hand the gaps to detection engineering.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the lab inventory and the first results table.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Purple team on HARBOUR HERON\n\nHi,\nThe threat intelligence brief says HARBOUR HERON goes after regional retailers: it phishes a user, lists domain accounts, reaches for credentials on the workstation, then moves to a file server over SMB and sets a scheduled task to stay in. I want to know which of those steps we would notice. We have a lab domain, lab.example, that copies our logging. I would like a plan I can sign, and a clear list of what we need to fix afterwards.\nDana",
+      },
+      {
+        id: "lab",
+        title: "Lab inventory",
+        kind: "table",
+        body:
+          "Host | Address | Notes\nWS-LAB01 | 192.0.2.21 | Windows workstation, Sysmon installed, snapshot taken\nFS-LAB01 | 192.0.2.31 | File server, Sysmon installed, snapshot taken\nDC-LAB01 | 192.0.2.11 | Domain controller for lab.example\nProduction network | 198.51.100.0/24 | No route from the lab; not part of this exercise",
+      },
+      {
+        id: "results",
+        title: "Results from the first run (notes by the facilitator)",
+        kind: "table",
+        body:
+          "Step | Technique | What the defenders saw\n1 | T1087.002 Account Discovery: Domain | The command line is in Security event 4688 and Sysmon 1. No alert fired.\n2 | T1003.001 OS Credential Dumping: LSASS | The EDR raised an alert named LSASS access 40 seconds later, with user, host and process.\n3 | T1021.002 Remote Services: SMB/Windows Admin Shares | Event 5140 is on FS-LAB01 only. No alert fired.\n4 | T1053.005 Scheduled Task | Event 4698 is not enabled on workstations. Nothing was recorded.",
+      },
+    ],
+    parts: [
+      {
+        id: "first",
+        kind: "single",
+        lesson: 1,
+        prompt: "Dana wants to start the exercise tomorrow. What must exist before any technique is run?",
+        options: [
+          { id: "a", label: "Written authorisation and an agreed scope: the systems, techniques, dates, people to tell and what is off limits" },
+          { id: "b", label: "A list of every ATT&CK technique so nothing is left out" },
+          { id: "c", label: "A promise from the emulator not to tell the SOC anything" },
+          { id: "d", label: "A real ransomware sample so the test is realistic" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: an exercise is a planned, authorised test, and the scope and permission come first and in writing. A narrow goal beats testing everything, and nothing real or harmful is needed.",
+      },
+      {
+        id: "scope",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which items belong in the one-page plan Dana will sign?",
+        options: [
+          { id: "goal", label: "The question the exercise answers, for example whether the four HARBOUR HERON steps would be noticed" },
+          { id: "hosts", label: "The lab hosts in scope and an out-of-scope list that names the production network" },
+          { id: "window", label: "The time window and a stop word the emulator must obey" },
+          { id: "roles", label: "The people and roles: emulator, defenders, facilitator and the approving sponsor" },
+          { id: "prod", label: "A note that the file server in production may also be tested \"for realism\"" },
+          { id: "secret", label: "A rule that nobody, not even management, may be told in advance" },
+        ],
+        answer: ["goal", "hosts", "window", "roles"],
+        explanation:
+          "Lesson 1: a plan names the goal, scope, out-of-scope systems, window, stop signal and people. Testing production without safeguards and hiding the exercise from everyone are the mistakes the lesson warns about. Keeping some staff unaware is allowed only when it is the agreed design and management has approved it.",
+      },
+      {
+        id: "plan",
+        kind: "single",
+        lesson: 2,
+        prompt: "How should the emulation plan be built from the intelligence brief?",
+        options: [
+          { id: "a", label: "Take the behaviours in the brief, map each to an ATT&CK technique ID and put them in attack-chain order with the expected telemetry for each step" },
+          { id: "b", label: "List the tool names from the brief and run every one of them" },
+          { id: "c", label: "Pick the techniques that are easiest to run, whichever group uses them" },
+          { id: "d", label: "Copy a plan for a group that attacks banks, because it is longer" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: emulate a realistic actor by turning behaviours (not just tools) into ATT&CK techniques, ordering them as a chain, and writing the expected telemetry down as the answer key. A plan for a group with no reason to target you tests the wrong thing.",
+      },
+      {
+        id: "ransom",
+        kind: "single",
+        lesson: 2,
+        prompt: "The brief says HARBOUR HERON ends with ransomware. How should the exercise cover that last step?",
+        options: [
+          { id: "a", label: "Test the earlier steps, and for the final step use a harmless script that only touches test files in the lab" },
+          { id: "b", label: "Run a real encryptor on the lab file server and hope the snapshot works" },
+          { id: "c", label: "Run a real encryptor against a production share outside the window" },
+          { id: "d", label: "Skip the plan entirely and only talk about it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: substitute safe actions for harmful ones. You do not need a real encryptor to test ransomware detection, and real malware is a mistake the lesson names.",
+      },
+      {
+        id: "run",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the way to run one atomic test in the lab in order.",
+        items: [
+          { id: "cleanup", label: "Run the cleanup and revert the VM to its snapshot" },
+          { id: "run", label: "Run one test, then tell the defenders so they can search for it" },
+          { id: "snap", label: "Take a snapshot of the lab VM" },
+          { id: "time", label: "Note the exact start time" },
+          { id: "read", label: "Read what the test does and check its prerequisites" },
+        ],
+        answer: ["snap", "read", "time", "run", "cleanup"],
+        explanation:
+          "Lesson 3: snapshot first, read the test before running it, note the time so evidence can be matched, run one test at a time, then clean up and revert so no accounts or scheduled tasks are left behind. Only ever do this in a lab you own.",
+      },
+      {
+        id: "classify",
+        kind: "table",
+        lesson: 4,
+        prompt: "Classify each step from the facilitator's notes as detected, logged or missed.",
+        columns: ["Step", "Result"],
+        rows: [
+          { id: "s1", label: "Step 1, T1087.002: command line in 4688 and Sysmon 1, no alert", cells: [{ id: "s1", column: "Result" }] },
+          { id: "s2", label: "Step 2, T1003.001: EDR alert after 40 seconds with user, host and process", cells: [{ id: "s2", column: "Result" }] },
+          { id: "s3", label: "Step 3, T1021.002: event 5140 on FS-LAB01 only, no alert", cells: [{ id: "s3", column: "Result" }] },
+          { id: "s4", label: "Step 4, T1053.005: event 4698 not enabled, nothing recorded", cells: [{ id: "s4", column: "Result" }] },
+        ],
+        options: [
+          { id: "detected", label: "Detected" },
+          { id: "logged", label: "Logged" },
+          { id: "missed", label: "Missed" },
+          { id: "blocked", label: "Blocked, with no log or alert" },
+          { id: "partial", label: "Partial: only some variants seen" },
+        ],
+        answer: { s1: "logged", s2: "detected", s3: "logged", s4: "missed" },
+        explanation:
+          "Lesson 4: detected means an alert fired and was seen, logged means the evidence exists but no alert fired, and missed means nothing useful was recorded. Steps 1 and 3 have data, so detections can be written; step 4 has no data, so logging comes first.",
+      },
+      {
+        id: "backlog",
+        kind: "table",
+        lesson: 5,
+        prompt: "Choose the first ticket to raise for each result.",
+        columns: ["Result", "First ticket"],
+        rows: [
+          { id: "b1", label: "Step 1: logged on the lab hosts, no alert", cells: [{ id: "b1", column: "First ticket" }] },
+          { id: "b3", label: "Step 3: logged on FS-LAB01 only", cells: [{ id: "b3", column: "First ticket" }] },
+          { id: "b4", label: "Step 4: missed because 4698 is not enabled on workstations", cells: [{ id: "b4", column: "First ticket" }] },
+        ],
+        options: [
+          { id: "detection", label: "A detection ticket for the backlog" },
+          { id: "logging", label: "A logging request to enable the audit policy" },
+          { id: "logdetect", label: "A logging request for the other servers, then a detection ticket" },
+          { id: "close", label: "Close it: the test worked" },
+        ],
+        answer: { b1: "detection", b3: "logdetect", b4: "logging" },
+        explanation:
+          "Lesson 5: logged results become detection tasks, and missed results become logging tasks first, with detection after the data arrives. Step 3 needs both: the data is only on one server, so collect it everywhere before relying on a rule.",
+      },
+      {
+        id: "close",
+        kind: "single",
+        lesson: 5,
+        prompt: "Endpoint engineering says the audit policy for step 4 is now enabled. When can the ticket be closed?",
+        options: [
+          { id: "a", label: "After rerunning the same atomic test in the lab and confirming the result changed to detected" },
+          { id: "b", label: "Straight away, because the policy change was approved" },
+          { id: "c", label: "After a month with no complaints" },
+          { id: "d", label: "When the report is sent to Dana, whether or not the test is rerun" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: close the loop by retesting. Only when the same test shows the result has changed is the ticket done. Every ticket also needs an owner and a date.",
+      },
+    ],
+  },
 ];
