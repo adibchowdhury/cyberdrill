@@ -3190,7 +3190,7 @@
             "slug": "harden-a-fresh-server-to-a-baseline",
             "title": "Harden a Fresh Server to a Baseline",
             "scenario": "A new server must meet the company baseline.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
