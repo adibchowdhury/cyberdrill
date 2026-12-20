@@ -8384,4 +8384,175 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "backup-disaster-recovery-and-high-availability",
+    slug: "write-and-test-a-recovery-runbook",
+    ticket: {
+      id: "REQ-3063",
+      title: "Write and Test a Recovery Runbook",
+      priority: "High",
+      from: "Elena Park, IT Director",
+      request:
+        "Leadership wants proof we can recover. Document and test how to rebuild the web server web01 from backup in under two hours. Review how it is backed up today, read the result of last week's trial rebuild and tell me what has to change.",
+      requirements: [
+        "Use the evidence on this page: Elena's note, the backup setup and the trial rebuild timings.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Elena's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3063 can we really recover web01?\n\nHi,\nweb01 serves the company's order site. The business says it can live without the site for two hours, and can lose at most one working day of orders. The backups run every night and have never failed an alert, but nobody has ever restored one. Last Thursday Dev ran a trial rebuild on a new VM. His timings are below.\nElena",
+      },
+      {
+        id: "setup",
+        title: "How web01 is backed up today",
+        kind: "log",
+        body:
+          "$ crontab -l -u root\n0 1 * * * rsync -a /srv/data/ /backup/$(date +%F)/\n0 1 * * * rsync -a /var/lib/postgresql/16/main/ /backup/db-$(date +%F)/\n\n$ df -h /srv/data /backup\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/vg0/data   200G   96G  104G  48% /srv/data\n/dev/vg0/bak    200G  141G   59G  71% /backup\n\n$ ls /root/.config/restic/\n(no such directory)\n\n# The only other copy is a weekly VM snapshot kept on the same storage array as web01.",
+      },
+      {
+        id: "drill",
+        title: "Dev's trial rebuild of web01 on a new VM",
+        kind: "table",
+        body:
+          "Step                                              Time taken\nCreate VM web01-new from the base image          15 min\nRun the build playbook (nginx, app, users)        20 min\nRestore /srv/data from the offsite copy           70 min\nRestore the database into the new VM              25 min\nCheck the site and log in                         10 min\nMove the DNS record to web01-new                   5 min\nTotal                                       2 h 25 min\n\nNotes from Dev: the database restore failed twice with a corrupt-looking data directory before I used an older copy. The runbook says \"restore the database\" and nothing else. I did not know the offsite credentials; Priya found them on web01's own disk.",
+      },
+    ],
+    parts: [
+      {
+        id: "targets",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "Elena says the site can be down two hours and the business can lose one working day of orders. What are the targets, and does a nightly backup meet them?",
+        options: [
+          { id: "a", label: "RTO of 2 hours and RPO of 24 hours. A nightly backup fits the RPO, but only a timed restore shows whether the RTO is met." },
+          { id: "b", label: "RPO of 2 hours and RTO of 24 hours. A nightly backup meets both." },
+          { id: "c", label: "RTO and RPO are both 2 hours, so the backups must run every two hours." },
+          { id: "d", label: "RPO of 24 hours, which is also the RTO, so nothing more is needed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the RPO is how much data you can lose (here a working day) and the RTO is how long the service can be down (two hours). They are different numbers. A nightly backup gives about 24 hours of loss at worst, but the RTO must cover provisioning, restore and verification, so it has to be timed.",
+      },
+      {
+        id: "gaps",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which problems in the current backup setup would hurt in a real disaster? Select every one.",
+        options: [
+          { id: "a", label: "/backup is a logical volume in the same server, so losing web01 loses the backups with it." },
+          { id: "b", label: "The database is copied from its live data directory with rsync, which can give an unusable copy. A pg_dump or other database tool should be used." },
+          { id: "c", label: "The only other copy is a weekly snapshot on the same storage array, which does not protect against losing the array or the site." },
+          { id: "d", label: "Backup credentials are stored on web01 itself, so they are lost or exposed with the server." },
+          { id: "e", label: "rsync cannot copy file data, so a tool such as tar must replace it." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 2: keep backups off the same disk or server (the 3-2-1 rule: three copies, two media, one offsite), take application-aware backups of databases instead of copying live files, and remember snapshots live on the same storage. Lesson 3 adds that a stranger must be able to find what they need, which includes credentials that are not only on the failed server. rsync is a fine tool for file data.",
+      },
+      {
+        id: "rto",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The trial took 2 h 25 min. What does this tell Elena about the two-hour target, and where should you look first?",
+        options: [
+          { id: "a", label: "The real RTO is the total, 2 h 25 min, so the target is missed. The slowest step is the 70-minute data restore, so start there, and fix the database restore failures too." },
+          { id: "b", label: "The target is met, because each individual step took under two hours." },
+          { id: "c", label: "The target is missed by the 5-minute DNS change, so speed that up." },
+          { id: "d", label: "A trial rebuild proves nothing because it was not done on the original server." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: time every step; the total is your real RTO and the slowest step is where to improve. Restoring to a new host is the right way to drill. The failed database restores are also a finding: they point to the live-file copy from the previous part.",
+      },
+      {
+        id: "verify",
+        kind: "multi",
+        lesson: 3,
+        prompt: "How should the next drill prove the restore is good? Select every one.",
+        options: [
+          { id: "a", label: "Restore to a new host, not over the original." },
+          { id: "b", label: "Check the data itself: file counts or a checksum, a query against a scratch database, and a test login to the application." },
+          { id: "c", label: "Record what was missing, such as a package, a secret or a DNS record that was only in someone's head." },
+          { id: "d", label: "Treat the backup job's exit code 0 and the existence of the file as proof." },
+          { id: "e", label: "Run the drill once and not again until the next audit." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: restore to a new host, check the data and not just the exit code, and write down every gap. Systems and backups change, so drills are repeated, and a file that exists may still be empty or corrupt.",
+      },
+      {
+        id: "ha",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "A manager suggests a second web server with keepalived and a virtual IP, and then dropping the recovery work. Is that right?",
+        options: [
+          { id: "a", label: "No. keepalived moves an address between nodes so a service failure is quick to survive, but it does not copy data and does not help when a file or database is deleted or corrupted. Backups and a tested restore are still needed." },
+          { id: "b", label: "Yes. With two nodes the data is always safe, so backups are optional." },
+          { id: "c", label: "Yes, because failover also restores deleted files." },
+          { id: "d", label: "No, because VRRP cannot work between two servers." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: VRRP shares a virtual IP between nodes and keepalived health checks decide who holds it, but both nodes need their own data and configuration. A deleted or corrupted file is replicated to the standby as fast as anything else, so HA is not a backup.",
+      },
+      {
+        id: "immutable",
+        kind: "single",
+        lesson: 6,
+        prompt:
+          "Elena asks what protects the backups if an intruder or ransomware gets root on web01. Which design does that best?",
+        options: [
+          { id: "a", label: "A backup server that pulls the data, or an append-only or Object Lock repository, with separate credentials that let web01 add backups but not delete them." },
+          { id: "b", label: "Run chattr +i on every backup file. It stops root from deleting them." },
+          { id: "c", label: "Mount the backup volume read-only on web01, which an attacker with root cannot change." },
+          { id: "d", label: "Keep the same account for everything and rotate its password monthly." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: a server that can delete its own backups lets anyone who controls it do the same. Use pull backups, append-only or Object Lock copies and separate accounts. chattr +i and a read-only mount only guard against mistakes, because root can undo them.",
+      },
+      {
+        id: "runbook",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "The old runbook says \"restore the database\" and nothing more. What must the new runbook contain? Select every one.",
+        options: [
+          { id: "a", label: "Exact commands and locations for each step, such as the restore command and where the dump is, not just a description." },
+          { id: "b", label: "Where the credentials are kept (for example the password manager), not the passwords themselves." },
+          { id: "c", label: "How to confirm each step worked, decision points such as what to do if a checksum fails, and who to call." },
+          { id: "d", label: "A copy that people can reach when web01 is down, and a note of when it was last tested by someone other than its author." },
+          { id: "e", label: "The current root password, so nobody has to look for it." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 5: write for a tired colleague who has never done the task, with numbered steps, exact commands, verification and decision points, stored where the team can reach it when the primary systems are down, and tested by someone else. Say where a secret is kept instead of writing it in the runbook.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the rebuild steps of the web01 runbook in the order they should be run.",
+        items: [
+          { id: "dns", label: "Move the DNS record or virtual IP to web01-new" },
+          { id: "check", label: "Start the service and confirm the site loads, the login works and the last order is present" },
+          { id: "data", label: "Restore /srv/data and the database dump from the backup" },
+          { id: "vm", label: "Create the VM web01-new from the base image" },
+          { id: "build", label: "Run the build playbook on web01-new" },
+        ],
+        answer: ["vm", "build", "data", "check", "dns"],
+        explanation:
+          "Lesson 5: the runbook skeleton builds the machine, applies the configuration, restores the data, verifies, and only then moves traffic to the new server, keeping the old VM until sign-off as the rollback.",
+      },
+    ],
+  },
 ];

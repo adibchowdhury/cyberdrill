@@ -5994,7 +5994,7 @@
             "slug": "write-and-test-a-recovery-runbook",
             "title": "Write and Test a Recovery Runbook",
             "scenario": "Leadership wants proof we can recover.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
