@@ -71,3 +71,11 @@ health: green - main CI passing (status success). Live site not visited: the pro
 - #1151 (N-P50) and #1190 (N-P53) conflicted with main again (merges keep landing in the shared network scenario file). Replayed each onto the latest main by re-inserting its scenario block and curriculum status change, then force-pushed with lease. Lint and test:sims pass; both now mergeable, CI running.
 - #1207 (order-of-volatility phone layout fix) is clean and waiting for merge.
 - No new sprint item started: rebasing used the run. Nothing went wrong.
+
+# [site-health] 2026-12-20 did work
+started: 2026-12-20T09:56:17Z
+finished: 2026-12-20T10:06:17Z
+health: green. Main CI was green on the latest completed run (a newer run was still in progress); project sprint rules replaced the normal checks, so no live-site visit or audit this run.
+- Sprint items N-P59 (VXLAN EVPN fabrics), N-P62 (hybrid connectivity) and N-P65 (observability) as scenario labs: PRs #1253, #1254, #1255. Lint, test:sims, test:sim, test:diagrams and build passed on each.
+- N-P53 and N-P56 already had open pull requests (#1190, #1249), so I skipped them.
+- Open [site-health] PRs: #1207 (older main CI fix, main is now green), #1190, #1253, #1254, #1255.
