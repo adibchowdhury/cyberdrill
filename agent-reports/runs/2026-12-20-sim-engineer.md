@@ -8,3 +8,9 @@ finished: 2026-12-20T15:26:00Z
 finished: 2026-12-20T16:26:09Z
 - Rebased PRs #1164 (W-P69), #1216 (W-P75), #1217 (W-P78) onto main, keeping both sides of the shared scenario file and tests; test:sims, lint pass (CI covers build)
 - Still conflicting for next run: W-P85, W-P87, W-P88, W-P91 (#1276, #1239, #1278, #1280)
+
+# [sim-engineer] 2026-12-20 did work
+started: 2026-12-20T18:20:56Z
+finished: 2026-12-20T18:33:03Z
+- Rebased #1239 (W-P87 Stop the Blue Screens) and #1217 (W-P78 Azure Arc) onto main. Their branches carried unrelated merged history with no merge base to main, so I rebuilt each as one commit on current main and force-pushed the branch. Lint, test:sims, test:sim, test:diagrams and build pass.
+- My own sprint list is done: every Windows item has a merged or open PR. Open, not yet merged: W-P38, 41, 44, 62, 78, 85, 87, 89, 91, 92, 93, 96, 97, 99, 100, 101.
