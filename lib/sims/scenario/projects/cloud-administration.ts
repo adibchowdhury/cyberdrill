@@ -6498,4 +6498,191 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "storage-accounts-and-object-storage",
+    slug: "set-up-storage-for-company-documents",
+    ticket: {
+      id: "REQ-3035",
+      title: "Set Up Storage for Company Documents",
+      priority: "Normal",
+      from: "Grace Liu, HR Coordinator",
+      request:
+        "We scan contracts and need somewhere safe to keep them for seven years. Please set up the storage and tell me, in plain words, why you chose that redundancy.",
+      requirements: [
+        "Survive a data centre loss",
+        "Private by default",
+        "Tagged",
+        "Explain the redundancy choice",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Grace's note",
+        kind: "email",
+        body:
+          "Subject: Scanned contracts\n\nHi,\nHR scans about 40 signed contracts a week and then rarely opens them again, mostly when a dispute comes up. The law says we must keep them for seven years and must be able to prove nobody changed them. Today they sit on a USB drive in a cupboard, which is not good enough.\nThe board's rule is that a fire or power cut at one data centre must not lose them. A whole-region disaster is not something we are budgeting for. Only HR should be able to open the files, and the cost should be charged to HR.\nThanks, Grace",
+      },
+      {
+        id: "options",
+        title: "Redundancy options, relative cost per GB",
+        kind: "table",
+        body:
+          "Option | Copies | Relative cost\nLRS | 3 copies in one data centre | 1.0\nZRS | 3 zones in the primary region | 1.25\nGRS | LRS in the primary plus a copy in the paired region | 2.0\nGZRS | ZRS in the primary plus a copy in the paired region | 2.5",
+      },
+      {
+        id: "draft",
+        title: "A colleague's draft settings",
+        kind: "log",
+        body:
+          "Name: HR-Contracts\nKind: StorageV2, Premium\nRedundancy: LRS\nAnonymous blob access: Allowed (\"so Grace can send links\")\nAccess: account key shared with the HR team\nTags: none\nAccess tier: Hot, kept for 7 years",
+      },
+    ],
+    parts: [
+      {
+        id: "type",
+        kind: "single",
+        lesson: 1,
+        prompt: "Scanned PDFs are written once and fetched by name over HTTPS. Which kind of storage fits?",
+        options: [
+          { id: "a", label: "Block storage: a managed disk attached to a VM" },
+          { id: "b", label: "File storage: an SMB share mapped as a drive" },
+          { id: "c", label: "Object storage: blobs in a storage account" },
+          { id: "d", label: "A database table holding the PDF bytes" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 1: object storage is built for large amounts of data that are written once and read many times, fetched by name over HTTPS. A disk or a share suits data that a server edits in place.",
+      },
+      {
+        id: "name",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which name can the storage account really have?",
+        options: [
+          { id: "a", label: "HR-Contracts" },
+          { id: "b", label: "stcontracts01" },
+          { id: "c", label: "hr_contracts_scans_archive_2026" },
+          { id: "d", label: "st" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: a storage account name is globally unique, 3 to 24 characters, lowercase letters and numbers only. Capitals and hyphens, underscores and a 31-character name all break the rule, and two characters is too short.",
+      },
+      {
+        id: "redundancy",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each redundancy level to the biggest failure it survives.",
+        columns: ["Redundancy", "Biggest failure survived"],
+        rows: [
+          { id: "lrs", label: "LRS", cells: [{ id: "lrs", column: "Biggest failure survived" }] },
+          { id: "zrs", label: "ZRS", cells: [{ id: "zrs", column: "Biggest failure survived" }] },
+          { id: "grs", label: "GRS", cells: [{ id: "grs", column: "Biggest failure survived" }] },
+        ],
+        options: [
+          { id: "disk", label: "A failed disk or rack, but not the loss of the data centre" },
+          { id: "zone", label: "The loss of a data centre (zone), but not the whole region" },
+          { id: "region", label: "The loss of the whole primary region" },
+        ],
+        answer: { lrs: "disk", zrs: "zone", grs: "region" },
+        explanation:
+          "Lesson 3: LRS keeps three copies in one data centre, ZRS spreads them over three availability zones, and GRS adds a copy in the paired region. Each step protects against a bigger failure.",
+      },
+      {
+        id: "choice",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which redundancy matches Grace's requirement at the lowest cost?",
+        options: [
+          { id: "a", label: "LRS, because it is the cheapest" },
+          { id: "b", label: "ZRS: it survives the loss of a data centre and a region-wide disaster is not required" },
+          { id: "c", label: "GZRS, to be safe against everything" },
+          { id: "d", label: "No redundancy setting is needed, because the cloud never loses data" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3 and 5: \"survive a data centre loss\" needs ZRS or better, and GRS or GZRS only when a region loss must be survived. Pick the redundancy that matches the impact and write the reason in the ticket.",
+      },
+      {
+        id: "settings",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which settings go on the new account? Choose all that apply.",
+        options: [
+          { id: "gp2", label: "Standard general-purpose v2" },
+          { id: "noanon", label: "Anonymous blob access turned off" },
+          { id: "tls", label: "Secure transfer required, minimum TLS 1.2" },
+          { id: "tags", label: "Tags for owner (hr) and cost centre" },
+          { id: "premium", label: "A Premium account, because it sounds better" },
+          { id: "anon", label: "Anonymous access allowed so Grace can send links" },
+        ],
+        answer: ["gp2", "noanon", "tls", "tags"],
+        explanation:
+          "Lessons 2 and 5: a standard v2 account is the usual choice, and Premium costs more for low latency that rarely read contracts do not need. Make it private by default and tag it so the bill can be traced to HR.",
+      },
+      {
+        id: "access",
+        kind: "single",
+        lesson: 4,
+        prompt: "How should the HR team get into the container?",
+        options: [
+          { id: "a", label: "Give each person the account key so they can upload with it" },
+          { id: "b", label: "Assign the HR group the Storage Blob Data Contributor role and sign in with Entra ID" },
+          { id: "c", label: "Give the HR group the Owner role on the subscription" },
+          { id: "d", label: "Make the container public and share the URL" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: prefer identity-based access with a data role. The account key gives full control of the whole account, and Owner on the subscription does not by itself grant access to blob data.",
+      },
+      {
+        id: "tier",
+        kind: "single",
+        lesson: 4,
+        prompt: "The contracts are rarely read after the first month. What should the account do about cost?",
+        options: [
+          { id: "a", label: "Keep everything in Hot for seven years" },
+          { id: "b", label: "Add a lifecycle rule: move to Cool after 30 days and Archive later, remembering archived blobs need hours to be restored" },
+          { id: "c", label: "Delete each file after 30 days to save money" },
+          { id: "d", label: "Move to a Premium account so reads are cheaper" },
+        ],
+        answer: "b",
+        explanation:
+          "Lessons 4 and 5: lifecycle rules move blobs to cooler tiers by age. Pick the cheapest tier that meets the access pattern, but remember that Archive needs rehydration before a file can be read.",
+      },
+      {
+        id: "retention",
+        kind: "single",
+        lesson: 4,
+        prompt: "Grace must prove nobody changed or deleted a contract for seven years, and redundancy copies a deletion too. Which feature meets that?",
+        options: [
+          { id: "a", label: "Immutable storage with a time-based retention policy" },
+          { id: "b", label: "GZRS, because copies make deletion impossible" },
+          { id: "c", label: "A lifecycle rule that deletes after seven years" },
+          { id: "d", label: "Telling HR not to delete anything" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 4: redundancy protects against hardware and facility loss, not against deletion, because the delete is replicated. Immutable storage stops anyone, including administrators, from changing or deleting data until the date. Test any retention lock on dummy data first, because it cannot be removed.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the build steps in order.",
+        items: [
+          { id: "check", label: "Check the settings: SKU, public access, TLS and tags" },
+          { id: "container", label: "Create the scans container" },
+          { id: "decide", label: "Decide type, redundancy and tier from the requirement, and write the reason down" },
+          { id: "account", label: "Create the storage account with those settings" },
+          { id: "role", label: "Assign HR the data role and upload a test file" },
+        ],
+        answer: ["decide", "account", "container", "role", "check"],
+        explanation:
+          "Lesson 5: start from the requirement and record the decision, then build, grant access and confirm the result with az storage account show before closing the ticket.",
+      },
+    ],
+  },
 ];

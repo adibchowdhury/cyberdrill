@@ -3267,7 +3267,7 @@
             "slug": "set-up-storage-for-company-documents",
             "title": "Set Up Storage for Company Documents",
             "scenario": "A team needs cloud storage for scanned documents. Choose the redundancy and create the account.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
