@@ -6683,4 +6683,167 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "process-internals-and-tracing",
+    slug: "diagnose-a-hung-binary-without-the-source-code",
+    ticket: {
+      id: "INC-3068",
+      title: "Diagnose a Hung Binary Without the Source Code",
+      priority: "High",
+      from: "Sam Okafor, Senior Sysadmin",
+      request:
+        "The vendor's agent hangs on startup and the vendor has not sent the source. Use what Linux shows about the running process to find what it is waiting on, deal with the stuck helpers and free the log space it is holding, without reinstalling anything.",
+      requirements: [
+        "Use the evidence on this page: Sam's note, the strace excerpt, the /proc checks, the process list and the disk figures.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sam's note",
+        kind: "email",
+        body:
+          "Subject: INC-3068 vendor agent hangs\n\nHi,\nvendor-agent (PID 4242) starts, prints nothing and never becomes ready. Support says to reinstall it. I would rather see what it is doing first. I traced it, looked in /proc, and also noticed two odd helper processes and a full /var. The vendor now asks us to send a core file. Please work out what is going on and what we should do, in a safe order.\nThanks, Sam",
+      },
+      {
+        id: "strace",
+        title: "strace excerpt (sudo strace -f -tt -p 4242)",
+        kind: "log",
+        body:
+          "[pid 4242] 09:14:02.118 openat(AT_FDCWD, \"/etc/vendor/agent.conf\", O_RDONLY) = 3\n[pid 4242] 09:14:02.131 openat(AT_FDCWD, \"/opt/vendor/lib/license.key\", O_RDONLY) = -1 ENOENT (No such file or directory)\n[pid 4242] 09:14:02.131 openat(AT_FDCWD, \"/var/lib/vendor/license.key\", O_RDONLY) = 4\n[pid 4242] 09:14:02.133 socket(AF_INET, SOCK_STREAM, IPPROTO_IP) = 5\n[pid 4242] 09:14:02.134 connect(5, {sa_family=AF_INET, sin_port=htons(8443), sin_addr=inet_addr(\"10.20.0.15\")}, 16",
+      },
+      {
+        id: "proc",
+        title: "Checks under /proc/4242",
+        kind: "log",
+        body:
+          "$ grep -E 'State|PPid|Threads' /proc/4242/status\nState:\tS (sleeping)\nPPid:\t1\nThreads:\t1\n\n$ readlink /proc/4242/exe\n/opt/vendor/bin/vendor-agent\n\n$ sudo ls /proc/4242/fd | wc -l\n6\n\n$ grep -i 'open files' /proc/4242/limits\nMax open files            1024                 1024                 files\n\n$ cat /proc/4242/wchan; echo\ninet_stream_connect",
+      },
+      {
+        id: "ps",
+        title: "Zombie and D-state processes",
+        kind: "log",
+        body:
+          "$ ps -eo pid,ppid,stat,wchan:32,cmd | awk '$3 ~ /^[ZD]/'\n 5120  4242 Z    -                                [vendor-helper] <defunct>\n 5131     1 D    nfs_wait_bit_killable            /opt/vendor/bin/vendor-sync /mnt/vendor-share\n\n$ mount | grep nfs\n10.20.0.40:/export/vendor on /mnt/vendor-share type nfs4 (rw,relatime,hard,proto=tcp)\n\n$ dmesg | tail -n 2\nnfs: server 10.20.0.40 not responding, still trying\nnfs: server 10.20.0.40 not responding, still trying",
+      },
+      {
+        id: "space",
+        title: "Disk space on /var",
+        kind: "log",
+        body:
+          "$ df -h /var\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/sda3        40G   38G  1.2G  97% /var\n\n$ sudo du -sh /var\n9.1G\t/var\n\n$ sudo lsof +L1\nCOMMAND    PID   USER FD TYPE DEVICE   SIZE/OFF NLINK NODE NAME\nvendor-ag 4242 vendor  7w  REG    8,3 29000000000     0 1234 /var/log/vendor/agent.log (deleted)",
+      },
+    ],
+    parts: [
+      {
+        id: "waiting",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Read the last line of the strace excerpt. What is vendor-agent doing, and what is the right next step?",
+        options: [
+          { id: "a", label: "It is blocked in connect() to 10.20.0.15 port 8443, which has not answered, so test that address and port from this host." },
+          { id: "b", label: "It cannot start because the first license.key lookup returned ENOENT, so reinstall the binary." },
+          { id: "c", label: "It is waiting for another thread on a futex, so attach gdb and kill the thread." },
+          { id: "d", label: "It has crashed, so look for a core dump." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a hang shows as a last line with no return value, so the process is blocked inside that call. The ENOENT on the first license.key path is a normal search-path miss, because the second path opened with descriptor 4. The next step is to test the server the program is waiting for, not to reinstall it.",
+      },
+      {
+        id: "proc",
+        kind: "multi",
+        lesson: 1,
+        prompt:
+          "Read the /proc checks. Select every conclusion that is supported by them.",
+        options: [
+          { id: "a", label: "wchan shows inet_stream_connect, which agrees with strace: the process sleeps in a network connect." },
+          { id: "b", label: "Only 6 of 1024 descriptors are open, so the open-files limit is not the cause." },
+          { id: "c", label: "The exe link shows /opt/vendor/bin/vendor-agent, so the process is running the expected binary." },
+          { id: "d", label: "State S means the process is a zombie and must be reaped by its parent." },
+          { id: "e", label: "Raising the limit with ulimit in your shell would change the running service's limit." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 1: wchan names the kernel function a sleeping process waits in, the fd directory and limits file show descriptor use against the limit, and exe confirms the real binary. A zombie is state Z, not S, and a running service keeps the limits it started with.",
+      },
+      {
+        id: "errors",
+        kind: "table",
+        lesson: 2,
+        prompt:
+          "Sam wants a reading guide for future traces. Match each strace result to what it means.",
+        columns: ["Meaning"],
+        rows: [
+          { id: "enoent", label: "openat(...) = -1 ENOENT", cells: [{ id: "enoent-v", column: "Meaning" }] },
+          { id: "eacces", label: "openat(...) = -1 EACCES", cells: [{ id: "eacces-v", column: "Meaning" }] },
+          { id: "refused", label: "connect(...) = -1 ECONNREFUSED", cells: [{ id: "refused-v", column: "Meaning" }] },
+          { id: "blocked", label: "connect(5, {...}, 16 with no result after it", cells: [{ id: "blocked-v", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "missing", label: "The file or directory does not exist" },
+          { id: "perm", label: "File permissions deny the access" },
+          { id: "nolisten", label: "Nothing is listening at that address" },
+          { id: "waiting", label: "The call is still waiting for the server to answer" },
+          { id: "dead", label: "The process has already exited" },
+        ],
+        answer: { "enoent-v": "missing", "eacces-v": "perm", "refused-v": "nolisten", "blocked-v": "waiting" },
+        explanation:
+          "Lesson 2: ENOENT means the path does not exist, EACCES means permissions deny it, ECONNREFUSED means nothing is listening, and a last line without a result means the process is blocked inside that call.",
+      },
+      {
+        id: "core",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The vendor asks for a core file and a backtrace. This is a hang, not a crash. What is the safest way to give them something useful?",
+        options: [
+          { id: "a", label: "Run sudo gdb -p 4242 -batch -ex 'thread apply all bt' to print the backtrace and detach, and send a core file only with the data owner's approval, since it can contain secrets." },
+          { id: "b", label: "Attach gdb interactively and leave it attached while waiting for the vendor's reply." },
+          { id: "c", label: "Email any core file to the vendor straight away, because a core file only holds code." },
+          { id: "d", label: "Run ltrace on the kernel to read the process's kernel stack." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a batch gdb attach prints where every thread is and lets go quickly, while an interactive attach leaves the process paused. A core file is a copy of the process's memory and can contain secrets, so share it outside the company only with the owner's approval.",
+      },
+      {
+        id: "stuck",
+        kind: "multi",
+        lesson: 4,
+        prompt:
+          "Look at the process list. Select every correct action for PID 5120 (Z) and PID 5131 (D).",
+        options: [
+          { id: "a", label: "For PID 5120, look at its parent, PID 4242: the zombie is already dead and is cleared when the parent collects its exit status or exits." },
+          { id: "b", label: "For PID 5131, check the kernel messages and the NFS mount: the server 10.20.0.40 is not responding, so restore the server or the network path." },
+          { id: "c", label: "Send kill -9 to PID 5120 until it disappears." },
+          { id: "d", label: "Send kill -9 to PID 5131 repeatedly, because SIGKILL always works." },
+          { id: "e", label: "Ignore the load average, since D-state processes use no CPU." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 4: a zombie cannot be killed because it has already exited, so you fix its parent. A D-state process is waiting in the kernel and only handles signals when the I/O returns, so you fix the cause, here a hard NFS mount to an unresponsive server. D-state processes also count toward load average.",
+      },
+      {
+        id: "space",
+        kind: "order",
+        lesson: 5,
+        prompt:
+          "/var is 97 percent full but du finds only 9.1 GB. Put the work in a safe order, from finding the cause to preventing it.",
+        items: [
+          { id: "logrotate", label: "Fix the rotation so the daemon reopens its log (a signal such as SIGHUP, or a logrotate rule that suits it)" },
+          { id: "df", label: "Run df -h /var again to confirm the space came back" },
+          { id: "lsof", label: "sudo lsof +L1 to find files with no name that a process still holds open" },
+          { id: "trunc", label: "sudo truncate -s 0 /proc/4242/fd/7 to empty the log through its descriptor" },
+          { id: "fd", label: "sudo ls -l /proc/4242/fd | grep deleted to confirm descriptor 7 is the deleted agent.log" },
+        ],
+        answer: ["lsof", "fd", "trunc", "df", "logrotate"],
+        explanation:
+          "Lesson 5: df counts allocated blocks and du counts files it can reach by name, so a big gap points to a deleted-but-open file. Find it with lsof +L1, confirm the descriptor, truncate it through /proc (only for a log), check that df shows the space back, then fix the rotation so it does not happen again.",
+      },
+    ],
+  },
 ];
