@@ -4244,7 +4244,7 @@
             "slug": "set-up-a-database-server-for-an-app",
             "title": "Set Up a Database Server for an App",
             "scenario": "A vendor application needs SQL Server. Install it securely and set up backups.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
