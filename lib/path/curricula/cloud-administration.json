@@ -5478,7 +5478,7 @@
             "slug": "respond-to-a-compromised-vm",
             "title": "Respond to a Compromised VM",
             "scenario": "An alert shows a VM mining cryptocurrency. Contain it, preserve evidence and find how it got in.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
