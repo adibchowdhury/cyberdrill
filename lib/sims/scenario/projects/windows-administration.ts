@@ -5119,4 +5119,151 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "microsoft-entra-id",
+    slug: "set-up-cloud-identity",
+    ticket: {
+      id: "REQ-2061",
+      title: "Set Up Cloud Identity",
+      priority: "Normal",
+      from: "Grace Kim, Office Manager",
+      request:
+        "Staff are starting to use cloud apps. Set up their identities and app access in Entra ID: groups for each department, the right admin role for the help desk, the expense app for Finance only, self-service password resets and a look at the sign-in failures.",
+      requirements: [
+        "Use the evidence on this page: Grace's requirements, the draft of the setup commands and an extract of the sign-in log.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "requirements",
+        title: "Requirements from Grace",
+        kind: "note",
+        body:
+          "Tenant: contoso.example (verified domain), default domain contoso.onmicrosoft.com\nDepartments: Finance (6 people), Sales (9), Help desk (3)\nHelp desk: reset staff passwords, nothing else\nExpense app: Finance only\nPassword resets: staff should do their own, safely\nBackup: we must never be locked out of the admin portals",
+      },
+      {
+        id: "draft",
+        title: "Draft setup plan",
+        kind: "log",
+        body:
+          "1. Give the 3 help desk technicians the Global Administrator role so nothing is ever blocked.\n2. Add the Expense app from the gallery; leave 'Assignment required' at No.\n3. Turn on self-service password reset for everyone, allow one method: email.\n4. Create one emergency account, emergency1@contoso.example, protected by the Global Administrator's phone.\n5. Check sign-in logs once the first complaint arrives.",
+      },
+      {
+        id: "signins",
+        title: "Sign-in log extract (Monitoring & health, Status: Failure)",
+        kind: "table",
+        body:
+          "Time   | User              | App          | IP address    | Result\n09:02  | jlee@contoso      | Expense      | 192.0.2.40    | Failure: not assigned to the application\n09:14  | amartin@contoso   | Office 365   | 198.51.100.7  | Failure: wrong password\n09:14  | bkhan@contoso     | Office 365   | 198.51.100.7  | Failure: wrong password\n09:15  | cwong@contoso     | Office 365   | 198.51.100.7  | Failure: wrong password\n09:15  | dpatel@contoso    | Office 365   | 198.51.100.7  | Failure: wrong password\n09:16  | emoore@contoso    | Office 365   | 198.51.100.7  | Failure: wrong password",
+      },
+    ],
+    parts: [
+      {
+        id: "groups",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "Grace wants each department to have its own access. Which approach follows the lesson, and keeps working when someone moves from Sales to Finance?",
+        options: [
+          { id: "a", label: "Create a Security group for each department and give resources to the groups; a person who moves changes group (a dynamic rule on the department property can do this automatically with an Entra ID P1 licence)." },
+          { id: "b", label: "Give each of the 18 people their own access to each app, so every permission is visible in one place." },
+          { id: "c", label: "Create one organizational unit per department with a Group Policy, as in on-premises Active Directory." },
+          { id: "d", label: "Put everyone in one group and tell people which apps they should not open." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: give access to groups, not individuals, so a move is one change. Entra ID has no OUs or Group Policy, and a dynamic group can follow the department property.",
+      },
+      {
+        id: "role",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Step 1 of the draft gives the three help desk technicians Global Administrator. Which role fits \"reset staff passwords, nothing else\"?",
+        options: [
+          { id: "a", label: "Password Administrator, assigned to the help desk group." },
+          { id: "b", label: "Global Administrator, but only on weekdays." },
+          { id: "c", label: "Security Reader, because it can see the users." },
+          { id: "d", label: "No role: technicians reset passwords using the first user's account." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: least privilege. Password Administrator can reset passwords for non-admin users and nothing more; Global Administrator can do everything in the tenant and a stolen account would be a disaster. Security Reader is view only, and shared accounts cannot be held accountable.",
+      },
+      {
+        id: "app",
+        kind: "multi",
+        lesson: 3,
+        prompt:
+          "The sign-in log shows jlee failing on the Expense app with \"not assigned to the application\". Jamie is in Sales, so this is the intended result once the app is set up correctly. Pick everything that makes the Expense app Finance only.",
+        options: [
+          { id: "assign", label: "Assign the Finance group to the app under Users and groups." },
+          { id: "required", label: "Set Assignment required (User assignment required) to Yes in Properties." },
+          { id: "all", label: "Assign the Everyone group so nobody is blocked." },
+          { id: "test", label: "Test with a Finance user and with someone outside the group; the second sign-in must be refused." },
+          { id: "admin", label: "Test only with an administrator account." },
+        ],
+        answer: ["assign", "required", "test"],
+        explanation:
+          "Lesson 3: with assignment required off anyone in the tenant can reach the app. Assign the group, turn assignment required on, and test with a non-member too; testing only with an administrator can hide access problems.",
+      },
+      {
+        id: "sspr",
+        kind: "table",
+        lesson: 4,
+        prompt: "Decide each self-service password reset setting so resets are safe and staff are ready for them.",
+        columns: ["Setting"],
+        rows: [
+          { id: "who", label: "Who can use SSPR first", cells: [{ id: "who-cell", column: "Setting" }] },
+          { id: "methods", label: "Methods required to reset", cells: [{ id: "methods-cell", column: "Setting" }] },
+          { id: "register", label: "What staff must do before they can reset", cells: [{ id: "register-cell", column: "Setting" }] },
+        ],
+        options: [
+          { id: "pilot", label: "A selected pilot group, widened after testing" },
+          { id: "two", label: "Two methods, such as Authenticator app and a phone" },
+          { id: "registered", label: "Register their methods ahead of time" },
+          { id: "one-email", label: "One method, email only" },
+          { id: "after", label: "Register at the moment they are locked out" },
+        ],
+        answer: { "who-cell": "pilot", "methods-cell": "two", "register-cell": "registered" },
+        explanation:
+          "Lesson 4: start with a pilot group and widen it, require two methods (email and text are the weak ones), and tell staff to register first, because reset only works for people who signed up earlier.",
+      },
+      {
+        id: "spray",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Look at the 09:14 to 09:16 entries in the sign-in log. What do they show, and what do you do before resetting anything?",
+        options: [
+          { id: "a", label: "Five accounts failing with wrong password from one address in two minutes looks like password spraying; read the pattern, investigate the address and watch for any success from it, instead of resetting passwords one by one." },
+          { id: "b", label: "Five users forgot their passwords at the same time, so reset all five." },
+          { id: "c", label: "A single event is enough to decide, so ignore the pattern and close the ticket." },
+          { id: "d", label: "The logs are too old to use, so delete them." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: patterns matter more than single events. Many failures for many accounts from one address is the shape of a password spray, and you read the failure reason and the surrounding events before resetting anything.",
+      },
+      {
+        id: "breakglass",
+        kind: "multi",
+        lesson: 6,
+        prompt:
+          "Step 4 of the draft creates one emergency account that depends on a person's phone. Pick the changes that make it a proper break-glass account.",
+        options: [
+          { id: "two", label: "Create two accounts, not one." },
+          { id: "cloud", label: "Make them cloud-only, signing in with the contoso.onmicrosoft.com domain." },
+          { id: "key", label: "Protect them with a FIDO2 security key or passkey kept in a safe, not with one person's phone." },
+          { id: "alert", label: "Send sign-in logs to Log Analytics and alert on any sign-in by these accounts." },
+          { id: "synced", label: "Sync them from on-premises Active Directory so they match the staff accounts." },
+          { id: "pim", label: "Make the Global Administrator role eligible through PIM so it must be activated." },
+        ],
+        answer: ["two", "cloud", "key", "alert"],
+        explanation:
+          "Lesson 6: two cloud-only accounts that do not depend on your on-premises directory, a phishing-resistant method held in a safe, a permanent Global Administrator assignment (not one that needs activation) and an alert on every sign-in. A break-glass sign-in should be rare and always explained.",
+      },
+    ],
+  },
 ];

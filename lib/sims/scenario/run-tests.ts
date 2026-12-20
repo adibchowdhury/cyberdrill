@@ -730,4 +730,18 @@ test("Monitoring lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("kql"), "b"), false);
 });
 
+test("Entra ID lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "microsoft-entra-id", "set-up-cloud-identity")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Per-user access, Global Administrator for the help desk and a lone phone-based emergency account are wrong.
+  assert.equal(isCorrect(part("groups"), "b"), false);
+  assert.equal(isCorrect(part("role"), "b"), false);
+  assert.equal(isCorrect(part("app"), ["assign", "required", "all"]), false);
+  assert.equal(isCorrect(part("app"), ["assign", "test"]), false);
+  assert.equal(isCorrect(part("spray"), "b"), false);
+  assert.equal(isCorrect(part("breakglass"), ["two", "cloud", "key", "alert", "synced"]), false);
+  assert.equal(isCorrect(part("breakglass"), ["two", "cloud", "pim"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
