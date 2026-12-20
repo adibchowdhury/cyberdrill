@@ -370,4 +370,18 @@ test("spanning tree lab: the mistakes the lessons warn about are rejected", () =
   assert.equal(isCorrect(part("response"), ["protect", "why", "find", "remove"]), false);
 });
 
+test("routing lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "routing-fundamentals", "explain-why-traffic-takes-the-wrong-path")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Distance does not override longest prefix match, and OSPF's /16 loses to the /24.
+  assert.equal(isCorrect(part("winner"), "a"), false);
+  assert.equal(isCorrect(part("ad"), "a"), false);
+  assert.equal(isCorrect(part("fix"), "b"), false);
+  // Distance comes before metric, but after prefix length.
+  assert.equal(isCorrect(part("order"), ["ad", "prefix", "metric", "ecmp"]), false);
+  assert.equal(isCorrect(part("dests"), { d1: "static24", d2: "static24", d3: "default", d4: "local" }), false);
+  assert.equal(isCorrect(part("connected"), "b"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
