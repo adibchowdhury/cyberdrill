@@ -13708,4 +13708,203 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "third-party-and-vendor-risk",
+    slug: "assess-a-new-vendor",
+    ticket: {
+      id: "REQ-4181",
+      title: "Assess a New Vendor",
+      priority: "Normal",
+      from: "Priya Nair, Head of People",
+      request:
+        "We want to move payroll to Brightwell Payroll. They will hold names, addresses, bank details and national identifiers for all 400 staff. Please assess their security before we sign, and tell us what to ask for and how to limit what they can reach.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, Brightwell's questionnaire answers, the audit report summary and the draft access request.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Brightwell Payroll\n\nHi,\nBrightwell is cheaper than our current provider and the demo went well. Their sales team says they are very secure and a well-known name. They would like a support login to our HR system so they can help with the first import. Legal wants to sign in two weeks. Our own deadline to tell the regulator about a breach of staff data is 72 hours.",
+      },
+      {
+        id: "answers",
+        title: "Brightwell questionnaire answers",
+        kind: "table",
+        body:
+          "Question | Brightwell's answer\nCurrent SOC 2 Type II or ISO 27001 for the payroll service? | Yes, SOC 2 Type II report available on request\nMFA enforced for staff and customer users? | Yes for staff; optional for customers\nData encrypted in transit and at rest? | Yes\nWhere is data stored and who are the subprocessors? | EU data centres; a hosting subprocessor and a print-and-post subprocessor\nHow quickly will you tell us about a breach? | Without undue delay\nData return and deletion at the end? | Data can be exported; deleted on request",
+      },
+      {
+        id: "report",
+        title: "SOC 2 report summary",
+        kind: "note",
+        body:
+          "Type: Type II\nPeriod covered: 14 months ago to 2 months ago\nScope: Brightwell Payroll Classic (the older product)\nAuditor opinion: Unqualified, with two exceptions noted on access reviews\nUser controls: the customer must manage its own user accounts and remove leavers.\nThe product we plan to use is Brightwell Payroll Cloud, launched five months ago.",
+      },
+      {
+        id: "access",
+        title: "Draft access request from Brightwell",
+        kind: "table",
+        body:
+          "Item | Brightwell asks for\nAccount | One shared login, 'brightwell-support'\nMFA | Not available on the shared login\nAccess | Standing VPN into the office network\nRights | Administrator on the HR system\nDuration | Until further notice",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Priya says Brightwell is a well-known name, so it must be secure. What is the right response?",
+        options: [
+          { id: "a", label: "A vendor that holds your staff data extends your attack surface whatever its reputation; assess it and keep your own accountability" },
+          { id: "b", label: "Accept it, because a breach at the vendor would be the vendor's problem, not ours" },
+          { id: "c", label: "Accept it, because big vendors are automatically secure" },
+          { id: "d", label: "Skip the assessment, because the contract will cover any breach" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a breach at the vendor is a breach of your data, and the organisation that controls the data usually stays accountable. Assuming a big name is secure is a mistake the lesson names.",
+      },
+      {
+        id: "three-questions",
+        kind: "table",
+        lesson: 1,
+        prompt: "For the tiering of Brightwell, match each question to what it measures.",
+        columns: ["Question", "What it tells you"],
+        rows: [
+          { id: "q-data", label: "What data do they hold?", cells: [{ id: "q-data", column: "What it tells you" }] },
+          { id: "q-reach", label: "What can they reach?", cells: [{ id: "q-reach", column: "What it tells you" }] },
+          { id: "q-down", label: "What happens to us if they are down for a week?", cells: [{ id: "q-down", column: "What it tells you" }] },
+        ],
+        options: [
+          { id: "sensitivity", label: "How sensitive the data is" },
+          { id: "access", label: "How much access an attacker could gain through them" },
+          { id: "criticality", label: "How critical the service is" },
+          { id: "price", label: "Whether the price is fair" },
+        ],
+        answer: { "q-data": "sensitivity", "q-reach": "access", "q-down": "criticality" },
+        explanation:
+          "Lesson 1: group vendors by the data they hold, the access they have and how critical the service is. Higher tiers get deeper assessment, and bank details and national identifiers put payroll high.",
+      },
+      {
+        id: "claims",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which of Brightwell's questionnaire answers are claims you still need evidence for? Choose all that apply.",
+        options: [
+          { id: "soc", label: "A SOC 2 Type II report is available" },
+          { id: "enc", label: "Data is encrypted in transit and at rest" },
+          { id: "mfa", label: "MFA is enforced for staff" },
+          { id: "all", label: "None: a yes answer is enough" },
+        ],
+        answer: ["soc", "enc", "mfa"],
+        explanation:
+          "Lesson 2: answers alone are only claims. Ask for the report, and for evidence that the encryption and MFA exist, such as policies, an architecture description or test results. Accepting yes answers without evidence is a named mistake.",
+      },
+      {
+        id: "report",
+        kind: "multi",
+        lesson: 2,
+        prompt: "What is wrong with the SOC 2 report for this purchase? Choose all that apply.",
+        options: [
+          { id: "scope", label: "It covers Brightwell Payroll Classic, not the Cloud product we would use" },
+          { id: "period", label: "The period ended two months ago and began 14 months ago, so the newest product launched after it" },
+          { id: "exceptions", label: "It lists exceptions about access reviews that need follow-up" },
+          { id: "type", label: "Type II reports are weaker than Type I" },
+          { id: "unqualified", label: "An unqualified opinion means no one needs to read it" },
+        ],
+        answer: ["scope", "period", "exceptions"],
+        explanation:
+          "Lesson 2: read the report, do not just file it. Check that the right service is in scope, how recent the period is and what exceptions the auditor noted. Type II is the stronger report, not the weaker.",
+      },
+      {
+        id: "decision",
+        kind: "single",
+        lesson: 2,
+        prompt: "What decision fits the evidence so far?",
+        options: [
+          { id: "a", label: "Approve with conditions, or hold the decision: ask for evidence covering the Cloud product, MFA for customer users and a plan for the exceptions, and record the reasons" },
+          { id: "b", label: "Approve outright, because the answers were all positive" },
+          { id: "c", label: "Reject without explanation because no vendor is perfect" },
+          { id: "d", label: "Approve and never revisit the conditions" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: score the answers against your requirements, list the gaps and decide to approve, approve with conditions or reject, recording the reasons. Never following up on conditions is a named mistake.",
+      },
+      {
+        id: "clauses",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which clauses should security ask legal and procurement to put in the contract? Choose all that apply.",
+        options: [
+          { id: "dpa", label: "A data processing agreement setting what Brightwell may do with the staff data" },
+          { id: "breach", label: "Breach notification within a stated time shorter than our own 72 hours" },
+          { id: "sub", label: "Notice of, and approval for, new subprocessors, with the same obligations passed down" },
+          { id: "exit", label: "Data return, secure deletion with written confirmation, and removal of access on termination" },
+          { id: "vague", label: "A promise of 'industry-standard security' with no measurable requirement" },
+          { id: "undue", label: "Notification 'without undue delay' with no deadline" },
+        ],
+        answer: ["dpa", "breach", "sub", "exit"],
+        explanation:
+          "Lesson 3: the contract turns requirements into obligations. Vague wording and a breach clause with no deadline are named mistakes, and the vendor's clock must be shorter than your own 72 hours.",
+      },
+      {
+        id: "access",
+        kind: "table",
+        lesson: 4,
+        prompt: "Decide what to do with each part of Brightwell's draft access request.",
+        columns: ["Request", "Response"],
+        rows: [
+          { id: "a-account", label: "One shared login, 'brightwell-support'", cells: [{ id: "a-account", column: "Response" }] },
+          { id: "a-vpn", label: "Standing VPN into the office network", cells: [{ id: "a-vpn", column: "Response" }] },
+          { id: "a-rights", label: "Administrator on the HR system, until further notice", cells: [{ id: "a-rights", column: "Response" }] },
+        ],
+        options: [
+          { id: "named", label: "Refuse; issue named individual accounts with MFA, federated through our identity provider" },
+          { id: "broker", label: "Refuse; give access through a logged jump host or remote support tool limited to the HR system" },
+          { id: "jit", label: "Refuse; give only the rights needed, enabled for the support window and then switched off" },
+          { id: "accept", label: "Accept as requested" },
+        ],
+        answer: { "a-account": "named", "a-vpn": "broker", "a-rights": "jit" },
+        explanation:
+          "Lesson 4: give each person a named account with MFA, broker access through a jump host that limits and logs sessions instead of a standing VPN, and make elevated access time limited. A shared account and permanent access are named mistakes.",
+      },
+      {
+        id: "watch",
+        kind: "multi",
+        lesson: 4,
+        prompt: "How should the vendor's activity be watched? Choose all that apply.",
+        options: [
+          { id: "siem", label: "Send vendor logins and admin actions to the SIEM" },
+          { id: "alerts", label: "Alert on logins at unusual hours, from new locations or to systems outside their scope" },
+          { id: "oauth", label: "Review any permissions granted to connected apps, and keep the narrowest scope" },
+          { id: "none", label: "Do not log it, because the contract already covers incidents" },
+        ],
+        answer: ["siem", "alerts", "oauth"],
+        explanation:
+          "Lesson 4: log and watch vendor activity, and review the permissions you grant. A clause is a remedy, not a defence, and without logs an incident cannot be investigated.",
+      },
+      {
+        id: "offboard",
+        kind: "order",
+        lesson: 5,
+        prompt: "Years later Brightwell is replaced. Put the offboarding steps in a sensible order.",
+        items: [
+          { id: "inventory", label: "Update the vendor inventory, close the risk entries and record lessons learned" },
+          { id: "delete", label: "Require secure deletion by the vendor, with written confirmation including backups" },
+          { id: "accounts", label: "Disable every vendor account, federation link and SSO registration, and revoke keys, tokens and consents" },
+          { id: "export", label: "Export our data in a usable form" },
+        ],
+        answer: ["accounts", "export", "delete", "inventory"],
+        explanation:
+          "Lesson 5: remove access and rotate secrets, export your data, then require deletion with written confirmation, and finally update the inventory. Switching off the invoice but leaving accounts active is a named mistake.",
+      },
+    ],
+  },
 ];

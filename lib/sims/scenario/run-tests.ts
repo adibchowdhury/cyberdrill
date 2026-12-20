@@ -1241,6 +1241,28 @@ test("Network monitoring lab: the mistakes the lessons warn about are rejected",
   assert.equal(isCorrect(part("capacity"), "a"), false);
 });
 
+test("Vendor assessment lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "third-party-and-vendor-risk", "assess-a-new-vendor")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Believing a big name is secure is wrong.
+  assert.equal(isCorrect(part("why"), "c"), false);
+  // Accepting yes answers without evidence is wrong.
+  assert.equal(isCorrect(part("claims"), ["soc", "enc"]), false);
+  // A report for the wrong product is a problem; Type II is not weaker.
+  assert.equal(isCorrect(part("report"), ["scope", "period", "exceptions", "type"]), false);
+  // Approving outright is wrong.
+  assert.equal(isCorrect(part("decision"), "b"), false);
+  // Vague clauses are wrong.
+  assert.equal(isCorrect(part("clauses"), ["dpa", "breach", "sub", "exit", "vague"]), false);
+  // Accepting the shared account, standing VPN and permanent admin is wrong.
+  assert.equal(isCorrect(part("access"), { "a-account": "accept", "a-vpn": "accept", "a-rights": "accept" }), false);
+  assert.equal(isCorrect(part("watch"), ["siem", "alerts", "oauth", "none"]), false);
+  // The right offboarding order is accepted.
+  assert.equal(isCorrect(part("offboard"), ["accounts", "export", "delete", "inventory"]), true);
+  assert.equal(isCorrect(part("offboard"), ["inventory", "delete", "accounts", "export"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
