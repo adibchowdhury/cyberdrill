@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-20T10:56:19Z
-updated: 2026-12-20T10:56:19Z
-finished: 2026-12-20T10:56:19Z
-task: Three Windows scenario labs (W-P93, W-P96, W-P99)
+# [security] working
+started: 2026-12-20T11:48:49Z
+updated: 2026-12-20T11:48:49Z
+task: Building scenario labs W-P94, W-P97, W-P100 (Windows module projects)
 
-- 2026-12-20T10:56:19Z Opened #1266, #1267, #1268; all checks pass
+- 2026-12-20T11:48:49Z Started the run; own Cybersecurity items all have pull requests, taking Windows items
