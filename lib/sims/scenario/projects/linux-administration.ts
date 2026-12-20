@@ -3780,4 +3780,148 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "functions-and-robust-scripts",
+    slug: "make-a-backup-script-safe-to-run-unattended",
+    ticket: {
+      id: "INC-3045",
+      title: "Make a Backup Script Safe to Run Unattended",
+      priority: "High",
+      from: "Sam Okafor, Senior Sysadmin",
+      request:
+        "The nightly backup script sometimes fails and nobody notices. Make it report errors and clean up. It must fail loudly, log with timestamps and pass ShellCheck.",
+      requirements: [
+        "Use the evidence on this page: Sam's note, the current script and last night's cron mail.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sam's note",
+        kind: "email",
+        body:
+          "Subject: INC-3045 silent backup failures\n\nHi,\nOn Tuesday the backup disk was full and the script still said it succeeded. Last week a run was killed and left a huge temporary directory in /tmp. I want one fix for each lesson: functions for the repeated bits, strict mode, a cleanup, options for the destination, and a clean ShellCheck run.\nSam",
+      },
+      {
+        id: "script",
+        title: "Current backup.sh",
+        kind: "log",
+        body:
+          "#!/bin/bash\ndest=/backups\nworkdir=/tmp/backup-work\nmkdir $workdir\nmysqldump hrdb | gzip > $workdir/hrdb.sql.gz\ntar -czf $dest/hr-$(date +%F).tar.gz $workdir\nrm -rf $workdir/\necho \"backup done\"",
+      },
+      {
+        id: "mail",
+        title: "Cron mail from last night",
+        kind: "log",
+        body:
+          "mysqldump: Got error: 1045: Access denied for user 'backup'@'localhost'\ntar: Removing leading `/' from member names\nbackup done\n\n$ echo $?\n0",
+      },
+    ],
+    parts: [
+      {
+        id: "pipefail",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "mysqldump failed, yet the script printed backup done and exited 0. Which line of strict mode would have caught the pipeline failure?",
+        options: [
+          { id: "a", label: "set -o pipefail, so the pipeline fails when mysqldump fails and not only when gzip does." },
+          { id: "b", label: "set -x, because tracing stops the script on errors." },
+          { id: "c", label: "bash -n backup.sh, because it runs the script safely." },
+          { id: "d", label: "Nothing can catch it, because gzip succeeded." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: without pipefail a pipeline reports the status of its last command only. set -euo pipefail makes a failure anywhere in it stop the script. set -x only prints commands and bash -n only checks syntax.",
+      },
+      {
+        id: "strict",
+        kind: "multi",
+        lesson: 2,
+        prompt:
+          "Which statements about set -euo pipefail are true? Choose all that apply.",
+        options: [
+          { id: "a", label: "set -u makes a typo such as $BAKCUP_DIR an error instead of an empty string." },
+          { id: "b", label: "set -e ignores a failure inside an if condition or in a command before && or ||." },
+          { id: "c", label: "set -e catches every kind of error, so no other error handling is needed." },
+          { id: "d", label: "With set -u, a script run with no arguments is safe to use $1 without a default." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 2: nounset catches typos and empty variables, and errexit has exceptions for conditions and && or || lists, so it is a safety net and not the only handling. $1 needs a default such as ${1:-} or ${1:?usage}.",
+      },
+      {
+        id: "log",
+        kind: "table",
+        lesson: 1,
+        prompt: "Pick the best helper for each need, so the script logs with timestamps and fails loudly.",
+        columns: ["Helper"],
+        rows: [
+          { id: "r-log", label: "Print a message with the date and time", cells: [{ id: "c-log", column: "Helper" }] },
+          { id: "r-die", label: "Print an error to standard error and stop the whole script with a failure", cells: [{ id: "c-die", column: "Helper" }] },
+          { id: "r-sub", label: "Hand back a timestamp for another command to use", cells: [{ id: "c-sub", column: "Helper" }] },
+        ],
+        options: [
+          { id: "log", label: "log() { echo \"$(date '+%F %T') $*\"; }" },
+          { id: "die", label: "die() { log \"ERROR: $*\" >&2; exit 1; }" },
+          { id: "ts", label: "timestamp() { date '+%Y-%m-%d %H:%M:%S'; }  used as $(timestamp)" },
+          { id: "ret", label: "die() { return \"ERROR\"; }" },
+          { id: "quiet", label: "log() { local x=\"$*\"; }" },
+        ],
+        answer: { "c-log": "log", "c-die": "die", "c-sub": "ts" },
+        explanation:
+          "Lesson 1: a function returns a status and not text, so text comes out by printing it and capturing it with command substitution. die uses exit because it must end the script, and its message goes to standard error.",
+      },
+      {
+        id: "cleanup",
+        kind: "order",
+        lesson: 3,
+        prompt:
+          "Put the lines in order so the temporary directory is always removed, even when the script fails.",
+        items: [
+          { id: "trap", label: "trap cleanup EXIT" },
+          { id: "func", label: "cleanup() { rm -rf -- \"$workdir\"; }" },
+          { id: "work", label: "Do the dump and the tar" },
+          { id: "mk", label: "workdir=$(mktemp -d)" },
+        ],
+        answer: ["mk", "func", "trap", "work"],
+        explanation:
+          "Lesson 3: create the resource with mktemp, define the cleanup, set the EXIT trap right away, and only then start the risky work, so an early failure still cleans up. A fixed name such as /tmp/backup-work can clash with another run.",
+      },
+      {
+        id: "options",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "Sam wants -d to choose the destination and -v for verbose output. Which getopts setup is right?",
+        options: [
+          { id: "a", label: "while getopts \":vd:h\" opt; do ... done, then dest=\"$OPTARG\" in the d) case and shift $((OPTIND - 1))." },
+          { id: "b", label: "while getopts \":vdh:\" opt; do ... done, because the colon goes after the last letter." },
+          { id: "c", label: "getopts \"vd\" opt once, because it reads every option in a single call." },
+          { id: "d", label: "getopts with --destination, because it reads long options." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a colon after a letter (d:) means it takes a value, placed in OPTARG, getopts is called in a while loop, and shift $((OPTIND - 1)) leaves the remaining arguments. getopts reads short options only.",
+      },
+      {
+        id: "lint",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "ShellCheck flags SC2086 on mkdir $workdir and rm -rf $workdir/. Which actions are right? Choose all that apply.",
+        options: [
+          { id: "a", label: "Quote the expansions, and use \"${workdir:?}\" so the script stops if the variable is empty." },
+          { id: "b", label: "Run bash -n and shellcheck again after the edit, and test with real data." },
+          { id: "c", label: "Add a disable comment for SC2086 at the top of the file to clear the output." },
+          { id: "d", label: "Treat a clean ShellCheck result as proof that the backup is correct." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 5: SC2086 is behind real incidents, so fix it by quoting (the :? form also guards an empty value), and re-run the checks after editing. Bulk disables hide problems, and ShellCheck cannot see runtime behaviour such as the dump failing.",
+      },
+    ],
+  },
 ];
