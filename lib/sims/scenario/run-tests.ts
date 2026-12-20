@@ -1032,6 +1032,65 @@ test("performance monitoring lab: the mistakes the lessons warn about are reject
   assert.equal(isCorrect(part("fix"), ["record", "measure", "change", "prove"]), false);
 });
 
+test("malware triage lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "malware-triage-and-safe-analysis", "triage-a-suspicious-attachment")!;
+  assert.ok(project);
+  assert.equal(project.ticket.id, "INC-4058");
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Every lesson in the module is covered.
+  assert.deepEqual([...new Set(project.parts.map((item) => item.lesson))].sort(), [1, 2, 3, 4, 5, 6]);
+  // The correct answers are accepted.
+  assert.equal(isCorrect(part("lab"), ["vm", "sharing", "network", "archive", "forward"]), true);
+  assert.equal(isCorrect(part("reputation"), "a"), true);
+  assert.equal(isCorrect(part("packed"), "a"), true);
+  assert.equal(isCorrect(part("quiet"), "a"), true);
+  assert.equal(isCorrect(part("yara"), "b"), true);
+  // A quick look on a connected laptop, a shared folder and the corporate network are wrong.
+  assert.equal(isCorrect(part("lab"), ["vm", "sharing", "network", "archive", "forward", "laptop"]), false);
+  assert.equal(isCorrect(part("lab"), ["vm", "sharing", "network", "archive", "forward", "folder"]), false);
+  assert.equal(isCorrect(part("lab"), ["vm", "sharing", "archive", "forward", "corp"]), false);
+  // Believing the extension and the name is wrong.
+  assert.equal(isCorrect(part("filetype"), { a: "pdf", b: "zip", c: "double" }), false);
+  assert.equal(isCorrect(part("filetype"), { a: "exe", b: "text", c: "pdf" }), false);
+  // No result is not safe, uploading to a public service breaks policy, and nobody is asked to open it.
+  assert.equal(isCorrect(part("reputation"), "b"), false);
+  assert.equal(isCorrect(part("reputation"), "c"), false);
+  assert.equal(isCorrect(part("reputation"), "d"), false);
+  // Metadata is not proof of authorship and one string is not a verdict.
+  assert.equal(isCorrect(part("strings"), ["domain", "path", "enc", "author"]), false);
+  assert.equal(isCorrect(part("strings"), ["domain", "verdict"]), false);
+  // A packed file with no strings is not clean, and a quiet sandbox does not prove a file harmless.
+  assert.equal(isCorrect(part("packed"), "b"), false);
+  assert.equal(isCorrect(part("packed"), "d"), false);
+  assert.equal(isCorrect(part("quiet"), "b"), false);
+  assert.equal(isCorrect(part("quiet"), "c"), false);
+  // The score is not the story, and the metadata does not name the author.
+  assert.equal(isCorrect(part("sandbox"), { tree: "parent", run: "persist", net: "ioc", score: "author" }), false);
+  assert.equal(isCorrect(part("sandbox"), { tree: "persist", run: "parent", net: "ioc", score: "start" }), false);
+  // A raw dump, every string as an indicator, and blocking only the hash are wrong.
+  assert.equal(isCorrect(part("report"), ["block", "search", "iocs", "unsure", "opened", "raw"]), false);
+  assert.equal(isCorrect(part("report"), ["block", "search", "iocs", "unsure", "opened", "all"]), false);
+  assert.equal(isCorrect(part("report"), ["done"]), false);
+  // A common string or an exact-sample rule is wrong, and deploying before testing clean files is wrong.
+  assert.equal(isCorrect(part("yara"), "a"), false);
+  assert.equal(isCorrect(part("yara"), "c"), false);
+  assert.equal(isCorrect(part("deploy"), ["alert", "original", "variants", "clean", "block"]), false);
+  assert.equal(isCorrect(part("deploy"), ["original", "variants", "alert", "clean", "block"]), false);
+});
+
+test("malware triage lab: progress survives a reload", () => {
+  const project = findScenarioProject("cybersecurity", "malware-triage-and-safe-analysis", "triage-a-suspicious-attachment")!;
+  const early = project.parts.slice(0, 4);
+  let state = solveAll({ ...project, parts: early });
+  state = setAnswer(state, "packed", "b");
+  state = checkPart(project, state, "packed");
+  const loaded = parseScenario(serializeScenario(state))!;
+  assert.deepEqual(loaded, state);
+  assert.equal(solvedCount(project, loaded), 4);
+  assert.equal(loaded.wrong["packed"], true);
+  assert.equal(isProjectComplete(project, solveAll(project, loaded)), true);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
