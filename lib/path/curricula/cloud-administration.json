@@ -2326,7 +2326,7 @@
             "slug": "decouple-the-order-processor",
             "title": "Decouple the Order Processor",
             "scenario": "Orders are lost whenever the processing app restarts. Put a queue between the web front end and the processor so no order is dropped.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
