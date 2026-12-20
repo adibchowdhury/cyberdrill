@@ -4625,7 +4625,7 @@
             "slug": "secure-accounts-after-an-audit",
             "title": "Secure Accounts After an Audit",
             "scenario": "An audit found weak passwords and shared service accounts. Fix both.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
