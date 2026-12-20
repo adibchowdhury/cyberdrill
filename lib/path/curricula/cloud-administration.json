@@ -2819,7 +2819,7 @@
             "slug": "balance-traffic-with-a-cloud-load-balancer",
             "title": "Balance Traffic Across Two Web Servers",
             "scenario": "The website runs on two VMs but users connect to one. Add a load balancer with health checks.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
