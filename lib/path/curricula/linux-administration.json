@@ -3274,7 +3274,7 @@
             "slug": "fix-a-web-app-blocked-by-selinux",
             "title": "Fix a Web App Blocked by SELinux",
             "scenario": "An app works with SELinux off but not on.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

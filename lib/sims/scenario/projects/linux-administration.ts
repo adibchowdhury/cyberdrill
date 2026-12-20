@@ -5701,4 +5701,153 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "selinux",
+    slug: "fix-a-web-app-blocked-by-selinux",
+    ticket: {
+      id: "INC-3036",
+      title: "Fix a Web App Blocked by SELinux",
+      priority: "High",
+      from: "Dana Fisher, Application Owner",
+      request:
+        "The intranet web app on app01 (Rocky Linux) returns 403 Forbidden, but only when SELinux is enforcing. A colleague says it works with SELinux off and wants to leave it off. Fix it properly and keep SELinux enforcing.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the file listing and the audit log excerpt.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: INC-3036 403 on the new report pages\n\nHi,\nWe moved the report pages to /srv/reports with mv from my home folder because the disk there is bigger. Apache is configured to serve /srv/reports and the permissions are fine (I even tried chmod 755). It works if Sam runs setenforce 0, so he wants to set SELINUX=disabled and move on. Please do not do that.\nDana",
+      },
+      {
+        id: "listing",
+        title: "On app01 (console)",
+        kind: "log",
+        body:
+          "$ getenforce\nEnforcing\n\n$ ls -ldZ /srv/reports /var/www/html\ndrwxr-xr-x. root root unconfined_u:object_r:user_home_t:s0 /srv/reports\ndrwxr-xr-x. root root system_u:object_r:httpd_sys_content_t:s0 /var/www/html\n\n$ ls -Z /srv/reports\nunconfined_u:object_r:user_home_t:s0 index.html",
+      },
+      {
+        id: "avc",
+        title: "Audit log excerpt",
+        kind: "log",
+        body:
+          "$ sudo ausearch -m AVC -ts recent\ntype=AVC msg=audit(1765897200.123:412): avc:  denied  { read } for  pid=1423 comm=\"httpd\" name=\"index.html\" scontext=system_u:system_r:httpd_t:s0 tcontext=unconfined_u:object_r:user_home_t:s0 tclass=file permissive=0",
+      },
+    ],
+    parts: [
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "Standard permissions are fine and the page works in permissive mode. What does that tell you?",
+        options: [
+          { id: "a", label: "SELinux policy, the second check on top of standard permissions, is refusing the access. The cause is a label, boolean or port, not the mode bits." },
+          { id: "b", label: "The permissions are wrong, so run chmod 777 on the folder." },
+          { id: "c", label: "Apache is broken, so reinstall it." },
+          { id: "d", label: "SELinux is a bug and should be disabled for good." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a request must pass both DAC and SELinux policy. When behaviour changes only with SELinux enforcing, the policy is what refuses it. Disabling SELinux removes a real protection.",
+      },
+      {
+        id: "read",
+        kind: "table",
+        lesson: 5,
+        prompt: "Read the AVC denial as a sentence. Pick the value for each field.",
+        columns: ["Value"],
+        rows: [
+          { id: "r-s", label: "Source (the process, scontext type)", cells: [{ id: "c-s", column: "Value" }] },
+          { id: "r-p", label: "Permission refused", cells: [{ id: "c-p", column: "Value" }] },
+          { id: "r-t", label: "Target (the file, tcontext type)", cells: [{ id: "c-t", column: "Value" }] },
+        ],
+        options: [
+          { id: "httpd", label: "httpd_t" },
+          { id: "home", label: "user_home_t" },
+          { id: "read", label: "read" },
+          { id: "sys", label: "httpd_sys_content_t" },
+          { id: "bind", label: "name_bind" },
+        ],
+        answer: { "c-s": "httpd", "c-p": "read", "c-t": "home" },
+        explanation:
+          "Lesson 5: httpd_t was denied read on a file labelled user_home_t. The files kept their home-folder label when they were moved, so the web server type is not allowed to read them.",
+      },
+      {
+        id: "why",
+        kind: "single",
+        lesson: 2,
+        prompt: "Why did the files still carry user_home_t after Dana moved them?",
+        options: [
+          { id: "a", label: "mv keeps the old label, whereas cp would give the copy the label of its destination." },
+          { id: "b", label: "chmod 755 resets the label to the web server type." },
+          { id: "c", label: "SELinux labels follow the file owner, and root owns the folder." },
+          { id: "d", label: "Labels only change when the server reboots." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: moving a file with mv keeps its old context, a classic cause of denials. Permissions and ownership are separate from the label.",
+      },
+      {
+        id: "fix",
+        kind: "order",
+        lesson: 4,
+        prompt:
+          "/srv/reports is a non-standard location. Put the steps in the order that fixes it so the label survives a relabel.",
+        items: [
+          { id: "restore", label: "Run sudo restorecon -Rv /srv/reports" },
+          { id: "retest", label: "Retest the page, and look at ls -Zd /srv/reports" },
+          { id: "rule", label: "Run sudo semanage fcontext -a -t httpd_sys_content_t \"/srv/reports(/.*)?\"" },
+          { id: "confirm", label: "Confirm the cause with the denial and ls -Z" },
+        ],
+        answer: ["confirm", "rule", "restore", "retest"],
+        explanation:
+          "Lesson 4: confirm the cause, add the persistent rule with semanage fcontext, apply it with restorecon (the rule alone changes nothing on disk), then retest.",
+      },
+      {
+        id: "tools",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "Sam suggests sudo chcon -R -t httpd_sys_content_t /srv/reports instead. What is wrong with it as the final fix?",
+        options: [
+          { id: "a", label: "chcon changes the label but saves no rule, so a later relabel or restorecon undoes it." },
+          { id: "b", label: "chcon needs SELinux to be disabled first." },
+          { id: "c", label: "chcon only works on files in /var/www." },
+          { id: "d", label: "Nothing: chcon is the recommended permanent method." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: chcon is fine for a quick test, but it does not persist. Use semanage fcontext with restorecon for a fix that survives a relabel.",
+      },
+      {
+        id: "next",
+        kind: "table",
+        lesson: 3,
+        prompt:
+          "Dana warns that the app will next connect to a database on another host, and will need to listen on port 8888. Pick the fix for each.",
+        columns: ["Fix"],
+        rows: [
+          { id: "r-db", label: "httpd must make outbound network connections to the database", cells: [{ id: "c-db", column: "Fix" }] },
+          { id: "r-port", label: "httpd must bind to tcp port 8888", cells: [{ id: "c-port", column: "Fix" }] },
+          { id: "r-off", label: "Neither of these needs", cells: [{ id: "c-off", column: "Fix" }] },
+        ],
+        options: [
+          { id: "bool", label: "sudo setsebool -P httpd_can_network_connect on" },
+          { id: "port", label: "sudo semanage port -a -t http_port_t -p tcp 8888" },
+          { id: "dis", label: "Set SELINUX=disabled in /etc/selinux/config" },
+          { id: "perm", label: "Leave the server in permissive mode" },
+        ],
+        answer: { "c-db": "bool", "c-port": "port", "c-off": "dis" },
+        explanation:
+          "Lesson 3: a boolean (with -P so it persists) allows outbound connections, and semanage port adds the port to a type httpd may use. Disabling SELinux or staying permissive is not a fix; remember the firewall needs its own rule too.",
+      },
+    ],
+  },
 ];
