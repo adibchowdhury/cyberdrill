@@ -10149,4 +10149,150 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-automation-with-python",
+    slug: "automate-a-configuration-audit",
+    ticket: {
+      id: "NET-7201",
+      title: "Automate a Configuration Audit",
+      priority: "Normal",
+      from: "Hana Kowalski, Network Operations Lead",
+      request:
+        "Every quarter someone logs in to all 50 access switches to check NTP, logging and the software version, and last quarter two switches were missed. I want a script that does the audit and tells us only about the switches that differ. Review the draft below with me and get the design right before it runs on the real network.",
+      requirements: [
+        "Use the evidence on this page: Hana's note, the company standard, the draft script and its run output.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Hana",
+        kind: "email",
+        body:
+          "Hi,\nThe 50 switches are in the list in inventory.csv, addresses 192.0.2.11 to 192.0.2.60. They are all Cisco IOS. The audit should only read, because the change window for fixes is separate. Our service account is in the secrets store and is loaded into the environment as NET_USER and NET_PASS when the job starts. I do not want the report to be 50 lines of 'OK'.\nThanks,\nHana",
+      },
+      {
+        id: "standard",
+        title: "Company standard for access switches",
+        kind: "table",
+        body:
+          "Setting | Required value\nNTP server | 192.0.2.123\nLogging host | 192.0.2.124\nSoftware version | 17.9.4\nPassword encryption | service password-encryption present",
+      },
+      {
+        id: "draft",
+        title: "Draft script (excerpt)",
+        kind: "log",
+        body:
+          "for ip in switches:\n    device = {\"device_type\": \"cisco_ios\", \"host\": ip,\n              \"username\": \"netadmin\", \"password\": \"Winter2026!\"}\n    conn = ConnectHandler(**device)\n    out = conn.send_command(\"show running-config | include ntp server\")\n    print(ip, out)\n\n(There is no error handling, no comparison with the standard, and the account details are typed into the file, which is committed to the team's repository.)",
+      },
+      {
+        id: "run",
+        title: "Output of a trial run on three lab switches",
+        kind: "log",
+        body:
+          "192.0.2.11 ntp server 192.0.2.123\n192.0.2.12 ntp server 192.0.2.123\nTraceback (most recent call last):\n  ...\nnetmiko.exceptions.NetmikoTimeoutException: TCP connection to device failed.\n\n(The script stopped at the third switch, 192.0.2.13, which was powered off for maintenance. The remaining switches were never checked.)",
+      },
+    ],
+    parts: [
+      {
+        id: "first",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why is a read-only audit the right first thing to automate?",
+        options: [
+          { id: "a", label: "It cannot change a device, so a mistake in the script cannot break the network, and it builds confidence before any configuration is pushed" },
+          { id: "b", label: "Read-only scripts do not need SSH access" },
+          { id: "c", label: "Changes cannot be automated safely at all" },
+          { id: "d", label: "An audit does not need to be repeated, so it only runs once" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: start with read-only tasks such as collecting show output and auditing settings. They cannot break anything, and a script that runs every quarter is also a better record than a one-off manual check.",
+      },
+      {
+        id: "problems",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which problems in the draft script need fixing before it is run against 50 switches? Pick all that apply.",
+        options: [
+          { id: "pw", label: "The username and password are typed into a file that is committed to the repository" },
+          { id: "err", label: "A switch that is down raises an exception that stops the whole run" },
+          { id: "cmp", label: "It prints raw output and never compares it with the standard" },
+          { id: "type", label: "It uses the device type cisco_ios, which is wrong for Cisco IOS switches" },
+          { id: "ssh", label: "It uses SSH instead of Telnet" },
+        ],
+        answer: ["pw", "err", "cmp"],
+        explanation:
+          "Lessons 3 and 4: credentials come from the environment or a secrets store, a failure on one device must be caught so the others still run, and an audit compares actual values with the expected ones. cisco_ios is the correct Netmiko device type, and SSH is the right protocol.",
+      },
+      {
+        id: "creds",
+        kind: "single",
+        lesson: 2,
+        prompt: "Hana's service account is already loaded into the environment as NET_USER and NET_PASS. How should the script get the credentials?",
+        options: [
+          { id: "a", label: "Read them with os.environ[\"NET_USER\"] and os.environ[\"NET_PASS\"] in the script" },
+          { id: "b", label: "Keep the password in a variable at the top of the script, but add a comment saying not to share it" },
+          { id: "c", label: "Put the password in inventory.csv next to each address" },
+          { id: "d", label: "Ask each engineer to type the password into the script before every run" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 2 and 3: keep secrets out of files you save in version control, and read them from environment variables or a secrets store.",
+      },
+      {
+        id: "flow",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps of the fixed script in the order it should run them for each switch.",
+        items: [
+          { id: "report", label: "Add the switch to the report only if a value differs from the standard" },
+          { id: "connect", label: "Connect over SSH with Netmiko, using credentials from the environment, and catch a timeout or login failure" },
+          { id: "compare", label: "Compare each value with the company standard" },
+          { id: "parse", label: "Turn the output into values the code can read" },
+          { id: "send", label: "Send the show commands with send_command" },
+        ],
+        answer: ["connect", "send", "parse", "compare", "report"],
+        explanation:
+          "Lessons 3 and 4: connect (handling failure), run the show commands, parse the text into data, compare the data with the standard, and report only the differences.",
+      },
+      {
+        id: "table",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each audit finding, pick how the script should treat it.",
+        columns: ["Treatment"],
+        rows: [
+          { id: "match", label: "SW-A1 reports NTP server 192.0.2.123 (matches the standard)", cells: [{ id: "match-c", column: "Treatment" }] },
+          { id: "wrong", label: "SW-A2 reports NTP server 192.0.2.99 (standard is 192.0.2.123)", cells: [{ id: "wrong-c", column: "Treatment" }] },
+          { id: "down", label: "SW-A3 did not answer, so no output at all", cells: [{ id: "down-c", column: "Treatment" }] },
+        ],
+        options: [
+          { id: "skip", label: "Leave it out of the report" },
+          { id: "diff", label: "Report it as a difference from the standard" },
+          { id: "fail", label: "Report it as a switch that could not be checked, so it is not assumed to be fine" },
+        ],
+        answer: { "match-c": "skip", "wrong-c": "diff", "down-c": "fail" },
+        explanation:
+          "Lessons 1 and 4: Hana does not want fifty lines of OK, so matches stay out. A wrong value is a difference. A switch that could not be reached is neither fine nor wrong; list it separately, as the failed hosts in lesson 6, or the report would look healthy while switches were missed, which is exactly what happened last quarter.",
+      },
+      {
+        id: "scale",
+        kind: "single",
+        lesson: 6,
+        prompt: "The audit works on three lab switches. How should it be rolled out to the 50 real ones?",
+        options: [
+          { id: "a", label: "Keep it read-only, run it first on a filtered group or one site, check the failed hosts list, then run it on the full inventory, with Nornir if the run is slow one switch at a time" },
+          { id: "b", label: "Run it on all 50 at once and fix problems as they appear" },
+          { id: "c", label: "Add configuration commands to it so it fixes the differences as it finds them" },
+          { id: "d", label: "Run it only on the switches that are already compliant" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 1 and 6: test on a small filtered group first, keep read-only checks separate from configuration tasks, look at which hosts failed before trusting the report, and use a framework like Nornir to run across the inventory in parallel.",
+      },
+    ],
+  },
 ];

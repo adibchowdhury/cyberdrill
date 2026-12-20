@@ -3565,7 +3565,7 @@
             "slug": "automate-a-configuration-audit",
             "title": "Automate a Configuration Audit",
             "scenario": "Checking 50 switches by hand takes all day. Write a script that audits them all.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
