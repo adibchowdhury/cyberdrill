@@ -5560,4 +5560,145 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "linux-in-the-cloud",
+    slug: "launch-and-secure-a-cloud-linux-instance",
+    ticket: {
+      id: "REQ-3055",
+      title: "Launch and Secure a Cloud Linux Instance",
+      priority: "Normal",
+      from: "Elena Park, IT Director",
+      request:
+        "Launch a Linux instance configured by cloud-init, reachable only on SSH from the office. Login must be by key, and the test instance must be gone, with nothing left billing, when we are done.",
+      requirements: [
+        "Use the evidence on this page: Elena's note, the image list and the first launch attempts.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Elena's note",
+        kind: "note",
+        body:
+          "We need a small web test server in the cloud for the intranet team. It should set itself up on first boot, so nobody has to log in and make hand-made changes. Only the office (public range 203.0.113.0/24) may reach it, and only to log in over SSH. No passwords anywhere. When the test is over, I do not want a forgotten server or disk on the bill.",
+      },
+      {
+        id: "images",
+        title: "Images and size on offer",
+        kind: "table",
+        body:
+          "Image | Publisher | Architecture\nubuntu-24-x86 | Distribution's official images | x86_64\nubuntu-24-arm | Distribution's official images | arm64\nubuntu-custom-web | Unknown uploader | x86_64\nInstance type t3.micro | | x86_64",
+      },
+      {
+        id: "attempts",
+        title: "First attempts",
+        kind: "log",
+        body:
+          "$ ssh -i ~/.ssh/office-key ubuntu@198.51.100.20\nssh: connect to host 198.51.100.20 port 22: Connection timed out\n$ ssh -i ~/.ssh/office-key ec2-user@198.51.100.21\nec2-user@198.51.100.21: Permission denied (publickey).\n$ ssh -i ~/.ssh/office-key.pem ubuntu@198.51.100.22\nWARNING: UNPROTECTED PRIVATE KEY FILE!\nPermissions 0644 for 'office-key.pem' are too open.",
+      },
+    ],
+    parts: [
+      {
+        id: "image",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which image should the launch use with instance type t3.micro?",
+        options: [
+          { id: "a", label: "ubuntu-24-x86, an official image whose architecture matches the instance type." },
+          { id: "b", label: "ubuntu-24-arm, because the newest architecture is always cheapest." },
+          { id: "c", label: "ubuntu-custom-web, because it already contains a web server." },
+          { id: "d", label: "Any image; the architecture is chosen automatically to match." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: pick an image from a trusted publisher, such as the distribution's official images, and check that its architecture (x86_64 or arm64) matches the instance type. A mismatch makes the launch fail.",
+      },
+      {
+        id: "userdata",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which user data will cloud-init accept and apply on first boot, without putting a secret in it?",
+        options: [
+          { id: "a", label: "A file whose first line is #cloud-config, indented with spaces, installing nginx and adding admin with an ssh_authorized_keys public key." },
+          { id: "b", label: "The same YAML, but with a blank first line and the heading # cloud config." },
+          { id: "c", label: "The same YAML, indented with tabs so the keys line up neatly." },
+          { id: "d", label: "The same YAML, with the admin password and private key written in for convenience." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the first line must be exactly #cloud-config and YAML must use spaces, not tabs. User data is not secret, since anyone who can log in can read it, so use a public key and never passwords or private keys.",
+      },
+      {
+        id: "errors",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each of Elena's first attempts to what it tells you.",
+        columns: ["Meaning"],
+        rows: [
+          { id: "r-timeout", label: "Connection timed out on port 22", cells: [{ id: "c-timeout", column: "Meaning" }] },
+          { id: "r-denied", label: "Permission denied (publickey) on ec2-user", cells: [{ id: "c-denied", column: "Meaning" }] },
+          { id: "r-unprot", label: "UNPROTECTED PRIVATE KEY FILE", cells: [{ id: "c-unprot", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "path", label: "The network path is blocked, for example by a security group or routing" },
+          { id: "login", label: "The network works; the key or the login user name is wrong" },
+          { id: "perm", label: "The key file is readable by others; run chmod 600 on it" },
+          { id: "down", label: "The instance has been terminated" },
+          { id: "tls", label: "The server's certificate has expired" },
+        ],
+        answer: { "c-timeout": "path", "c-denied": "login", "c-unprot": "perm" },
+        explanation:
+          "Lesson 4: a time-out means the network path is blocked, while Permission denied means the network works and the key or user name is wrong (Ubuntu images use ubuntu, not ec2-user). ssh refuses a private key that others can read, so chmod 600 it.",
+      },
+      {
+        id: "access",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which choices meet Elena's access requirements? Choose all that apply.",
+        options: [
+          { id: "a", label: "Make your own key with ssh-keygen -t ed25519 and upload only the public key." },
+          { id: "b", label: "Add a security group rule allowing tcp port 22 from 203.0.113.0/24 only." },
+          { id: "c", label: "Allow tcp port 22 from 0.0.0.0/0 for now, and tighten it later." },
+          { id: "d", label: "Require IMDSv2 on the new instance." },
+          { id: "e", label: "Upload the private key so the provider can install it for you." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 4: the private key stays with you and only the public half is uploaded, and a rule with a specific CIDR range keeps SSH off the open internet. Lesson 6 adds that new instances should require the token-based IMDSv2. Opening port 22 to the world is the classic mistake.",
+      },
+      {
+        id: "sequence",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the launch, test and cleanup steps in order.",
+        items: [
+          { id: "launch", label: "Launch with aws ec2 run-instances, passing --user-data file://cloud-init.yaml" },
+          { id: "check", label: "Check the file with cloud-init schema --config-file cloud-init.yaml" },
+          { id: "wait", label: "Run cloud-init status --wait on the instance and read /var/log/cloud-init-output.log" },
+          { id: "ssh", label: "Log in from the office with ssh -i ~/.ssh/office-key ubuntu@<public-ip> and confirm the web server runs" },
+          { id: "tear", label: "Terminate the instance, then check describe-instances, describe-volumes and describe-addresses" },
+        ],
+        answer: ["check", "launch", "wait", "ssh", "tear"],
+        explanation:
+          "Lessons 3 and 5: user data is read at first boot, so check it before launching because a fix later means a new instance. Then watch cloud-init finish, test access, and clean up by confirming that no instance, disk or address is left.",
+      },
+      {
+        id: "cleanup",
+        kind: "single",
+        lesson: 5,
+        prompt: "The test is finished. What leaves nothing behind that bills?",
+        options: [
+          { id: "a", label: "Stop the instance. A stopped instance costs nothing." },
+          { id: "b", label: "Terminate it, then confirm no volumes or addresses remain and delete the test security group and key pair if not needed." },
+          { id: "c", label: "Reboot it so the test state is cleared." },
+          { id: "d", label: "Remove its tags so it drops out of the billing report." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: a stopped instance stops compute charges but its disks still cost money, and a public address may remain. Terminating deletes the instance and, by default, its root volume. Check volumes and addresses and delete what the test created. Terminating cannot be undone, so check the instance ID and name first.",
+      },
+    ],
+  },
 ];
