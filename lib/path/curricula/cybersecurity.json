@@ -5302,7 +5302,7 @@
             "slug": "contain-a-compromised-account",
             "title": "Contain a Compromised Account",
             "scenario": "A staff account is signing in from two countries. Contain it, remove any persistence and restore normal access.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
