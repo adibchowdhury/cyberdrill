@@ -679,4 +679,21 @@ test("Group Policy troubleshooting lab: the mistakes the lessons warn about are 
   assert.equal(isCorrect(part("replication"), "c"), false);
 });
 
+test("AD attack paths lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "active-directory-attack-paths", "find-and-fix-roastable-service-accounts")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // No failed sign-ins does not mean nobody is guessing.
+  assert.equal(isCorrect(part("priority"), "d"), false);
+  // More delegation is not a fix.
+  assert.equal(isCorrect(part("delegation"), ["a", "b", "c", "d"]), false);
+  // A single or back-to-back krbtgt reset is wrong.
+  assert.equal(isCorrect(part("krbtgt"), "a"), false);
+  assert.equal(isCorrect(part("krbtgt"), "b"), false);
+  // Deleting the old account before verifying leaves no way back.
+  assert.equal(isCorrect(part("fix"), ["kds", "create", "install", "switch", "verify", "disable"]), false);
+  // Working through the long low-risk list is wrong.
+  assert.equal(isCorrect(part("path"), "a"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);

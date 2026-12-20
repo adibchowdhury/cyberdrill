@@ -4457,4 +4457,161 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "active-directory-attack-paths",
+    slug: "find-and-fix-roastable-service-accounts",
+    ticket: {
+      id: "INC-2061",
+      title: "Find and Fix Roastable Service Accounts",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "A penetration test found three user-based service accounts with SPNs and weak passwords. Show me which accounts are exposed and why, fix the worst first, and explain what else in the report needs attention.",
+      requirements: [
+        "Use the evidence on this page: the pen test summary, the account query and the domain controller events.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "pentest",
+        title: "Pen test summary",
+        kind: "email",
+        body:
+          "Subject: findings, corp.example.com\n\nStarting from an ordinary staff account we obtained service tickets for three accounts with SPNs and recovered one password offline in under an hour. We also noted: one application server (APP-WEB02) is trusted for unconstrained delegation, any authenticated user can join up to ten computers, and the krbtgt password was last changed in 2016. Event 4662 entries on DC01 show svc-backup reading replication data from a workstation.\nAuthorised assessment, scope agreed with IT.",
+      },
+      {
+        id: "accounts",
+        title: "User accounts found in the directory",
+        kind: "table",
+        body:
+          "Account | SPN | Password last set | Notes\nsvc-sql | MSSQLSvc/sql01.corp.example.com:1433 | 2017 | Member of Domain Admins\nsvc-web | HTTP/intranet.corp.example.com | 2019 | Standard user\nsvc-print | HTTP/print01.corp.example.com | 2018 | Standard user\noldapp | none | 2020 | Do not require Kerberos preauthentication is ON\nHQ-FS01$ | several | rotated automatically | Computer account",
+      },
+      {
+        id: "events",
+        title: "Domain controller security events",
+        kind: "log",
+        body:
+          "Event 4769  Account: jose (standard user)   Service: svc-sql    Ticket encryption type: 0x17\nEvent 4769  Account: jose (standard user)   Service: svc-web    Ticket encryption type: 0x17\nEvent 4769  Account: jose (standard user)   Service: svc-print  Ticket encryption type: 0x17\n(all three within 4 seconds)\nEvent 4662  Account: svc-backup  Workstation: WKS-0417  Properties: {1131f6aa-9c07-11d1-f79f-00c04fc2dcd2} {1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}",
+      },
+    ],
+    parts: [
+      {
+        id: "roast",
+        kind: "table",
+        lesson: 1,
+        prompt: "For each account in the query output, choose the technique it is exposed to.",
+        columns: ["Exposure"],
+        rows: [
+          { id: "sql", label: "svc-sql (user account with an SPN)", cells: [{ id: "sql-x", column: "Exposure" }] },
+          { id: "old", label: "oldapp (preauthentication turned off)", cells: [{ id: "old-x", column: "Exposure" }] },
+          { id: "fs", label: "HQ-FS01$ (computer account with SPNs)", cells: [{ id: "fs-x", column: "Exposure" }] },
+        ],
+        options: [
+          { id: "kerberoast", label: "Kerberoasting" },
+          { id: "asrep", label: "AS-REP roasting" },
+          { id: "none", label: "Not a practical target: its password is long, random and rotated automatically" },
+        ],
+        answer: { "sql-x": "kerberoast", "old-x": "asrep", "fs-x": "none" },
+        explanation:
+          "Lesson 1: a user account with an SPN can be Kerberoasted, an account without preauthentication can be AS-REP roasted, and computer accounts and gMSAs have long random passwords that are not practical to guess. Offline guessing leaves no failed sign-ins.",
+      },
+      {
+        id: "priority",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which service account do you fix first?",
+        options: [
+          { id: "a", label: "svc-print, because it has the oldest ticket in the log." },
+          { id: "b", label: "svc-sql, because it has an SPN, a password from 2017 and membership of Domain Admins." },
+          { id: "c", label: "svc-web, because it is the newest." },
+          { id: "d", label: "None of them: the logs show no failed sign-ins, so nobody is guessing." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: a privileged account with an SPN is the worst case, and an attacker gains the most from it. The absence of failed sign-ins proves nothing, because offline guessing leaves none.",
+      },
+      {
+        id: "path",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "A health-check run lists 120 findings. One path reads: any user can read svc-backup's password from a description field, and svc-backup holds replication rights. How do you work through the report?",
+        options: [
+          { id: "a", label: "Start at the top of the long list of low-risk findings and work down." },
+          { id: "b", label: "Remove the shortest and cheapest paths to Domain Admin first, such as this one, then re-run the tool and repeat." },
+          { id: "c", label: "File the report on a shared drive for the whole IT team to read." },
+          { id: "d", label: "Treat a good score as proof that the domain is secure." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: the goal is to remove the shortest and cheapest paths to Tier 0, not a perfect score. Store the output as sensitive, because it is a map of how to attack the network, and re-run the tool to prove each path is gone.",
+      },
+      {
+        id: "delegation",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Select every fix that deals with the delegation and join-quota findings.",
+        options: [
+          { id: "a", label: "Remove unconstrained delegation from APP-WEB02 and use constrained delegation or RBCD if the application needs delegation." },
+          { id: "b", label: "Mark administrator accounts as sensitive and cannot be delegated, or add them to Protected Users." },
+          { id: "c", label: "Set ms-DS-MachineAccountQuota to 0 and join computers through a controlled process." },
+          { id: "d", label: "Enable unconstrained delegation on more servers so the application stops complaining." },
+          { id: "e", label: "Let many people write to computer objects so they can fix problems themselves." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 2: no server other than a domain controller should have unconstrained delegation, administrators should be protected from delegation, and a machine account quota of 0 removes an easy first step. Broad write permission on computer objects is itself an attack path through RBCD.",
+      },
+      {
+        id: "dcsync",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Event 4662 shows svc-backup, which is not a domain controller, using the two replication permission GUIDs from workstation WKS-0417. What does this mean and what do you do?",
+        options: [
+          { id: "a", label: "It is normal replication between domain controllers, so nothing is needed." },
+          { id: "b", label: "It looks like DCSync: treat svc-backup as compromised, remove replication rights it does not need, reset its password and investigate the workstation." },
+          { id: "c", label: "It is a Silver Ticket, so reset the password of the web service account." },
+          { id: "d", label: "It is Kerberoasting, so enforce AES on svc-backup." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: replication rights held by an account that is not a domain controller, used from an ordinary computer, is how DCSync appears in event 4662. Remove the rights that are not needed, treat the account as exposed and investigate.",
+      },
+      {
+        id: "krbtgt",
+        kind: "single",
+        lesson: 3,
+        prompt: "The krbtgt password was last set in 2016 and a copy of its secret may have been taken. How do you reset it?",
+        options: [
+          { id: "a", label: "Reset it once and do nothing more." },
+          { id: "b", label: "Reset it twice, back to back, so it is finished before lunch." },
+          { id: "c", label: "Reset it twice, waiting at least the maximum ticket lifetime (ten hours by default) between resets, with a plan agreed with the team." },
+          { id: "d", label: "Delete the krbtgt account and let AD recreate it." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 3: a single reset leaves the previous key valid, and two resets in quick succession break sign-in for users with valid tickets. Reset twice with enough time between for replication and existing tickets to age out.",
+      },
+      {
+        id: "fix",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the migration of svc-sql to a group managed service account in order.",
+        items: [
+          { id: "verify", label: "Re-run the SPN query and check that 4769 events with encryption type 0x17 stop for the service" },
+          { id: "switch", label: "Change the service to run as CORP\\gmsa-sql$ with a blank password, restart it and test the application" },
+          { id: "create", label: "Create the gMSA with AES128 and AES256 and allow the SQL servers to retrieve its password" },
+          { id: "disable", label: "Disable the old svc-sql account but do not delete it yet" },
+          { id: "kds", label: "Check that a KDS root key exists and has replicated" },
+          { id: "install", label: "Run Install-ADServiceAccount and Test-ADServiceAccount on each SQL server" },
+        ],
+        answer: ["kds", "create", "install", "switch", "disable", "verify"],
+        explanation:
+          "Lesson 5: gMSAs need a KDS root key, then the account, then installing and testing it on each server before the service is switched. Keep the old account disabled but not deleted for a rollback, and prove the result by re-running the check that found the problem.",
+      },
+    ],
+  },
 ];
