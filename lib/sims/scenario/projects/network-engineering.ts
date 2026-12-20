@@ -3113,4 +3113,205 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "route-control-and-redistribution",
+    slug: "merge-two-networks-after-an-acquisition",
+    ticket: {
+      id: "NET-30001",
+      title: "Merge Two Networks After an Acquisition",
+      priority: "High",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "We bought Brightwater Logistics. Our network runs OSPF and theirs runs EIGRP, and for now both stay as they are. A contractor joined them over the weekend, and since then Brightwater cannot reach some of our servers, our core shows a strange default route, and one outage turned into a traffic loop. Read what the contractor left, fix the plan and tell me how to join the two networks safely.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the contractor's configuration, the route tables, the outage trace and the guest-Wi-Fi note.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: Brightwater join\n\nHi,\nTwo routers join the networks: B1 at headquarters and B2 in the data center room. Both run OSPF process 1 toward us and EIGRP 100 toward Brightwater. Brightwater uses 172.20.0.0/16 and carves it into /24 subnets, and we use 10.1.0.0/16 and 10.2.0.0/16. The contractor said he would \"redistribute everything everywhere\" so it just works. Please do not let that stand.\nMarta",
+      },
+      {
+        id: "config",
+        title: "Contractor's configuration on B1 and B2 (same on both)",
+        kind: "log",
+        body:
+          "ip prefix-list ACQUIRED seq 5 permit 172.20.0.0/16\n!\nrouter ospf 1\n redistribute eigrp 100 metric 20\n!\nrouter eigrp 100\n redistribute ospf 1\n\n(no route maps, no tags, no distribute lists)",
+      },
+      {
+        id: "routes",
+        title: "What the routers show",
+        kind: "log",
+        body:
+          "Core R7 (OSPF side):\nR7# show ip route ospf\nO E2  172.20.0.0/16 [110/20] via 10.0.0.1\n(no other 172.20.x.x routes)\nR7# show ip route 0.0.0.0\nO*E2 0.0.0.0/0 [110/20] via 10.0.0.1   <-- should come from our internet edge, not Brightwater\n\nBrightwater router BW1 (EIGRP side):\nBW1# show ip route eigrp\n(no routes to 10.1.0.0/16 or 10.2.0.0/16)\n\nBrightwater's old firewall advertises 0.0.0.0/0 into EIGRP.",
+      },
+      {
+        id: "trace",
+        title: "Outage trace, Tuesday 02:10",
+        kind: "log",
+        body:
+          "02:10  The link between R7 and the core switch for 10.2.5.0/24 failed.\n02:10  Traceroute from a Brightwater server to 10.2.5.1:\n 1  172.20.0.1\n 2  10.0.0.1   (B1)\n 3  10.0.1.1   (B2)\n 4  10.0.0.1   (B1)\n 5  10.0.1.1   (B2)\n ... (repeats until TTL expires)\n02:34  Link repaired, traffic normal.",
+      },
+      {
+        id: "guest",
+        title: "Guest Wi-Fi at Brightwater",
+        kind: "note",
+        body:
+          "Brightwater's guest VLAN is 10.40.0.0/16. The guest VLAN gateway is router G1, interface Gi0/1 (toward the guests). Guests should leave through the cheaper internet link at 203.0.113.2, which is reached out of Gi0/2. Everyone else uses the main link.\n\nConfiguration found on G1:\nroute-map GUEST-OUT permit 10\n match ip address GUEST-NET\n set ip next-hop 203.0.113.2\ninterface GigabitEthernet0/2\n description Cheaper internet link\n ip policy route-map GUEST-OUT\n\nGuests still leave by the main link.",
+      },
+    ],
+    parts: [
+      {
+        id: "prefix",
+        kind: "multi",
+        lesson: 1,
+        prompt: "The contractor's prefix list line permits only 172.20.0.0/16. To describe the acquired block and its /24 subnets, you change it to permit 172.20.0.0/16 le 24. Which of these prefixes does the new line match?",
+        options: [
+          { id: "a", label: "172.20.0.0/16" },
+          { id: "b", label: "172.20.5.0/24" },
+          { id: "c", label: "172.20.5.128/25" },
+          { id: "d", label: "172.21.0.0/16" },
+          { id: "e", label: "0.0.0.0/0" },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 1: without le, the entry matches only the /16 itself, which is why the contractor's list would match none of the /24 subnets. With le 24 it matches the /16 and any longer prefix inside it up to /24. A /25 is longer than /24, 172.21.0.0 is outside the block, and 0.0.0.0/0 is only matched by an entry for the default route.",
+      },
+      {
+        id: "implicit",
+        kind: "single",
+        lesson: 2,
+        prompt: "The fixed route map EIGRP-TO-OSPF has one statement: permit 10, match ip address prefix-list ACQUIRED. What happens to a route 10.77.0.0/16 and to the default route learned from EIGRP?",
+        options: [
+          { id: "a", label: "Both are redistributed, because a permit statement lets every route through." },
+          { id: "b", label: "Both are redistributed with their metrics unchanged." },
+          { id: "c", label: "Neither is redistributed: they match no statement, so the route map's implicit deny rejects them." },
+          { id: "d", label: "Only the default route is redistributed, because it is the shortest prefix." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 2: a route map ends in an implicit deny, so a route that matches no statement is rejected. That is exactly what keeps Brightwater's default route out; add a permit statement with no match only when you want everything else through.",
+      },
+      {
+        id: "problems",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Why do our core routers see only 172.20.0.0/16 and why does Brightwater see none of our routes? Pick the two faults in the contractor's configuration.",
+        options: [
+          { id: "subnets", label: "The redistribute command into OSPF has no subnets keyword, so only classful networks are redistributed and most subnets are missed." },
+          { id: "metric", label: "The redistribute command into EIGRP has no metric, so the routes are never advertised." },
+          { id: "as", label: "EIGRP autonomous system 100 cannot be redistributed because it is a number lower than the OSPF process." },
+          { id: "oneway", label: "Redistribution is one direction at a time, so one command covers both protocols." },
+        ],
+        answer: ["subnets", "metric"],
+        explanation:
+          "Lesson 3: redistribution into OSPF on IOS needs subnets, and redistribution into EIGRP needs a seed metric (in the command or from default-metric) because the protocols' metrics cannot be compared. Redistribution is one direction per command, so both commands are needed.",
+      },
+      {
+        id: "default",
+        kind: "single",
+        lesson: 4,
+        prompt: "Brightwater's old firewall advertises a default route that now appears in our OSPF network. Which change keeps it out while letting the acquired subnets in?",
+        options: [
+          { id: "a", label: "Add a prefix list entry permit 0.0.0.0/0 le 32 so the filter is complete." },
+          { id: "b", label: "Redistribute through a route map that matches the ACQUIRED prefix list (172.20.0.0/16 le 24), which does not include 0.0.0.0/0." },
+          { id: "c", label: "Remove the EIGRP process from B1 and B2 so nothing can be learned." },
+          { id: "d", label: "Lower the OSPF cost on R7 so its own default route wins." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: the most precise filter is a route map on the redistribute command, and it should name exactly the routes allowed in. A prefix list with le 32 matches every route, including the default, and changing costs does not stop a bad default from entering.",
+      },
+      {
+        id: "dlist",
+        kind: "single",
+        lesson: 4,
+        prompt: "An engineer wants to hide 172.20.9.0/24 from every OSPF router, and puts a distribute list in on core router R7. What does that do?",
+        options: [
+          { id: "a", label: "It hides the route from every router in the area, because the LSAs are filtered at R7." },
+          { id: "b", label: "It stops R7 from installing the route in its own table, but the LSAs are still flooded and other routers still have it." },
+          { id: "c", label: "It removes the route from the EIGRP topology table on B1." },
+          { id: "d", label: "It does nothing, because distribute lists cannot be used with OSPF at all." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: in a link-state protocol such as OSPF, a distribute list in changes only the local routing table. To keep a route from other routers, filter where it enters OSPF, in the redistribution route map, or at an ABR.",
+      },
+      {
+        id: "loop",
+        kind: "single",
+        lesson: 5,
+        prompt: "What most likely caused the traffic to bounce between B1 and B2 during the outage?",
+        options: [
+          { id: "a", label: "A duplicate router ID on B1 and B2." },
+          { id: "b", label: "Redistribution in both directions at two boundary routers with no tags or filters, so routes came back into their original protocol through the other router." },
+          { id: "c", label: "The OSPF seed cost of 20 is too low." },
+          { id: "d", label: "Brightwater's firewall is advertising a default route." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: a route redistributed from A into B at one router and back into A at another returns as an external route with the wrong metric, and traffic can loop or take a worse path, often only when a link fails. Tags and filters stop it, or redistribute at a single point only.",
+      },
+      {
+        id: "tags",
+        kind: "table",
+        lesson: 5,
+        prompt: "Tag 100 marks routes that started in EIGRP; tag 110 marks routes that started in OSPF. Complete the loop-safe route maps. Pick what each statement does.",
+        columns: ["Statement does"],
+        rows: [
+          { id: "oe10", label: "route-map OSPF-TO-EIGRP deny 10 (match tag ...)", cells: [{ id: "oe10-c", column: "Statement does" }] },
+          { id: "oe20", label: "route-map OSPF-TO-EIGRP permit 20", cells: [{ id: "oe20-c", column: "Statement does" }] },
+          { id: "eo10", label: "route-map EIGRP-TO-OSPF deny 10 (match tag ...)", cells: [{ id: "eo10-c", column: "Statement does" }] },
+          { id: "eo20", label: "route-map EIGRP-TO-OSPF permit 20", cells: [{ id: "eo20-c", column: "Statement does" }] },
+        ],
+        options: [
+          { id: "d100", label: "Refuses routes carrying tag 100" },
+          { id: "d110", label: "Refuses routes carrying tag 110" },
+          { id: "s110", label: "Lets the rest through and sets tag 110" },
+          { id: "s100", label: "Lets the rest through and sets tag 100" },
+        ],
+        answer: { "oe10-c": "d100", "oe20-c": "s110", "eo10-c": "d110", "eo20-c": "s100" },
+        explanation:
+          "Lesson 5: when redistributing from A into B you set a tag, and when redistributing from B into A you deny any route that carries that tag. A route that came from EIGRP (tag 100) must never be sent back into EIGRP, and one that came from OSPF (tag 110) must never be sent back into OSPF.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the safe rollout in order.",
+        items: [
+          { id: "second", label: "Add the second boundary router with the same tagged route maps" },
+          { id: "maps", label: "Write the route maps with tags, seed metrics and the deny statements" },
+          { id: "fail", label: "Shut a link on purpose and check the routing table and a traceroute" },
+          { id: "prefix", label: "Write the prefix list for the acquired block" },
+          { id: "first", label: "Redistribute at one boundary router only" },
+          { id: "check", label: "Check the routes, the tags and the applications" },
+        ],
+        answer: ["prefix", "maps", "first", "check", "fail", "second"],
+        explanation:
+          "Lesson 5: redistributing at one point cannot loop, so prove the filters and tags there first, then test the failure cases (a design can loop only when a link fails), and only then add the second boundary router with the same tags.",
+      },
+      {
+        id: "pbr",
+        kind: "single",
+        lesson: 6,
+        prompt: "Guests still leave by the main link. What is wrong with the policy on G1?",
+        options: [
+          { id: "a", label: "The route map is applied on the outgoing interface Gi0/2, but PBR acts on packets arriving, so it belongs on Gi0/1, the guest-facing interface." },
+          { id: "b", label: "A packet that matches no clause is dropped, so guest packets never leave." },
+          { id: "c", label: "The next hop 203.0.113.2 must be a loopback address." },
+          { id: "d", label: "PBR only works on traffic generated by the router itself." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: ip policy route-map acts on packets as they arrive on an interface, so it goes on the interface where the guest traffic enters. Packets that match no clause are routed normally, not dropped, and the router's own traffic needs the separate local policy command.",
+      },
+    ],
+  },
 ];

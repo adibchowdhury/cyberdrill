@@ -1484,7 +1484,7 @@
             "slug": "merge-two-networks-after-an-acquisition",
             "title": "Merge Two Networks After an Acquisition",
             "scenario": "The company bought another firm that runs a different routing protocol. Connect the networks without routing loops.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
