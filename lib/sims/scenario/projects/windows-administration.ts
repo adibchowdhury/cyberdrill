@@ -5266,4 +5266,179 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "microsoft-azure-fundamentals",
+    slug: "set-up-an-azure-environment",
+    ticket: {
+      id: "REQ-2059",
+      title: "Set Up an Azure Environment",
+      priority: "Normal",
+      from: "Priya Raman, IT Director",
+      request:
+        "We are starting in Azure. Set it up properly from day one: separate production and test, a hub network, access that follows least privilege, and cost controls so the first invoice holds no surprises.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the planned layout and the office network ranges.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Azure from day one\n\nHi,\nWe have one Azure subscription and the board wants us live in a month. All our customers are in the UK and our contracts say their data stays in the UK. The IT admins need to manage test freely but must not be able to touch production or hand out access. Finance wants to know which team every pound belongs to, and a warning before we overspend. Our test VM was shut down from inside Windows last week and the bill did not drop, so I would like that explained.\nThanks, Priya",
+      },
+      {
+        id: "layout",
+        title: "Planned layout",
+        kind: "table",
+        body:
+          "Item | Planned name | Notes\nProduction group | rg-prod | Holds vnet-hub and production workloads\nTest group | rg-test | Holds test workloads\nHub network | vnet-hub | Needs two subnets: shared services and applications\nAccess | grp-it-admins | Entra group of the five IT admins\nCost center tag | CostCenter=1234 | Finance code for IT",
+      },
+      {
+        id: "ranges",
+        title: "Network ranges already in use",
+        kind: "table",
+        body:
+          "Network | Range\nOffice LAN | 10.20.0.0/16\nData center | 10.50.0.0/16\nProposed Azure hub | 10.100.0.0/16\nProposed subnets | 10.100.1.0/24 and 10.100.2.0/24",
+      },
+    ],
+    parts: [
+      {
+        id: "layers",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each Azure layer to its job.",
+        columns: ["Job"],
+        rows: [
+          { id: "tenant", label: "Tenant", cells: [{ id: "tenant-job", column: "Job" }] },
+          { id: "sub", label: "Subscription", cells: [{ id: "sub-job", column: "Job" }] },
+          { id: "rg", label: "Resource group", cells: [{ id: "rg-job", column: "Job" }] },
+        ],
+        options: [
+          { id: "dir", label: "The organization's Entra ID directory of users, groups and apps" },
+          { id: "bill", label: "A billing and access boundary" },
+          { id: "life", label: "A container for resources that share a lifecycle" },
+          { id: "vm", label: "One virtual machine, disk or network" },
+        ],
+        answer: { "tenant-job": "dir", "sub-job": "bill", "rg-job": "life" },
+        explanation:
+          "Lesson 1: the tenant is the Entra ID directory, the subscription is the billing and access boundary, and a resource group holds resources with a shared lifecycle. A single VM or network is a resource.",
+      },
+      {
+        id: "groups",
+        kind: "single",
+        lesson: 1,
+        prompt: "How should production and test be organized, and what must the team remember about deleting?",
+        options: [
+          { id: "a", label: "Separate resource groups, rg-prod and rg-test, with names that show purpose. Deleting a resource group deletes everything inside it, so check what it holds first." },
+          { id: "b", label: "One resource group for everything, to keep it simple, and tags to tell environments apart." },
+          { id: "c", label: "Separate resource groups named test1 and test2, since names can be fixed later." },
+          { id: "d", label: "Delete the resource group to remove a single resource; the other resources are unaffected." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: one group per environment means one wrong deletion or broad permission does not hit both, and a naming convention makes the purpose clear. Deleting a resource group removes every resource in it.",
+      },
+      {
+        id: "region",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Choose the region. Select every statement that is correct for Priya's situation.",
+        options: [
+          { id: "a", label: "Pick a region by distance to users, service availability, price and data residency." },
+          { id: "b", label: "Because customer data must stay in the UK, choose a UK region and check it offers the VM sizes needed." },
+          { id: "c", label: "Where the region offers availability zones, spreading production across them keeps it running if one zone fails." },
+          { id: "d", label: "Use the portal's default region, because it is the right one for most companies." },
+          { id: "e", label: "A resource group's location guarantees every resource inside it is in that region." },
+          { id: "f", label: "Spread one application across several regions by default; traffic between regions is free." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 2: data residency decides the geography, and VM sizes differ by region, so check before the design is approved. Zones protect against a zone failure. The portal default is not a decision, a group's location holds only its metadata, and cross-region traffic costs more and is slower.",
+      },
+      {
+        id: "vnet",
+        kind: "table",
+        lesson: 3,
+        prompt: "Fill in the hub network plan from the ranges already in use.",
+        columns: ["Value"],
+        rows: [
+          { id: "space", label: "Address space of vnet-hub", cells: [{ id: "space-v", column: "Value" }] },
+          { id: "sn1", label: "Subnet for shared services", cells: [{ id: "sn1-v", column: "Value" }] },
+          { id: "usable", label: "Usable addresses in a /24 subnet", cells: [{ id: "usable-v", column: "Value" }] },
+        ],
+        options: [
+          { id: "a16", label: "10.100.0.0/16" },
+          { id: "a20", label: "10.20.0.0/16 (office range)" },
+          { id: "s1", label: "10.100.1.0/24" },
+          { id: "s2", label: "10.100.0.0/16 again, as a subnet inside itself" },
+          { id: "u251", label: "251" },
+          { id: "u254", label: "254" },
+        ],
+        answer: { "space-v": "a16", "sn1-v": "s1", "usable-v": "u251" },
+        explanation:
+          "Lesson 3: the hub uses 10.100.0.0/16 because it overlaps neither the office nor the data center, subnets are slices such as 10.100.1.0/24, and Azure reserves five addresses in every subnet, so a /24 has 251 usable.",
+      },
+      {
+        id: "network",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Select every correct statement about securing and connecting the hub network.",
+        options: [
+          { id: "a", label: "An NSG holds allow and deny rules; the lowest priority number is checked first." },
+          { id: "b", label: "Do not open RDP (TCP 3389) to the whole internet in an NSG rule." },
+          { id: "c", label: "Peering is not transitive: if A peers with B and B with C, A and C need their own peering." },
+          { id: "d", label: "A hub and spoke layout puts shared services in the hub, with application networks peered to it." },
+          { id: "e", label: "Peering passes traffic through a middle network automatically." },
+          { id: "f", label: "Inbound traffic from the internet is allowed by default, so add rules to block it." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 3: NSG rules are checked from the lowest priority number, management ports should never be open to the internet, peering is not transitive, and hub and spoke is the common layout. Inbound traffic is blocked unless a public address and an NSG rule allow it.",
+      },
+      {
+        id: "rbac",
+        kind: "table",
+        lesson: 4,
+        prompt: "Give the IT admins the access Priya described. Fill in the role assignment.",
+        columns: ["Choice"],
+        rows: [
+          { id: "who", label: "Security principal", cells: [{ id: "who-c", column: "Choice" }] },
+          { id: "role", label: "Role", cells: [{ id: "role-c", column: "Choice" }] },
+          { id: "scope", label: "Scope", cells: [{ id: "scope-c", column: "Choice" }] },
+        ],
+        options: [
+          { id: "grp", label: "grp-it-admins (the group)" },
+          { id: "five", label: "The five admins' individual accounts" },
+          { id: "contrib", label: "Contributor" },
+          { id: "owner", label: "Owner" },
+          { id: "rgtest", label: "Resource group rg-test" },
+          { id: "subs", label: "The whole subscription" },
+        ],
+        answer: { "who-c": "grp", "role-c": "contrib", "scope-c": "rgtest" },
+        explanation:
+          "Lesson 4: assign to a group so staff changes are membership changes, use Contributor because it can manage resources but cannot grant access (Owner can), and use the smallest scope, rg-test, so production stays out of reach. Azure roles are also separate from Entra roles such as Global Administrator.",
+      },
+      {
+        id: "cost",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Select every cost control or fact that applies to Priya's questions.",
+        options: [
+          { id: "a", label: "Tag resources with CostCenter=1234 so Cost Management can group spending by team." },
+          { id: "b", label: "Tags are not inherited from the resource group automatically, so tag each resource or use Azure Policy." },
+          { id: "c", label: "Create a budget with an alert at 80% so the team is warned before the limit." },
+          { id: "d", label: "Deallocate a VM through Azure to end its compute charge; shutting down inside Windows leaves it billed." },
+          { id: "e", label: "A budget stops spending once the amount is reached." },
+          { id: "f", label: "Tagging the resource group is enough; every resource inside gets the tag." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 5: tags drive cost reports but are not inherited by default, a budget alerts at percentages you choose, and only deallocation ends compute billing. A budget does not stop spending on its own.",
+      },
+    ],
+  },
 ];

@@ -5976,7 +5976,7 @@
             "slug": "set-up-an-azure-environment",
             "title": "Set Up an Azure Environment",
             "scenario": "The company is starting in Azure. Organize subscriptions, networks and access properly from day one.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
