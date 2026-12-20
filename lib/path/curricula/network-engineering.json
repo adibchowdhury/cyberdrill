@@ -914,7 +914,7 @@
             "slug": "stop-a-network-meltdown",
             "title": "Stop a Network Meltdown",
             "scenario": "Someone plugged in a cable and the network crawled to a halt. Find the loop and make sure it cannot happen again.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
