@@ -268,4 +268,17 @@ test("Zeek beacon lab: the mistakes the lessons warn about are rejected", () => 
   assert.equal(isCorrect(part("writeup"), ["pair", "rhythm", "source", "family"]), false);
 });
 
+test("SIEM onboarding lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "siem-fundamentals", "onboard-a-log-source-to-the-siem")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // A SIEM does not prevent exports, UDP syslog is not the plan, and debug output is not a priority event.
+  assert.equal(isCorrect(part("limits"), "stop"), false);
+  assert.equal(isCorrect(part("method"), "udp"), false);
+  assert.equal(isCorrect(part("events"), ["auth", "roles", "export", "debug"]), false);
+  assert.equal(isCorrect(part("fix"), ["empty", "salary"]), false);
+  assert.equal(isCorrect(part("fix"), ["empty", "salary", "zone", "raw"]), false);
+  assert.equal(isCorrect(part("fields"), { user: "source.ip", ip: "user.name", result: "event.outcome", act: "event.action" }), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
