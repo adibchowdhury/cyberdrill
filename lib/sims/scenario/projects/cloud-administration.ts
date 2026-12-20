@@ -13921,4 +13921,373 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "finops-and-cost-management",
+    slug: "explain-the-cost-spike",
+    ticket: {
+      id: "INC-3055",
+      title: "Explain the Cost Spike",
+      priority: "High",
+      from: "Sofia Patel, Cloud Finance Lead",
+      request:
+        "The cloud bill is double last month's. Work out what happened, who owns it, and set things up so a spike like this cannot surprise us again.",
+      requirements: [
+        "Find the biggest changes",
+        "Name the owners",
+        "Create a budget with alerts",
+        "Recommend actions",
+        "Complete all parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sofia's message",
+        kind: "email",
+        body:
+          "Subject: November bill\n\nHi,\nOctober was about 4,000 and November is on course for about 8,200. Nobody has told me why. I looked at the chart today and the last day looks tiny, so I assume the bill is falling again. Finance wants a one-page explanation by Friday and a way to stop it recurring. I would also like each team to see its own costs.\nThanks, Sofia",
+      },
+      {
+        id: "byservice",
+        title: "Cost by service (monthly)",
+        kind: "table",
+        body:
+          "Service | October | November\nVirtual machines | 1,500 | 1,560\nStorage | 700 | 720\nLog Analytics | 400 | 2,950\nData transfer out | 150 | 1,700\nDatabases | 900 | 950\nOther | 350 | 320\nTotal | 4,000 | 8,200",
+      },
+      {
+        id: "daily",
+        title: "Log Analytics daily cost, grouped by resource",
+        kind: "table",
+        body:
+          "Resource | 1 to 11 Nov (per day) | From 12 Nov (per day)\nlaw-shop-prod | 13 | 14\nlaw-debug-orders | 0 | 190\n\nData transfer out, daily: roughly 5 until 8 Nov, then about 110 a day from 9 Nov. The resource is stshare-exports (a storage account), tagged owner=data-team, cost-center=2210.",
+      },
+      {
+        id: "activity",
+        title: "Activity log extract",
+        kind: "log",
+        body:
+          "2026-11-09 16:42 | tom.baker@contoso.example | Update storage account stshare-exports | public network access enabled; container 'exports' set to anonymous blob access\n2026-11-12 09:05 | amira.khan@contoso.example | Create Log Analytics workspace law-debug-orders | tags: (none)\n2026-11-12 09:20 | amira.khan@contoso.example | Update diagnostic settings on app-orders-prod | verbose logs sent to law-debug-orders\n\nNote: the cost data for the most recent day is still arriving.",
+      },
+      {
+        id: "tags",
+        title: "Tag coverage this month",
+        kind: "table",
+        body:
+          "Cost-center tag | Share of November cost\n1042 (web team) | 38%\n2210 (data team) | 27%\nNo cost-center tag | 35%\n\nThe resource group tags are not on the resources inside them. Two teams use the spellings CostCentre and cost-center.",
+      },
+    ],
+    parts: [
+      {
+        id: "scope",
+        kind: "single",
+        lesson: 1,
+        prompt: "Before reading the chart, what should you check first?",
+        options: [
+          { id: "a", label: "That the scope, date range and granularity are the right ones, so you are not looking at one subscription out of several." },
+          { id: "b", label: "Only the grand total, because grouping hides the truth." },
+          { id: "c", label: "That the forecast is switched off." },
+          { id: "d", label: "The cheapest service first." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: choose the right scope, date range, granularity and group-by before you read the chart. Looking at one subscription out of five, or only at the total, are common mistakes.",
+      },
+      {
+        id: "lastday",
+        kind: "single",
+        lesson: 1,
+        prompt: "Sofia thinks the bill is falling because the last day looks tiny. What do you tell her?",
+        options: [
+          { id: "a", label: "Usage data usually appears hours after the resource ran, so the most recent day is incomplete. Judge by complete days." },
+          { id: "b", label: "She is right: costs fall at the end of the month." },
+          { id: "c", label: "The tool is broken and the bill cannot be trusted." },
+          { id: "d", label: "The forecast is always wrong." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: costs are not instant, so today's chart is incomplete. Judging by the current day is a common mistake, and the report should say that data is still arriving.",
+      },
+      {
+        id: "grow",
+        kind: "table",
+        lesson: 5,
+        prompt: "Work from the top down using the cost-by-service table. Which services explain the change?",
+        columns: ["Service", "Role in the increase"],
+        rows: [
+          { id: "g1", label: "Log Analytics (400 to 2,950)", cells: [{ id: "g1", column: "Role in the increase" }] },
+          { id: "g2", label: "Data transfer out (150 to 1,700)", cells: [{ id: "g2", column: "Role in the increase" }] },
+          { id: "g3", label: "Virtual machines (1,500 to 1,560)", cells: [{ id: "g3", column: "Role in the increase" }] },
+        ],
+        options: [
+          { id: "main", label: "Main cause" },
+          { id: "other", label: "Second cause" },
+          { id: "normal", label: "Ordinary growth, not the cause" },
+        ],
+        answer: { g1: "main", g2: "other", g3: "normal" },
+        explanation:
+          "Lesson 5: confirm the period, find the services that grew, then narrow down. About 2,550 of the 4,200 increase is Log Analytics and about 1,550 is data transfer out. The biggest service is not the one that changed.",
+      },
+      {
+        id: "logcause",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which resource and change explains the Log Analytics increase?",
+        options: [
+          { id: "a", label: "law-debug-orders, created on 12 November and fed verbose logs by app-orders-prod." },
+          { id: "b", label: "law-shop-prod, whose daily cost barely moved." },
+          { id: "c", label: "The virtual machines." },
+          { id: "d", label: "A price rise by the provider." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: group by resource, find the day the cost stepped up and link it to a change in the activity log. Here the step from 0 to about 190 a day starts the day the workspace appeared and verbose diagnostics were switched on.",
+      },
+      {
+        id: "transfercause",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which change explains the jump in data transfer out from 9 November?",
+        options: [
+          { id: "a", label: "stshare-exports was opened to the public network and its container set to anonymous access on 9 November. Its owner must be told at once." },
+          { id: "b", label: "A free allowance reset on the 9th." },
+          { id: "c", label: "The December price list." },
+          { id: "d", label: "The orders app being deleted." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: link the finding to the activity log. Public access and a spike in outbound data may be a cost problem and a security problem, so tell the owner and the security team before changing anything.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the investigation in order.",
+        items: [
+          { id: "report", label: "Write the finding: what grew, by how much, why, who owns it and the recommended action" },
+          { id: "log", label: "Check the activity log for what changed on the day it stepped up" },
+          { id: "service", label: "Confirm the period, then find which service grew" },
+          { id: "resource", label: "Narrow to the resource group, then the resource, and compare with the same days last month" },
+        ],
+        answer: ["service", "resource", "log", "report"],
+        explanation:
+          "Lesson 5: work from the top down, link the change to the activity log, and report plainly with the owner and the action.",
+      },
+      {
+        id: "action",
+        kind: "table",
+        lesson: 5,
+        prompt: "Choose the recommended action for each finding.",
+        columns: ["Finding", "Action"],
+        rows: [
+          { id: "a1", label: "law-debug-orders: a debugging workspace nobody has tagged", cells: [{ id: "a1", column: "Action" }] },
+          { id: "a2", label: "stshare-exports: public and expensive, owned by the data team", cells: [{ id: "a2", column: "Action" }] },
+          { id: "a3", label: "Virtual machines: small normal growth", cells: [{ id: "a3", column: "Action" }] },
+        ],
+        options: [
+          { id: "ask", label: "Find the owner (Amira), confirm the debugging is finished, then reduce the logging or delete the workspace" },
+          { id: "escalate", label: "Tell the data team and security first, then close the public access if it is not needed" },
+          { id: "accept", label: "Accept it and keep watching" },
+          { id: "delete", label: "Delete it immediately without asking" },
+        ],
+        answer: { a1: "ask", a2: "escalate", a3: "accept" },
+        explanation:
+          "Lesson 5: deleting a resource before finding out who owns it is a common mistake. Work out the owner, confirm the cause and then resize, delete, schedule or accept.",
+      },
+      {
+        id: "tagcover",
+        kind: "single",
+        lesson: 3,
+        prompt: "35% of the cost has no cost-center tag. What does that mean for the report?",
+        options: [
+          { id: "a", label: "Over a third of the cost cannot be assigned to anyone. Fix tagging before relying on per-team numbers." },
+          { id: "b", label: "Nothing: untagged cost belongs to finance." },
+          { id: "c", label: "The tag filter is broken." },
+          { id: "d", label: "The tags will be applied to past costs automatically." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: tagging is only useful when it is complete, and tags added later do not relabel past costs. Report the untagged share every month; making it visible shrinks it.",
+      },
+      {
+        id: "tagfix",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes will improve tagging? Choose all that apply.",
+        options: [
+          { id: "names", label: "Agree one spelling, such as CostCenter, instead of CostCentre and cost-center" },
+          { id: "policy", label: "Use Azure Policy to require an owner or cost-center tag at creation" },
+          { id: "inherit", label: "Turn on tag inheritance in Cost Management, because resource group tags are not copied to resources" },
+          { id: "merge", label: "Add tags with az tag update --operation merge so existing tags are kept" },
+          { id: "names2", label: "Use each person's name as the tag value, so it is obvious who to blame" },
+        ],
+        answer: ["names", "policy", "inherit", "merge"],
+        explanation:
+          "Lesson 3: inconsistent spellings become separate groups, a policy at creation is easier than chasing tags, resource group tags do not reach the resources, and personal names go stale when people move.",
+      },
+      {
+        id: "awstag",
+        kind: "single",
+        lesson: 3,
+        prompt: "The company also tags its AWS instances with CostCenter but the tag is missing from Cost Explorer. What is missing?",
+        options: [
+          { id: "a", label: "The tag must be activated as a cost allocation tag in the Billing console, and may take up to a day to appear." },
+          { id: "b", label: "Nothing: AWS tags never appear in cost reports." },
+          { id: "c", label: "The tag needs to be renamed in lowercase." },
+          { id: "d", label: "Past costs are re-labelled once a month." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: in AWS a tag must be activated as a cost allocation tag before it appears in cost reports, and it does not relabel past costs.",
+      },
+      {
+        id: "budget",
+        kind: "multi",
+        lesson: 2,
+        prompt: "How should the new budgets be set up? Choose all that apply.",
+        options: [
+          { id: "thresholds", label: "Alerts at several thresholds such as 50, 80 and 100 percent" },
+          { id: "forecast", label: "A forecasted alert at 100 percent, so the warning comes before the money is spent" },
+          { id: "team", label: "A tighter budget for each team or project, as well as one for the subscription" },
+          { id: "recipients", label: "Recipients that are a shared mailbox or group, tested so a mistyped address does not defeat the alert" },
+          { id: "stop", label: "Rely on the budget to switch resources off when it is reached" },
+        ],
+        answer: ["thresholds", "forecast", "team", "recipients"],
+        explanation:
+          "Lesson 2: a budget warns by default and does not stop spending. Alerting only at 100 percent of actual spend is too late, one big budget makes nobody responsible, and an alert nobody reads is the same as no alert.",
+      },
+      {
+        id: "budgetstop",
+        kind: "single",
+        lesson: 2,
+        prompt: "The budget is exceeded at 3 a.m. and nothing stops. A manager asks why. What is true?",
+        options: [
+          { id: "a", label: "A budget only warns by default, and cost data lags, so the alert can arrive hours late. Stopping resources needs a budget action or an automation behind an action group." },
+          { id: "b", label: "Budgets always switch off the most expensive resource." },
+          { id: "c", label: "Budgets run in real time." },
+          { id: "d", label: "The budget was deleted automatically." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a budget is a safety net, not a real-time brake. AWS Budgets actions or an Azure action group runbook can respond automatically when a threshold is crossed.",
+      },
+      {
+        id: "anomaly",
+        kind: "single",
+        lesson: 5,
+        prompt: "What would have caught the November spike in days instead of weeks?",
+        options: [
+          { id: "a", label: "Cost anomaly detection alerts (Azure anomaly alerts, AWS Cost Anomaly Detection) sent to a team that reads them." },
+          { id: "b", label: "Waiting for the invoice." },
+          { id: "c", label: "A yearly review." },
+          { id: "d", label: "Turning off cost data." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: anomaly detection watches for spending that departs from the usual pattern. Fixing the spike but setting no alert for next time is a common mistake.",
+      },
+      {
+        id: "showback",
+        kind: "table",
+        lesson: 4,
+        prompt: "Sofia wants each team to see its own costs. Match the terms.",
+        columns: ["Term", "Meaning"],
+        rows: [
+          { id: "s1", label: "Showback", cells: [{ id: "s1", column: "Meaning" }] },
+          { id: "s2", label: "Chargeback", cells: [{ id: "s2", column: "Meaning" }] },
+          { id: "s3", label: "Cost allocation rule", cells: [{ id: "s3", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "show", label: "Reports each team's cost to them without moving money" },
+          { id: "charge", label: "Bills the cost to the team's own budget" },
+          { id: "rule", label: "Splits shared costs between owners by an agreed rule" },
+          { id: "tag", label: "A name and value pair on a resource" },
+        ],
+        answer: { s1: "show", s2: "charge", s3: "rule" },
+        explanation:
+          "Lesson 4: showback creates awareness, chargeback moves cost into team budgets, and allocation rules or AWS Cost Categories divide shared costs.",
+      },
+      {
+        id: "start",
+        kind: "single",
+        lesson: 4,
+        prompt: "With 35% of costs untagged, which model should the company start with?",
+        options: [
+          { id: "a", label: "Showback, with a written shared-cost rule agreed with finance and the team leads." },
+          { id: "b", label: "Chargeback straight away, so teams feel it." },
+          { id: "c", label: "Neither, until every cost is perfect." },
+          { id: "d", label: "Chargeback for the data team only, as a punishment." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: showback is the usual starting point. Starting chargeback before the tags are reliable means arguing about every number, and showback should be information, not blame.",
+      },
+      {
+        id: "report",
+        kind: "multi",
+        lesson: 4,
+        prompt: "What should each team's monthly report contain? Choose all that apply.",
+        options: [
+          { id: "total", label: "Total cost and the change from last month" },
+          { id: "top", label: "The top three services" },
+          { id: "untagged", label: "The untagged remainder" },
+          { id: "sched", label: "Delivery to the team on a schedule" },
+          { id: "blame", label: "A list of the people to blame" },
+        ],
+        answer: ["total", "top", "untagged", "sched"],
+        explanation:
+          "Lesson 4: one monthly report per team with the total, the change, the top services and the untagged remainder, sent to the people who can change the spending. Treating showback as blame defeats its purpose.",
+      },
+      {
+        id: "finops",
+        kind: "table",
+        lesson: 6,
+        prompt: "Place each activity in the FinOps lifecycle stage it belongs to.",
+        columns: ["Activity", "Stage"],
+        rows: [
+          { id: "f1", label: "Tagging and showback reports", cells: [{ id: "f1", column: "Stage" }] },
+          { id: "f2", label: "Rightsizing and commitment discounts", cells: [{ id: "f2", column: "Stage" }] },
+          { id: "f3", label: "Budgets with named owners and a monthly review", cells: [{ id: "f3", column: "Stage" }] },
+        ],
+        options: [
+          { id: "inform", label: "Inform" },
+          { id: "optimize", label: "Optimize" },
+          { id: "operate", label: "Operate" },
+        ],
+        answer: { f1: "inform", f2: "optimize", f3: "operate" },
+        explanation:
+          "Lesson 6: Inform shows who spends what, Optimize acts on it and Operate makes the loop routine. Allocation comes before optimization, and the framework names have been revised, so cite the current version.",
+      },
+      {
+        id: "focus",
+        kind: "single",
+        lesson: 6,
+        prompt: "The company will add AWS costs to the same report. What does FOCUS give you?",
+        options: [
+          { id: "a", label: "A common set of columns and meanings for cost data, such as BilledCost, EffectiveCost and ServiceName, so one query can cover both clouds. It does not make the services identical." },
+          { id: "b", label: "Automatic removal of all cost differences between providers." },
+          { id: "c", label: "Discounts from every provider." },
+          { id: "d", label: "A replacement for tags." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: FOCUS standardizes the columns, not the services or how each provider discounts. Filter on ChargeCategory before comparing BilledCost across months, so a one-off purchase is not mistaken for usage.",
+      },
+      {
+        id: "cli",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which command shows November's AWS cost by service, as a monthly total?",
+        options: [
+          { id: "a", label: "aws ce get-cost-and-usage --time-period Start=2026-11-01,End=2026-12-01 --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE" },
+          { id: "b", label: "aws ce get-cost-and-usage --time-period Start=2026-11-01,End=2026-11-30 --granularity MONTHLY --group-by Type=DIMENSION,Key=SERVICE" },
+          { id: "c", label: "aws budgets create-budget --account-id 111122223333" },
+          { id: "d", label: "aws ec2 create-tags --resources i-0abc1234567890def" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the end date is exclusive, so End=2026-12-01 covers all of November, and the call needs the metric as well as the grouping.",
+      },
+    ],
+  },
 ];
