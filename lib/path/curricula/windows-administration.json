@@ -4003,7 +4003,7 @@
             "slug": "restore-a-deleted-folder-and-fix-backups",
             "title": "Restore a Deleted Folder and Fix Backups",
             "scenario": "A critical folder was deleted and nobody is sure the backups work. Restore it and fix the backup plan.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

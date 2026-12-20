@@ -10044,4 +10044,195 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "backup-and-recovery",
+    slug: "restore-a-deleted-folder-and-fix-backups",
+    ticket: {
+      id: "INC-2041",
+      title: "Restore a Deleted Folder and Fix Backups",
+      priority: "Critical",
+      from: "Omar Haddad, Finance Lead",
+      request:
+        "Someone deleted the Finance\\Budgets folder and we do not know if the backups work. Get the folder back with its permissions, and fix the backup plan so this cannot catch us out again.",
+      requirements: [
+        "Use the evidence on this page: Omar's message, the backup versions on HQ-FS01 and the backup event log.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "message",
+        title: "Omar's message",
+        kind: "email",
+        body:
+          "Subject: URGENT - budgets folder gone\n\nThe whole Finance\\Budgets folder on D: disappeared on Wednesday 16 December around 14:10. We need it back with the same access it had, and I do not want to lose more than a day of changes in future. IT said \"the backup runs every night\" but nobody has ever tried to restore anything.\nOmar",
+      },
+      {
+        id: "versions",
+        title: "wbadmin get versions on HQ-FS01",
+        kind: "log",
+        body:
+          "Backup time: 12/14/2026 9:00 PM\nBackup target: Fixed Disk labeled E:\nVersion identifier: 12/14/2026-21:00\nCan recover: Volume(s), File(s)\n\nBackup time: 12/15/2026 9:00 PM\nBackup target: Fixed Disk labeled E:\nVersion identifier: 12/15/2026-21:00\nCan recover: Volume(s), File(s)\n\nBackup time: 12/16/2026 9:00 PM\nBackup target: Fixed Disk labeled E:\nVersion identifier: 12/16/2026-21:00\nCan recover: Volume(s), File(s)",
+      },
+      {
+        id: "eventlog",
+        title: "Backup event log and checks",
+        kind: "log",
+        body:
+          "12/16 21:00  Backup completed. Items: D:\\ (Finance\\Budgets is absent: deleted at 14:10)\n12/15 21:00  Backup completed. Items: D:\\ including Finance\\Budgets\n\nPS> vssadmin list shadowstorage\nFor volume: (D:)  Used: 1.2 GB  Maximum: UNBOUNDED\nShadow copies on D:: disabled\n\nPS> Get-SmbShareAccess -Name \"Backups\"\nBackups  Everyone  Allow  Full   (a share on the file server, reachable by every domain user)",
+      },
+    ],
+    parts: [
+      {
+        id: "backup-types",
+        kind: "table",
+        lesson: 1,
+        prompt: "Fill in the table: which backup type matches each description?",
+        columns: ["Backup type"],
+        rows: [
+          { id: "inc", label: "A restore needs the last full backup plus every backup made after it", cells: [{ id: "inc-type", column: "Backup type" }] },
+          { id: "diff", label: "A restore needs the last full backup plus only the latest backup, which grows each day", cells: [{ id: "diff-type", column: "Backup type" }] },
+          { id: "full", label: "Copies everything selected, the simplest restore but the slowest and largest to create", cells: [{ id: "full-type", column: "Backup type" }] },
+        ],
+        options: [
+          { id: "full", label: "Full" },
+          { id: "incremental", label: "Incremental" },
+          { id: "differential", label: "Differential" },
+        ],
+        answer: { "inc-type": "incremental", "diff-type": "differential", "full-type": "full" },
+        explanation:
+          "Lesson 1: a full backup copies everything selected; an incremental copies what changed since the last backup of any kind, so a restore needs the full plus every incremental; a differential copies what changed since the last full, so a restore needs the full plus the latest differential.",
+      },
+      {
+        id: "three-two-one",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Omar wants to lose no more than a day. Select every statement that is true.",
+        options: [
+          { id: "a", label: "A recovery point objective of 24 hours means a daily backup is enough." },
+          { id: "b", label: "The recovery time objective is how long a restore may take before the business is hurt." },
+          { id: "c", label: "A backup stored on a share that every domain user can write to is a safe copy against ransomware." },
+          { id: "d", label: "The 3-2-1 rule means three copies, on two kinds of storage, with one copy off site or offline." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 1: RPO is how much data you can afford to lose and RTO is how long a restore may take. A copy that ransomware can reach with the same credentials, such as the open Backups share in the log, is not a safe copy.",
+      },
+      {
+        id: "schedule-steps",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps in order to set up a daily 9 PM Windows Server Backup of D: to the local disk E:.",
+        items: [
+          { id: "apply", label: "Apply the policy with Set-WBPolicy" },
+          { id: "target", label: "Add the backup target E:" },
+          { id: "feature", label: "Install the Windows-Server-Backup feature" },
+          { id: "time", label: "Set the schedule to 21:00" },
+          { id: "spec", label: "Add D: as the item to back up" },
+          { id: "policy", label: "Create an empty policy with New-WBPolicy" },
+        ],
+        answer: ["feature", "policy", "spec", "target", "time", "apply"],
+        explanation:
+          "Lesson 2: the feature provides the WindowsServerBackup module; the policy then collects what to back up, where to put it and when, and Set-WBPolicy makes the schedule take effect.",
+      },
+      {
+        id: "target",
+        kind: "single",
+        lesson: 2,
+        prompt: "Omar wants several nightly restore points to choose from. Where should the scheduled backup go?",
+        options: [
+          { id: "a", label: "A dedicated local disk or volume, which keeps several restore points." },
+          { id: "b", label: "A network share, which keeps every night's backup." },
+          { id: "c", label: "The D: volume being backed up, to avoid buying another disk." },
+          { id: "d", label: "Nowhere: shadow copies are enough." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a scheduled backup to a network share keeps only the latest backup because each run replaces the one before it, so a local disk or volume is needed for several restore points. The backup must also be on a different disk from the data.",
+      },
+      {
+        id: "shadow",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Shadow copies are disabled on D:. Select every statement that is true about turning them on.",
+        options: [
+          { id: "a", label: "Users could then recover their own deleted or overwritten files from the Previous Versions tab." },
+          { id: "b", label: "By default, copies are taken at 7 AM and 12 noon on weekdays, up to 64 per volume." },
+          { id: "c", label: "Shadow copies replace the need for backups, because they hold earlier versions." },
+          { id: "d", label: "Shadow copies live on the same disk as the data, so a failed disk takes both." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 3: Previous Versions lets users recover files without calling the help desk, with default copies at 7 AM and noon on weekdays and at most 64 per volume. But shadow copies are not a backup: they share the data's disk.",
+      },
+      {
+        id: "third-party",
+        kind: "table",
+        lesson: 4,
+        prompt: "Fill in the table: match each part of a third-party backup tool such as Veeam to its job.",
+        columns: ["Part"],
+        rows: [
+          { id: "job", label: "Says what to protect, when and where", cells: [{ id: "job-part", column: "Part" }] },
+          { id: "storage", label: "The storage that holds the backups", cells: [{ id: "storage-part", column: "Part" }] },
+          { id: "phys", label: "Protects a physical server or workstation", cells: [{ id: "phys-part", column: "Part" }] },
+        ],
+        options: [
+          { id: "job", label: "Backup job" },
+          { id: "repo", label: "Repository" },
+          { id: "agent", label: "Agent" },
+        ],
+        answer: { "job-part": "job", "storage-part": "repo", "phys-part": "agent" },
+        explanation:
+          "Lesson 4: a backup job says what to protect, when and where; the repository is the storage that holds the backups; agents protect physical servers and workstations. For one file server, Windows Server Backup is enough; a third-party tool pays off across many machines.",
+      },
+      {
+        id: "version",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which backup version should Finance\\Budgets be restored from, to lose the least work?",
+        options: [
+          { id: "a", label: "12/15/2026-21:00, the latest backup taken before the deletion at 14:10 on 12/16." },
+          { id: "b", label: "12/16/2026-21:00, because it is the newest." },
+          { id: "c", label: "12/14/2026-21:00, because older backups are always safer." },
+          { id: "d", label: "None: the folder cannot be restored because the backup ran after the deletion." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: work out what was lost and when it was last good. The 12/16 backup ran after the deletion and does not contain the folder, so the newest backup that does is 12/15 at 9 PM.",
+      },
+      {
+        id: "restore-options",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Select every choice that belongs in the restore.",
+        options: [
+          { id: "a", label: "Choose File and folder recovery for D:\\Finance\\Budgets from the 12/15 version." },
+          { id: "b", label: "Restore the access control list permissions with the files, as wbadmin does with -restoreAllPermissions." },
+          { id: "c", label: "Restore to an alternate location first if newer work might exist, then check the result." },
+          { id: "d", label: "Run a system state recovery, because a folder was lost." },
+          { id: "e", label: "Skip checking the permissions: the files being present is enough." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: a deleted folder is a file and folder recovery, not a system state recovery. Keep the permissions on so users keep their access, restore to an alternate location when unsure so newer work is not overwritten, and check the result and the permissions afterwards.",
+      },
+      {
+        id: "test-restore",
+        kind: "multi",
+        lesson: 6,
+        prompt: "The log shows the jobs completed, yet nobody had tried a restore. Select every item for the test-restore plan.",
+        options: [
+          { id: "a", label: "A job that reports it ran does not prove the data can be recovered; only a restore does." },
+          { id: "b", label: "Test on a schedule, such as monthly for important systems, and after big changes." },
+          { id: "c", label: "Measure the restore time against the RTO, and change the design if it is too slow." },
+          { id: "d", label: "Document each test: date, backup used, time taken, who checked it and what went wrong." },
+          { id: "e", label: "Test once at setup; a backup that worked once will keep working." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 6: backup jobs report that they ran, not that the data can be recovered. Test each kind of restore on a schedule, measure the time against the RTO, verify the contents and write down the result, which also helps in audits.",
+      },
+    ],
+  },
 ];
