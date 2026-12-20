@@ -1003,6 +1003,19 @@ test("Privileged access lab: the mistakes the lessons warn about are rejected", 
   assert.equal(isCorrect(part("steps"), ["confirm", "retrieve", "use", "review", "rotate"]), false);
 });
 
+test("MPLS circuit lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "mpls-and-provider-networks", "troubleshoot-a-carrier-mpls-circuit")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  assert.equal(isCorrect(part("established"), "ping"), false);
+  assert.equal(isCorrect(part("why"), "as"), false);
+  // The /16 through Null0 would be announced and then filtered by the provider.
+  assert.equal(isCorrect(part("fix"), "null"), false);
+  assert.equal(isCorrect(part("trace"), "loss"), false);
+  assert.equal(isCorrect(part("ticket"), ["id", "cmds", "adv", "down"]), false);
+  assert.equal(isCorrect(part("order"), ["ping", "layer", "bgp", "advert", "ticket"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
