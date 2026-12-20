@@ -5441,4 +5441,164 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "identity-threat-detection",
+    slug: "triage-a-lateral-movement-alert",
+    ticket: {
+      id: "SEC-4471",
+      title: "Triage a Lateral Movement Alert",
+      priority: "High",
+      from: "Dana Ortiz, Security Operations Lead",
+      request:
+        "Defender for Identity raised an alert overnight: the service account svc-backup signed in to several servers it has never touched. Decide whether it is real, contain it without destroying evidence, and tell me what to tune so we stop wasting time on the noise.",
+      requirements: [
+        "Use the evidence on this page: the alert, the sensor list and the hunting results.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alert",
+        title: "Defender for Identity alert",
+        kind: "log",
+        body:
+          "Incident 8812 (2 alerts, severity High)\nAlert 1: Suspected identity theft (pass-the-hash) - Lateral movement\n  Account: CORP\\svc-backup (service account)\n  Source computer: WKS-0417 (192.0.2.57)\n  Targets: APP01, FS01, SQL02\n  Time: 02:11-02:19 UTC, NTLM authentication, no prior history for this account on these servers\nAlert 2: Network mapping reconnaissance (DNS) - Reconnaissance\n  Source computer: WKS-0417 (192.0.2.57)\n  Time: 01:52 UTC\n\nWKS-0417 is a Sales laptop. The account normally signs in only to BKP01 from 192.0.2.20 (the backup server).",
+      },
+      {
+        id: "sensors",
+        title: "Domain controllers and sensors",
+        kind: "table",
+        body:
+          "Domain controller | Site | Sensor installed | Health\nDC01 | Head office | Yes | Healthy\nDC02 | Head office | Yes | Missing audit settings\nDC03 | Branch (read-only) | No | Not applicable",
+      },
+      {
+        id: "hunt",
+        title: "Advanced hunting: svc-backup, last 7 days",
+        kind: "log",
+        body:
+          "IdentityLogonEvents\n| where AccountName == \"svc-backup\"\n| summarize Count = count() by DeviceName, LogonType, Protocol\n\nDeviceName | LogonType | Protocol | Count\nBKP01 | Interactive | Kerberos | 168\nWKS-0417 | Interactive | NTLM | 3\nAPP01 | Network | NTLM | 2\nFS01 | Network | NTLM | 2\nSQL02 | Network | NTLM | 2\n\nChange ticket search for svc-backup, last 7 days: no approved changes. Pen test calendar: nothing booked.",
+      },
+    ],
+    parts: [
+      {
+        id: "stages",
+        kind: "table",
+        lesson: 2,
+        prompt: "MDI groups its detections by attack phase. Match each alert to its phase.",
+        columns: ["Attack phase"],
+        rows: [
+          { id: "pth", label: "Suspected identity theft (pass-the-hash)", cells: [{ id: "pth-phase", column: "Attack phase" }] },
+          { id: "dns", label: "Network mapping reconnaissance (DNS)", cells: [{ id: "dns-phase", column: "Attack phase" }] },
+          { id: "dcsync", label: "Replication of password data requested by a computer that is not a domain controller (DCSync)", cells: [{ id: "dcsync-phase", column: "Attack phase" }] },
+        ],
+        options: [
+          { id: "lateral", label: "Lateral movement" },
+          { id: "recon", label: "Reconnaissance" },
+          { id: "dominance", label: "Domain dominance" },
+          { id: "cred", label: "Credential access" },
+        ],
+        answer: { "pth-phase": "lateral", "dns-phase": "recon", "dcsync-phase": "dominance" },
+        explanation:
+          "Lesson 2: reconnaissance lists accounts and maps the network, lateral movement uses stolen hashes or tickets to reach other machines, and domain dominance includes DCSync. Read the two alerts as one incident, because the mapping from WKS-0417 came before the movement from the same laptop.",
+      },
+      {
+        id: "verdict",
+        kind: "single",
+        lesson: 2,
+        prompt: "What is the right classification of this incident, using the evidence on the page?",
+        options: [
+          { id: "a", label: "True positive. A backup account is signing in from a Sales laptop it has never used, over NTLM, to servers it never touches, with no change ticket and no pen test booked." },
+          { id: "b", label: "Benign true positive, because the account is a known service account." },
+          { id: "c", label: "False positive, because service accounts sometimes sign in to many servers." },
+          { id: "d", label: "Cannot be decided until the severity is raised to Critical." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: check context before deciding. The source is not the backup server, the protocol and servers are new, and neither a change nor an approved test explains it. Severity is a guide, not a verdict, and a known account is exactly what an attacker wants to use.",
+      },
+      {
+        id: "entity",
+        kind: "single",
+        lesson: 2,
+        prompt: "Dana asks which fact in the alert you would check first to understand it. Which one?",
+        options: [
+          { id: "a", label: "The entities: who the account is and where the sign-ins came from (WKS-0417 is a Sales laptop, not an admin workstation or the backup server)." },
+          { id: "b", label: "The alert's position in the queue." },
+          { id: "c", label: "Only the severity label." },
+          { id: "d", label: "Whether the account password is older than 90 days." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: start with the entity, then compare with normal behaviour. Svc-backup normally signs in only to BKP01 from 192.0.2.20, so a Sales laptop as source is the key fact.",
+      },
+      {
+        id: "contain",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the response in order. Evidence must survive the containment.",
+        items: [
+          { id: "recover", label: "Rotate the credentials, and check scope again before declaring the incident closed" },
+          { id: "disable", label: "Disable svc-backup with Disable-ADAccount (do not delete it) and isolate WKS-0417" },
+          { id: "scope", label: "Investigate scope: what else did the account and the laptop touch, using IdentityLogonEvents" },
+          { id: "classify", label: "Classify the alerts as true positive and write the triage note" },
+          { id: "evidence", label: "Read the raw evidence and save the incident timeline" },
+        ],
+        answer: ["evidence", "classify", "disable", "scope", "recover"],
+        explanation:
+          "Lesson 2: read the alert and its evidence first, classify it, then contain by disabling (not deleting) the account and isolating the machine, investigate scope, and recover by rotating credentials. Deleting the account would destroy evidence the investigation needs.",
+      },
+      {
+        id: "sensor",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Look at the sensor list. Select every statement that is true.",
+        options: [
+          { id: "a", label: "DC03 is a blind spot: a read-only branch domain controller still needs a sensor." },
+          { id: "b", label: "DC02 has a sensor but the Health issues page says audit settings are missing, so some detections may not work." },
+          { id: "c", label: "The sensor reads both network traffic and the Security log events, and both are needed." },
+          { id: "d", label: "MDI blocks the attacks it detects, so no person needs to act." },
+          { id: "e", label: "A sensor on DC01 alone covers the whole domain." },
+          { id: "f", label: "The directory service account for the sensor should be a gMSA with read access to Active Directory." },
+        ],
+        answer: ["a", "b", "c", "f"],
+        explanation:
+          "Lesson 1: install a sensor on every domain controller including read-only and branch ones, fix what the Health issues page flags, use traffic plus events, and use a gMSA as the directory service account. MDI detects and alerts, and a person still has to act.",
+      },
+      {
+        id: "cloud",
+        kind: "multi",
+        lesson: 3,
+        prompt:
+          "The same attacker might also use cloud sign-ins. Select every statement about Entra ID Protection and the response that is true.",
+        options: [
+          { id: "a", label: "Entra ID Protection sees cloud sign-ins, and MDI sees on-premises Active Directory, so you need both." },
+          { id: "b", label: "For a user confirmed compromised, revoke their sessions as well as resetting the password, because old tokens can stay valid." },
+          { id: "c", label: "A risk-based Conditional Access policy should be tried in report-only mode first, with emergency access accounts excluded." },
+          { id: "d", label: "A password reset alone is enough, because tokens expire immediately." },
+          { id: "e", label: "A high user risk level proves the account is compromised, so no checks are needed." },
+          { id: "f", label: "Entra ID Protection detects pass-the-hash on the domain controllers." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: the cloud tool and MDI watch different places, session revocation is part of the response because refresh tokens can outlive a reset, and policies start in report-only mode with break-glass accounts excluded. A risk detection is a reason to ask a question, not proof.",
+      },
+      {
+        id: "tune",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Last month the same DNS reconnaissance alert fired 40 times from the approved vulnerability scanner at 192.0.2.30. Pass-the-hash from WKS-0417 must stay visible. What tuning is right?",
+        options: [
+          { id: "a", label: "Add a narrow exclusion for that one alert type and that one scanner address, with a written reason, approver and review date." },
+          { id: "b", label: "Exclude the whole 192.0.2.0/24 subnet from every detection." },
+          { id: "c", label: "Exclude all domain admins and service accounts from identity alerts." },
+          { id: "d", label: "Turn off the lateral movement detections, because they are noisy." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: be as narrow as possible, document every exclusion with a review date, and never exclude identities because of their privilege. A broad exclusion is a hole an attacker can use, and the pass-the-hash and DCSync alerts should stay untouched.",
+      },
+    ],
+  },
 ];
