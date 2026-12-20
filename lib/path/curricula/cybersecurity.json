@@ -5114,7 +5114,7 @@
             "slug": "make-backups-ransomware-safe",
             "title": "Make Backups Ransomware-Safe",
             "scenario": "Backups are on the same network as the servers. Redesign them so ransomware cannot destroy them, and prove a restore works.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
