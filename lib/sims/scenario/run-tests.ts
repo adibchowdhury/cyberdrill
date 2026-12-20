@@ -1401,3 +1401,23 @@ test("Blue screen lab: the mistakes the lessons warn about are rejected", () => 
   assert.equal(isCorrect(part("close"), ["a", "b", "c", "e"]), false);
   assert.equal(isCorrect(part("close"), ["a", "b", "c", "d", "f"]), false);
 });
+
+test("Network documentation lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "network-documentation", "document-an-inherited-network")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Physical and logical questions are not interchangeable.
+  assert.equal(isCorrect(part("diagrams"), { port: "logical", gateway: "physical", move: "physical" }), false);
+  // Private ranges are not a plan problem, and the real problems cannot be skipped.
+  assert.equal(isCorrect(part("plan-problems"), ["overlap", "dup", "size", "owner", "private"]), false);
+  assert.equal(isCorrect(part("plan-problems"), ["dup"]), false);
+  // An unanswered ping alone, or assigning from memory, is wrong.
+  assert.equal(isCorrect(part("assign"), "a"), false);
+  assert.equal(isCorrect(part("assign"), "c"), false);
+  // The matching domain name is not drift.
+  assert.equal(isCorrect(part("drift"), ["name", "telnet", "http", "ntp", "domain"]), false);
+  // A runbook is one job, not one long manual, and "later" is not a documentation habit.
+  assert.equal(isCorrect(part("runbook"), ["trigger", "steps", "verify", "vault", "escalate", "manual"]), false);
+  assert.equal(isCorrect(part("current"), ["checklist", "owner", "audit", "offline", "later"]), false);
+});
+

@@ -11365,4 +11365,168 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-documentation",
+    slug: "document-an-inherited-network",
+    ticket: {
+      id: "NET-70001",
+      title: "Document an Inherited Network",
+      priority: "Normal",
+      from: "Ruth Castellano, IT Director",
+      request:
+        "Our only network engineer left last month and nothing is written down. You start this week. Before you change anything I need the records the team will depend on: diagrams, the address plan, configuration standards and runbooks, and a way to keep them correct.",
+      requirements: [
+        "Use the evidence on this page: Ruth's note, the address spreadsheet, the configuration sample and the draft runbook.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Ruth's note",
+        kind: "email",
+        body:
+          "Subject: Please make this survivable\n\nThere are 14 switches, a head office, and branches in two other towns that join us by VPN. All I found is a spreadsheet of addresses on the old engineer's desktop and a runbook he started. Please make sure that when you are on holiday somebody else can fix a failed switch at 3 a.m.\nRuth",
+      },
+      {
+        id: "plan",
+        title: "The address spreadsheet as found",
+        kind: "table",
+        body:
+          "Subnet | Use | Notes\n10.20.0.0/24 | Head office users | DHCP range .10 to .250; printers static at .200 to .220\n10.20.1.0/24 | Head office servers | Sized for today's 6 servers\n192.168.1.0/24 | Branch 1 users | -\n192.168.1.0/24 | Branch 2 users | -\n10.20.8.0/24 | Network management | -",
+      },
+      {
+        id: "config",
+        title: "Sample from one access switch",
+        kind: "log",
+        body:
+          "hostname Switch-Floor-2\nip domain-name example.net\nlogging host 10.20.8.20\nip http server\nip ssh version 2\nline vty 0 15\n transport input telnet\n login local\n\nThe standard asks for names like ldn-sw-access-03, an NTP server, no http server, and SSH only.",
+      },
+      {
+        id: "runbook",
+        title: "The old engineer's draft runbook: Fail over to the backup WAN link",
+        kind: "note",
+        body:
+          "Check the link. If it is down, restart the router and try again. Log in with admin / Winter2026! and add the backup route. Should be fine after that.",
+      },
+    ],
+    parts: [
+      {
+        id: "diagrams",
+        kind: "table",
+        lesson: 1,
+        prompt: "Decide which diagram answers each question.",
+        columns: ["Question", "Diagram"],
+        rows: [
+          { id: "port", label: "Which port on which switch does the cable in rack 3 go to?", cells: [{ id: "port", column: "Diagram" }] },
+          { id: "gateway", label: "Which router interface is the gateway for VLAN 20?", cells: [{ id: "gateway", column: "Diagram" }] },
+          { id: "move", label: "Which cables must be moved to relocate the print room?", cells: [{ id: "move", column: "Diagram" }] },
+        ],
+        options: [
+          { id: "physical", label: "Physical diagram (devices, ports, cables, locations)" },
+          { id: "logical", label: "Logical diagram (VLANs, subnets, gateways, traffic paths)" },
+          { id: "neither", label: "Neither: this needs a spreadsheet only" },
+        ],
+        answer: { port: "physical", gateway: "logical", move: "physical" },
+        explanation:
+          "Lesson 1: a physical diagram shows what is plugged into what, used to trace a fault to a cable or plan a move. A logical diagram shows VLANs, subnets and gateways, used to reason about reachability. One giant diagram that mixes both cannot be read.",
+      },
+      {
+        id: "build",
+        kind: "order",
+        lesson: 1,
+        prompt: "You inherit a switch closet with no diagrams. Put the steps in a sensible order.",
+        items: [
+          { id: "label", label: "Label devices, interfaces at both ends and subnets, then record the date and owner" },
+          { id: "logical", label: "Draw the logical view from show ip interface brief and show vlan brief" },
+          { id: "neighbours", label: "Collect neighbours and uplinks with show cdp neighbors and show lldp neighbors" },
+          { id: "compare", label: "Compare the two views, for example against show interfaces trunk" },
+        ],
+        answer: ["neighbours", "logical", "compare", "label"],
+        explanation:
+          "Lesson 1: build the diagram from the devices, not from memory. Neighbour tables show what is really connected, the interface and VLAN tables give the logical view, comparing them with the trunk list catches errors, and a diagram without a last-verified date and owner cannot be trusted.",
+      },
+      {
+        id: "plan-problems",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which are real problems with the address spreadsheet? Choose every correct one.",
+        options: [
+          { id: "overlap", label: "The printers (.200 to .220) sit inside the DHCP range (.10 to .250)" },
+          { id: "dup", label: "Two branches use 192.168.1.0/24, which collides when they are joined by VPN" },
+          { id: "size", label: "The server subnet is sized for exactly today's servers, with no room to grow" },
+          { id: "private", label: "The plan uses private RFC 1918 ranges" },
+          { id: "owner", label: "The only copy is a spreadsheet with no named owner or assignment dates" },
+        ],
+        answer: ["overlap", "dup", "size", "owner"],
+        explanation:
+          "Lesson 2: static and dynamic ranges must not overlap, 192.168.1.0/24 everywhere collides over VPN, subnets sized exactly to today's need force renumbering, and records need one owner and dates. Using RFC 1918 private ranges is correct.",
+      },
+      {
+        id: "assign",
+        kind: "single",
+        lesson: 2,
+        prompt: "A colleague wants to give a new printer 10.20.4.50. What do you do before assigning it?",
+        options: [
+          { id: "a", label: "Assign it, because nobody has used that number in memory" },
+          { id: "b", label: "Look it up in the plan, then check that nothing answers with show ip arp 10.20.4.50 and ping 10.20.4.50" },
+          { id: "c", label: "Run a ping only, because an unanswered ping proves the address is free" },
+          { id: "d", label: "Pick another address at random and skip the record" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: check the record first, then confirm nothing answers. An ARP entry or a reply means something already uses the address. Handing out an address from memory is a listed mistake, and the new assignment must then be written into the plan.",
+      },
+      {
+        id: "drift",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Compare the sample configuration with the standard. Which lines are deviations that should be corrected through the normal change process? Choose every correct one.",
+        options: [
+          { id: "name", label: "hostname Switch-Floor-2 does not follow the naming convention" },
+          { id: "telnet", label: "The vty lines accept Telnet instead of SSH only" },
+          { id: "http", label: "ip http server is enabled" },
+          { id: "ntp", label: "There is no NTP server line" },
+          { id: "domain", label: "ip domain-name example.net is set" },
+        ],
+        answer: ["name", "telnet", "http", "ntp"],
+        explanation:
+          "Lesson 3: a baseline sets hostname convention, NTP, secure management (SSH, no unused services). Differences from it are drift. The domain name is part of the baseline, not a deviation.",
+      },
+      {
+        id: "runbook",
+        kind: "multi",
+        lesson: 4,
+        prompt: "What must change in the draft runbook before someone follows it at 3 a.m.? Choose every correct one.",
+        options: [
+          { id: "trigger", label: "State the trigger, for example primary WAN down for more than 5 minutes, and who may run it" },
+          { id: "steps", label: "Number exact commands and the output to expect, not \"check the link\"" },
+          { id: "verify", label: "Add how to verify it worked and how to roll it back" },
+          { id: "vault", label: "Remove the password and point to the password vault" },
+          { id: "escalate", label: "Add an escalation path by role and when to use it" },
+          { id: "manual", label: "Merge it into one long manual covering every task" },
+        ],
+        answer: ["trigger", "steps", "verify", "vault", "escalate"],
+        explanation:
+          "Lesson 4: a runbook is one focused job with a trigger, exact numbered steps, verification, rollback and escalation. Never put a password in it, and test it by having someone who did not write it follow it.",
+      },
+      {
+        id: "current",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which habits keep the documentation correct once it is written? Choose every correct one.",
+        options: [
+          { id: "checklist", label: "Put \"documentation updated\" on the change checklist, so a change is not finished until records match" },
+          { id: "owner", label: "Give each document a named owner and a last-reviewed date" },
+          { id: "audit", label: "Audit a sample against the live network every quarter" },
+          { id: "offline", label: "Keep a copy that can be opened when the network is down" },
+          { id: "later", label: "Update documents later, when there is time" },
+        ],
+        answer: ["checklist", "owner", "audit", "offline"],
+        explanation:
+          "Lesson 5: tie updates to change management, give each record an owner, audit against the live network on a schedule, and keep a copy available during an outage. Updating later means never, and wrong documentation is worse than none.",
+      },
+    ],
+  },
 ];
