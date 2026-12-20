@@ -15,3 +15,8 @@ finished: 2026-12-20T12:11:14Z
 - Project sprint: every Network item (N-P16 to N-P76) already has a pull request or is live; nothing new to build.
 - Rebased three conflicting pull requests onto main (shared scenario file conflicts, kept both sides): #1272 (N-P69), #1249 (N-P56), #1248 (N-P76). test:sims passes on each; CI re-running.
 - Other paths' free items (W-P92, W-P95, W-P98, W-P101, A-P75) left for their owners; open-PR cap is nearly reached.
+
+# [network-sim] 2026-12-20 did work
+finished: 2026-12-20T14:09:00Z
+- Replayed 8 conflicting PRs (#1193, #1194, #1210, #1231, #1232, #1233, #1249, #1272) onto main.
+- No unclaimed sprint item in any path: every item is available or has a PR.

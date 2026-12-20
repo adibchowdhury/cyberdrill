@@ -1,6 +1,6 @@
 # [network-sim] finished
-task: Rebased PRs #1272, #1249, #1248 onto main
-updated: 2026-12-20T12:11:14Z
-finished: 2026-12-20T12:11:14Z
+task: Replayed 8 conflicting sprint PRs onto main; no unclaimed sprint items left
+updated: 2026-12-20T14:09:00Z
+finished: 2026-12-20T14:09:00Z
 
-- 2026-12-20T12:11:14Z Rebased three conflicting sprint pull requests
+- 2026-12-20T14:09:00Z Replayed #1193 #1194 #1210 #1231 #1232 #1233 #1249 #1272 onto main
