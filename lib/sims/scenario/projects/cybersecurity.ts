@@ -5849,4 +5849,168 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "container-and-kubernetes-security",
+    slug: "review-a-container-deployment",
+    ticket: {
+      id: "REQ-4053",
+      title: "Review a Container Deployment",
+      priority: "Normal",
+      from: "Tomas Novak, Web Team Lead",
+      request:
+        "The team pulls public images and runs them as root. Review the setup and recommend safer practice.",
+      requirements: [
+        "Use the evidence on this page: Tomas's note, the pod specification, the image scan summary and the RBAC listing.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Tomas's note",
+        kind: "email",
+        body:
+          "Subject: Containers - is this OK?\n\nHi,\nWe moved the web app into containers last month and it has been great. We pull the base image from a public registry, run it as root because that was the only way the file uploads worked, and we mounted the Docker socket into the build container so it can build images. Someone said containers are as safe as virtual machines so I did not worry. Could you review what we have and tell us what to change before the audit?\nThanks, Tomas",
+      },
+      {
+        id: "pod",
+        title: "Pod specification (web namespace)",
+        kind: "log",
+        body:
+          "image: publicrepo.example/webapp:latest\nsecurityContext:\n  runAsUser: 0\n  privileged: true\nvolumes:\n  - /var/run/docker.sock mounted into build pod\nreadOnlyRootFilesystem: not set\nresources.limits: not set\nserviceAccountName: default (token auto-mounted)\nNetworkPolicy objects in namespace: none",
+      },
+      {
+        id: "scan",
+        title: "Image scan summary (webapp:latest)",
+        kind: "table",
+        body:
+          "Finding | Severity | Fix available\nOpenSSL library CVE in base layer | Critical | Yes, newer base image\nOld package in unused tools layer | Medium | Yes\nAPI key found in a Dockerfile layer | High | Remove and rotate\nScan last run | 5 months ago | -",
+      },
+      {
+        id: "rbac",
+        title: "Who can do what (RBAC listing)",
+        kind: "table",
+        body:
+          "Binding | Subject | Role | Notes\nweb-admin | service account web-app | cluster-admin | Created to fix a permission error, nobody remembers why\nmonitor-read | service account monitor | view (namespace web) | Reads pod status only\nci-deploy | service account ci | edit (namespace web) | Used by the pipeline\ncontractor-all | user ext-dev | verbs * on resources * | Contractor left in October",
+      },
+    ],
+    parts: [
+      {
+        id: "isolation",
+        kind: "single",
+        lesson: 1,
+        prompt: "Tomas says containers are as safe as virtual machines. What is the accurate correction?",
+        options: [
+          { id: "a", label: "A container is an ordinary process with a restricted view of the host and it shares the host kernel, so it is not a security boundary on its own." },
+          { id: "b", label: "Containers have their own kernel, but a weaker one than a virtual machine." },
+          { id: "c", label: "Containers are equally isolated as long as they are started from an official image." },
+          { id: "d", label: "Containers are not isolated at all; they only share files." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: namespaces limit what a process can see and cgroups limit what it can use, but containers share the host's kernel. A kernel flaw or excess privilege can let a process escape, so patching and least privilege still matter.",
+      },
+      {
+        id: "spec",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which settings in the pod specification are risks to fix? Choose all that apply.",
+        options: [
+          { id: "root", label: "The process runs as user 0 (root)" },
+          { id: "priv", label: "The container runs in privileged mode" },
+          { id: "socket", label: "The Docker socket is mounted into the build pod" },
+          { id: "limits", label: "No CPU or memory limits are set" },
+          { id: "rofs", label: "The root filesystem is not read-only" },
+          { id: "ns", label: "The pod is in a namespace called web" },
+        ],
+        answer: ["root", "priv", "socket", "limits", "rofs"],
+        explanation:
+          "Lesson 3: do not run as root, never use privileged mode for ordinary applications, do not mount the runtime socket (access to it is effectively control of the host), set resource limits and use a read-only root filesystem. A namespace name is not a risk.",
+      },
+      {
+        id: "image",
+        kind: "table",
+        lesson: 2,
+        prompt: "Decide what to do about each item from the image review.",
+        columns: ["Item", "Action"],
+        rows: [
+          { id: "tag", label: "The image is referenced as :latest", cells: [{ id: "tag", column: "Action" }] },
+          { id: "crit", label: "Critical OpenSSL finding with a fix in a newer base image", cells: [{ id: "crit", column: "Action" }] },
+          { id: "key", label: "An API key is stored in a Dockerfile layer", cells: [{ id: "key", column: "Action" }] },
+          { id: "old", label: "The scan last ran five months ago", cells: [{ id: "old", column: "Action" }] },
+        ],
+        options: [
+          { id: "pin", label: "Pin the image by digest" },
+          { id: "rebuild", label: "Rebuild on a patched, minimal base image" },
+          { id: "rotate", label: "Remove it from the image and rotate the key" },
+          { id: "rescan", label: "Scan in the pipeline and rescan stored images regularly" },
+          { id: "ignore", label: "Accept the risk because it is an internal app" },
+        ],
+        answer: { tag: "pin", crit: "rebuild", key: "rotate", old: "rescan" },
+        explanation:
+          "Lesson 2: a tag such as latest can change under you, so pin by digest. A critical, fixable finding is fixed by rebuilding from a patched, minimal base. Anyone who can pull the image can read a secret from its layers, so remove it and rotate it. New CVEs appear after a build, so scan in the pipeline and rescan stored images.",
+      },
+      {
+        id: "upload",
+        kind: "single",
+        lesson: 3,
+        prompt: "The app only runs as root \"so file uploads work\". What is the right way to handle this?",
+        options: [
+          { id: "a", label: "Run as a non-root user, find the exact path the app writes to and mount only that as writable, and drop all capabilities." },
+          { id: "b", label: "Keep root but add a read-only root filesystem." },
+          { id: "c", label: "Keep privileged mode; it is safer than root without it." },
+          { id: "d", label: "Disable resource limits so uploads have enough memory." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: set a non-root user, drop all capabilities and add back only what is proven necessary, and mount only the writable paths the application needs. Granting privileges to fix a permissions error is a listed common mistake; find the missing permission instead.",
+      },
+      {
+        id: "rbac",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Using the RBAC listing, which bindings should be removed or reduced? Choose all that apply.",
+        options: [
+          { id: "webadmin", label: "web-admin: cluster-admin for the web-app service account" },
+          { id: "contractor", label: "contractor-all: wildcard access for a user who has left" },
+          { id: "monitor", label: "monitor-read: view in the web namespace" },
+          { id: "ci", label: "ci-deploy: edit in the web namespace" },
+        ],
+        answer: ["webadmin", "contractor"],
+        explanation:
+          "Lesson 4: avoid cluster-admin for applications and avoid wildcards, and remove any binding without a clear owner and reason. A read-only view role and a namespace-scoped pipeline role are least-privilege patterns, though the pipeline's edit role should still be reviewed.",
+      },
+      {
+        id: "netsecret",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The namespace has no NetworkPolicy and the pod uses the default service account with its token mounted. Which changes follow the lesson? Choose all that apply.",
+        options: [
+          { id: "deny", label: "Add a default-deny ingress policy, then allow only the flows the app needs" },
+          { id: "plugin", label: "Confirm the cluster's network plugin enforces NetworkPolicy" },
+          { id: "sa", label: "Use a dedicated service account and set automountServiceAccountToken to false if the app does not call the API" },
+          { id: "b64", label: "Leave secrets as they are because base64 protects them" },
+          { id: "enc", label: "Enable encryption at rest for secrets and limit who can read them with RBAC" },
+        ],
+        answer: ["deny", "plugin", "sa", "enc"],
+        explanation:
+          "Lesson 4: by default every pod can reach every other pod, so use default deny and check the plugin enforces it. Give each application its own service account and do not mount a token it does not need. Base64 is encoding, not encryption, so enable encryption at rest and restrict who can read secrets.",
+      },
+      {
+        id: "runtime",
+        kind: "order",
+        lesson: 5,
+        prompt: "A runtime alert shows a shell started inside a web pod. Put the first three response steps in order.",
+        items: [
+          { id: "replace", label: "Replace the pod from a clean, trusted image rather than cleaning it in place" },
+          { id: "isolate", label: "Isolate the pod, for example with a restrictive network policy" },
+          { id: "evidence", label: "Preserve evidence: logs and the image digest" },
+        ],
+        answer: ["isolate", "evidence", "replace"],
+        explanation:
+          "Lesson 5: isolate the pod, preserve evidence such as logs and the image digest, then replace the pod from a clean image rather than cleaning it by hand.",
+      },
+    ],
+  },
 ];
