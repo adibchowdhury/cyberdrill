@@ -8183,7 +8183,7 @@
             "slug": "resolve-the-monday-morning-outage",
             "title": "Resolve the Monday Morning Outage",
             "scenario": "Logins, file shares and the intranet all fail after weekend maintenance.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

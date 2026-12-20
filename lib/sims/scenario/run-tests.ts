@@ -1277,6 +1277,22 @@ test("Vendor assessment lab: the mistakes the lessons warn about are rejected", 
   assert.equal(isCorrect(part("offboard"), ["inventory", "delete", "accounts", "export"]), false);
 });
 
+test("Monday outage lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "enterprise-troubleshooting", "resolve-the-monday-morning-outage")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Separate tickets, a restart of the file server, and blaming a person are not the way.
+  assert.equal(isCorrect(part("shared"), "b"), false);
+  assert.equal(isCorrect(part("shared"), "c"), false);
+  assert.equal(isCorrect(part("symptoms"), { "zone-t": "cascade", "drive-t": "primary", "intra-t": "cascade" }), false);
+  assert.equal(isCorrect(part("root"), ["a", "b", "c", "d"]), false);
+  // Telling the business before verifying from the user's side is the wrong order.
+  assert.equal(isCorrect(part("restore"), ["restore", "confirm", "notify", "verify", "record"]), false);
+  assert.equal(isCorrect(part("escalate"), "b"), false);
+  assert.equal(isCorrect(part("postmortem"), ["a", "b", "c", "e"]), false);
+});
+
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {

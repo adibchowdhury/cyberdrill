@@ -8874,4 +8874,182 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "enterprise-troubleshooting",
+    slug: "resolve-the-monday-morning-outage",
+    ticket: {
+      id: "INC-2083",
+      title: "Resolve the Monday Morning Outage",
+      priority: "Critical",
+      from: "Priya Raman, IT Director",
+      request:
+        "Logins, file shares and the intranet all failed after weekend maintenance. Work out what depends on what, find the root cause, restore service safely, escalate correctly and write the postmortem.",
+      requirements: [
+        "Use the evidence on this page: Priya's message, the change record and the DNS Server log.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "report",
+        title: "Priya's message",
+        kind: "email",
+        body:
+          "Subject: Nothing works\n\nHi,\nSince about 07:30 nobody at head office can sign in, the F: drive will not open and the intranet shows an error. Remote sites are fine. About 400 people are waiting. The service desk has opened three separate tickets and three technicians are each working on one of them. Please get this sorted and tell me what to say to the staff.\nThanks, Priya",
+      },
+      {
+        id: "chg",
+        title: "Change record CHG-2071 (weekend maintenance)",
+        kind: "table",
+        body:
+          "Step | Planned time | Action | Post-change check\n1 | 02:00 | Back up the DNS zones | Backup file exists\n2 | 02:05 | Patch DC02 and reboot | None\n3 | 02:30 | Patch DC01 and reboot | None\n4 | 03:00 | Tidy stale DNS records in corp.example.com | None\n5 | 03:20 | Replace the zone file with the cleaned copy | None\n6 | 03:40 | Close change | None",
+      },
+      {
+        id: "dnslog",
+        title: "DNS Server log on DC01 and DC02 (UTC)",
+        kind: "log",
+        body:
+          "03:21:07  Error  Event 4000  The DNS server was unable to open Active Directory.\n03:21:09  Error  Event 6527  Zone corp.example.com was expired and removed from the registry. Zone data could not be loaded.\n07:32:40  Warning  Event 4013  The DNS server is waiting for Active Directory Domain Services to signal that the initial synchronization is complete.\n\nFrom a client: nltest /dsgetdc:corp.example.com -> ERROR_NO_SUCH_DOMAIN\nFrom a client: Test-NetConnection 10.0.0.10 -Port 389 -> TcpTestSucceeded : True\nFrom a client: Resolve-DnsName files01.corp.example.com -> DNS name does not exist",
+      },
+    ],
+    parts: [
+      {
+        id: "shared",
+        kind: "single",
+        lesson: 1,
+        prompt: "Three tickets have been opened for three symptoms. What is the right first move?",
+        options: [
+          { id: "a", label: "Treat it as one incident with one owner and ask what logins, file shares and the intranet all depend on." },
+          { id: "b", label: "Let each technician keep working their own ticket and compare notes at lunchtime." },
+          { id: "c", label: "Restart the file server first, because the F: drive is what people notice most." },
+          { id: "d", label: "Wait until the weekend change owner is back at their desk before touching anything." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: several services failing together point to a shared dependency such as DNS, Active Directory or the network. One owner and one channel stop technicians chasing separate theories, which only lengthens the outage.",
+      },
+      {
+        id: "deps",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each service to the shared dependency that explains why it fails when name resolution fails.",
+        columns: ["Depends on"],
+        rows: [
+          { id: "login", label: "Signing in to Windows", cells: [{ id: "login-d", column: "Depends on" }] },
+          { id: "share", label: "Opening \\\\files01\\projects", cells: [{ id: "share-d", column: "Depends on" }] },
+          { id: "web", label: "The intranet site", cells: [{ id: "web-d", column: "Depends on" }] },
+        ],
+        options: [
+          { id: "dcdns", label: "DNS to find a domain controller, then Active Directory" },
+          { id: "namedns", label: "DNS to find the server, then authentication" },
+          { id: "dnscert", label: "DNS, an authenticated user and the site's certificate and identity" },
+          { id: "printer", label: "The print spooler" },
+        ],
+        answer: { "login-d": "dcdns", "share-d": "namedns", "web-d": "dnscert" },
+        explanation:
+          "Lesson 1: the dependency map shows every one of these starts with DNS. When the lowest layer fails, the services above it cannot be judged, so fix the lowest broken layer first.",
+      },
+      {
+        id: "symptoms",
+        kind: "table",
+        lesson: 2,
+        prompt: "Sort each observation into a symptom, a cascading failure or the primary failure.",
+        columns: ["Type"],
+        rows: [
+          { id: "zone", label: "Zone corp.example.com is not loaded on both DNS servers", cells: [{ id: "zone-t", column: "Type" }] },
+          { id: "drive", label: "The F: drive will not open", cells: [{ id: "drive-t", column: "Type" }] },
+          { id: "intra", label: "The intranet shows an error", cells: [{ id: "intra-t", column: "Type" }] },
+        ],
+        options: [
+          { id: "primary", label: "Primary failure" },
+          { id: "cascade", label: "Cascading failure" },
+          { id: "noise", label: "Unrelated" },
+        ],
+        answer: { "zone-t": "primary", "drive-t": "cascade", "intra-t": "cascade" },
+        explanation:
+          "Lesson 2: when a service at the bottom of the chain fails, the services that rely on it fail afterwards. Fixing the cascading ones first, for example restarting the file server, does nothing.",
+      },
+      {
+        id: "layer",
+        kind: "single",
+        lesson: 2,
+        prompt: "From a client, port 389 on the domain controller's IP answers, but the domain name and files01 do not resolve. Which layer does this point to?",
+        options: [
+          { id: "a", label: "Name resolution: the network and the domain controller are reachable, but DNS is not answering for the zone." },
+          { id: "b", label: "The network: the link to head office is down." },
+          { id: "c", label: "The file server's storage." },
+          { id: "d", label: "Kerberos tickets that are stale on each user's PC." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: testing the midpoint by IP address halves the search. If the IP address works but the name does not, the problem is name resolution, not the network or the server.",
+      },
+      {
+        id: "root",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Select the findings that belong in the root cause analysis.",
+        options: [
+          { id: "a", label: "Step 5 replaced the zone file at 03:20 and the zone failed to load at 03:21, which matches the first failure." },
+          { id: "b", label: "The change had no post-change check, so nobody confirmed the zone loaded." },
+          { id: "c", label: "No alert watches zone health, so the failure was found by users at 07:30 and not by monitoring." },
+          { id: "d", label: "The technician who ran step 5 was careless, and that is the whole cause." },
+          { id: "e", label: "The patching of DC01 and DC02 is the cause, because patches always break DNS." },
+          { id: "f", label: "Service is back, so no further analysis is needed." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: correlate the first failure with the change by time, then record the contributing factors: no test, no monitoring. Stopping at human error, an untested guess about patches, or skipping the analysis once service is back are the mistakes the lesson warns about.",
+      },
+      {
+        id: "restore",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the safe restore and verification steps in order.",
+        items: [
+          { id: "verify", label: "Verify from a user's PC: sign in, open the share, load the intranet" },
+          { id: "restore", label: "Restore the corp.example.com zone from the 02:00 backup" },
+          { id: "confirm", label: "Check the zone loaded and the DNS Server log has no new errors" },
+          { id: "notify", label: "Tell Priya and the staff that service is restored and what was done" },
+          { id: "record", label: "Add the restore to the timeline and keep the evidence for the postmortem" },
+        ],
+        answer: ["restore", "confirm", "verify", "notify", "record"],
+        explanation:
+          "Lessons 3 and 6: make one change, confirm the lowest layer first, then verify from the user's side before telling people it is fixed. Keep the timeline, because it becomes the postmortem.",
+      },
+      {
+        id: "escalate",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which escalation note to the DNS administrator is the best one?",
+        options: [
+          { id: "a", label: "INC-2083 CRITICAL: all HQ users (about 400) cannot sign in since 03:21, after CHG-2071 step 5. Zone corp.example.com is not loaded on DC01 and DC02 (events 4000 and 6527). Network and port 389 are fine. Zone backup from 02:00 exists. We need you to review and restore it. Contact: Sam, ext. 5521." },
+          { id: "b", label: "Everything is broken, please help." },
+          { id: "c", label: "Is anyone on the DNS team about? Something is wrong with the network." },
+          { id: "d", label: "DNS is down because of the weekend change. I will tell you more once I know it." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a good escalation says what is broken, who is affected, when it started, what changed, what was found and tried, what you need and how to reach you. Vague words make the next person start from zero.",
+      },
+      {
+        id: "postmortem",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Select the action items and wording that suit a blameless postmortem.",
+        options: [
+          { id: "a", label: "Add a post-change check that confirms the DNS zone loads (owner: DNS team, due on a named date)." },
+          { id: "b", label: "Alert on a zone that fails to load (owner: monitoring team, due on a named date)." },
+          { id: "c", label: "Update the escalation guide so a Critical outage reaches the DNS administrator within 15 minutes (owner: service desk lead, due on a named date)." },
+          { id: "d", label: "Name the engineer who ran step 5 as the cause." },
+          { id: "e", label: "Be more careful with future changes." },
+          { id: "f", label: "Write the postmortem in a month, when things are quieter." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: action items are specific, assigned and dated, and they prevent, detect or reduce impact. A blameless review studies what the system allowed, and it is written within days while memory is fresh.",
+      },
+    ],
+  },
 ];
