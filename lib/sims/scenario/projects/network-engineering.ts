@@ -4301,4 +4301,184 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "site-surveys-and-planning",
+    slug: "plan-wi-fi-for-a-warehouse",
+    ticket: {
+      id: "NET-38001",
+      title: "Plan Wi-Fi for a Warehouse",
+      priority: "High",
+      from: "Tomas Reyes, warehouse operations manager",
+      request:
+        "We are opening a new 12,000 square metre warehouse with tall metal shelving and handheld scanners that must not drop while pickers walk the aisles. Plan the survey, the channels and the power, find what will interfere, and tell us what to write down before sign-off.",
+      requirements: [
+        "Use the evidence on this page: Tomas's brief, the site facts and the draft plan from the last contractor.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "brief",
+        title: "Tomas's brief",
+        kind: "email",
+        body:
+          "Subject: New warehouse Wi-Fi\n\nPickers use 5 GHz handheld scanners with one antenna each, and they walk the long aisles all day. Scanners must roam without dropping a session. Office staff use laptops. The building is not stocked yet; the racking goes in next month and will be full of stock by March.\nThanks, Tomas",
+      },
+      {
+        id: "site",
+        title: "Site facts",
+        kind: "table",
+        body:
+          "Item | Value\nFloor area | 12,000 square metres\nCeiling height | 9 m\nRacking | full-height metal shelving, long aisles\nScanners | 60 now, 120 planned, 5 GHz, one antenna, about 12 dBm transmit power\nTargets | -67 dBm signal and 25 dB SNR in every aisle, roaming without dropped sessions\nKnown noise | a microwave oven in the break room, a neighbour's wireless camera on 2.4 GHz",
+      },
+      {
+        id: "draft",
+        title: "Draft plan from the last contractor",
+        kind: "log",
+        body:
+          "Plan: 12 APs at maximum power (23 dBm), 2.4 GHz on channels 1, 3, 6, 9 and 11 at 40 MHz, 5 GHz at 80 MHz. Placement from a predictive survey run on the empty building with default wall values. No post-deployment survey budgeted. Plan kept in the contractor's email.",
+      },
+    ],
+    parts: [
+      {
+        id: "capacity",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which statement describes the design goal best?",
+        options: [
+          { id: "a", label: "Meet coverage and capacity: a usable signal in every aisle and enough airtime for 120 scanners to work at once" },
+          { id: "b", label: "Meet coverage only: if every aisle shows full signal bars, the design is done" },
+          { id: "c", label: "Raise AP power until the whole building shows -50 dBm" },
+          { id: "d", label: "Plan for the number of staff rather than the number of devices" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: coverage and capacity are separate goals. Wi-Fi is shared and half duplex, so airtime is the scarce resource, and you plan for devices, not people, with the weakest device in mind.",
+      },
+      {
+        id: "weakest",
+        kind: "single",
+        lesson: 1,
+        prompt: "Whose radio should you design and survey for?",
+        options: [
+          { id: "a", label: "The one-antenna scanner, because the weakest device that has to work sets the limit" },
+          { id: "b", label: "The office laptops, because they have the strongest radios" },
+          { id: "c", label: "The AP, because it transmits at the highest power" },
+          { id: "d", label: "Any device, because radios are all the same" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 1 and 2: a laptop with a strong adapter makes a weak scanner's coverage look better than it is. Survey with the client you will support, or one with similar radios and antennas.",
+      },
+      {
+        id: "survey",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each survey step to the type of survey that fits.",
+        columns: ["Step", "Survey type"],
+        rows: [
+          { id: "early", label: "Place APs on the floor plan and see a heat map before anything is bought", cells: [{ id: "early", column: "Survey type" }] },
+          { id: "stick", label: "Put a real AP on a pole at the planned height and walk the aisles", cells: [{ id: "stick", column: "Survey type" }] },
+          { id: "energy", label: "Find non-Wi-Fi energy such as the break-room microwave", cells: [{ id: "energy", column: "Survey type" }] },
+          { id: "after", label: "Confirm the targets are met after the APs are installed", cells: [{ id: "after", column: "Survey type" }] },
+        ],
+        options: [
+          { id: "predictive", label: "Predictive survey" },
+          { id: "stickk", label: "AP-on-a-stick survey" },
+          { id: "spectrum", label: "Spectrum survey" },
+          { id: "post", label: "Post-deployment survey" },
+          { id: "none", label: "No survey needed" },
+        ],
+        answer: { early: "predictive", stick: "stickk", energy: "spectrum", after: "post" },
+        explanation:
+          "Lesson 2: a predictive survey is software on a floor plan; an AP-on-a-stick survey tests a proposed layout with a real AP; a spectrum survey shows energy that is not Wi-Fi; a post-deployment survey validates the install. Because the warehouse will be stocked, survey again once the racking is full.",
+      },
+      {
+        id: "draftflaws",
+        kind: "multi",
+        lesson: 2,
+        prompt: "What is wrong with the draft plan's survey and placement? Choose all that apply.",
+        options: [
+          { id: "empty", label: "It was predicted on the empty building with default wall values, but full metal shelving and stock change the signal" },
+          { id: "nopost", label: "There is no post-deployment survey to prove the targets were met" },
+          { id: "laptop", label: "Nothing says it was checked with a device like the scanners" },
+          { id: "fine", label: "Nothing, because a predictive survey is always exact" },
+          { id: "email", label: "Keeping the plan in one contractor's email makes it hard for the team to find and maintain" },
+        ],
+        answer: ["empty", "nopost", "laptop", "email"],
+        explanation:
+          "Lessons 2 and 5: a predictive survey is only as good as the plan and the wall and shelf values, you survey in the conditions users will have, and a post-deployment survey is how you find gaps. A design only in someone's inbox is a risk.",
+      },
+      {
+        id: "channels",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes to the contractor's channel and power plan are right? Choose all that apply.",
+        options: [
+          { id: "ch", label: "Use only channels 1, 6 and 11 on 2.4 GHz, at 20 MHz, or turn most 2.4 GHz radios off" },
+          { id: "power", label: "Lower AP power toward what the scanners can answer (they transmit near 12 dBm) so cells are smaller and channels can be reused" },
+          { id: "width", label: "Use 20 MHz on 5 GHz in this dense space, not 80 MHz, so there are enough channels to reuse" },
+          { id: "max", label: "Keep every AP at maximum power so coverage is certain" },
+          { id: "keep", label: "Keep channels 3 and 9 on 2.4 GHz because they are not in use yet" },
+        ],
+        answer: ["ch", "power", "width"],
+        explanation:
+          "Lesson 3: only 1, 6 and 11 avoid overlap on 2.4 GHz, power is asymmetric (a client can hear an AP it cannot answer), and narrower channels give more channels for reuse in dense spaces. Maximum power makes big cells, more co-channel contention and weaker answers from the scanners.",
+      },
+      {
+        id: "interference",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each problem to the right first response.",
+        columns: ["Problem", "First response"],
+        rows: [
+          { id: "micro", label: "Noise on 2.4 GHz every lunchtime, from the break-room microwave", cells: [{ id: "micro", column: "First response" }] },
+          { id: "metal", label: "Signal reflects off the metal shelving and arrives by many paths", cells: [{ id: "metal", column: "First response" }] },
+          { id: "weak", label: "A far corner has -82 dBm and no sign of interference", cells: [{ id: "weak", column: "First response" }] },
+        ],
+        options: [
+          { id: "move", label: "Move the source, or move the scanners and APs to 5 GHz, then measure again" },
+          { id: "aim", label: "Place APs so shelves are not between AP and client, and use directional antennas down the aisles" },
+          { id: "coverage", label: "Treat it as a coverage gap: move or add an AP, not a channel change" },
+          { id: "ignore", label: "Ignore it: radio always works eventually" },
+        ],
+        answer: { micro: "move", metal: "aim", weak: "coverage" },
+        explanation:
+          "Lesson 4: remove or move the source first, or move to a quieter band. Metal causes multipath and blocking, so placement and directional antennas matter. Weak signal with no raised noise is a coverage problem, not interference.",
+      },
+      {
+        id: "doc",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What must the written design contain before sign-off? Choose all that apply.",
+        options: [
+          { id: "req", label: "Requirements and targets: devices, applications, -67 dBm signal and 25 dB SNR, roaming" },
+          { id: "plan", label: "A channel and power plan for every radio, with the reason for any manual choice" },
+          { id: "net", label: "The network side: SSIDs, VLANs and subnets, switch ports and PoE needs" },
+          { id: "accept", label: "Acceptance tests, assumptions and risks, and an as-built record after install" },
+          { id: "pass", label: "The Wi-Fi password of the guest network in plain text, in the shared document" },
+        ],
+        answer: ["req", "plan", "net", "accept"],
+        explanation:
+          "Lesson 5: a design document records requirements, floor plans and heat maps, the channel and power plan, the network side, survey results, assumptions and acceptance tests, and an as-built record. Secrets do not belong in a shared design document.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the project steps in order.",
+        items: [
+          { id: "post", label: "Run a post-deployment survey and fix gaps" },
+          { id: "stick", label: "Test the proposed layout with an AP-on-a-stick survey" },
+          { id: "predict", label: "Build a predictive survey from the floor plan and requirements" },
+          { id: "install", label: "Install the APs, then update the document with the as-built record" },
+          { id: "req", label: "Write the requirements and targets" },
+        ],
+        answer: ["req", "predict", "stick", "install", "post"],
+        explanation:
+          "Lessons 2 and 5: requirements come first, then a predictive design, then a real-AP test before cables are run, then installation with an as-built record, and a post-deployment survey to prove it. Repeat the survey once the racking is full of stock.",
+      },
+    ],
+  },
 ];
