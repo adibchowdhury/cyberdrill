@@ -4501,7 +4501,7 @@
             "slug": "control-administrator-access",
             "title": "Control Administrator Access",
             "scenario": "Admins use their everyday accounts for everything. Design separate admin accounts, a vault and a break-glass process.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
