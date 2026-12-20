@@ -1362,3 +1362,23 @@ test("Azure Arc lab: the mistakes the lessons warn about are rejected", () => {
   // Assessment installs nothing.
   assert.equal(isCorrect(part("updates"), { "assess-d": "schedule", "maint-d": "schedule", "dyn-d": "tags" }), false);
 });
+
+test("Blue screen lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "system-corruption-and-crashes", "stop-the-blue-screens")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // SFC needs an elevated window, and /verifyonly does not repair.
+  assert.equal(isCorrect(part("sfcrun"), "b"), false);
+  assert.equal(isCorrect(part("sfcrun"), "c"), false);
+  // DISM comes before the second SFC run.
+  assert.equal(isCorrect(part("repair"), ["sfc2", "scan", "restore", "restart"]), false);
+  // A complete dump on a small disk and a disabled page file are wrong.
+  assert.equal(isCorrect(part("dumpset"), ["a", "b", "c", "e"]), false);
+  assert.equal(isCorrect(part("dumpset"), ["a", "c", "d", "f"]), false);
+  // Blaming RAM or reinstalling before reading the dumps is wrong.
+  assert.equal(isCorrect(part("pattern"), "b"), false);
+  assert.equal(isCorrect(part("pattern"), "c"), false);
+  // Closing early and emailing dumps are wrong.
+  assert.equal(isCorrect(part("close"), ["a", "b", "c", "e"]), false);
+  assert.equal(isCorrect(part("close"), ["a", "b", "c", "d", "f"]), false);
+});

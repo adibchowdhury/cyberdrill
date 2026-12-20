@@ -7644,7 +7644,7 @@
             "slug": "stop-the-blue-screens",
             "title": "Stop the Blue Screens",
             "scenario": "A workstation crashes every day. Analyze the dumps and fix the cause.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
