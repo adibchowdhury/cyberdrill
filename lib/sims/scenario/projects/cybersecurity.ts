@@ -8536,4 +8536,175 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "identity-threat-detection-and-response",
+    slug: "respond-to-a-suspicious-entra-sign-in",
+    ticket: {
+      id: "INC-4056",
+      title: "Respond to a Suspicious Entra Sign-in",
+      priority: "High",
+      from: "Dana Whitfield, Head of Security",
+      request:
+        "The SOC flagged an impossible-travel sign-in for Pat Example, followed by a new inbox rule and a new MFA method. Work out what happened, cut off the attacker, remove what they left behind and write the timeline.",
+      requirements: [
+        "Use the evidence on this page: the sign-in log, the audit log and the mailbox rule.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "signins",
+        title: "Sign-in log for pat.example@contoso.example (times in UTC)",
+        kind: "table",
+        body:
+          "Time | Type | IP address | Country | App | Result\n08:02 | Interactive | 192.0.2.44 | United Kingdom | Office portal | Success, MFA satisfied (usual device)\n09:47 | Interactive | 203.0.113.77 | Brazil | Office portal | Success, MFA satisfied\n09:51 | Non-interactive | 203.0.113.77 | Brazil | Exchange Online | Success, MFA \"previously satisfied\"\n13:30 | Interactive | 192.0.2.44 | United Kingdom | Office portal | Success, MFA satisfied (usual device)",
+      },
+      {
+        id: "audit",
+        title: "Audit log for the same user",
+        kind: "table",
+        body:
+          "Time | Activity | Detail\n09:55 | User registered security info | New method: authenticator app, registered from 203.0.113.77\n09:58 | Consent to application | App \"Docs Sync Helper\", unverified publisher, permissions Mail.ReadWrite and offline_access\n10:20 | Update user | Password changed by the help desk (after Pat reported the alert)",
+      },
+      {
+        id: "rule",
+        title: "Mailbox rule found in the unified audit log",
+        kind: "log",
+        body:
+          "10:03 New-InboxRule\nName: (blank)\nConditions: subject contains invoice or payment\nActions: forward to ap-review@mail.example.net, then move to RSS Subscriptions folder, mark as read",
+      },
+    ],
+    parts: [
+      {
+        id: "verdict",
+        kind: "single",
+        lesson: 1,
+        prompt: "Pat was in the United Kingdom at 08:02 and signed in from Brazil at 09:47. What does the evidence support?",
+        options: [
+          { id: "a", label: "A likely compromised account: the sign-in fits impossible travel and was followed by persistence, so treat it as an incident and not just a lead" },
+          { id: "b", label: "Nothing to worry about: MFA was satisfied, so the user must have been genuine" },
+          { id: "c", label: "A harmless VPN, because impossible travel is always a false positive" },
+          { id: "d", label: "A failed attack, because no password was guessed" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 1 and 3: a sign-in from a new country is a lead, and VPNs can explain some. Here the sign-in is followed by a new MFA method, a consent grant and a forwarding rule, which is the pattern of a stolen session. MFA being satisfied does not clear it, because an adversary-in-the-middle proxy can relay MFA.",
+      },
+      {
+        id: "how",
+        kind: "single",
+        lesson: 3,
+        prompt: "The 09:51 non-interactive entry says MFA was \"previously satisfied\". What does it suggest?",
+        options: [
+          { id: "a", label: "A token or session was replayed from the new address without a fresh authentication, as in token theft" },
+          { id: "b", label: "The attacker guessed the password through spraying" },
+          { id: "c", label: "A break-glass account was used" },
+          { id: "d", label: "An on-premises domain controller failed" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a sign-in from a new IP with no new authentication, shown in the non-interactive log, points to a replayed token or cookie. Lesson 1 warns that looking only at interactive sign-ins misses this.",
+      },
+      {
+        id: "contain",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the containment steps in a sensible order.",
+        items: [
+          { id: "review", label: "Review what the account accessed and what the attacker changed" },
+          { id: "revoke", label: "Revoke Pat's sessions so existing refresh tokens stop working" },
+          { id: "confirm", label: "Confirm the incident and Pat's identity through a separate channel such as a phone call" },
+          { id: "password", label: "Reset the password" },
+        ],
+        answer: ["confirm", "revoke", "password", "review"],
+        explanation:
+          "Lesson 3: confirm through a separate channel, revoke sessions, then reset the password. A password reset alone leaves the attacker's refresh token valid, and review of access follows. Note that the help desk reset at 10:20 came first in this case, which is why the sessions still need revoking.",
+      },
+      {
+        id: "persist",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which pieces of persistence must be removed? Pick every one.",
+        options: [
+          { id: "mfa", label: "The new authenticator app registered at 09:55" },
+          { id: "consent", label: "The consent grant to Docs Sync Helper, and its service principal" },
+          { id: "rule", label: "The blank-named inbox rule that forwards mail and hides it" },
+          { id: "pwd", label: "Nothing else, because the password was already reset" },
+          { id: "rdp", label: "Pat's legitimate authenticator registered on the usual device last year" },
+          { id: "ca", label: "Every Conditional Access policy in the tenant" },
+        ],
+        answer: ["mfa", "consent", "rule"],
+        explanation:
+          "Lessons 3 and 4: the attacker left a new MFA method, an OAuth consent and a mailbox rule. A password reset removes none of them, and a consent grant survives password changes. Remove only what the attacker added, and keep Pat's genuine method.",
+      },
+      {
+        id: "consentorder",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the clean-up of the malicious app in order.",
+        items: [
+          { id: "delete", label: "Delete or disable the service principal" },
+          { id: "grants", label: "Revoke the consent grants and permissions" },
+          { id: "audit", label: "Review in the unified audit log what the app read" },
+          { id: "creds", label: "Rotate or remove any credentials added to the app" },
+        ],
+        answer: ["grants", "delete", "creds", "audit"],
+        explanation:
+          "Lesson 4: remove the permission grants first, then the app, so access ends at once and the same link cannot simply recreate it. Then deal with credentials and review what data the app read, because deleting the app does not undo what it already took.",
+      },
+      {
+        id: "rulewhy",
+        kind: "single",
+        lesson: 3,
+        prompt: "What is the inbox rule most likely for?",
+        options: [
+          { id: "a", label: "Stealing payment-related mail and hiding it from Pat, which can support invoice fraud" },
+          { id: "b", label: "Sorting Pat's newsletters" },
+          { id: "c", label: "Backing up mail for compliance" },
+          { id: "d", label: "Blocking spam" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3 lists new inbox rules as a sign of post-compromise activity. A blank name, a forward to an outside address, and moving mail unread to an obscure folder all hide the activity, and the keywords are about money.",
+      },
+      {
+        id: "prevent",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each control to the gap it closes.",
+        columns: ["Gap", "Control"],
+        rows: [
+          { id: "relay", label: "A phishing proxy relayed Pat's MFA and captured the session", cells: [{ id: "relay", column: "Control" }] },
+          { id: "consent", label: "A user could approve an app from an unverified publisher", cells: [{ id: "consent", column: "Control" }] },
+          { id: "replay", label: "A token could be used from an unmanaged device in another country", cells: [{ id: "replay", column: "Control" }] },
+        ],
+        options: [
+          { id: "fido", label: "Phishing-resistant authentication such as FIDO2 or Windows Hello" },
+          { id: "restrict", label: "Restrict user consent and use the admin consent workflow" },
+          { id: "device", label: "Conditional Access requiring a compliant device, with token protection and continuous access evaluation where supported" },
+          { id: "longer", label: "Make passwords longer" },
+        ],
+        answer: { relay: "fido", consent: "restrict", replay: "device" },
+        explanation:
+          "Lessons 2 to 4: phishing-resistant methods check the real domain so a proxy cannot relay them, consent restrictions stop the malicious app, and device-bound sessions with CAE limit what a stolen token can do. A longer password would not have helped.",
+      },
+      {
+        id: "timeline",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the events in the timeline in the order they happened, from the evidence.",
+        items: [
+          { id: "rule", label: "10:03 forwarding inbox rule created" },
+          { id: "signin", label: "09:47 sign-in from Brazil" },
+          { id: "consent", label: "09:58 consent to the unverified app" },
+          { id: "mfa", label: "09:55 new MFA method registered" },
+          { id: "reset", label: "10:20 help desk resets the password" },
+        ],
+        answer: ["signin", "mfa", "consent", "rule", "reset"],
+        explanation:
+          "Lesson 1: the sign-in log and audit log together give the order. Sign-in logs alone would miss the persistence steps, and audit logs alone would miss how the attacker got in.",
+      },
+    ],
+  },
 ];

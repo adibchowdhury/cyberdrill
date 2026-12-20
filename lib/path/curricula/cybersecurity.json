@@ -4454,7 +4454,7 @@
             "slug": "respond-to-a-suspicious-entra-sign-in",
             "title": "Respond to a Suspicious Entra Sign-in",
             "scenario": "An impossible-travel sign-in is followed by a new inbox forwarding rule and a new MFA method. Revoke sessions, remove the persistence and write the timeline.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
