@@ -4897,7 +4897,7 @@
             "slug": "lock-down-cloud-permissions",
             "title": "Lock Down Cloud Permissions",
             "scenario": "A cloud account has wide permissions and no audit trail. Fix its identities and turn on activity logging and alerts.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
