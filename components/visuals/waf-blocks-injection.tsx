@@ -37,7 +37,7 @@ const flows: MapFlow[] = [
 const tags: MapTag[] = [
   { node: "gw", text: "Prevention mode", place: "above", color: COLORS.cyan },
   { node: "bad", text: "' OR 1=1 --", place: "below", color: COLORS.red, mono: true, from: 3.4, only: "wide" },
-  { node: "bad", text: "' OR 1=1 --", place: "right", color: COLORS.red, mono: true, from: 3.4, only: "narrow", shift: { x: -140, y: 38 } },
+  { node: "bad", text: "' OR 1=1 --", place: "left", color: COLORS.red, mono: true, from: 3.4, only: "narrow" },
 ];
 
 export function WafBlocksInjection() {
