@@ -6702,7 +6702,7 @@
             "slug": "review-an-architecture-design",
             "title": "Review an Architecture Design",
             "scenario": "A data-flow diagram for a new SaaS feature must be threat-modelled with STRIDE and given required controls before it is approved.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
