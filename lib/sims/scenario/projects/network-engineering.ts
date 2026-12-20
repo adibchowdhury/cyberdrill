@@ -9954,4 +9954,199 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "secure-network-device-management",
+    slug: "harden-the-network-devices",
+    ticket: {
+      id: "NET-4901",
+      title: "Harden the Network Devices",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "The external audit found default passwords and Telnet on our network devices. Please harden every device and its management access, and prove to the auditors that it stays that way.",
+      requirements: [
+        "Use the audit extract, the switch configuration and the compliance report on this page.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "audit",
+        title: "Audit finding",
+        kind: "note",
+        body:
+          "Finding 1: devices accept Telnet, and a scan of the management network 10.0.99.0/24 found TCP 23 open on 14 of 20 devices.\nFinding 2: one shared administrator password is used on all devices.\nFinding 3: SNMP answers to the community string public from any address.\nFinding 4: nobody can say who changed a configuration last month.",
+      },
+      {
+        id: "config",
+        title: "Excerpt from SW-FLOOR2 (all example values)",
+        kind: "log",
+        body:
+          "hostname SW-FLOOR2\nservice password-encryption\nenable password cisco\nusername admin password 7 0822455D0A16\nip ssh version 2\nno ip http secure-server\nip http server\nsnmp-server community public RO\nlogging host 10.0.99.20\n!\nline vty 0 15\n transport input all\n login local",
+      },
+      {
+        id: "compliance",
+        title: "Compliance report, sw-floor2",
+        kind: "table",
+        body:
+          "Rule | Result\nip ssh version 2 | PASS\nno ip http server | FAIL (found: ip http server)\nlogging host 10.0.99.20 | PASS\ntransport input ssh (vty) | FAIL (found: transport input all)",
+      },
+    ],
+    parts: [
+      {
+        id: "findings",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which lines in the SW-FLOOR2 excerpt are hardening problems? Choose all that apply.",
+        options: [
+          { id: "enable", label: "enable password cisco" },
+          { id: "snmp", label: "snmp-server community public RO" },
+          { id: "http", label: "ip http server" },
+          { id: "vty", label: "transport input all" },
+          { id: "ssh", label: "ip ssh version 2" },
+          { id: "log", label: "logging host 10.0.99.20" },
+        ],
+        answer: ["enable", "snmp", "http", "vty"],
+        explanation:
+          "Lesson 1 and lesson 3: enable password is stored readably and cisco is a default, public is a default SNMP community, the HTTP server should be off unless needed, and transport input all includes Telnet. SSH version 2 and central logging are the desired state.",
+      },
+      {
+        id: "type7",
+        kind: "single",
+        lesson: 1,
+        prompt: "A colleague says the passwords are safe because service password-encryption is on. What is the right reply?",
+        options: [
+          { id: "weak", label: "It only applies a weak, reversible type 7 encoding. Store secrets with enable secret and secret-type user passwords, such as scrypt where supported." },
+          { id: "strong", label: "It uses strong hashing, so the configuration can be posted safely in tickets." },
+          { id: "both", label: "It makes enable password as safe as enable secret." },
+          { id: "banner", label: "It replaces the need for a login banner and a lockout." },
+        ],
+        answer: "weak",
+        explanation:
+          "Lesson 1: service password-encryption stops shoulder-surfing and nothing more, because type 7 is reversible. Use enable secret and secret-type account passwords, and never post configurations with type 7 values.",
+      },
+      {
+        id: "ports",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each AAA service to the port it uses.",
+        columns: ["Port"],
+        rows: [
+          { id: "tacacs", label: "TACACS+", cells: [{ id: "tacacs", column: "Port" }] },
+          { id: "radauth", label: "RADIUS authentication", cells: [{ id: "radauth", column: "Port" }] },
+          { id: "radacct", label: "RADIUS accounting", cells: [{ id: "radacct", column: "Port" }] },
+        ],
+        options: [
+          { id: "t49", label: "TCP 49" },
+          { id: "u1812", label: "UDP 1812" },
+          { id: "u1813", label: "UDP 1813" },
+          { id: "u161", label: "UDP 161" },
+          { id: "t22", label: "TCP 22" },
+        ],
+        answer: { tacacs: "t49", radauth: "u1812", radacct: "u1813" },
+        explanation:
+          "Lesson 2: TACACS+ uses TCP port 49, and RADIUS uses UDP 1812 for authentication and 1813 for accounting (older systems use 1645 and 1646). UDP 161 is SNMP and TCP 22 is SSH.",
+      },
+      {
+        id: "aaa",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps in the order that turns on central sign-in without locking everyone out of a remote session.",
+        items: [
+          { id: "second", label: "Open a second session and confirm you can sign in with a central account and with the break-glass account" },
+          { id: "authn", label: "Configure aaa authentication login default group TACACS-SERVERS local, with the local fallback last" },
+          { id: "local", label: "Create the break-glass local account with a strong password" },
+          { id: "servers", label: "Define both TACACS+ servers and the server group" },
+          { id: "save", label: "Only then close the first session and save the configuration" },
+        ],
+        answer: ["local", "servers", "authn", "second", "save"],
+        explanation:
+          "Lesson 2: keep a fallback account, then configure servers, then authentication with a local fallback, and test in a second session before closing the one you used. A mistake with no fallback locks everyone out.",
+      },
+      {
+        id: "protocols",
+        kind: "table",
+        lesson: 3,
+        prompt: "Replace each insecure management protocol with the secure one the lessons teach.",
+        columns: ["Use instead"],
+        rows: [
+          { id: "telnet", label: "Telnet", cells: [{ id: "telnet", column: "Use instead" }] },
+          { id: "http", label: "HTTP web interface", cells: [{ id: "http", column: "Use instead" }] },
+          { id: "snmp", label: "SNMP v2c with public", cells: [{ id: "snmp", column: "Use instead" }] },
+          { id: "tftp", label: "TFTP configuration backups", cells: [{ id: "tftp", column: "Use instead" }] },
+        ],
+        options: [
+          { id: "ssh", label: "SSH version 2" },
+          { id: "https", label: "HTTPS, or turn the web interface off" },
+          { id: "v3", label: "SNMPv3 with authentication and encryption (priv)" },
+          { id: "scp", label: "SCP or SFTP" },
+          { id: "ftp", label: "FTP" },
+        ],
+        answer: { telnet: "ssh", http: "https", snmp: "v3", tftp: "scp" },
+        explanation:
+          "Lesson 3: use SSH, HTTPS (or no web interface), SNMPv3 and SCP or SFTP. FTP sends data unprotected, like TFTP.",
+      },
+      {
+        id: "telnetopen",
+        kind: "single",
+        lesson: 3,
+        prompt: "SSH version 2 is already on, yet a new scan still finds TCP 23 open on SW-FLOOR2. Why, and what fixes it?",
+        options: [
+          { id: "vty", label: "The VTY lines still say transport input all. Set transport input ssh and add an access-class that allows only the management network." },
+          { id: "ssh", label: "Enabling SSH reopens Telnet. Disable SSH again." },
+          { id: "cdp", label: "CDP is listening on port 23. Turn CDP on." },
+          { id: "reload", label: "The scan is wrong, because Telnet cannot be on while SSH is on." },
+        ],
+        answer: "vty",
+        explanation:
+          "Lesson 3: enabling SSH does not turn Telnet off. Restrict the VTY lines with transport input ssh and filter who may connect with an access-class. A scan of the management network with nmap shows what still answers.",
+      },
+      {
+        id: "copp",
+        kind: "single",
+        lesson: 4,
+        prompt: "The proposal is a CoPP policy that drops any control plane traffic over a low rate, including OSPF. What is the safe way to proceed?",
+        options: [
+          { id: "measure", label: "Start in a mode that only counts, read show policy-map control-plane to learn normal rates, let routing traffic transmit even when exceeded, then enforce." },
+          { id: "enforce", label: "Enforce it everywhere at once, because dropping extra packets is always safe." },
+          { id: "same", label: "Use one rate limit for every traffic type to keep the policy simple." },
+          { id: "firewall", label: "Skip it, because a firewall in front of the device protects its control plane from internal threats." },
+        ],
+        answer: "measure",
+        explanation:
+          "Lesson 4: test first. Dropping routing hellos or management traffic with an untested policy can bring neighbours down, so count, measure real rates per class, then enforce.",
+      },
+      {
+        id: "grep",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which command lists the backed-up configurations that still allow Telnet?",
+        options: [
+          { id: "l", label: "grep -l \"transport input.*telnet\\|transport input all\" backups/*.cfg" },
+          { id: "L", label: "grep -L \"transport input.*telnet\\|transport input all\" backups/*.cfg" },
+          { id: "ssh", label: "grep -l \"ip ssh version 2\" backups/*.cfg" },
+          { id: "ls", label: "ls backups/*.cfg" },
+        ],
+        answer: "l",
+        explanation:
+          "Lesson 5: grep -l lists files that contain the pattern. grep -L lists the files that do not, which is the opposite list. Results go to a ticket queue with an owner and a due date for each device.",
+      },
+      {
+        id: "exception",
+        kind: "single",
+        lesson: 6,
+        prompt: "An old switch cannot support SSH version 2 and fails the compliance rule. What is the right handling?",
+        options: [
+          { id: "exception", label: "Record an exception with a reason, an owner and an expiry date, and plan the replacement." },
+          { id: "delete", label: "Delete the rule so every device passes." },
+          { id: "hide", label: "Leave it failing without a record, so the report stays short." },
+          { id: "auto", label: "Push the fix to every device automatically, including that one." },
+        ],
+        answer: "exception",
+        explanation:
+          "Lesson 6: a device that must break a rule gets a documented exception with a reason, an owner and an expiry. An undocumented failure is a finding, while a documented exception is a managed risk.",
+      },
+    ],
+  },
 ];

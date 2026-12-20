@@ -2429,7 +2429,7 @@
             "slug": "harden-the-network-devices",
             "title": "Harden the Network Devices",
             "scenario": "An audit found default passwords and Telnet on network devices. Harden every device and its management access.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
