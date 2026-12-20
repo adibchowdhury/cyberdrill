@@ -2290,7 +2290,7 @@
             "slug": "contain-a-breach-with-segmentation",
             "title": "Contain a Breach with Segmentation",
             "scenario": "A compromised laptop could reach every server. Redesign the network so one breach cannot spread.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
