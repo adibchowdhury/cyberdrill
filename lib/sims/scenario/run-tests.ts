@@ -342,4 +342,17 @@ test("VMware lab: the mistakes the lessons warn about are rejected", () => {
 
 });
 
+test("VLAN lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "vlans", "separate-departments-with-vlans")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Same-switch is not same-VLAN, a trunk is not a voice port, and VLAN 1 is not a place for unused ports.
+  assert.equal(isCorrect(part("why"), "b"), false);
+  assert.equal(isCorrect(part("voice"), { pc: "dataUntagged", phone: "voiceTagged", mode: "trunk" }), false);
+  assert.equal(isCorrect(part("unused"), "a"), false);
+  assert.equal(isCorrect(part("wrongports"), ["a", "b", "c", "d", "e"]), false);
+  // Saving comes last, not first.
+  assert.equal(isCorrect(part("steps"), ["save", "vlan", "range", "access"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
