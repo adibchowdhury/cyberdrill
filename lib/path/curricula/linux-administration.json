@@ -2836,7 +2836,7 @@
             "slug": "fix-clock-drift-across-servers",
             "title": "Fix Clock Drift Across Servers",
             "scenario": "Logs from different servers do not line up and certificates fail.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

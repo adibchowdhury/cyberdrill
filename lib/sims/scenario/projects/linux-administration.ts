@@ -1996,4 +1996,326 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "linux-firewalls",
+    slug: "open-only-what-the-web-server-needs",
+    ticket: {
+      id: "CHG-3030",
+      title: "Open Only What the Web Server Needs",
+      priority: "High",
+      from: "Rosa Delgado, Security Analyst",
+      request:
+        "web02 has no firewall and answers on more ports than it should. Allow only SSH from the admin network (192.168.10.0/24) and HTTP and HTTPS from anywhere, block the rest, keep the rules after a reboot, and prove it from outside.",
+      requirements: [
+        "Use the evidence on this page: Rosa's note, what is listening on web02 and the scan from a laptop.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Rosa's note",
+        kind: "email",
+        body:
+          "Subject: CHG-3030 web02 firewall\n\nHi,\nweb02 is an Ubuntu server at 192.168.10.30. Admins connect over SSH from 192.168.10.0/24 only. The public site is on 80 and 443. Please make the change, but remember that you are working over SSH. If you lock yourself out, the data centre needs an hour to get to the console.\nRosa",
+      },
+      {
+        id: "listening",
+        title: "On web02 (sudo ss -tlnp; sudo ufw status)",
+        kind: "log",
+        body:
+          "State  Local Address:Port  Process\nLISTEN 0.0.0.0:22          sshd\nLISTEN 0.0.0.0:80          nginx\nLISTEN 0.0.0.0:443         nginx\nLISTEN 0.0.0.0:3306        mysqld\nLISTEN 0.0.0.0:8080        node\nLISTEN 127.0.0.1:5432      postgres\n\nStatus: inactive",
+      },
+      {
+        id: "scan",
+        title: "From a laptop at 198.51.100.17 (outside the admin network)",
+        kind: "log",
+        body:
+          "$ nc -zv -w 3 192.168.10.30 22\nConnection to 192.168.10.30 22 port [tcp/ssh] succeeded!\n$ nc -zv -w 3 192.168.10.30 3306\nConnection to 192.168.10.30 3306 port [tcp/mysql] succeeded!\n$ nc -zv -w 3 192.168.10.30 5432\nnc: connect to 192.168.10.30 port 5432 (tcp) failed: Connection refused",
+      },
+    ],
+    parts: [
+      {
+        id: "listening",
+        kind: "multi",
+        lesson: 1,
+        prompt:
+          "Using the ss output and the scan, which statements are true? Select every one.",
+        options: [
+          { id: "a", label: "mysqld on port 3306 listens on every address and is reachable from outside, because no firewall is active." },
+          { id: "b", label: "postgres on 127.0.0.1:5432 is reachable only from the machine itself, so the outside scan was refused." },
+          { id: "c", label: "SSH is reachable from the outside laptop, which breaks Rosa's rule that only the admin network may connect." },
+          { id: "d", label: "Closing port 3306 in the firewall would also stop mysqld running." },
+          { id: "e", label: "A firewall rule is enough on its own, so there is no need to check what is listening." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 1: a service on 0.0.0.0 is reachable from the network unless the firewall blocks it, while one bound to 127.0.0.1 is local only (the scan was refused because nothing listens on that address). An open port needs a listener and an allowing firewall, and closing the port in the firewall does not stop the program.",
+      },
+      {
+        id: "default",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which approach to the policy matches the request?",
+        options: [
+          { id: "a", label: "Default deny incoming and allow outgoing, then allow only SSH from the admin network and ports 80 and 443." },
+          { id: "b", label: "Default allow incoming, then add a deny rule for each unwanted port, starting with 3306." },
+          { id: "c", label: "Default deny in both directions, so outgoing updates also have to be allowed one by one." },
+          { id: "d", label: "No default policy; only the rules matter." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the safe choice for a server is default deny incoming, which blocks everything not needed, including the port you forgot about. Outgoing is usually allowed, and every rule set has a default policy whether you set it or not.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the ufw steps in the order that cannot cut off your SSH session.",
+        items: [
+          { id: "enable", label: "sudo ufw enable" },
+          { id: "web", label: "sudo ufw allow 80/tcp and sudo ufw allow 443/tcp" },
+          { id: "ssh", label: "sudo ufw allow from 192.168.10.0/24 to any port 22 proto tcp" },
+          { id: "default", label: "sudo ufw default deny incoming and sudo ufw default allow outgoing" },
+          { id: "status", label: "sudo ufw status verbose" },
+        ],
+        answer: ["default", "ssh", "web", "enable", "status"],
+        explanation:
+          "Lesson 2: set the policy, add the SSH rule before enabling (a new session will not connect without it), add the web rules, then enable, which also starts it at boot, and review with status verbose.",
+      },
+      {
+        id: "commands",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the ufw command for each job on web02.",
+        columns: ["Command"],
+        rows: [
+          { id: "ssh", label: "Let only the admin network reach SSH", cells: [{ id: "ssh-v", column: "Command" }] },
+          { id: "https", label: "Allow HTTPS from anywhere, TCP only", cells: [{ id: "https-v", column: "Command" }] },
+          { id: "list", label: "List the rules with numbers", cells: [{ id: "list-v", column: "Command" }] },
+          { id: "drop", label: "Remove the rule that Rosa later decides is wrong, after listing the numbers", cells: [{ id: "drop-v", column: "Command" }] },
+        ],
+        options: [
+          { id: "ssh-net", label: "sudo ufw allow from 192.168.10.0/24 to any port 22 proto tcp" },
+          { id: "ssh-all", label: "sudo ufw allow 22" },
+          { id: "https-tcp", label: "sudo ufw allow 443/tcp" },
+          { id: "https-bare", label: "sudo ufw allow 443" },
+          { id: "numbered", label: "sudo ufw status numbered" },
+          { id: "verbose", label: "sudo ufw status verbose" },
+          { id: "delete", label: "sudo ufw delete 3" },
+          { id: "reset", label: "sudo ufw reset" },
+        ],
+        answer: {
+          "ssh-v": "ssh-net",
+          "https-v": "https-tcp",
+          "list-v": "numbered",
+          "drop-v": "delete",
+        },
+        explanation:
+          "Lesson 2: from limits a rule by source, 443/tcp opens only TCP (a bare port opens TCP and UDP), status numbered shows rule numbers and delete N removes by number. List first, because numbers shift after each delete.",
+      },
+      {
+        id: "safety",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Rosa is worried about a lockout. Which safeguards fit the lessons? Select every one.",
+        options: [
+          { id: "a", label: "Keep the working SSH session open and prove access from a second one before closing the first." },
+          { id: "b", label: "Schedule a rollback before the change, for example echo \"ufw disable\" | sudo at now + 5 minutes, and remove it with atrm once all is proven." },
+          { id: "c", label: "Ask the data centre to confirm console access is available." },
+          { id: "d", label: "Leave the rollback timer running so the change is always reversible." },
+          { id: "e", label: "Test only from web02 itself with curl localhost, since that is quickest." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: keep a second way in, use a rollback timer and have out-of-band access where possible. A timer left running switches the firewall off five minutes after you finish, and a test from the server itself travels over loopback and skips the rules.",
+      },
+      {
+        id: "proof",
+        kind: "table",
+        lesson: 5,
+        prompt: "From the outside laptop (198.51.100.17), what should each test show once the change is correct? Pick the result for each.",
+        columns: ["Expected"],
+        rows: [
+          { id: "http", label: "nc -zv -w 3 192.168.10.30 443", cells: [{ id: "http-v", column: "Expected" }] },
+          { id: "ssh", label: "nc -zv -w 3 192.168.10.30 22", cells: [{ id: "ssh-v", column: "Expected" }] },
+          { id: "mysql", label: "nc -zv -w 3 192.168.10.30 3306", cells: [{ id: "mysql-v", column: "Expected" }] },
+        ],
+        options: [
+          { id: "ok", label: "Succeeds" },
+          { id: "timeout", label: "Times out (packets dropped by the default policy)" },
+          { id: "refused", label: "Connection refused because nothing listens" },
+        ],
+        answer: {
+          "http-v": "ok",
+          "ssh-v": "timeout",
+          "mysql-v": "timeout",
+        },
+        explanation:
+          "Lesson 5: test both directions of the policy from outside. Web is allowed from anywhere. SSH from an address outside 192.168.10.0/24 and MySQL have no allow rule, so ufw drops them and the test times out. Mysqld is still listening, so a timeout (not refused) is the sign of a drop rule.",
+      },
+    ],
+  },
+  {
+    path: "linux-administration",
+    module: "dhcp-and-time-synchronisation",
+    slug: "fix-clock-drift-across-servers",
+    ticket: {
+      id: "INC-3031",
+      title: "Fix Clock Drift Across Servers",
+      priority: "Normal",
+      from: "Rosa Delgado, Security Analyst",
+      request:
+        "Logs from web01, web02 and db01 do not line up and some HTTPS checks report expired certificates that are not expired. Find out why the clocks are apart, bring them back to our time source and prove every server is in step.",
+      requirements: [
+        "Use the evidence on this page: Rosa's note, the clock comparison and the chrony output from web02.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Rosa's note",
+        kind: "email",
+        body:
+          "Subject: INC-3031 clocks\n\nHi,\nDuring last night's incident the web and database logs seemed to describe different hours. Our internal time server is ntp1.example.com (192.168.10.2). The servers are Ubuntu, and web02 is a virtual machine that was restored from a snapshot on Friday. I need to know why, and I need proof that it is fixed everywhere, not just on one box.\nRosa",
+      },
+      {
+        id: "clocks",
+        title: "Comparing the clocks (for h in web01 web02 db01; do ...; ssh $h date -u +%T)",
+        kind: "log",
+        body:
+          "web01 09:14:03\nweb02 09:21:48\ndb01  09:14:02",
+      },
+      {
+        id: "chrony",
+        title: "On web02",
+        kind: "log",
+        body:
+          "$ timedatectl\n               Local time: Sat 2026-12-19 09:21:50 UTC\n           Universal time: Sat 2026-12-19 09:21:50 UTC\n                Time zone: Etc/UTC (UTC, +0000)\nSystem clock synchronized: no\n              NTP service: active\n\n$ chronyc sources -v\nMS Name/IP address         Stratum Poll Reach LastRx Last sample\n^? ntp1.example.com              0   10     0     -     +0ns[   +0ns] +/-    0ns\n\n$ chronyc tracking\nReference ID    : 00000000 ()\nStratum         : 0\nLeap status     : Not synchronised",
+      },
+      {
+        id: "fw",
+        title: "Firewall on web02",
+        kind: "log",
+        body:
+          "$ sudo ufw status verbose\nStatus: active\nDefault: deny (incoming), deny (outgoing), disabled (routed)\nTo                         Action      From\n22/tcp                     ALLOW IN    192.168.10.0/24\n\n$ getent hosts ntp1.example.com\n192.168.10.2    ntp1.example.com",
+      },
+    ],
+    parts: [
+      {
+        id: "impact",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Why do the wrong clocks cause the symptoms Rosa reported? Select every statement that is true.",
+        options: [
+          { id: "a", label: "Logs from different servers are merged by time, so a clock seven minutes ahead puts events in the wrong order." },
+          { id: "b", label: "A clock that is wrong can make a valid certificate look expired or not yet valid, so replacing the certificate is the wrong first step." },
+          { id: "c", label: "Kerberos rejects tickets when clocks differ by more than the limit, five minutes by default." },
+          { id: "d", label: "Clock drift only affects the time shown on the screen, never other services." },
+          { id: "e", label: "Setting the time by hand with date -s is a lasting fix." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: logs, certificates, Kerberos, one-time codes and scheduled jobs all depend on agreed time. A hand-set clock drifts again, so a time service is the fix, not date -s.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "web02's chrony shows Reach 0, Reference ID 00000000 and the name resolves. Using the firewall output, what is the most likely cause?",
+        options: [
+          { id: "a", label: "The default outgoing policy is deny and there is no rule for outgoing UDP 123, so chrony's requests never leave." },
+          { id: "b", label: "The time zone is wrong." },
+          { id: "c", label: "ntp1.example.com has no DNS record." },
+          { id: "d", label: "chrony is not installed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: Reach 0 means no reply, and with the name resolving and the service active the usual cause is blocked UDP 123. Lesson 4 notes that outgoing UDP 123 is normally allowed, but here the host firewall denies outgoing traffic. A wrong zone changes only the display, and chronyc output proves chrony is running.",
+      },
+      {
+        id: "fix",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the repair on web02 in a sensible order.",
+        items: [
+          { id: "verify", label: "Check chronyc tracking and chronyc sources -v show a selected source and a small offset" },
+          { id: "step", label: "Run sudo chronyc makestep once to correct the large offset" },
+          { id: "allow", label: "Allow outgoing UDP 123 to 192.168.10.2, for example sudo ufw allow out to 192.168.10.2 port 123 proto udp" },
+          { id: "diagnose", label: "Run timedatectl, chronyc tracking and chronyc sources -v to find the symptom" },
+          { id: "others", label: "Compare chronyc tracking on web01 and db01 as well" },
+        ],
+        answer: ["diagnose", "allow", "step", "verify", "others"],
+        explanation:
+          "Lesson 5: work from symptom to cause, fix the cause (the blocked port) rather than only the clock, correct the large offset once with makestep, verify on this server, then check every other server before closing the ticket.",
+      },
+      {
+        id: "config",
+        kind: "table",
+        lesson: 4,
+        prompt: "Pick the right item for each part of chrony on Ubuntu.",
+        columns: ["Answer"],
+        rows: [
+          { id: "svc", label: "Service name on Ubuntu", cells: [{ id: "svc-v", column: "Answer" }] },
+          { id: "file", label: "Configuration file", cells: [{ id: "file-v", column: "Answer" }] },
+          { id: "src", label: "Line naming the internal source for a fast first sync", cells: [{ id: "src-v", column: "Answer" }] },
+          { id: "step", label: "Setting that lets chrony jump a large error early on", cells: [{ id: "step-v", column: "Answer" }] },
+        ],
+        options: [
+          { id: "chrony", label: "chrony" },
+          { id: "chronyd", label: "chronyd" },
+          { id: "conf-d", label: "/etc/chrony/chrony.conf" },
+          { id: "conf-r", label: "/etc/chrony.conf" },
+          { id: "server", label: "server 192.168.10.2 iburst" },
+          { id: "pool", label: "allow 192.168.10.0/24" },
+          { id: "makestep", label: "makestep 1.0 3" },
+          { id: "slew", label: "rtcsync" },
+        ],
+        answer: {
+          "svc-v": "chrony",
+          "file-v": "conf-d",
+          "src-v": "server",
+          "step-v": "makestep",
+        },
+        explanation:
+          "Lesson 4: on Debian and Ubuntu the service is chrony and the file /etc/chrony/chrony.conf (chronyd and /etc/chrony.conf on Red Hat systems). server ... iburst names a source, and makestep 1.0 3 allows stepping in the first three updates. allow is for serving time to others.",
+      },
+      {
+        id: "timedatectl",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "web02 also runs systemd-timesyncd, which came with Ubuntu. What should you do?",
+        options: [
+          { id: "a", label: "Run only one time service: chrony takes over when installed, so check that systemd-timesyncd is not also active, and use timedatectl to confirm System clock synchronized: yes." },
+          { id: "b", label: "Run both so each covers the other's failures." },
+          { id: "c", label: "Disable NTP and use cron to run date -s every hour." },
+          { id: "d", label: "Change the time zone to match the other servers' offset." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: two time services fight each other. Ubuntu's default is systemd-timesyncd, chrony replaces it when installed, and timedatectl shows the result. A cron job setting the time by hand and a changed zone do not fix drift.",
+      },
+      {
+        id: "done",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which checks show the ticket is really finished? Select every one.",
+        options: [
+          { id: "a", label: "chronyc tracking on web02 shows a selected Reference ID and a small System time offset." },
+          { id: "b", label: "timedatectl on each server reports System clock synchronized: yes." },
+          { id: "c", label: "The loop that prints date -u +%T on web01, web02 and db01 shows matching times." },
+          { id: "d", label: "date on web02 once looks right, so the ticket can close." },
+          { id: "e", label: "A VM restored from a snapshot or paused again can jump the clock, so note it for Rosa and consider offset monitoring." },
+        ],
+        answer: ["a", "b", "c", "e"],
+        explanation:
+          "Lesson 5: verify on every server with chronyc tracking and timedatectl, not date once. Snapshot restores and paused VMs are a known cause of jumps, and a site that monitors clock offset hears about drift before certificates and logins fail.",
+      },
+    ],
+  },
 ];
