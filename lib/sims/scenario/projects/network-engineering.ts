@@ -9246,4 +9246,176 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "vxlan-evpn-fabrics",
+    slug: "fix-hosts-that-cannot-reach-each-other-across-racks",
+    ticket: {
+      id: "NET-59001",
+      title: "Hosts in Rack 4 Can't Reach Hosts in Rack 9 on the Same VLAN",
+      priority: "High",
+      from: "Dana Whitfield, Network Operations Lead",
+      request:
+        "Since Leaf-09 was replaced on Friday, web-04 in rack 4 cannot reach db-09 in rack 9, although both are in VLAN 10 of tenant TENANT-A. Please find out what the replacement leaf is missing, say what the fabric should look like when it is right, and give me the order of the fix so the night engineer can apply it.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the Leaf-09 configuration and the checks from Leaf-04.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Rack 4 to rack 9 is broken\n\nHi,\nweb-04 (192.168.10.11) is on Leaf-04 and db-09 (192.168.10.91) is on Leaf-09. Both are in VLAN 10, which the fabric carries as VNI 10010 in the TENANT-A VRF. web-04 still reaches hosts on Leaf-06 without trouble. db-09 cannot reach anything outside its own rack, not even the gateway at 192.168.10.1. db-09 is cabled to Leaf-09 and Leaf-10 with one two-port bundle. Leaf-09 was swapped after a hardware fault on Friday and configured from a template by the contractor.\nThanks, Dana",
+      },
+      {
+        id: "addresses",
+        title: "Fabric addresses",
+        kind: "table",
+        body:
+          "Device | VTEP loopback0\nSpine-01 | 10.0.0.1\nSpine-02 | 10.0.0.2\nLeaf-04 | 10.0.0.14\nLeaf-06 | 10.0.0.16\nLeaf-09 | 10.0.0.19\nLeaf-10 | 10.0.0.20",
+      },
+      {
+        id: "underlay",
+        title: "Underlay checks from Leaf-04",
+        kind: "log",
+        body:
+          "Leaf-04# show ip route 10.0.0.19\n10.0.0.19/32, ubest/mbest: 2/0\n    *via 10.1.1.0, Eth1/49, [110/81], ospf-UNDERLAY, intra\n    *via 10.1.2.0, Eth1/50, [110/81], ospf-UNDERLAY, intra\n\nLeaf-04# ping 10.0.0.19 packet-size 9000 df-bit source-interface loopback0\n9008 bytes from 10.0.0.19: icmp_seq=0 ttl=253 time=0.9 ms\n5 packets transmitted, 5 packets received, 0.00% packet loss\n\nLeaf-04# show bgp l2vpn evpn summary\nNeighbor    V    AS MsgRcvd MsgSent State/PfxRcd\n10.0.0.1    4 65000     812     790 12\n10.0.0.2    4 65000     809     788 12",
+      },
+      {
+        id: "leaf04",
+        title: "EVPN view from Leaf-04",
+        kind: "log",
+        body:
+          "Leaf-04# show nve peers\nInterface Peer-IP    State LearnType\nnve1      10.0.0.16  Up    CP\n\nLeaf-04# show bgp l2vpn evpn route-type 2\n   Network                      Next Hop\n*>i [2]:[0]:[0]:[48]:[5254.0016.0006]:[32]:[192.168.10.61]/272   10.0.0.16\n*>i [2]:[0]:[0]:[48]:[5254.0016.0007]:[32]:[192.168.10.62]/272   10.0.0.16\n(no route has next hop 10.0.0.19 or 10.0.0.20)",
+      },
+      {
+        id: "leaf09",
+        title: "Leaf-09 configuration",
+        kind: "log",
+        body:
+          "Leaf-09# show running-config vlan 10\nvlan 10\n  name SERVERS-A\n\nLeaf-09# show running-config interface nve1\ninterface nve1\n  no shutdown\n  host-reachability protocol bgp\n  source-interface loopback0\n  member vni 50001 associate-vrf\n\nLeaf-09# show running-config | include anycast\nfabric forwarding anycast-gateway-mac 0000.2222.3334\n\nLeaf-09# show running-config interface Vlan10\ninterface Vlan10\n  no shutdown\n  vrf member TENANT-A\n  ip address 192.168.10.9/24\n\n--- For comparison, on Leaf-04 ---\nvlan 10\n  name SERVERS-A\n  vn-segment 10010\nfabric forwarding anycast-gateway-mac 0000.2222.3333\ninterface Vlan10\n  vrf member TENANT-A\n  ip address 192.168.10.1/24\n  fabric forwarding mode anycast-gateway\ninterface nve1\n  member vni 10010\n    suppress-arp\n    ingress-replication protocol bgp\n  member vni 50001 associate-vrf",
+      },
+      {
+        id: "segment",
+        title: "db-09 bundle on both leaves",
+        kind: "log",
+        body:
+          "Leaf-09# show running-config interface port-channel10\ninterface port-channel10\n  switchport mode trunk\n  switchport trunk allowed vlan 10\n  ethernet-segment 1\n    system-mac 0000.aaaa.bbbb\n\nLeaf-10# show running-config interface port-channel10\ninterface port-channel10\n  switchport mode trunk\n  switchport trunk allowed vlan 10\n  ethernet-segment 1\n    system-mac 0000.aaaa.cccc",
+      },
+    ],
+    parts: [
+      {
+        id: "underlay",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which observations show the underlay is healthy and is not why rack 4 cannot reach rack 9?",
+        options: [
+          { id: "session", label: "Both EVPN BGP sessions on Leaf-04 are established, so EVPN must be working." },
+          { id: "ecmp", label: "Leaf-04 has two equal-cost routes to Leaf-09's loopback, one through each spine." },
+          { id: "gateway", label: "web-04 can reach its own gateway on Leaf-04." },
+          { id: "df", label: "A 9000-byte ping with the don't-fragment bit set from Leaf-04 loopback to 10.0.0.19 succeeds." },
+          { id: "vlan", label: "VLAN 10 exists on Leaf-09." },
+        ],
+        answer: ["ecmp", "df"],
+        explanation:
+          "Lesson 1: the underlay's job is to make every VTEP loopback reachable from every other, with equal-cost routes over the spines and an MTU big enough for the VXLAN header. Both are shown here. Lesson 2 warns that an established BGP session does not prove EVPN is working, and a local gateway or a VLAN on a switch says nothing about the path between racks.",
+      },
+      {
+        id: "routes",
+        kind: "single",
+        lesson: 2,
+        prompt: "Leaf-04 has no entry for db-09's MAC address. Which EVPN route should Leaf-09 have sent to tell it?",
+        options: [
+          { id: "t5", label: "A type 5 IP prefix route for 192.168.10.0/24." },
+          { id: "t3", label: "A type 3 inclusive multicast route, which carries the host's MAC address." },
+          { id: "t2", label: "A type 2 MAC/IP advertisement saying the MAC and IP are behind VTEP 10.0.0.19 in VNI 10010." },
+          { id: "ospf", label: "An OSPF route to 10.0.0.19, which carries the MAC addresses behind the switch." },
+        ],
+        answer: "t2",
+        explanation:
+          "Lesson 2: a type 2 route tells the other leaves that a MAC (and optionally IP) address is behind a VTEP. A type 3 route only announces that a VTEP is a member of the VNI, and a type 5 route carries a prefix. Leaf-04's underlay route to 10.0.0.19 already exists.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 2,
+        prompt: "What best explains why Leaf-04 sees no routes with next hop 10.0.0.19 or 10.0.0.20 for VNI 10010?",
+        options: [
+          { id: "mtu", label: "The fabric links use the default 1500-byte MTU, so large frames are dropped." },
+          { id: "rt", label: "The route targets on Leaf-04 do not match the spines'." },
+          { id: "map", label: "Leaf-09 has no VLAN 10 to VNI 10010 mapping and no member vni 10010 under nve1, so it does not take part in the VNI." },
+          { id: "mac", label: "Leaf-09 uses a different anycast gateway MAC from the other leaves, so it cannot send type 2 routes." },
+        ],
+        answer: "map",
+        explanation:
+          "Lesson 2: a VLAN must be mapped to a VNI, and the VNI must be configured on the leaf's NVE interface, or the leaf takes no part in it. Leaf-09 has VLAN 10 without vn-segment 10010 and lists only VNI 50001. The ping shows MTU is fine, the type 2 routes from Leaf-06 are imported on Leaf-04, and the gateway MAC does not stop type 2 routes.",
+      },
+      {
+        id: "gateway",
+        kind: "multi",
+        lesson: 3,
+        prompt: "db-09 cannot reach even 192.168.10.1. Which changes does Leaf-09's gateway configuration need?",
+        options: [
+          { id: "ip", label: "Give interface Vlan10 the address 192.168.10.1/24, the same as every other leaf." },
+          { id: "mode", label: "Add fabric forwarding mode anycast-gateway to interface Vlan10." },
+          { id: "hsrp", label: "Add an HSRP group on Leaf-09 and Leaf-10 so one of them answers for 192.168.10.1." },
+          { id: "mac", label: "Set the fabric anycast gateway MAC to 0000.2222.3333, the value used on the other leaves." },
+          { id: "keep", label: "Keep the different MAC on Leaf-09, so its replies can be told apart in a capture." },
+        ],
+        answer: ["ip", "mode", "mac"],
+        explanation:
+          "Lesson 3: every leaf holds the same gateway IP and the same virtual MAC, and the SVI must be put in anycast-gateway mode. Leaf-09 has its own address, no anycast mode and a different MAC. HSRP is not needed and conflicts with the anycast gateway, and a different MAC on one leaf breaks host mobility and ARP for the subnet.",
+      },
+      {
+        id: "route",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "After the fix, web-04 in VLAN 10 must reach app-09 at 192.168.20.21 in VLAN 20 of TENANT-A, which exists only on Leaf-09. Both leaves already have VNI 50001 associated with the VRF. What carries the traffic?",
+        options: [
+          { id: "stretch", label: "Stretch VLAN 20 to Leaf-04 so both hosts share one subnet." },
+          { id: "all", label: "Configure VLAN 20 and VNI 10020 on every leaf, so the ingress leaf can bridge to the host." },
+          { id: "firewall", label: "Send the traffic to the border leaf, because only a border leaf can route between subnets." },
+          { id: "l3vni", label: "Leaf-04 routes it into L3VNI 50001, and Leaf-09 routes it again and bridges it to app-09." },
+        ],
+        answer: "l3vni",
+        explanation:
+          "Lesson 4: with symmetric IRB the ingress leaf routes into the tenant's L3VNI and the egress leaf routes the packet again into the destination VLAN, so a leaf needs only the subnets of its own hosts plus the L3VNI. Configuring every subnet on every leaf is the asymmetric design that scales poorly.",
+      },
+      {
+        id: "esi",
+        kind: "single",
+        lesson: 5,
+        prompt: "db-09 is dual-homed to Leaf-09 and Leaf-10. What is wrong with its bundle?",
+        options: [
+          { id: "vpc", label: "It must use vPC, because EVPN multihoming needs a peer link between the two leaves." },
+          { id: "same", label: "Nothing, because ethernet-segment 1 is the same on both leaves." },
+          { id: "esi", label: "The two leaves use different system-mac values, so they advertise different ESIs and the fabric sees two separate servers." },
+          { id: "vlan", label: "Trunking VLAN 10 on the bundle is wrong, because multihomed ports must be access ports." },
+        ],
+        answer: "esi",
+        explanation:
+          "Lesson 5: both leaves must give the bundle the same ESI, so the fabric treats the two ports as one server connection, elects a designated forwarder and can use aliasing. Different system-mac values make two ESIs. The segment number alone does not decide the ESI, and a trunk is fine.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the fix for Leaf-09 in the order the night engineer should apply and check it.",
+        items: [
+          { id: "ping", label: "Ping db-09 from web-04 and from a host on Leaf-06" },
+          { id: "type2", label: "On Leaf-04, check that type 2 routes now arrive with next hop 10.0.0.19" },
+          { id: "map", label: "Under vlan 10 on Leaf-09, add vn-segment 10010" },
+          { id: "gw", label: "Correct the anycast gateway MAC and Vlan10 address and mode, then check show nve vni" },
+          { id: "nve", label: "Under interface nve1, add member vni 10010 with suppress-arp and ingress-replication protocol bgp" },
+        ],
+        answer: ["map", "nve", "gw", "type2", "ping"],
+        explanation:
+          "Lesson 2: map the VLAN to the VNI, add the VNI to the NVE interface, then (lesson 3) bring the gateway in line with the other leaves and confirm with show nve vni. Only then look for the type 2 routes on a remote leaf, and test the end-to-end ping last, so a failure is easy to place.",
+      },
+    ],
+  },
 ];

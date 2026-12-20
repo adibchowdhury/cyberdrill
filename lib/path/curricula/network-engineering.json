@@ -2930,7 +2930,7 @@
             "slug": "fix-hosts-that-cannot-reach-each-other-across-racks",
             "title": "Hosts in Rack 4 Can't Reach Hosts in Rack 9 on the Same VLAN",
             "scenario": "One leaf is missing a VNI-to-VLAN mapping, so the type-2 routes never arrive. Find the missing mapping and restore reachability.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
