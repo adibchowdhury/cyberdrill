@@ -11882,4 +11882,251 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "business-continuity-and-disaster-recovery",
+    slug: "write-a-recovery-plan-for-one-system",
+    ticket: {
+      id: "REQ-4060",
+      title: "Write a Recovery Plan for One System",
+      priority: "High",
+      from: "Aisha Rahman, Operations Director, Harbourlight Outfitters",
+      request:
+        "Our order system is the one thing we cannot be without. Do a short impact analysis, choose how we will recover it and write the plan so someone other than IT can follow it.",
+      requirements: [
+        "Use the evidence on this page: Aisha's email, the impact interview notes, the system facts, the vendor proposal, the draft plan and the last restore test.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Aisha's email",
+        kind: "email",
+        body:
+          "Subject: What happens if the order system dies?\n\nHi,\nLast month a storage fault took the order system down for two hours and the warehouse stood still. IT says we have nightly backups, so we are \"covered\". I am not convinced. I want one plan for the order system: what the business does while it is down, how IT brings it back, how fast and how much data we can afford to lose, and proof the plan works. I will print it and keep a copy at the warehouse office.\nThanks, Aisha",
+      },
+      {
+        id: "interview",
+        title: "Impact interview notes (Aisha, warehouse manager, finance)",
+        kind: "note",
+        body:
+          "Order system, impact by time offline:\n  1 hour: orders are delayed, the warehouse waits\n  1 day: lost sales and customer complaints\n  3 days: contract penalties and our two largest trade customers leave\nAisha: \"We cannot survive more than 3 days without it. We want it working again within 12 hours, which leaves time to check it and restart the warehouse. We can re-key at most 30 minutes of orders by hand; more than that and we lose track of what was shipped.\"\nFinance: costs are roughly the same for every extra hour after the first day.\nIT estimate of the damage: none supplied; IT did not attend the interview.",
+      },
+      {
+        id: "facts",
+        title: "Order system facts",
+        kind: "table",
+        body:
+          "Item                         Detail\nApplication server           app-orders-01.example.internal\nDatabase                     db-orders-01.example.internal (about 2 TB)\nDepends on                   identity service, DNS, payment provider, network link\nBackup                       one full backup every night at 01:00, stored on the server in the same room\nLast restore test            none until the test in this ticket (see test result)\nStandby                      none\nRecovery site                none chosen; the head office is at 192.0.2.0/24, a rented site would use 198.51.100.0/24",
+      },
+      {
+        id: "proposal",
+        title: "Vendor proposal for recovery",
+        kind: "note",
+        body:
+          "Proposal from the hosting vendor:\n  1. Standby order servers in the same server room, on the same power feed, replicating the database continuously.\n  2. The standby counts as our backup, so the nightly job can stop.\n  3. Licences, network addressing and firewall rules for the standby are \"to be agreed later\".\n  4. Optional: a hot duplicate site that takes over within minutes, at roughly four times the price.\n  5. Optional: a warm site with hardware ready and data replicated, back in about a day or less.",
+      },
+      {
+        id: "draft",
+        title: "IT's draft plan (outline)",
+        kind: "note",
+        body:
+          "Stored on: \\\\fs01.example.internal\\IT\\plans\\orders.docx (the only copy)\nStep 4: Restore the server.\nSection 6: Break-glass admin account: recovery-admin, password written here.\nSection 7: Contacts: phone numbers for the IT team, with owners and a named lead for each step.\nPlan sections include a one-page quick start with the first five actions of the first hour.\nSteps are numbered, each with a command or runbook link and an expected result.\nVerification section: none.",
+      },
+      {
+        id: "test",
+        title: "Result of the first restore test",
+        kind: "log",
+        body:
+          "Restore test: the most recent nightly backup was restored to a separate host (db-recovery-01.example.internal).\nData restored:       2 TB\nTime taken:          14 hours\nNewest order found:  the evening before (about 23 hours before the test started)\nBackup job status:   \"success\" every night for the past year",
+      },
+    ],
+    parts: [
+      {
+        id: "bc-dr",
+        kind: "table",
+        lesson: 1,
+        prompt: "Aisha wants \"a plan\", but the words mean different things. For each item, pick what it is.",
+        columns: ["Item", "What it is"],
+        rows: [
+          { id: "paper", label: "The warehouse takes orders on paper while the order system is down", cells: [{ id: "paper", column: "What it is" }] },
+          { id: "restore", label: "IT rebuilds the order database on db-recovery-01", cells: [{ id: "restore", column: "What it is" }] },
+          { id: "job", label: "The nightly backup job that reports \"success\"", cells: [{ id: "job", column: "What it is" }] },
+          { id: "design", label: "Designing the order system so a single failure does not stop it", cells: [{ id: "design", column: "What it is" }] },
+        ],
+        options: [
+          { id: "bcp", label: "Business continuity: keeping the business running" },
+          { id: "dr", label: "Disaster recovery: restoring IT systems and data" },
+          { id: "ingredient", label: "One ingredient of a plan, not a plan" },
+          { id: "resilience", label: "Resilience: withstanding and recovering from disruption" },
+        ],
+        answer: { paper: "bcp", restore: "dr", job: "ingredient", design: "resilience" },
+        explanation:
+          "Lesson 1: the business continuity plan says how work carries on (orders on paper) and the DR plan says how IT systems come back (the rebuilt database). Resilience is the wider goal of designing for failure. A backup is only one ingredient, which is why \"we have backups\" is not a plan.",
+      },
+      {
+        id: "bia",
+        kind: "table",
+        lesson: 2,
+        prompt: "Read the impact interview. Set the three numbers for the order system by picking a value for each.",
+        columns: ["Number", "Value"],
+        rows: [
+          { id: "mtd", label: "MTD: the longest the business can survive without the order system", cells: [{ id: "mtd", column: "Value" }] },
+          { id: "rto", label: "RTO: how long until service must be restored", cells: [{ id: "rto", column: "Value" }] },
+          { id: "rpo", label: "RPO: how much data loss, as time, is acceptable", cells: [{ id: "rpo", column: "Value" }] },
+        ],
+        options: [
+          { id: "30m", label: "30 minutes" },
+          { id: "12h", label: "12 hours" },
+          { id: "3d", label: "3 days" },
+          { id: "1h", label: "1 hour" },
+        ],
+        answer: { mtd: "3d", rto: "12h", rpo: "30m" },
+        explanation:
+          "Lesson 2: the MTD is the longest the business can survive (3 days), the RTO is a shorter target with room left to check and restart (12 hours), and the RPO is data loss measured as time (30 minutes of orders). Mixing up RTO and RPO is the mistake the lesson warns about, and the numbers came from the business owner, not from an IT guess.",
+      },
+      {
+        id: "gaps",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Compare the targets with the system facts and the restore test. Which are real gaps? Choose all that apply.",
+        options: [
+          { id: "rpo", label: "RPO gap: one nightly backup can lose a whole day of orders against a 30-minute RPO" },
+          { id: "rto", label: "RTO gap: restoring 2 TB took 14 hours against a 12-hour RTO" },
+          { id: "room", label: "The only backup is stored in the same room as the system it protects" },
+          { id: "mtd", label: "MTD gap: 14 hours already exceeds the 3-day tolerable downtime" },
+          { id: "ok", label: "No gap, because the backup job reports \"success\"" },
+        ],
+        answer: ["rpo", "rto", "room"],
+        explanation:
+          "Lesson 2: check a target against reality. A 30-minute RPO with nightly backups is a gap, not a plan. Lesson 3 adds that a strategy fails on paper if the restore time is longer than the RTO, and that a copy in the same place as the system is not offsite. A job showing success proves nothing about restores, and 14 hours is far inside the 3-day MTD.",
+      },
+      {
+        id: "sites",
+        kind: "table",
+        lesson: 3,
+        prompt: "The vendor mentions recovery sites. Pick the type of site each description fits.",
+        columns: ["Description", "Site"],
+        rows: [
+          { id: "empty", label: "Space with power and network but little or no equipment; takes days or weeks to bring up", cells: [{ id: "empty", column: "Site" }] },
+          { id: "ready", label: "Hardware and connectivity ready, data restored or replicated; back in hours to a day or two", cells: [{ id: "ready", column: "Site" }] },
+          { id: "dupe", label: "Fully equipped duplicate that can take over within minutes using continuous replication", cells: [{ id: "dupe", column: "Site" }] },
+        ],
+        options: [
+          { id: "cold", label: "Cold site" },
+          { id: "warm", label: "Warm site" },
+          { id: "hot", label: "Hot site" },
+        ],
+        answer: { empty: "cold", ready: "warm", dupe: "hot" },
+        explanation:
+          "Lesson 3: a cold site is cheap and slow, a warm site has hardware and recent data ready, and a hot site is a duplicate that takes over in minutes and costs the most. Faster recovery costs more, so the strategy follows the targets.",
+      },
+      {
+        id: "strategy",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which recovery strategy fits the order system's targets (12-hour RTO, 30-minute RPO) without overspending?",
+        options: [
+          { id: "a", label: "A warm site with data replicated to it, plus regular point-in-time backups, one copy offsite or offline" },
+          { id: "b", label: "A hot site, because the order system is important" },
+          { id: "c", label: "A cold site, because it is the cheapest" },
+          { id: "d", label: "Keep the nightly backup and add nothing, because it is already stored" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: replication gives the low RPO and a warm site can be running within the 12-hour RTO. Point-in-time backups are still needed because replication also copies corruption and ransomware, and the 3-2-1 rule asks for one copy offsite or offline. A hot site buys minutes the owner does not need, a cold site takes days to weeks and breaks the RTO, and the nightly backup alone has the gaps found earlier.",
+      },
+      {
+        id: "faults",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which points in the vendor's proposal are faults to fix before signing? Choose all that apply.",
+        options: [
+          { id: "place", label: "The standby is in the same room, on the same power feed, as the primary" },
+          { id: "backup", label: "The standby is treated as the backup, so the nightly job can stop" },
+          { id: "later", label: "Licences, network addressing and firewall rules for the standby are left \"to be agreed later\"" },
+          { id: "warm", label: "The recovery option is a warm site rather than a hot one" },
+          { id: "offline", label: "Point-in-time backups with an offline or immutable copy are kept as well" },
+        ],
+        answer: ["place", "backup", "later"],
+        explanation:
+          "Lesson 3: a standby in the same building, power feed or availability zone fails with the primary. Replication is not backup because it copies mistakes and ransomware. Licences, addressing and firewall rules at the recovery site are easy to forget. Choosing warm over hot is the right match to the tier, and keeping an offline or immutable copy is good practice.",
+      },
+      {
+        id: "draft",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Review IT's draft plan. Which problems must be fixed? Choose all that apply.",
+        options: [
+          { id: "single", label: "The only copy is on the file server that fails in the disaster; keep printed, offline and off-network copies" },
+          { id: "vague", label: "\"Restore the server\" is general: each step needs a command or runbook link, a location, an owner and an expected result" },
+          { id: "secret", label: "The break-glass password is written in the document; point to the vault instead" },
+          { id: "verify", label: "There is no verification section, so users could return to a system with missing data" },
+          { id: "quick", label: "The plan has a one-page quick start; remove it to keep the plan short" },
+        ],
+        answer: ["single", "vague", "secret", "verify"],
+        explanation:
+          "Lesson 4: a plan must be stored where it can be found when systems are down, written as numbered testable actions, free of secrets (the break-glass account lives in a vault) and must say how recovery is verified. The quick start of the first five actions is a feature to keep.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 4,
+        prompt: "The trigger is ransomware on the order servers. Put the recovery steps in the order the plan should list them.",
+        items: [
+          { id: "verify", label: "Verify the database answers and the row counts and newest order are correct" },
+          { id: "restore", label: "Restore the orders database on a clean host from the most recent clean backup and record the timestamp" },
+          { id: "return", label: "Let users return and send the update to staff and customers" },
+          { id: "activate", label: "The named person declares the disaster, because the activation criteria are met" },
+          { id: "review", label: "Fail back when the primary is repaired and hold a review afterwards" },
+          { id: "deps", label: "Bring up the dependencies: network, identity, DNS and storage" },
+          { id: "contain", label: "Contain and investigate first, and confirm the intruder is removed" },
+        ],
+        answer: ["activate", "contain", "deps", "restore", "verify", "return", "review"],
+        explanation:
+          "Lesson 4: the plan starts from its activation criteria, and in a ransomware case you contain and investigate before recovering onto clean systems, because restoring before the intruder is removed can reinfect the environment. Dependencies come first, then the system and data, then verification before users return, and finally the return to normal and a review.",
+      },
+      {
+        id: "tests",
+        kind: "table",
+        lesson: 5,
+        prompt: "Aisha wants proof the plan works. Match each kind of test to what it is.",
+        columns: ["What it is", "Test"],
+        rows: [
+          { id: "read", label: "Owners read the plan and check contacts and details are current", cells: [{ id: "read", column: "Test" }] },
+          { id: "table", label: "A facilitator talks the team through a scenario and they discuss it, touching no systems", cells: [{ id: "table", column: "Test" }] },
+          { id: "rest", label: "A backup is recovered to a separate system and the data is checked", cells: [{ id: "rest", column: "Test" }] },
+          { id: "full", label: "The primary is taken down for real; the most realistic and riskiest", cells: [{ id: "full", column: "Test" }] },
+        ],
+        options: [
+          { id: "readthrough", label: "Read-through or checklist review" },
+          { id: "tabletop", label: "Tabletop exercise" },
+          { id: "restore", label: "Restore test" },
+          { id: "interruption", label: "Full interruption" },
+          { id: "failover", label: "Failover test" },
+        ],
+        answer: { read: "readthrough", table: "tabletop", rest: "restore", full: "interruption" },
+        explanation:
+          "Lesson 5: tests run from light to heavy. A read-through checks the paper, a tabletop discusses a scenario, a restore test is the only way to know backups work, and a full interruption is only for mature teams. A failover test, which switches service to the standby, is a different test.",
+      },
+      {
+        id: "followup",
+        kind: "multi",
+        lesson: 5,
+        prompt: "The restore test took 14 hours against a 12-hour RTO and the newest order was almost a day old. What should happen next? Choose all that apply.",
+        options: [
+          { id: "record", label: "Record the actual recovery time and data loss against the RTO and RPO" },
+          { id: "list", label: "Put the findings on an improvement list with an owner and a due date" },
+          { id: "retest", label: "Test again after the fixes and after significant changes" },
+          { id: "evidence", label: "Keep the result and test date as evidence for audits" },
+          { id: "pass", label: "Mark the plan as passed, because the backup job showed \"success\" every night" },
+          { id: "file", label: "File the findings and fix them next year" },
+        ],
+        answer: ["record", "list", "retest", "evidence"],
+        explanation:
+          "Lesson 5: record real times and data loss against the targets, track findings with an owner and a due date, and retest after fixes and significant changes. Keep results for audits and customer contracts. Treating a successful backup job as proof, or recording findings and never fixing them, are the common mistakes.",
+      },
+    ],
+  },
 ];

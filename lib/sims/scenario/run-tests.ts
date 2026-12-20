@@ -949,4 +949,30 @@ test("Microsoft 365 lab: the mistakes the lessons warn about are rejected", () =
   assert.equal(isCorrect(part("joiner"), ["create", "licence", "location", "groups", "mfa", "handover"]), false);
 });
 
+test("Recovery plan lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "business-continuity-and-disaster-recovery", "write-a-recovery-plan-for-one-system")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Mixing up RTO and RPO, and a backup job treated as proof, are wrong.
+  assert.equal(isCorrect(part("bia"), { mtd: "3d", rto: "30m", rpo: "12h" }), false);
+  assert.equal(isCorrect(part("gaps"), ["rpo", "rto", "room", "ok"]), false);
+  assert.equal(isCorrect(part("gaps"), ["rpo", "rto", "room", "mtd"]), false);
+  // A hot site for a 12-hour RTO, a cold site and backup alone are wrong.
+  assert.equal(isCorrect(part("strategy"), "b"), false);
+  assert.equal(isCorrect(part("strategy"), "c"), false);
+  assert.equal(isCorrect(part("strategy"), "d"), false);
+  // Replication as backup, and the standby in the same room, are faults.
+  assert.equal(isCorrect(part("faults"), ["place", "backup", "later", "warm"]), false);
+  assert.equal(isCorrect(part("faults"), ["place", "later"]), false);
+  // Removing the quick start is not a fix.
+  assert.equal(isCorrect(part("draft"), ["single", "vague", "secret", "verify", "quick"]), false);
+  // Restoring before the intruder is removed, and verifying last, are wrong.
+  assert.equal(isCorrect(part("order"), ["activate", "deps", "restore", "contain", "verify", "return", "review"]), false);
+  assert.equal(isCorrect(part("order"), ["activate", "contain", "deps", "restore", "return", "verify", "review"]), false);
+  // A passing backup job is not a test, and findings left unfixed are wrong.
+  assert.equal(isCorrect(part("followup"), ["record", "list", "retest", "evidence", "pass"]), false);
+  assert.equal(isCorrect(part("followup"), ["record", "file"]), false);
+  assert.equal(isCorrect(part("tests"), { read: "tabletop", table: "readthrough", rest: "restore", full: "interruption" }), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
