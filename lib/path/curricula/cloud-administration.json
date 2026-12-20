@@ -3126,7 +3126,7 @@
             "slug": "find-why-the-app-cannot-reach-the-database",
             "title": "Find Why the App Cannot Reach the Database",
             "scenario": "The web tier cannot connect to the database after a change. Find the blocking rule and fix it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
