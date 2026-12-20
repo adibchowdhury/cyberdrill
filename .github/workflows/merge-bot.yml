@@ -95,7 +95,9 @@ jobs:
               continue
             fi
             # A curriculum change may set a project's status, never a module's access tier.
-            if gh pr diff "$n" | grep -E '^[+-][^+-]' | grep -q '"tier"'; then
+            if gh api "repos/$GH_REPO/pulls/$n/files" --paginate \
+                 --jq '.[] | select(.filename | startswith("lib/path/curricula/")) | .patch // ""' \
+               | grep -E '^[+-]' | grep -qE '"tier"[[:space:]]*:'; then
               echo "#$n: changes a tier, left for the manager"
               continue
             fi
