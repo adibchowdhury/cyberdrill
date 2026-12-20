@@ -7927,4 +7927,155 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "reverse-proxies-and-load-balancing",
+    slug: "balance-traffic-across-two-web-servers",
+    ticket: {
+      id: "CHG-3057",
+      title: "Balance Traffic Across Two Web Servers",
+      priority: "High",
+      from: "Dana Fisher, Application Owner",
+      request:
+        "The intranet slows to a crawl on Monday mornings because web1 carries all the traffic, and a restart takes the site offline. Put a load balancer in front of web1 and web2, with health checks, so traffic keeps flowing when one backend is stopped, and terminate TLS on it.",
+      requirements: [
+        "Use the evidence on this page: Dana's change request, the listening ports and the draft HAProxy file.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "request",
+        title: "Dana's change request",
+        kind: "note",
+        body:
+          "Hosts: lb1 (10.0.0.10) will run HAProxy. web1 is 10.0.0.11 and web2 is 10.0.0.12; both serve the app on port 8080 and answer GET /health with status 200 when the application and its database connection work.\nLast Monday web1 kept listening on port 8080 but returned errors for 20 minutes, and nobody could use the intranet. I want round-robin balancing, a failed server removed automatically, and HTTPS handled once, on lb1, with the certificate for intranet.example.com.",
+      },
+      {
+        id: "ports",
+        title: "ss -tlnp on web1",
+        kind: "log",
+        body:
+          "State  Local Address:Port  Process\nLISTEN 0.0.0.0:8080        users:((\"app\",pid=811))\nLISTEN 0.0.0.0:22          users:((\"sshd\",pid=702))",
+      },
+      {
+        id: "draft",
+        title: "Draft /etc/haproxy/haproxy.cfg",
+        kind: "log",
+        body:
+          "defaults\n    mode http\n    timeout connect 5s\n    timeout client  30s\n    timeout server  30s\n\nfrontend web_in\n    bind *:80\n    default_backend app_servers\n\nbackend app_servers\n    server web1 10.0.0.11:8080\n    server web2 10.0.0.12:8080",
+      },
+    ],
+    parts: [
+      {
+        id: "exposure",
+        kind: "single",
+        lesson: 1,
+        prompt: "The port listing shows the app listening on 0.0.0.0:8080 on web1. What should be done once the load balancer is in front?",
+        options: [
+          { id: "a", label: "Nothing; backends can safely accept connections from the whole network." },
+          { id: "b", label: "Bind the app to its private address and firewall port 8080 so only lb1 can reach it." },
+          { id: "c", label: "Move the app to port 80 so it matches the proxy." },
+          { id: "d", label: "Remove the sshd listener, since the proxy now handles all traffic." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: backends should not accept connections from everywhere. Bind them to a private address and firewall them so only the proxy can reach them; otherwise users can bypass the load balancer and its checks.",
+      },
+      {
+        id: "draft-fix",
+        kind: "table",
+        lesson: 3,
+        prompt: "Complete the HAProxy backend. For each need, pick the setting from the lessons.",
+        columns: ["Setting"],
+        rows: [
+          { id: "r-algo", label: "Send each request to the next server in turn", cells: [{ id: "c-algo", column: "Setting" }] },
+          { id: "r-check", label: "Test each server so a failed one is taken out of rotation", cells: [{ id: "c-check", column: "Setting" }] },
+          { id: "r-link", label: "Connect the frontend to the list of servers", cells: [{ id: "c-link", column: "Setting" }] },
+          { id: "r-mode", label: "Let HAProxy understand HTTP requests", cells: [{ id: "c-mode", column: "Setting" }] },
+        ],
+        options: [
+          { id: "rr", label: "balance roundrobin" },
+          { id: "chk", label: "check on each server line" },
+          { id: "def", label: "default_backend app_servers" },
+          { id: "http", label: "mode http" },
+          { id: "src", label: "balance source" },
+          { id: "tcp", label: "mode tcp" },
+        ],
+        answer: { "c-algo": "rr", "c-check": "chk", "c-link": "def", "c-mode": "http" },
+        explanation:
+          "Lesson 3: balance picks the algorithm (roundrobin takes each server in turn, source keeps a client on one server), check turns on health checks, default_backend ties a frontend to a backend, and mode http makes HAProxy a layer 7 balancer. mode tcp forwards raw connections.",
+      },
+      {
+        id: "apply",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps for applying the change safely in order.",
+        items: [
+          { id: "validate", label: "Validate it with haproxy -c -f /etc/haproxy/haproxy.cfg" },
+          { id: "edit", label: "Edit /etc/haproxy/haproxy.cfg" },
+          { id: "reload", label: "Apply it with systemctl reload haproxy" },
+          { id: "try", label: "Run for i in 1 2 3 4; do curl -s http://10.0.0.10/hostname; done and watch the answers alternate" },
+        ],
+        answer: ["edit", "validate", "reload", "try"],
+        explanation:
+          "Lesson 3: validate the file before reloading, so a typing mistake does not take down the balancer. With round robin, repeated requests alternate between the backends, which proves both are in rotation.",
+      },
+      {
+        id: "check-type",
+        kind: "single",
+        lesson: 4,
+        prompt: "Last Monday web1 kept listening on port 8080 but returned errors. Which health check would have removed it from rotation?",
+        options: [
+          { id: "a", label: "option httpchk GET /health with http-check expect status 200, and check on each server line." },
+          { id: "b", label: "A plain check that only tests whether the TCP port connects." },
+          { id: "c", label: "No check; round robin avoids broken servers on its own." },
+          { id: "d", label: "A check with fall 1 so a single slow reply removes the server." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a TCP connect only proves the port is open, while an HTTP check to /health proves the application answers. Round robin does not know which servers are healthy, and a fall of 1 can remove a healthy server after one slow reply.",
+      },
+      {
+        id: "failover",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Dana wants proof that traffic keeps flowing when a backend stops. Which statements are true about the test? Choose all that apply.",
+        options: [
+          { id: "a", label: "Stop the app on one backend with systemctl stop, then repeat curl against the proxy; every answer should still arrive, from the other server." },
+          { id: "b", label: "With fall 3 and inter 5s, the proxy marks the server down after three failed checks." },
+          { id: "c", label: "After the app is started again, the server rejoins once it passes the number of checks set by rise." },
+          { id: "d", label: "Setting fall to 1 is safest, because it reacts fastest and never removes a healthy server." },
+          { id: "e", label: "Nothing needs to be tested; if haproxy -c passes, failover works." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 4: fall is how many failures mark a server down and rise is how many successes bring it back. Stopping a backend and repeating curl is the real test. haproxy -c only checks that the file is valid, and a fall of 1 can remove a healthy server on one slow reply.",
+      },
+      {
+        id: "tls",
+        kind: "table",
+        lesson: 5,
+        prompt: "For each TLS requirement, pick how it is met when HAProxy terminates TLS.",
+        columns: ["Choice"],
+        rows: [
+          { id: "r-cert", label: "HAProxy needs the certificate and key", cells: [{ id: "c-cert", column: "Choice" }] },
+          { id: "r-redir", label: "Send clients on port 80 to HTTPS", cells: [{ id: "c-redir", column: "Choice" }] },
+          { id: "r-proto", label: "Allowed TLS versions", cells: [{ id: "c-proto", column: "Choice" }] },
+          { id: "r-renew", label: "Prove renewal works before the certificate expires", cells: [{ id: "c-renew", column: "Choice" }] },
+        ],
+        options: [
+          { id: "pem", label: "One combined file, such as /etc/haproxy/certs/app.pem, with mode 600" },
+          { id: "redirect", label: "http-request redirect scheme https unless { ssl_fc }" },
+          { id: "tls12", label: "TLS 1.2 and TLS 1.3 only" },
+          { id: "dry", label: "sudo certbot renew --dry-run, and a reload of HAProxy after a real renewal" },
+          { id: "world", label: "A world-readable private key so every service can use it" },
+          { id: "old", label: "Leave old protocol versions on for compatibility" },
+        ],
+        answer: { "c-cert": "pem", "c-redir": "redirect", "c-proto": "tls12", "c-renew": "dry" },
+        explanation:
+          "Lesson 5: HAProxy expects the certificate and key in one file that only root should read, a redirect sends port 80 clients to HTTPS, only TLS 1.2 and 1.3 should be allowed, and renewal should be tested with a dry run. HAProxy needs a reload to pick up a renewed certificate.",
+      },
+    ],
+  },
 ];
