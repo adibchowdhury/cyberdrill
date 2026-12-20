@@ -6826,7 +6826,7 @@
             "slug": "manage-on-premises-servers-from-azure",
             "title": "Manage On-Premises Servers From Azure",
             "scenario": "Bring on-premises servers under Azure management for monitoring and policy.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
