@@ -3324,7 +3324,7 @@
             "slug": "work-a-network-outage-ticket",
             "title": "Work a Network Outage Ticket",
             "scenario": "A whole floor lost connectivity this morning. Work the problem methodically and document every step.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

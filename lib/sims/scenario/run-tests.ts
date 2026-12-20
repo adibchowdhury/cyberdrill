@@ -1275,3 +1275,21 @@ test("incident lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("review"), { single: "action", backup: "well", test: "action", alert: "factor" }), false);
 });
 
+
+test("Troubleshooting methodology lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "troubleshooting-methodology", "work-a-network-outage-ticket")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // "The network is down" and a theory stated as fact are not problem statements.
+  assert.equal(isCorrect(part("statement"), "a"), false);
+  assert.equal(isCorrect(part("statement"), "c"), false);
+  // Testing by name hides a DNS fault inside a connectivity test.
+  assert.equal(isCorrect(part("method"), "d"), false);
+  // A bare VLAN list replaces the allowed list, and changing before saving is wrong.
+  assert.equal(isCorrect(part("fix"), "a"), false);
+  assert.equal(isCorrect(part("steps"), ["define", "change", "readonly", "save", "verify", "document"]), false);
+  assert.equal(isCorrect(part("steps"), ["define", "readonly", "change", "save", "verify", "document"]), false);
+  // Mixing up cause and fix in the closing note is wrong.
+  assert.equal(isCorrect(part("note"), { cause: "fix", fix: "cause", checked: "checked", follow: "follow" }), false);
+});
+
