@@ -5595,7 +5595,7 @@
             "slug": "lock-down-domain-admins",
             "title": "Lock Down Domain Admins",
             "scenario": "The Domain Admins group has 14 members who sign in to workstations; build tiered groups, add them to Protected Users and deny cross-tier logons by Group Policy.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
