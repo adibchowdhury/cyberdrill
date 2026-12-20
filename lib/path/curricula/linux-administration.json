@@ -4609,7 +4609,7 @@
             "slug": "build-a-golden-image-and-provision-hosts-from-it",
             "title": "Build a Golden Image and Provision Hosts From It",
             "scenario": "Hand-built servers have drifted apart. Build a hardened image with Packer and cloud-init and provision identical hosts from it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
