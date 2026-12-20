@@ -3513,7 +3513,7 @@
             "slug": "summarise-failed-logins-with-a-script",
             "title": "Summarise Failed Logins with a Script",
             "scenario": "A log export has thousands of failed sign-ins. Plan scripts and patterns to summarise them by account and source.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
