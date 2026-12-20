@@ -2759,4 +2759,151 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "file-sharing-with-nfs-and-samba",
+    slug: "share-a-folder-with-mixed-clients",
+    ticket: {
+      id: "REQ-3033",
+      title: "Share a Folder With Mixed Clients",
+      priority: "Normal",
+      from: "Hana Cho, HR Coordinator",
+      request:
+        "Share /srv/hr with Windows staff by name and let Linux servers mount it too. Only the HR group, and only from the office network, should get in.",
+      requirements: [
+        "Use the evidence on this page: Hana's note, the first draft of the two configurations and the error from the first test.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hana's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3033 HR shared folder\n\nHi,\nThe HR team uses Windows laptops and opens the folder as \\\\files01\\hr. Our two reporting servers run Linux and need the same files under /mnt/hr. The office network is 192.168.10.0/24. Only people in the hr group should be able to read or change anything. files01 runs Ubuntu 24.04 with a firewall already in place.\nHana",
+      },
+      {
+        id: "draft",
+        title: "First draft on files01",
+        kind: "log",
+        body:
+          "$ cat /etc/exports\n/srv/hr 192.168.10.0/24 (rw,sync,no_subtree_check)\n\n$ sudo exportfs -v\n/srv/hr  \t<world>(sync,wdelay,hide,no_subtree_check,sec=sys,ro,secure,root_squash,no_all_squash)\n/srv/hr  \t192.168.10.0/24()\n\n$ ls -ld /srv/hr\ndrwxr-xr-x 2 root root 4096 Dec 19 09:12 /srv/hr",
+      },
+      {
+        id: "error",
+        title: "From a Windows laptop and from reports01",
+        kind: "log",
+        body:
+          "Windows: \\\\files01\\hr -> The network path was not found / logon failure\n\nreports01$ sudo mount -t nfs4 files01:/srv/hr /mnt/hr\nmount.nfs4: access denied by server while mounting files01:/srv/hr\n\nfiles01$ id alice\nuid=1001(alice) gid=1001(alice) groups=1001(alice)\nfiles01$ sudo smbpasswd -e alice\nFailed to find entry for user alice.",
+      },
+    ],
+    parts: [
+      {
+        id: "protocols",
+        kind: "table",
+        lesson: 1,
+        prompt: "Pick the protocol and TCP port that serve each group of clients.",
+        columns: ["Protocol", "TCP port"],
+        rows: [
+          { id: "r-win", label: "Windows laptops opening \\\\files01\\hr", cells: [{ id: "c-win-p", column: "Protocol" }, { id: "c-win-t", column: "TCP port" }] },
+          { id: "r-lin", label: "Linux reporting servers mounting /mnt/hr", cells: [{ id: "c-lin-p", column: "Protocol" }, { id: "c-lin-t", column: "TCP port" }] },
+        ],
+        options: [
+          { id: "smb", label: "SMB (served by Samba)" },
+          { id: "nfs", label: "NFS" },
+          { id: "p445", label: "445" },
+          { id: "p2049", label: "2049" },
+          { id: "p22", label: "22" },
+        ],
+        answer: { "c-win-p": "smb", "c-win-t": "p445", "c-lin-p": "nfs", "c-lin-t": "p2049" },
+        explanation:
+          "Lesson 1: Windows clients speak SMB, which Samba serves on TCP 445, and Linux to Linux uses NFS, where NFSv4 needs only TCP 2049. One folder can be shared both ways at once.",
+      },
+      {
+        id: "exports-fault",
+        kind: "single",
+        lesson: 2,
+        prompt: "Read the exportfs output. Why does it show <world> read-only and the subnet with empty options?",
+        options: [
+          { id: "a", label: "The space before the opening bracket in /etc/exports: the subnet gets no options and the options apply to everyone." },
+          { id: "b", label: "NFS does not allow a subnet in CIDR form." },
+          { id: "c", label: "exportfs -ra was run too many times." },
+          { id: "d", label: "The nfs-server service needs a reboot first." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: there must be no space between the client and the bracket. With the space, the subnet is exported with default options and (rw,sync,no_subtree_check) applies to the world, which is exactly the over-sharing Hana does not want.",
+      },
+      {
+        id: "exports-fix",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which line and follow-up give Linux servers on the office network a safe, read-write export?",
+        options: [
+          { id: "a", label: "/srv/hr 192.168.10.0/24(rw,sync,no_subtree_check), then sudo exportfs -ra and check with sudo exportfs -v." },
+          { id: "b", label: "/srv/hr *(rw,sync,no_root_squash), then restart the server." },
+          { id: "c", label: "/srv/hr 192.168.10.0/24 (rw,no_root_squash), then sudo exportfs -ra." },
+          { id: "d", label: "/srv/hr 192.168.10.0/24(rw,sync,no_subtree_check) and nothing else, because exports apply on their own." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: one subnet, no space, root_squash left at its default, and exportfs -ra to apply the change followed by exportfs -v to see the options really in effect. no_root_squash and * are the mistakes the lesson warns about.",
+      },
+      {
+        id: "samba-order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps in the order that makes the Samba share work for Alice.",
+        items: [
+          { id: "restart", label: "Run sudo systemctl enable --now smbd, then restart it" },
+          { id: "smbpasswd", label: "Add her Samba password with sudo smbpasswd -a alice" },
+          { id: "folder", label: "Create group hr, set /srv/hr to group hr with mode 2770, and add alice to hr" },
+          { id: "conf", label: "Add an [hr] section to /etc/samba/smb.conf" },
+          { id: "testparm", label: "Check the file with testparm" },
+        ],
+        answer: ["folder", "conf", "testparm", "smbpasswd", "restart"],
+        explanation:
+          "Lesson 4: prepare the group and folder first, define the share, run testparm before a restart, add the Samba password for a user who already exists as a Linux account, then enable and restart the service. smbpasswd -e failing with \"Failed to find entry\" means that step was missed.",
+      },
+      {
+        id: "restrict",
+        kind: "table",
+        lesson: 5,
+        prompt: "Pick the setting that restricts access in each place.",
+        columns: ["Setting"],
+        rows: [
+          { id: "r-who", label: "Samba: who may connect to the share", cells: [{ id: "c-who", column: "Setting" }] },
+          { id: "r-where", label: "Samba: which addresses may connect", cells: [{ id: "c-where", column: "Setting" }] },
+          { id: "r-folder", label: "Linux: the folder permissions behind both shares", cells: [{ id: "c-folder", column: "Setting" }] },
+        ],
+        options: [
+          { id: "valid", label: "valid users = @hr" },
+          { id: "hosts", label: "hosts allow = 192.168.10.0/24" },
+          { id: "mode", label: "chgrp hr /srv/hr and chmod 2770 /srv/hr" },
+          { id: "ro", label: "read only = yes" },
+          { id: "o777", label: "chmod 777 /srv/hr" },
+        ],
+        answer: { "c-who": "valid", "c-where": "hosts", "c-folder": "mode" },
+        explanation:
+          "Lesson 5: valid users limits who, hosts allow limits from where, and the folder's own permissions apply to every request whatever the protocol. chmod 777 would undo the group restriction for both shares.",
+      },
+      {
+        id: "client-and-proof",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which steps finish the Linux side and prove the ticket is really done? Select every one.",
+        options: [
+          { id: "a", label: "Put nfs4 in /etc/fstab for /mnt/hr with rw,_netdev,nofail so a missing server cannot hang the boot." },
+          { id: "b", label: "Mount it from reports01 with mount -t nfs4 files01:/srv/hr /mnt/hr and check it with df -h /mnt/hr." },
+          { id: "c", label: "Open a file from a Windows laptop at \\\\files01\\hr as an hr member and as someone outside hr, and see the second one refused." },
+          { id: "d", label: "Test only from files01 itself, because that is where the files are." },
+          { id: "e", label: "Check the NFS port is open to the office subnet only, and the Samba port likewise, rather than to everyone." },
+        ],
+        answer: ["a", "b", "c", "e"],
+        explanation:
+          "Lessons 3 and 5: mount by hand first, then make it permanent with _netdev and nofail, and prove the result from real clients on the right network, including a refused user. Testing from the server itself proves nothing about the network or the firewall.",
+      },
+    ],
+  },
 ];

@@ -3009,7 +3009,7 @@
             "slug": "share-a-folder-with-mixed-clients",
             "title": "Share a Folder With Mixed Clients",
             "scenario": "Windows and Linux staff need the same shared folder.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
