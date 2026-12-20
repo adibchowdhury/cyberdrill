@@ -4430,4 +4430,148 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "python-for-sysadmins",
+    slug: "write-a-disk-report-tool",
+    ticket: {
+      id: "REQ-3047",
+      title: "Write a Disk Report Tool",
+      priority: "Normal",
+      from: "Sam Okafor, Senior Sysadmin",
+      request:
+        "Replace the fragile shell script that mails us disk usage with a Python tool. It must report file systems over a threshold as valid JSON, take the threshold as an argument, and use a virtual environment for anything it installs.",
+      requirements: [
+        "Use the evidence on this page: Sam's request, the old shell script and the first Python attempt.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "request",
+        title: "Sam's notes",
+        kind: "note",
+        body:
+          "The old script parses df -h with awk and breaks whenever a device name is long.\nWe want: diskreport --threshold 80 prints a JSON list of mounts at or over 80 percent, and exits 1 if there is anything to report so cron can tell us.\nSomeone suggested sudo pip install requests on the server for an API call later. Please do it properly.",
+      },
+      {
+        id: "attempt",
+        title: "First Python attempt",
+        kind: "log",
+        body:
+          "#!/usr/bin/env python3\nimport shutil, json, sys\nthreshold = sys.argv[1]\nrows = []\nfor mount in [\"/\", \"/var\"]:\n    u = shutil.disk_usage(mount)\n    pct = round(u.used / u.total * 100, 1)\n    if pct > threshold:\n        rows.append({\"mount\": mount, \"percent\": pct})\n    print(\"checked\", mount)\nprint(json.dumps(rows))",
+      },
+      {
+        id: "run",
+        title: "What happened on the first run",
+        kind: "log",
+        body:
+          "$ ./diskreport.py 80\nTraceback (most recent call last):\n  File \"./diskreport.py\", line 8, in <module>\n    if pct > threshold:\nTypeError: '>' not supported between instances of 'float' and 'str'\n\n$ sudo pip install requests\nerror: externally-managed-environment",
+      },
+    ],
+    parts: [
+      {
+        id: "venv",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The pip install requests command was refused with externally-managed-environment. What is the right way to get a package for this tool?",
+        options: [
+          { id: "a", label: "Create a virtual environment with python3 -m venv .venv, activate it and install the package there." },
+          { id: "b", label: "Override the refusal and run sudo pip install again so it goes into the system Python." },
+          { id: "c", label: "Install it as root with the bare python command, which skips the check." },
+          { id: "d", label: "Copy the package files into /usr/lib by hand." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the system Python belongs to the operating system, and installing into it can break tools such as the package manager. A virtual environment is a private folder with its own Python and packages.",
+      },
+      {
+        id: "setup",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps in order to set up the project folder and use the environment.",
+        items: [
+          { id: "activate", label: "source .venv/bin/activate" },
+          { id: "mkdir", label: "mkdir ~/disk-report && cd ~/disk-report" },
+          { id: "pip", label: "python -m pip install requests" },
+          { id: "venv", label: "python3 -m venv .venv" },
+        ],
+        answer: ["mkdir", "venv", "activate", "pip"],
+        explanation:
+          "Lesson 1: make the folder, create the environment inside it, activate it, and only then install, so the package lands in the environment and not somewhere else. Record it in requirements.txt rather than committing .venv.",
+      },
+      {
+        id: "types",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "The traceback says '>' is not supported between 'float' and 'str'. What causes it and what is the fix?",
+        options: [
+          { id: "a", label: "sys.argv[1] is text, so convert it with float() or int() before comparing." },
+          { id: "b", label: "pct is rounded, so remove round()." },
+          { id: "c", label: "Python cannot compare numbers, so use a shell test instead." },
+          { id: "d", label: "Wrap the comparison in a bare except: so the error is hidden." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: text and numbers are different types in Python 3, so convert the argument with int() or float(). A bare except hides the error rather than fixing it.",
+      },
+      {
+        id: "json",
+        kind: "multi",
+        lesson: 3,
+        prompt:
+          "Sam pipes the output into another program that expects valid JSON. Which problems in the first attempt break that? Choose all that apply.",
+        options: [
+          { id: "a", label: "print(\"checked\", mount) writes plain text to standard output next to the JSON." },
+          { id: "b", label: "Rows are built as Python dictionaries, which json.dumps cannot convert." },
+          { id: "c", label: "The threshold test uses > so a mount at exactly 80 percent is skipped, which is not what the request asked for." },
+          { id: "d", label: "Using json.dumps at all, because JSON must be written by hand." },
+        ],
+        answer: ["a", "c"],
+        explanation:
+          "Lesson 3: results go to standard output and messages for humans go to standard error with print(..., file=sys.stderr), so the output stays valid JSON. And the request says at or over, so use >=. A dictionary becomes a JSON object, and json.dumps is the right tool; hand-built JSON breaks on quotes.",
+      },
+      {
+        id: "usage",
+        kind: "table",
+        lesson: 4,
+        prompt:
+          "Sam wants the tool to read usage reliably. For each need, pick the best approach from the lessons.",
+        columns: ["Best approach"],
+        rows: [
+          { id: "r-one", label: "Usage of one mount point", cells: [{ id: "c-one", column: "Best approach" }] },
+          { id: "r-cmd", label: "Run an existing command and keep its output", cells: [{ id: "c-cmd", column: "Best approach" }] },
+          { id: "r-err", label: "The command might fail", cells: [{ id: "c-err", column: "Best approach" }] },
+        ],
+        options: [
+          { id: "shutil", label: "shutil.disk_usage(path), a Python module instead of parsing df" },
+          { id: "run", label: "subprocess.run([...], capture_output=True, text=True) with a list of arguments" },
+          { id: "check", label: "Pass check=True and catch subprocess.CalledProcessError" },
+          { id: "shell", label: "subprocess.run(f\"df {mount}\", shell=True) with the text built from input" },
+          { id: "dfh", label: "Scrape the human-readable df -h output" },
+        ],
+        answer: { "c-one": "shutil", "c-cmd": "run", "c-err": "check" },
+        explanation:
+          "Lesson 4: prefer a Python module over a command when one exists, run commands as a list without a shell (shell=True with input is a command injection risk), and use check=True so a non-zero exit raises an error you can report clearly.",
+      },
+      {
+        id: "tool",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Which of these make the script a proper tool that cron and monitoring can trust? Choose all that apply.",
+        options: [
+          { id: "a", label: "Take --threshold with argparse (type=float, default 80) so --help documents it." },
+          { id: "b", label: "Exit with a non-zero code when there is something to report or something failed." },
+          { id: "c", label: "Keep the logic in functions that return data, and let main() do the printing." },
+          { id: "d", label: "Hard-code 80 and always exit 0 so cron never sends mail." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: argparse gives options and a free --help, exit codes are what cron and monitors read, and functions that return data are easier to test. Hard-coded values and always exiting 0 hide problems.",
+      },
+    ],
+  },
 ];
