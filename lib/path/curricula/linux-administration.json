@@ -2532,7 +2532,7 @@
             "slug": "enable-secure-remote-access",
             "title": "Enable Secure Remote Access",
             "scenario": "A remote admin needs to manage the server over SSH.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
