@@ -6335,4 +6335,167 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "network-security-groups-and-firewalls",
+    slug: "close-the-open-management-ports",
+    ticket: {
+      id: "INC-3028",
+      title: "Close the Open Management Ports",
+      priority: "Critical",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "Our external scan shows ports 3389 and 22 open to everyone on the web servers. Please fix it today, and make sure the admins can still get in.",
+      requirements: [
+        "No management ports open to the internet.",
+        "Admins still able to connect.",
+        "Document each rule changed.",
+        "Verify with a test.",
+      ],
+    },
+    evidence: [
+      {
+        id: "scan",
+        title: "Nina's scan report",
+        kind: "email",
+        body:
+          "Subject: External scan, Contoso Shop\n\nHi,\nThe weekly scan found management ports reachable from the internet on the shop's web tier (vnet-orders, subnet snet-web, VMs vm-web01 and vm-web02).\n  TCP 3389 (RDP): open\n  TCP 22 (SSH): open\nThe admins work from home on changing addresses, so we cannot simply list their IP addresses. The office range is 203.0.113.0/24, but nobody should need to be in the office to fix a server at night.\nThanks, Nina",
+      },
+      {
+        id: "rules",
+        title: "Rules in nsg-web (associated with snet-web)",
+        kind: "table",
+        body:
+          "Priority | Name | Source | Destination port | Access\n100 | allow-rdp-any | * | 3389 | Allow\n110 | allow-ssh-any | Internet | 22 | Allow\n200 | allow-https-in | Internet | 443 | Allow\n65000 | AllowVnetInBound | VirtualNetwork | * | Allow\n65001 | AllowAzureLoadBalancerInBound | AzureLoadBalancer | * | Allow\n65500 | DenyAllInBound | * | * | Deny",
+      },
+      {
+        id: "proposal",
+        title: "A colleague's proposed fix",
+        kind: "note",
+        body:
+          "Add a new rule: deny-rdp-any, priority 400, Inbound, Deny, TCP, source *, port 3389. \"That blocks RDP and we leave the rest alone.\"",
+      },
+      {
+        id: "aws",
+        title: "Same finding in the AWS test account",
+        kind: "log",
+        body:
+          "$ aws ec2 describe-security-groups --group-ids sg-0123456789abcdef0 --query \"SecurityGroups[].IpPermissions[].{port:FromPort, cidr:IpRanges[].CidrIp}\"\n\nport   cidr\n22     0.0.0.0/0\n443    0.0.0.0/0",
+      },
+    ],
+    parts: [
+      {
+        id: "find",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which rules in nsg-web are the findings Nina's scan reported?",
+        options: [
+          { id: "a", label: "allow-rdp-any (priority 100): RDP allowed from any source." },
+          { id: "b", label: "allow-ssh-any (priority 110): SSH allowed from the Internet tag." },
+          { id: "c", label: "allow-https-in (priority 200): the shop's own web traffic." },
+          { id: "d", label: "DenyAllInBound (priority 65500): the default catch-all." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 1: a rule is a problem when it allows a management port (3389 or 22) from * or the Internet tag. Port 443 from the Internet is how customers reach the shop, and DenyAllInBound is the safe default.",
+      },
+      {
+        id: "priority",
+        kind: "single",
+        lesson: 2,
+        prompt: "Will the colleague's new deny rule at priority 400 close port 3389?",
+        options: [
+          { id: "a", label: "No. allow-rdp-any at priority 100 matches first and the NSG stops looking, so the deny is never reached." },
+          { id: "b", label: "Yes. A Deny always beats an Allow, whatever the priority." },
+          { id: "c", label: "Yes. Higher priority numbers are processed first." },
+          { id: "d", label: "No, because NSGs cannot contain Deny rules." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: priority runs from 100 to 4096, the lowest number is processed first, and the first match decides. The fix is to remove or narrow the Allow, not to add a Deny after it.",
+      },
+      {
+        id: "access",
+        kind: "single",
+        lesson: 5,
+        prompt: "The admins work from changing home addresses. Which approach closes the ports and keeps their access?",
+        options: [
+          { id: "a", label: "Use Azure Bastion (a subnet named AzureBastionSubnet and a Bastion host) so admins reach RDP and SSH over TLS on 443, then remove the public management rules." },
+          { id: "b", label: "Change allow-rdp-any to source Internet so it looks more specific." },
+          { id: "c", label: "Delete nsg-web so there are no rules to scan." },
+          { id: "d", label: "Move allow-rdp-any to priority 90 so it is checked first." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: Bastion gives browser-based RDP and SSH with no public IP on the VM and no open management port. Internet is just as wide as *, and deleting the NSG leaves the subnet with no filter of your own.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the change in an order that never locks the admins out.",
+        items: [
+          { id: "remove", label: "Remove allow-rdp-any and allow-ssh-any from nsg-web" },
+          { id: "bastion", label: "Create AzureBastionSubnet, a public IP for Bastion, and the Bastion host" },
+          { id: "record", label: "Write the change record: rules removed, why, and the test result" },
+          { id: "verify", label: "Run a flow check from an internet address against port 3389 and port 22" },
+          { id: "test", label: "Confirm an admin can open an RDP and an SSH session to vm-web01 through Bastion" },
+        ],
+        answer: ["bastion", "test", "remove", "verify", "record"],
+        explanation:
+          "Lesson 5: removing the public rule before Bastion works is the classic lock-out. Build and prove the new route first, then remove the old rules, verify, and write it down.",
+      },
+      {
+        id: "flows",
+        kind: "table",
+        lesson: 2,
+        prompt: "After the fix, what should an IP flow check report for each connection to vm-web01? Pick the result.",
+        columns: ["Result"],
+        rows: [
+          { id: "r1", label: "Internet address 198.51.100.7 to TCP 3389", cells: [{ id: "r1c1", column: "Result" }] },
+          { id: "r2", label: "Internet address 198.51.100.7 to TCP 443", cells: [{ id: "r2c1", column: "Result" }] },
+          { id: "r3", label: "Bastion subnet address 10.30.250.5 to TCP 3389", cells: [{ id: "r3c1", column: "Result" }] },
+        ],
+        options: [
+          { id: "deny", label: "Denied by DenyAllInBound" },
+          { id: "https", label: "Allowed by allow-https-in" },
+          { id: "vnet", label: "Allowed by AllowVnetInBound" },
+          { id: "old", label: "Denied by allow-rdp-any" },
+        ],
+        answer: { r1c1: "deny", r2c1: "https", r3c1: "vnet" },
+        explanation:
+          "Lesson 2: once the public rules are gone, internet traffic to 3389 falls through to the default DenyAllInBound, customers still match allow-https-in, and Bastion sits inside the virtual network so the default AllowVnetInBound permits it. Network Watcher's IP flow verify names the rule that decides.",
+      },
+      {
+        id: "record",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What belongs in the change record for Nina?",
+        options: [
+          { id: "a", label: "The names of the two rules removed and the reason." },
+          { id: "b", label: "The before and after flow-check results that prove 3389 and 22 are denied from the internet." },
+          { id: "c", label: "The name of the Bastion host admins now use." },
+          { id: "d", label: "The admins' passwords, so the next person can sign in." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: record what changed, why and the evidence it worked, and where access moved to. Never put credentials in a ticket.",
+      },
+      {
+        id: "aws",
+        kind: "single",
+        lesson: 4,
+        prompt: "In the AWS test account, port 22 is open to 0.0.0.0/0 on a security group. How is it closed?",
+        options: [
+          { id: "a", label: "Revoke the 0.0.0.0/0 port 22 ingress rule, and use Systems Manager Session Manager for shell access." },
+          { id: "b", label: "Add a deny rule for 0.0.0.0/0 on port 22 to the security group." },
+          { id: "c", label: "Raise the rule's priority number." },
+          { id: "d", label: "Do nothing: security groups are stateful so the port is safe." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a security group has allow rules only and no priorities, so you close a port by removing the allow. Session Manager gives shell access with no inbound port.",
+      },
+    ],
+  },
 ];
