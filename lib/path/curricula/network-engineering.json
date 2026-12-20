@@ -2687,7 +2687,7 @@
             "slug": "fix-choppy-voice-calls",
             "title": "Fix Choppy Voice Calls",
             "scenario": "Voice calls break up whenever large files transfer. Prioritize voice traffic end to end.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
