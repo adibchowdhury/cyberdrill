@@ -4801,7 +4801,7 @@
             "slug": "patch-the-servers-monthly",
             "title": "Patch the Servers Monthly",
             "scenario": "Servers are patched by hand and some are months behind. Set up scheduled patching with a test ring.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
