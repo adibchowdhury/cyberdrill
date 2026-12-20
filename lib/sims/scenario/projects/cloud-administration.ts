@@ -9012,4 +9012,150 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "alerts-and-action-groups",
+    slug: "get-alerted-before-the-disk-fills",
+    ticket: {
+      id: "INC-3043",
+      title: "Get Alerted Before the Disk Fills",
+      priority: "High",
+      from: "Daniel Reyes, Finance Analyst",
+      request:
+        "The reporting server died overnight and we only found out at 9am when Finance could not run month-end reports. IT says the data disk filled up. Please make sure we are warned well before that happens, that the right person is woken only when it is truly urgent, and that we are not flooded with noise. Prove it works before you close this.",
+      requirements: [
+        "Use the evidence on this page: Daniel's note, the incident timeline, the disk readings and the current alert settings.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Daniel's note",
+        kind: "email",
+        body:
+          "Subject: Reporting server outage\n\nHi,\nWe lost the whole morning. Nobody knew the reporting server was in trouble until staff started to complain. We would like a heads-up when the disk is getting full, and a proper wake-up call if it is nearly full. Please do not copy the old setup, which emails one person who is often on leave.\nThanks, Daniel",
+      },
+      {
+        id: "timeline",
+        title: "Incident timeline",
+        kind: "log",
+        body:
+          "Time   Event\n21:40  Month-end export starts writing 6 GB per hour to the data disk\n01:10  Data disk reaches 80% used\n03:30  Data disk reaches 90% used\n05:05  Data disk full, reporting service stops\n09:00  First user complaint reaches the service desk\n\nNo alert existed for the data disk.",
+      },
+      {
+        id: "alerts",
+        title: "Current alert settings",
+        kind: "table",
+        body:
+          "Rule | Condition | Notifies\nCPU above 90% for 5 minutes | Fired 140 times last month, 2 needed action | Alex's personal mailbox\nVM restarted | Fired 4 times | Alex's personal mailbox and the team chat and a ticket\nData disk | none | nobody",
+      },
+      {
+        id: "oncall",
+        title: "On-call arrangement",
+        kind: "note",
+        body:
+          "Primary on-call: Priya Nair (email and SMS)\nBackup on-call: Samuel Okoye (email)\nIT team shared mailbox: it-team@example.com\nPatching window: Saturday 22:00 to 02:00, reporting server restarts expected",
+      },
+    ],
+    parts: [
+      {
+        id: "type",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which kind of alert rule is the right choice for \"data disk is 80% used\"?",
+        options: [
+          { id: "metric", label: "A metric alert with a static threshold, because it is a number crossing a hard limit" },
+          { id: "log", label: "A log alert that runs a query, because it is more flexible" },
+          { id: "activity", label: "An activity log alert, because the disk is a resource" },
+          { id: "dynamic", label: "A dynamic threshold, because the disk follows a daily pattern" },
+        ],
+        answer: "metric",
+        explanation:
+          "Lesson 2: a number crossing a line is a metric alert, which is faster and cheaper than a log alert. Lesson 6 adds that hard limits such as a full disk use a static threshold, and dynamic thresholds suit traffic-like metrics.",
+      },
+      {
+        id: "rules",
+        kind: "table",
+        lesson: 1,
+        prompt: "Choose the right severity and notification for each of the two disk rules. Severity 1 means a service is about to go down; severity 2 needs action the same day.",
+        columns: ["Rule", "Setting"],
+        rows: [
+          { id: "r80", label: "Data disk above 80% used", cells: [{ id: "r80-v", column: "Setting" }] },
+          { id: "r90", label: "Data disk above 90% used", cells: [{ id: "r90-v", column: "Setting" }] },
+          { id: "rvm", label: "VM restarted (no action needed in most cases)", cells: [{ id: "rvm-v", column: "Setting" }] },
+        ],
+        options: [
+          { id: "sev2", label: "Severity 2: email and team chat, during working hours" },
+          { id: "sev1", label: "Severity 1: email and SMS to on-call, at any hour" },
+          { id: "ticket", label: "Severity 3: a ticket only" },
+        ],
+        answer: { "r80-v": "sev2", "r90-v": "sev1", "rvm-v": "ticket" },
+        explanation:
+          "Lessons 1, 3 and 4: warn at 80% in working hours because it will become an outage soon, page on-call at 90% because the service is about to fail, and give low-value events like a restart a ticket. Marking everything critical means nothing is.",
+      },
+      {
+        id: "group",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Choose everything the new action group for the on-call path should do.",
+        options: [
+          { id: "recv", label: "Include Priya's email and SMS and Samuel's email as receivers, not one person's personal mailbox" },
+          { id: "shared", label: "Be reusable, so many alert rules point at the one group" },
+          { id: "test", label: "Be tested with Test action group so delivery is confirmed" },
+          { id: "personal", label: "Send only to Alex's personal mailbox, because Alex wrote the old rules" },
+          { id: "restart", label: "Automatically restart the reporting server when the alert fires" },
+        ],
+        answer: ["recv", "shared", "test"],
+        explanation:
+          "Lesson 3: an action group is a reusable list of receivers, an on-call plan needs more than one person, and the notification path must be tested. Do not automate a fix you do not understand, and one personal mailbox is not an on-call plan.",
+      },
+      {
+        id: "noise",
+        kind: "single",
+        lesson: 5,
+        prompt: "The old CPU rule fired 140 times last month and was acted on twice. What should you do with it?",
+        options: [
+          { id: "tune", label: "Lengthen the window or require several datapoints so a brief spike does not alert, using real data" },
+          { id: "off", label: "Turn it off and replace it with nothing" },
+          { id: "more", label: "Send it to five more channels so someone sees it" },
+          { id: "keep", label: "Leave it; more alerts mean more safety" },
+        ],
+        answer: "tune",
+        explanation:
+          "Lesson 5: alert fatigue teaches people to ignore alerts. Fix noise by lengthening the window, requiring several datapoints or tuning the threshold from real data. Turning it off with no replacement is a common mistake.",
+      },
+      {
+        id: "maint",
+        kind: "single",
+        lesson: 6,
+        prompt: "The reporting server restarts during Saturday's patching window, 22:00 to 02:00. How should you stop pages during the window without editing every rule?",
+        options: [
+          { id: "apr", label: "An alert processing rule scoped to that resource group that removes action groups for that window only" },
+          { id: "delete", label: "Delete the alert rules and recreate them on Monday" },
+          { id: "nolimit", label: "Create a processing rule for the whole subscription with no end time" },
+          { id: "sev", label: "Raise every rule to severity 0 for the weekend" },
+        ],
+        answer: "apr",
+        explanation:
+          "Lesson 6: an alert processing rule can suppress notifications for a set scope and a start and end time, so it expires by itself. Suppressed alerts still fire and are listed, so you can review them afterwards. An open-ended or wide rule leaves alerting off.",
+      },
+      {
+        id: "verify",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps to prove the alerting works in order.",
+        items: [
+          { id: "review", label: "Review the first month: which alerts fired, which led to action, and fix the noisiest" },
+          { id: "create", label: "Create the 80% and 90% disk alert rules pointing at the right action groups" },
+          { id: "tell", label: "Tell the on-call team that a test is planned" },
+          { id: "trigger", label: "Trigger a test, such as lowering the threshold in a test environment, and confirm the rule fires" },
+          { id: "confirm", label: "Confirm the email and SMS actually arrive with the right person" },
+        ],
+        answer: ["create", "tell", "trigger", "confirm", "review"],
+        explanation:
+          "Lesson 5: test before you rely on an alert. Build the rules, warn the team, trigger the rule and confirm that the full path from rule to notification to human works, then keep reviewing the alerts so the noisy ones get fixed.",
+      },
+    ],
+  },
 ];
