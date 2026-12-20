@@ -6502,4 +6502,185 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "network-configuration",
+    slug: "give-a-server-a-static-address",
+    ticket: {
+      id: "CHG-3026",
+      title: "Give a Server a Static Address",
+      priority: "Normal",
+      from: "Luis Ortega, Network Engineer",
+      request:
+        "Set server app01 to 192.168.10.20/24 with the correct gateway and DNS, and keep it after reboot. The server is Ubuntu Server and you will be on SSH, so plan the change carefully.",
+      requirements: [
+        "Use the evidence on this page: Luis's change notes, the current state of app01 and the draft file.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "change",
+        title: "Luis's change notes",
+        kind: "email",
+        body:
+          "Subject: CHG-3026 app01\n\nSubnet 192.168.10.0/24, gateway 192.168.10.1, DNS 192.168.10.2. The DHCP scope is .50 to .200, so .20 is outside it and reserved for app01. The change is on a Saturday and the console is available. Please send the old and new settings in the ticket.\nLuis",
+      },
+      {
+        id: "current",
+        title: "Current state of app01",
+        kind: "log",
+        body:
+          "$ ip -br address\nlo      UNKNOWN  127.0.0.1/8\nens33   UP       192.168.10.57/24\n\n$ ip route\ndefault via 192.168.10.1 dev ens33 proto dhcp src 192.168.10.57 metric 100\n192.168.10.0/24 dev ens33 proto kernel scope link src 192.168.10.57\n\n$ ls /etc/netplan/\n00-installer-config.yaml",
+      },
+      {
+        id: "draft",
+        title: "Draft /etc/netplan/01-static.yaml",
+        kind: "log",
+        body:
+          "network:\n  version: 2\n  ethernets:\n    ens33:\n      dhcp4: true\n      addresses:\n        - 192.168.10.20\n      gateway4: 192.168.20.1\n      nameservers:\n        addresses: [192.168.10.2]",
+      },
+      {
+        id: "mtu",
+        title: "After the change: large transfers stall",
+        kind: "log",
+        body:
+          "$ ping -c 2 -M do -s 1472 192.0.2.10\nFrag needed and DF set (mtu = 1400)\n\n$ ping -c 2 -M do -s 1372 192.0.2.10\n2 packets transmitted, 2 received, 0% packet loss",
+      },
+    ],
+    parts: [
+      {
+        id: "current",
+        kind: "single",
+        lesson: 1,
+        prompt: "From the current state, what do you know before changing anything?",
+        options: [
+          { id: "a", label: "The interface is ens33 (not eth0), it got 192.168.10.57/24 from DHCP, and the default gateway is 192.168.10.1." },
+          { id: "b", label: "The interface is eth0, the address is static and there is no default gateway." },
+          { id: "c", label: "The server has no address, because UP only means a cable is present." },
+          { id: "d", label: "The default gateway is 127.0.0.1, because lo is the first interface listed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: ip -br address shows the interface name, state and address with its prefix length, and the default via line in ip route is the gateway. The proto dhcp tag shows the address came from DHCP. Record these as the old settings for the ticket.",
+      },
+      {
+        id: "tool",
+        kind: "table",
+        lesson: 3,
+        prompt:
+          "app01 runs Ubuntu Server. Match each system to the standard tool for its network settings and where they are stored.",
+        columns: ["Standard tool", "Settings stored in"],
+        rows: [
+          {
+            id: "ubuntu",
+            label: "Ubuntu Server (app01)",
+            cells: [
+              { id: "ubuntu-tool", column: "Standard tool" },
+              { id: "ubuntu-store", column: "Settings stored in" },
+            ],
+          },
+          {
+            id: "rocky",
+            label: "Rocky Linux server",
+            cells: [
+              { id: "rocky-tool", column: "Standard tool" },
+              { id: "rocky-store", column: "Settings stored in" },
+            ],
+          },
+          {
+            id: "minimal",
+            label: "Minimal image using systemd-networkd directly",
+            cells: [
+              { id: "min-tool", column: "Standard tool" },
+              { id: "min-store", column: "Settings stored in" },
+            ],
+          },
+        ],
+        options: [
+          { id: "netplan", label: "netplan" },
+          { id: "nmcli", label: "nmcli (NetworkManager)" },
+          { id: "networkctl", label: "networkctl with .network files" },
+          { id: "yaml", label: "/etc/netplan/*.yaml" },
+          { id: "keyfiles", label: "/etc/NetworkManager/system-connections/" },
+          { id: "unitdir", label: "/etc/systemd/network/" },
+        ],
+        answer: {
+          "ubuntu-tool": "netplan",
+          "ubuntu-store": "yaml",
+          "rocky-tool": "nmcli",
+          "rocky-store": "keyfiles",
+          "min-tool": "networkctl",
+          "min-store": "unitdir",
+        },
+        explanation:
+          "Lessons 2, 3 and 6: Ubuntu Server describes networking in YAML under /etc/netplan/, NetworkManager on the Red Hat family stores keyfile profiles under /etc/NetworkManager/system-connections/ and is driven with nmcli, and systemd-networkd reads .network files from /etc/systemd/network/ and is inspected with networkctl.",
+      },
+      {
+        id: "faults",
+        kind: "multi",
+        lesson: 4,
+        prompt:
+          "Select every fault in the draft file that must be fixed before it will do what Luis asked.",
+        options: [
+          { id: "a", label: "dhcp4: true must be false, or DHCP will still hand the interface another address." },
+          { id: "b", label: "The address 192.168.10.20 has no prefix length; it needs /24." },
+          { id: "c", label: "The gateway 192.168.20.1 is outside the 192.168.10.0/24 subnet, and gateway4 is deprecated. Use a routes entry with to: default and via: 192.168.10.1." },
+          { id: "d", label: "The nameservers block must be deleted, because Netplan takes DNS from the gateway." },
+          { id: "e", label: "The indentation must use tabs so YAML reads the nesting." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lessons 3 and 4: a static setup needs an address with prefix length, a gateway inside the same subnet and DNS servers, and DHCP must be off on that interface. Netplan deprecates gateway4 in favour of a default route. YAML must be indented with spaces, never tabs.",
+      },
+      {
+        id: "apply",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "You will apply the file over SSH. Which is the safest way to apply it, and what else should be done to the file?",
+        options: [
+          { id: "a", label: "Set the file to mode 600 and run sudo netplan try, which rolls back after a timeout unless you confirm. Check that 00-installer-config.yaml does not still enable DHCP on ens33." },
+          { id: "b", label: "Run sudo netplan apply straight away; it rolls back automatically if the SSH session drops." },
+          { id: "c", label: "Run sudo ip address add 192.168.10.20/24 dev ens33 and leave the file alone, since that is permanent." },
+          { id: "d", label: "Delete 00-installer-config.yaml without a copy and reboot." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: netplan try applies the configuration and rolls it back after a timeout, 120 seconds by default, unless you confirm. netplan apply has no safety net. An older file that still enables DHCP on the same interface can override your change, and a change made only with ip is lost at reboot (lesson 1).",
+      },
+      {
+        id: "test",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the verification steps in the order the module teaches.",
+        items: [
+          { id: "reboot", label: "Reboot in the maintenance window and confirm the same address and default route" },
+          { id: "name", label: "Ping a hostname, which also tests DNS" },
+          { id: "addr", label: "Check the interface and address with ip -br address" },
+          { id: "remote", label: "Ping an outside IP address such as 1.1.1.1" },
+          { id: "gw", label: "Ping the gateway, 192.168.10.1" },
+        ],
+        answer: ["addr", "gw", "remote", "name", "reboot"],
+        explanation:
+          "Lesson 5: test in layers from the bottom up: address, gateway, a remote IP, then a name. If the IP works but the name fails, the fault is DNS, not routing. A reboot test is the real proof that the setting is persistent.",
+      },
+      {
+        id: "mtu",
+        kind: "single",
+        lesson: 6,
+        prompt:
+          "After the change a large download from 192.0.2.10 stalls, though ping and small pages work. What do the two pings prove, and what is the fix?",
+        options: [
+          { id: "a", label: "A 1472-byte payload (1500-byte packet) does not fit but 1372 does; the router reports mtu = 1400, so the path MTU is 1400 (1372 + 28). Set mtu: 1400 on the interface in the persistent configuration." },
+          { id: "b", label: "The path MTU is 1372, because that is the payload that worked; there is nothing to add for headers." },
+          { id: "c", label: "The static address is wrong, because small pings would fail too if it were." },
+          { id: "d", label: "ICMP is working normally and the fault is DNS." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: ping -M do sets Don't Fragment, and ICMP plus IP headers add 28 bytes, so a 1372 payload makes a 1400-byte packet. The router's Frag needed and DF set (mtu = 1400) message states the path MTU. Set it persistently (mtu: in netplan, MTUBytes= in networkd); ip link set is lost at reboot.",
+      },
+    ],
+  },
 ];
