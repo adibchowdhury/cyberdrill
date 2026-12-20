@@ -1926,7 +1926,7 @@
             "slug": "fix-wi-fi-that-drops-when-users-walk",
             "title": "Fix Wi-Fi That Drops When Users Walk",
             "scenario": "Calls drop when staff walk between rooms. Find out why roaming fails and fix it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
