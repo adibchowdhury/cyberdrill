@@ -1521,4 +1521,168 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "ssh-keys-and-hardening",
+    slug: "move-ssh-to-key-only-access",
+    ticket: {
+      id: "CHG-3029",
+      title: "Move SSH to Key-Only Access",
+      priority: "High",
+      from: "Rosa Delgado, Security Analyst",
+      request:
+        "Password logins to SSH are being attacked. Disable password login and root login over SSH on web01, keeping admins able to connect with keys, and do not lock anyone out.",
+      requirements: [
+        "Use the evidence on this page: Rosa's note, the failed-login excerpt and the effective sshd settings.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Rosa's note",
+        kind: "email",
+        body:
+          "Subject: CHG-3029 SSH on web01\n\nHi,\nweb01 (192.168.10.20) is on a network that bots can reach and its auth log is full of guesses. Two admins, Priya and Sam, log in as themselves and use sudo. I want passwords and direct root login off, but I do not want to find out at 2 a.m. that nobody can get in. Please plan the change and tell me how you will prove it worked.\nRosa",
+      },
+      {
+        id: "authlog",
+        title: "Failed logins (journalctl -u ssh)",
+        kind: "log",
+        body:
+          "Dec 19 02:11:07 web01 sshd[1881]: Failed password for root from 203.0.113.44 port 51022 ssh2\nDec 19 02:11:09 web01 sshd[1883]: Failed password for invalid user admin from 203.0.113.44 port 51030 ssh2\nDec 19 02:11:12 web01 sshd[1885]: Failed password for invalid user test from 203.0.113.44 port 51044 ssh2\nDec 19 02:11:15 web01 sshd[1887]: Failed password for root from 203.0.113.44 port 51058 ssh2\nDec 19 09:40:02 web01 sshd[2410]: Accepted password for priya from 192.168.10.55 port 49812 ssh2",
+      },
+      {
+        id: "sshd-T",
+        title: "Effective settings (sudo sshd -T | grep -Ei 'passwordauth|permitroot|kbdinteractive')",
+        kind: "log",
+        body:
+          "$ ls /etc/ssh/sshd_config.d/\n50-cloud-init.conf\n\n$ cat /etc/ssh/sshd_config.d/50-cloud-init.conf\nPasswordAuthentication yes\n\n$ sudo sshd -T | grep -Ei 'passwordauth|permitroot|kbdinteractive'\npermitrootlogin without-password\npasswordauthentication yes\nkbdinteractiveauthentication no",
+      },
+      {
+        id: "perms",
+        title: "Sam's key test (ssh -v from his laptop)",
+        kind: "log",
+        body:
+          "$ ssh -v -o PreferredAuthentications=publickey sam@192.168.10.20\ndebug1: Offering public key: /home/sam/.ssh/id_ed25519 ED25519 SHA256:Kx2...\ndebug1: Authentications that can continue: publickey,password\n(key not accepted; falls back)\n\n[on web01]\n$ ls -ld /home/sam /home/sam/.ssh /home/sam/.ssh/authorized_keys\ndrwxrwxrwx 5 sam sam 4096 Dec 18 16:20 /home/sam\ndrwxr-xr-x 2 sam sam 4096 Dec 18 16:21 /home/sam/.ssh\n-rw-rw-rw- 1 sam sam  101 Dec 18 16:21 /home/sam/.ssh/authorized_keys",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why is key login a better answer to these attacks than a stronger password rule?",
+        options: [
+          { id: "a", label: "The server checks a challenge only the holder of the private key can answer; the private key never crosses the network, so there is nothing to guess." },
+          { id: "b", label: "The public key is secret, so it must be copied to the server over a secure channel only." },
+          { id: "c", label: "A key lets the whole team share one login, which is easier to audit." },
+          { id: "d", label: "A key removes the need to turn off password login." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the private key stays on the admin's machine and proves itself through a challenge, so bots guessing passwords have nothing to guess. The public key is the shareable half, each admin should have their own key so one person can be removed cleanly, and keys only help once password login is also turned off.",
+      },
+      {
+        id: "keys",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps in the order that cannot lock anyone out.",
+        items: [
+          { id: "close", label: "Close the first session once the second login has worked" },
+          { id: "test", label: "From a new terminal, test key-only login with ssh -v -o PreferredAuthentications=publickey" },
+          { id: "reload", label: "Run sudo sshd -t, then reload the ssh service" },
+          { id: "edit", label: "Change the sshd settings, keeping the first session open" },
+          { id: "install", label: "Each admin generates a key with ssh-keygen -t ed25519 and installs it with ssh-copy-id" },
+          { id: "second", label: "Open a second session to prove you can still get in" },
+        ],
+        answer: ["install", "test", "edit", "reload", "second", "close"],
+        explanation:
+          "Lessons 2 and 4: install and test keys first, while passwords still work as a fallback. Then change the config with a session left open, check the syntax with sshd -t, reload (existing sessions stay connected) and prove login in a second session before closing the first.",
+      },
+      {
+        id: "perms",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Sam's key is offered but not accepted. Using the permissions in the evidence, what is the cause and fix?",
+        options: [
+          { id: "a", label: "StrictModes ignores the key because /home/sam and authorized_keys are writable by others. Fix: chmod go-w /home/sam, chmod 700 ~/.ssh and chmod 600 ~/.ssh/authorized_keys." },
+          { id: "b", label: "The key type is obsolete. Fix: generate a DSA key." },
+          { id: "c", label: "PubkeyAuthentication is off. Fix: set it to no." },
+          { id: "d", label: "The private key must be copied to the server so it can compare the two halves." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: sshd is strict about permissions by default (StrictModes yes). A world-writable home directory and authorized_keys make it skip the key, and ssh -v shows it falling back to the next method. Never copy a private key to a server, and DSA keys are obsolete.",
+      },
+      {
+        id: "effective",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "Rosa's team edits the PasswordAuthentication line in the main sshd_config, but sshd -T still reports passwordauthentication yes. What is the most likely reason?",
+        options: [
+          { id: "a", label: "50-cloud-init.conf in sshd_config.d is read first and, as the first value wins, it keeps passwords on. Change that file, or put the setting in an earlier-named drop-in." },
+          { id: "b", label: "sshd needs a full reboot before any setting applies." },
+          { id: "c", label: "sshd -T shows only the defaults, never the real settings." },
+          { id: "d", label: "KbdInteractiveAuthentication overrides it and must be set to yes." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: for most keywords the first value read wins, and drop-ins in /etc/ssh/sshd_config.d are included near the top of the main file. sshd -T prints the effective configuration after every file is read, so it is the way to prove a setting took effect. A reload, not a reboot, applies changes.",
+      },
+      {
+        id: "settings",
+        kind: "table",
+        lesson: 4,
+        prompt: "Pick the right line for each part of Rosa's request in the hardening drop-in file.",
+        columns: ["Setting"],
+        rows: [
+          { id: "pw", label: "Turn off password login", cells: [{ id: "pw-v", column: "Setting" }] },
+          { id: "kbd", label: "Turn off keyboard-interactive (a second way to type a password)", cells: [{ id: "kbd-v", column: "Setting" }] },
+          { id: "root", label: "Block direct root login", cells: [{ id: "root-v", column: "Setting" }] },
+          { id: "tries", label: "Limit attempts per connection to three", cells: [{ id: "tries-v", column: "Setting" }] },
+          { id: "check", label: "Check the syntax before reloading", cells: [{ id: "check-v", column: "Setting" }] },
+        ],
+        options: [
+          { id: "pw-no", label: "PasswordAuthentication no" },
+          { id: "pw-yes", label: "PasswordAuthentication yes" },
+          { id: "kbd-no", label: "KbdInteractiveAuthentication no" },
+          { id: "root-no", label: "PermitRootLogin no" },
+          { id: "root-yes", label: "PermitRootLogin yes" },
+          { id: "tries3", label: "MaxAuthTries 3" },
+          { id: "sshdt", label: "sudo sshd -t" },
+          { id: "sshdT", label: "sudo sshd -T" },
+        ],
+        answer: {
+          "pw-v": "pw-no",
+          "kbd-v": "kbd-no",
+          "root-v": "root-no",
+          "tries-v": "tries3",
+          "check-v": "sshdt",
+        },
+        explanation:
+          "Lesson 4: PasswordAuthentication no and KbdInteractiveAuthentication no close both password paths, PermitRootLogin no forces admins to log in as themselves and use sudo, and MaxAuthTries 3 limits guesses per connection. sshd -t checks syntax; sshd -T (capital T) prints the effective configuration, so it proves the result after the reload.",
+      },
+      {
+        id: "layers",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Bots will keep knocking even after passwords are off. Which extra measures fit the lessons? Select every one.",
+        options: [
+          { id: "a", label: "Install fail2ban and set maxretry, findtime and bantime for the sshd jail in /etc/fail2ban/jail.local." },
+          { id: "b", label: "Add the office network to ignoreip so testing from 192.168.10.55 cannot get an admin banned." },
+          { id: "c", label: "Restrict SSH to the admin network at the firewall." },
+          { id: "d", label: "Check fail2ban-client status sshd to see banned addresses, and unban a mistake with fail2ban-client set sshd unbanip." },
+          { id: "e", label: "Edit jail.conf directly so the changes are easy to find." },
+          { id: "f", label: "Move SSH to another port and consider the matter closed." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 5: fail2ban settings belong in jail.local, which survives upgrades, ignoreip stops you banning yourself, and a firewall restriction is another layer. A changed port only hides noise and does not stop a targeted attacker, and jail.conf is overwritten on package upgrades.",
+      },
+    ],
+  },
 ];
