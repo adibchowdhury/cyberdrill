@@ -5394,7 +5394,7 @@
             "slug": "respond-to-a-leaked-cloud-access-key",
             "title": "Respond to a Leaked Cloud Access Key",
             "scenario": "A key committed to a public repository was used to list storage and create a user. Trace the audit events, revoke the key and check what else was created.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
