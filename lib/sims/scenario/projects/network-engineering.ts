@@ -8921,4 +8921,183 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "sd-wan",
+    slug: "move-branches-to-sd-wan",
+    ticket: {
+      id: "NET-53001",
+      title: "Move Branches to SD-WAN",
+      priority: "High",
+      from: "Priya Nair, head of IT",
+      request:
+        "Our private MPLS circuits are expensive and the contracts end next year. We want to move 12 branches to SD-WAN without hurting voice calls or the cloud office apps. Review the plan the vendor sent, decide how to roll it out and tell us how we will know each site is done.",
+      requirements: [
+        "Use the evidence on this page: Priya's brief, the branch survey and the vendor's draft plan.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "survey",
+        title: "Branch survey",
+        kind: "table",
+        body:
+          "Item | Finding\nBranches | 12, each with one MPLS circuit and one business broadband link\nHead office LAN | 10.10.0.0/16\nBranch LANs | 10.20.1.0/24 to 10.20.12.0/24, except Branch 9 which uses 10.10.9.0/24\nApplications | Voice and video calls, cloud office apps, nightly backups to head office\nInternet access today | All branch internet traffic goes through the head office firewall\nContracts | MPLS contracts end in 12 months",
+      },
+      {
+        id: "vendor",
+        title: "Vendor's draft plan",
+        kind: "note",
+        body:
+          "1. Convert all 12 branches in one weekend.\n2. Cancel every MPLS circuit on the same weekend to save cost.\n3. Send all internet traffic out locally at each branch.\n4. Use one policy for all applications: use whichever link has the lowest delay.\n5. Success will be judged by whether staff say the network feels fast.",
+      },
+      {
+        id: "voice",
+        title: "Branch 4: voice complaint",
+        kind: "log",
+        body:
+          "Branch 4 reports choppy video calls. Email and web pages are fine.\nController view: MPLS tunnel up, loss 0%, delay 38 ms.\nController view: broadband tunnel up, loss 4%, jitter high.\nVoice policy: preferred link broadband, fail over only if the link goes down.\nPing from the edge out of the broadband link: loss starts at the provider's first hop.",
+      },
+    ],
+    parts: [
+      {
+        id: "problem",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which problem does SD-WAN mainly solve for this company?",
+        options: [
+          { id: "a", label: "It lets branches use cheaper links well and send trusted cloud traffic out locally, with policy managed centrally" },
+          { id: "b", label: "It makes a poor internet link fast without any other change" },
+          { id: "c", label: "It removes the need for any security at the branch" },
+          { id: "d", label: "It is a single routing protocol that replaces OSPF everywhere" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: SD-WAN gives direct internet breakout, uses several links at once and manages policy centrally. It does not make a poor link good, it is not a single protocol, and local breakout needs its own security.",
+      },
+      {
+        id: "layers",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each item to the layer it belongs to.",
+        columns: ["Item", "Layer"],
+        rows: [
+          { id: "pub", label: "The branch's broadband address from the provider", cells: [{ id: "pub", column: "Layer" }] },
+          { id: "lan", label: "The branch LAN 10.20.4.0/24 carried between sites", cells: [{ id: "lan", column: "Layer" }] },
+          { id: "tun", label: "The encrypted tunnel between two edge devices", cells: [{ id: "tun", column: "Layer" }] },
+          { id: "ctl", label: "Templates and policies written once and pushed to every site", cells: [{ id: "ctl", column: "Layer" }] },
+        ],
+        options: [
+          { id: "under", label: "Underlay" },
+          { id: "over", label: "Overlay" },
+          { id: "mgmt", label: "Controller" },
+          { id: "none", label: "None of these: it is outside the SD-WAN design" },
+        ],
+        answer: { pub: "under", lan: "over", tun: "over", ctl: "mgmt" },
+        explanation:
+          "Lessons 2 and 4: the underlay is the real links and their provider addresses. The overlay is the tunnels and the private site addresses inside them. The controller is where templates and policy are defined.",
+      },
+      {
+        id: "flaws",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What is wrong with the vendor's draft plan? Choose all that apply.",
+        options: [
+          { id: "all", label: "Converting all 12 branches in one weekend leaves no pilot and no way back" },
+          { id: "cancel", label: "Cancelling every MPLS circuit on the same weekend removes the old network before the new one is proven" },
+          { id: "breakout", label: "Local breakout everywhere has no plan for protecting each branch" },
+          { id: "one", label: "One lowest-delay policy for every application ignores what voice, backups and cloud apps each need" },
+          { id: "feel", label: "Judging success by how fast the network feels gives no before-and-after measurements" },
+          { id: "twelve", label: "Twelve branches is too many for any SD-WAN design" },
+        ],
+        answer: ["all", "cancel", "breakout", "one", "feel"],
+        explanation:
+          "Lessons 3 and 5: move in stages, keep the old circuits and a rollback until each site has run well, add security for local breakout, write per-application policy and judge success with measurements. Twelve branches is a normal size.",
+      },
+      {
+        id: "subnet",
+        kind: "single",
+        lesson: 4,
+        prompt: "Branch 9 uses 10.10.9.0/24, which sits inside the head office range 10.10.0.0/16. What should be done before it joins the overlay?",
+        options: [
+          { id: "a", label: "Readdress Branch 9 to a free range such as 10.20.9.0/24, because overlapping subnets break routing between sites" },
+          { id: "b", label: "Nothing, because tunnels hide overlapping addresses" },
+          { id: "c", label: "Turn off encryption on the Branch 9 tunnel" },
+          { id: "d", label: "Add a second controller" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 4 and 5: overlapping site subnets break routing between sites, and the survey step exists to find them. Fix the addressing, or plan a translation, before the cutover.",
+      },
+      {
+        id: "policy",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each application to a sensible path policy.",
+        columns: ["Application", "Policy"],
+        rows: [
+          { id: "voice", label: "Voice and video calls", cells: [{ id: "voice", column: "Policy" }] },
+          { id: "cloud", label: "Cloud office apps", cells: [{ id: "cloud", column: "Policy" }] },
+          { id: "backup", label: "Nightly backups to head office", cells: [{ id: "backup", column: "Policy" }] },
+        ],
+        options: [
+          { id: "quality", label: "Best-performing link, moving away when delay, jitter or loss pass the thresholds" },
+          { id: "local", label: "Local internet breakout, with the head office path as the fallback" },
+          { id: "cheap", label: "Cheapest link, any link is acceptable" },
+          { id: "never", label: "Block the application" },
+        ],
+        answer: { voice: "quality", cloud: "local", backup: "cheap" },
+        explanation:
+          "Lesson 3: voice needs low delay and loss, cloud apps benefit from direct breakout, and backups need bandwidth but tolerate delay, so they can use the cheapest link.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the rollout in a sensible order.",
+        items: [
+          { id: "lab", label: "Build the controller, templates and policies in a lab" },
+          { id: "audit", label: "Audit sites, links, applications and addressing, and choose success tests" },
+          { id: "pilot", label: "Convert two branches, including a hard one, and keep their MPLS links" },
+          { id: "rest", label: "Convert the remaining branches a few at a time, checking each first" },
+          { id: "cancel", label: "Reduce or cancel circuits only after agreed stable operation" },
+        ],
+        answer: ["audit", "lab", "pilot", "rest", "cancel"],
+        explanation:
+          "Lesson 5: audit first, design and test in a lab, pilot, convert in stages and only then cancel circuits. Keep the old links and a rollback until each site has proven itself.",
+      },
+      {
+        id: "branch4",
+        kind: "single",
+        lesson: 6,
+        prompt: "Branch 4 has choppy video calls. What is the first fix?",
+        options: [
+          { id: "a", label: "The voice policy only fails over when a link is down, so change it to move voice away when loss or jitter pass the threshold, and open a provider ticket for the broadband loss" },
+          { id: "b", label: "Replace the head office firewall" },
+          { id: "c", label: "Reload every edge device in the company" },
+          { id: "d", label: "Move all traffic from Branch 4 onto the broadband link" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 6: the controller shows 4% loss on broadband while MPLS is clean, and the policy reacts only to up or down. Fix the policy thresholds, and give the provider the measurements, since the loss starts at their first hop.",
+      },
+      {
+        id: "done",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which success criteria should each site pass before it counts as done? Choose all that apply.",
+        options: [
+          { id: "voice", label: "Voice calls measured clear against the thresholds, compared with the baseline taken before the move" },
+          { id: "cloud", label: "Cloud apps load directly through local breakout, with the branch protection in place" },
+          { id: "fail", label: "Failover tested by unplugging the main link" },
+          { id: "back", label: "The old router configuration and link kept until the agreed stable period ends" },
+          { id: "feel", label: "Staff say it feels fine, with no measurements" },
+        ],
+        answer: ["voice", "cloud", "fail", "back"],
+        explanation:
+          "Lesson 5: a site is done when measured tests pass, including a failover test, and the way back is kept. Feelings alone are not a success test.",
+      },
+    ],
+  },
 ];
