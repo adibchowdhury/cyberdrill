@@ -4722,7 +4722,7 @@
             "slug": "plan-encryption-for-customer-data",
             "title": "Plan Encryption for Customer Data",
             "scenario": "Customer data sits on disks and in backups in plain form. Plan encryption and who holds the keys.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

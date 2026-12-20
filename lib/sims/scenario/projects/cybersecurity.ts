@@ -10895,4 +10895,209 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "encryption-and-key-management",
+    slug: "plan-encryption-for-customer-data",
+    ticket: {
+      id: "CHG-4050",
+      title: "Plan Encryption for Customer Data",
+      priority: "Normal",
+      from: "Tomas Novak, Web Team Lead",
+      request:
+        "Customer data is stored unencrypted on disk and in backups. Plan where encryption is needed, which methods to use, who controls the keys and how certificates will be tracked.",
+      requirements: [
+        "Use the evidence on this page: Tomas's note, the data inventory and the certificate list.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Tomas's note",
+        kind: "email",
+        body:
+          "Subject: Encrypting customer data\n\nHi,\nA customer's security team asked how we protect their data and I could not answer well. Our customer database sits on a server disk with no encryption. I was told turning on encryption at rest would make us safe from hackers. I also found the database key in our application's config file in the code repository. Can you plan this properly, including who holds the keys?\nThanks, Tomas",
+      },
+      {
+        id: "inventory",
+        title: "Data inventory",
+        kind: "table",
+        body:
+          "Item | Where it is | Today\nCustomer database (names, emails, order history) | SQL database on server DB-01 | Data files unencrypted; the app reads them as normal\nApp to database traffic | Between the web servers and DB-01 across the office network | Plain, no TLS\nPublic website | Load balancer | Still accepts TLS 1.0 and 1.1\nNightly backups | File share on a NAS | Unencrypted; restore never tested\nSupport laptops | 12 laptops with customer exports | No disk encryption; recovery keys not stored anywhere\nMarketing images | Cloud storage | Provider default encryption\nPayment contract | Processor's requirements | Cardholder keys must be held in FIPS 140 validated hardware",
+      },
+      {
+        id: "certs",
+        title: "Certificate list kept in Tomas's calendar",
+        kind: "table",
+        body:
+          "Certificate | Expires | Notes\nwww.example.com | In 12 days | Reminder is only in Tomas's personal calendar\nportal.example.com | In 3 months | Wildcard, copied to nine servers\napi-internal | Unknown | Self-signed, used in production\n14 others | Not recorded | Nobody sure who owns them",
+      },
+    ],
+    parts: [
+      {
+        id: "states",
+        kind: "table",
+        lesson: 1,
+        prompt: "Pick the state of the data for each item in the inventory.",
+        columns: ["Item", "State"],
+        rows: [
+          { id: "files", label: "Customer database files on the DB-01 disk", cells: [{ id: "files", column: "State" }] },
+          { id: "wire", label: "Queries travelling from the web servers to DB-01", cells: [{ id: "wire", column: "State" }] },
+          { id: "memory", label: "A customer record loaded into the app's memory while an order is processed", cells: [{ id: "memory", column: "State" }] },
+          { id: "backup", label: "Last night's backup file on the NAS", cells: [{ id: "backup", column: "State" }] },
+        ],
+        options: [
+          { id: "rest", label: "At rest" },
+          { id: "transit", label: "In transit" },
+          { id: "use", label: "In use" },
+          { id: "none", label: "Not covered by any of these" },
+        ],
+        answer: { files: "rest", wire: "transit", memory: "use", backup: "rest" },
+        explanation:
+          "Lesson 1: data at rest is stored on disks and in backups, data in transit moves across a network, and data in use is being processed in memory, where it is normally unencrypted.",
+      },
+      {
+        id: "safe",
+        kind: "single",
+        lesson: 1,
+        prompt: "Tomas says turning on encryption at rest will make the data safe from hackers. What is the accurate answer?",
+        options: [
+          { id: "a", label: "It protects against stolen disks, discarded hardware and raw storage being read, but a hacker who signs in as an authorised user or through the app still sees plain data." },
+          { id: "b", label: "He is right: once the disk is encrypted, no attacker can read the data." },
+          { id: "c", label: "Encryption at rest also protects availability, so a lost key does no harm." },
+          { id: "d", label: "It protects the data in transit as well, so TLS is not needed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: encryption at rest does not stop an attacker who signs in as a legitimate user, because the system decrypts for authorised sessions. It protects confidentiality, not availability, and a lost key means lost data.",
+      },
+      {
+        id: "tls",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which changes cover the data in transit? Choose all that apply.",
+        options: [
+          { id: "dbtls", label: "Turn on TLS between the web servers and the database" },
+          { id: "lb", label: "Allow only TLS 1.2 and 1.3 on the load balancer, and retire TLS 1.0 and 1.1" },
+          { id: "vpn", label: "Use SSH for remote administration instead of plain remote protocols" },
+          { id: "trusted", label: "Leave internal traffic unencrypted because the office network is trusted" },
+          { id: "tde", label: "Enable transparent data encryption, which encrypts data files on the disk" },
+        ],
+        answer: ["dbtls", "lb", "vpn"],
+        explanation:
+          "Lesson 1: TLS and SSH protect data in transit, and old protocol versions are retired. Believing the internal network is trusted is a common mistake, and TDE protects stored files, not traffic.",
+      },
+      {
+        id: "methods",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each need to the method that fits it.",
+        columns: ["Need", "Method"],
+        rows: [
+          { id: "laptops", label: "Customer exports on 12 support laptops that could be lost or stolen", cells: [{ id: "laptops", column: "Method" }] },
+          { id: "dbfiles", label: "Database files and database backups, without changing the application", cells: [{ id: "dbfiles", column: "Method" }] },
+          { id: "cards", label: "Specific fields that even database administrators must not read", cells: [{ id: "cards", column: "Method" }] },
+          { id: "report", label: "A customer report that will be emailed to a partner", cells: [{ id: "report", column: "Method" }] },
+        ],
+        options: [
+          { id: "fde", label: "Full-disk encryption such as BitLocker" },
+          { id: "tde", label: "Transparent data encryption (TDE)" },
+          { id: "column", label: "Column-level or application-level encryption" },
+          { id: "file", label: "File encryption or an encrypted archive" },
+          { id: "homemade", label: "A home-made scrambling routine" },
+        ],
+        answer: { laptops: "fde", dbfiles: "tde", cards: "column", report: "file" },
+        explanation:
+          "Lesson 2: full-disk encryption protects a lost or stolen device, TDE encrypts database files and backups transparently, column-level encryption can keep fields from administrators, and file encryption protects items that travel. Home-made algorithms are never the answer; use standard ones such as AES.",
+      },
+      {
+        id: "keyhome",
+        kind: "single",
+        lesson: 3,
+        prompt: "The database key is in the application's config file in the code repository. What is the right response?",
+        options: [
+          { id: "a", label: "Treat the key as exposed: move it out of the repository into a key management service or secrets manager, rotate it, and work out what it protected." },
+          { id: "b", label: "Delete the line from the config file and keep using the same key." },
+          { id: "c", label: "Rename the config file so that it is harder to find." },
+          { id: "d", label: "Leave it, because the repository is private." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: keys are stored apart from the data they protect, and a key committed to a repository gives no protection. Rotate a key after any suspected exposure; deleting the line leaves the key in the history.",
+      },
+      {
+        id: "lifecycle",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the life of a key in order.",
+        items: [
+          { id: "rotate", label: "Rotate on a schedule and after any suspected exposure" },
+          { id: "destroy", label: "Destroy the retired key so its data is unrecoverable" },
+          { id: "generate", label: "Generate it from a cryptographically secure random source" },
+          { id: "use", label: "Allow only the services that need it to use it, and log every use" },
+          { id: "retire", label: "Retire it when no data needs it any more" },
+          { id: "store", label: "Store it apart from the data it protects" },
+        ],
+        answer: ["generate", "store", "use", "rotate", "retire", "destroy"],
+        explanation:
+          "Lesson 3: a key is generated, stored, used with least privilege, rotated, retired and finally destroyed. Back up keys securely along the way, because the only copy being lost destroys the data.",
+      },
+      {
+        id: "keyhold",
+        kind: "table",
+        lesson: 4,
+        prompt: "Choose who controls the key for each data set, using the data inventory.",
+        columns: ["Data", "Key approach"],
+        rows: [
+          { id: "images", label: "Marketing images (low risk)", cells: [{ id: "images", column: "Key approach" }] },
+          { id: "customers", label: "Customer database (Restricted, needs our own rotation and audit)", cells: [{ id: "customers", column: "Key approach" }] },
+          { id: "cardkeys", label: "Cardholder keys that the payment contract says must be in FIPS 140 validated hardware", cells: [{ id: "cardkeys", column: "Key approach" }] },
+        ],
+        options: [
+          { id: "provider", label: "Provider-managed key" },
+          { id: "cmk", label: "Customer-managed key in a key management service" },
+          { id: "hsm", label: "Hardware security module (HSM)" },
+          { id: "sheet", label: "A spreadsheet kept by the web team" },
+        ],
+        answer: { images: "provider", customers: "cmk", cardkeys: "hsm" },
+        explanation:
+          "Lesson 4: start with provider-managed keys for low-risk data, use customer-managed keys for Restricted data where you need your own rotation and audit, and use an HSM where a regulation or contract requires one. Do not buy an HSM for a problem a KMS solves.",
+      },
+      {
+        id: "keyaccess",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which rules should apply to the key service itself? Choose all that apply.",
+        options: [
+          { id: "separate", label: "Separate the people who administer the key service from the services that use keys" },
+          { id: "mfa", label: "Protect key administrators with MFA and privileged access controls" },
+          { id: "alert", label: "Alert on key deletion and key policy changes" },
+          { id: "wait", label: "Keep key deletion protection and its waiting period switched on" },
+          { id: "all", label: "Give every administrator full access to the key service" },
+          { id: "nowait", label: "Turn off deletion protection so mistakes are easy to fix" },
+        ],
+        answer: ["separate", "mfa", "alert", "wait"],
+        explanation:
+          "Lesson 4: access to keys is a privileged function, so it is separated, protected with MFA and PAM, and monitored. Disabling deletion protection or waiting periods removes the safety net.",
+      },
+      {
+        id: "certs",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which actions belong in the certificate plan? Choose all that apply.",
+        options: [
+          { id: "inventory", label: "Keep an inventory with owner, name, issuer, expiry date and where each certificate is installed" },
+          { id: "alerts", label: "Alert at 30, 14 and 7 days before expiry, sent to a team mailbox" },
+          { id: "acme", label: "Automate issuing and renewal with ACME where possible" },
+          { id: "newkey", label: "Generate a new key pair at renewal and stop spreading one wildcard certificate across nine servers" },
+          { id: "selfsigned", label: "Keep the self-signed certificate in production because it works" },
+          { id: "calendar", label: "Keep expiry dates in one person's calendar" },
+        ],
+        answer: ["inventory", "alerts", "acme", "newkey"],
+        explanation:
+          "Lesson 5: unknown certificates cause outages, so keep an inventory, alert before expiry to a shared mailbox, automate renewal with ACME, and protect private keys. Avoid wildcard certificates spread across many servers, and never accept self-signed certificates in production.",
+      },
+    ],
+  },
 ];
