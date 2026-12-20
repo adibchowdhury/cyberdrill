@@ -3751,7 +3751,7 @@
             "slug": "encrypt-a-data-volume-and-renew-a-certificate",
             "title": "Encrypt a Data Volume and Renew a Certificate",
             "scenario": "A volume holds sensitive data and a certificate is expiring.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
