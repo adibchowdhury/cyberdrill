@@ -4245,4 +4245,189 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "git-for-administrators",
+    slug: "put-server-configuration-under-version-control",
+    ticket: {
+      id: "CHG-3048",
+      title: "Put Server Configuration Under Version Control",
+      priority: "Normal",
+      from: "Sam Okafor, Senior Sysadmin",
+      request:
+        "Config changes on our servers are untracked, so nobody can say who changed what. Track our scripts and config files in git with sensible commits and push them to our git host.",
+      requirements: [
+        "Exclude secrets",
+        "Meaningful commit messages",
+        "Push to a remote",
+        "Use the evidence on this page: Sam's note, the folder's status and the repository history. Complete all eight parts; a part counts only when it is correct, and you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sam's note",
+        kind: "email",
+        body:
+          "Subject: Version control for web01\n\nHi,\nI copied the files we change most into /srv/server-config on web01. Please put them in git and push to ops/server-config on our git host. Last week someone edited sshd_config on the server and nobody knows why, and I do not want that again. A teammate says that once it is in git we do not need to worry about backups. Please be careful with db-password.txt.\nThanks, Sam",
+      },
+      {
+        id: "status",
+        title: "State of the folder",
+        kind: "log",
+        body:
+          "$ cd /srv/server-config && ls\napp.conf  backup.sh  db-password.txt  sshd_config  web.key\n\n$ git status\nfatal: not a git repository (or any of the parent directories): .git",
+      },
+      {
+        id: "history",
+        title: "A colleague's repository history (for comparison)",
+        kind: "log",
+        body:
+          "$ git log --oneline\n9fd21ab update\n4c7e0d3 fix\n1ab88f2 changes\n\n$ git push origin main\nTo git.example.com:ops/server-config.git\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'git.example.com:ops/server-config.git'",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "multi",
+        lesson: 1,
+        prompt:
+          "Sam's teammate says that once the files are in git there is no need for backups. Select every statement that is true.",
+        options: [
+          { id: "a", label: "Every clone of a repository holds the full history, so you can commit and view history offline." },
+          { id: "b", label: "Git backs up the whole server, including files you never committed." },
+          { id: "c", label: "Deleting the .git folder deletes the history but not the files in the working folder." },
+          { id: "d", label: "Large database dumps and logs are a good fit for a repository." },
+          { id: "e", label: "Version control suits text such as scripts, unit files and configuration." },
+        ],
+        answer: ["a", "c", "e"],
+        explanation:
+          "Lesson 1: git is distributed, keeps its history in .git, and suits text. It is not a backup: it stores only what you commit, and a repository on one disk is lost with that disk. Large binaries, logs and dumps do not belong in it.",
+      },
+      {
+        id: "first-commit",
+        kind: "order",
+        lesson: 2,
+        prompt:
+          "Put the steps for the first commit in the order you would do them.",
+        items: [
+          { id: "commit", label: "Commit with a message that says why" },
+          { id: "add", label: "Stage the files with git add sshd_config app.conf backup.sh .gitignore" },
+          { id: "ignore", label: "Write a .gitignore that lists db-password.txt and *.key" },
+          { id: "staged", label: "Check what is staged with git diff --staged" },
+          { id: "init", label: "Run git init inside /srv/server-config" },
+          { id: "status", label: "Run git status and read which files are untracked" },
+        ],
+        answer: ["init", "ignore", "status", "add", "staged", "commit"],
+        explanation:
+          "Lesson 2: create the repository, keep secrets out with .gitignore before anything is staged, read git status, add named files instead of everything, review the staged change, then commit.",
+      },
+      {
+        id: "message",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Sam wants commit messages that help the next person. Which message is best for raising a setting in nginx.conf?",
+        options: [
+          { id: "a", label: "Raise nginx worker_connections to 2048 (CHG-3048)" },
+          { id: "b", label: "update" },
+          { id: "c", label: "fix" },
+          { id: "d", label: "changes to files" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 2 and 5: a good message says what changed and why, and names the ticket. Messages such as update or fix, like the ones in the colleague's history, tell the next person nothing.",
+      },
+      {
+        id: "undo",
+        kind: "table",
+        lesson: 2,
+        prompt:
+          "Match each situation to the command that handles it.",
+        columns: ["Command"],
+        rows: [
+          { id: "discard", label: "Discard an unwanted unstaged edit to backup.sh", cells: [{ id: "discard-cell", column: "Command" }] },
+          { id: "unstage", label: "Take backup.sh out of the next commit but keep the edit", cells: [{ id: "unstage-cell", column: "Command" }] },
+          { id: "reverse", label: "Undo a commit that was already pushed, keeping history truthful", cells: [{ id: "reverse-cell", column: "Command" }] },
+          { id: "untrack", label: "Stop tracking db-password.txt but keep the file on disk", cells: [{ id: "untrack-cell", column: "Command" }] },
+        ],
+        options: [
+          { id: "restore", label: "git restore backup.sh" },
+          { id: "restore-staged", label: "git restore --staged backup.sh" },
+          { id: "revert", label: "git revert HEAD" },
+          { id: "rm-cached", label: "git rm --cached db-password.txt" },
+          { id: "force", label: "git push --force" },
+          { id: "abort", label: "git merge --abort" },
+        ],
+        answer: { "discard-cell": "restore", "unstage-cell": "restore-staged", "reverse-cell": "revert", "untrack-cell": "rm-cached" },
+        explanation:
+          "Lesson 2: git restore discards unstaged edits (they are not stored anywhere), git restore --staged unstages, git revert adds a new commit that reverses an old one, and git rm --cached stops tracking a file without deleting it.",
+      },
+      {
+        id: "conflict",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Sam changed sshd_config on a branch called harden-sshd while a colleague changed the same lines on main. Merging says CONFLICT (content): Merge conflict in sshd_config. What do you do?",
+        options: [
+          { id: "a", label: "Edit sshd_config to the correct result and remove the <<<<<<<, ======= and >>>>>>> lines, then git add sshd_config and commit." },
+          { id: "b", label: "Commit the file as it is, with the conflict markers, and fix it later." },
+          { id: "c", label: "Run git push --force so the remote takes your version." },
+          { id: "d", label: "Delete the branch with git branch -D harden-sshd so the conflict goes away." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a conflict means both branches changed the same lines. Edit the file to the correct result, stage it and commit. You can also run git merge --abort to start again. Committing markers, forcing a push or deleting the branch loses or breaks the work.",
+      },
+      {
+        id: "rejected",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The colleague's push was rejected with 'fetch first'. What should they do?",
+        options: [
+          { id: "a", label: "Run git fetch, then merge what others pushed (or run git pull), and push again." },
+          { id: "b", label: "Run git push --force so the remote accepts their commits." },
+          { id: "c", label: "Delete the repository and clone it again, discarding their commits." },
+          { id: "d", label: "Paste an access token into the remote URL so the host trusts them." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a rejected push means the remote has commits you lack. Fetch and merge first, then push. Forcing overwrites a colleague's commits, and a token in the URL is stored in plain text in .git/config.",
+      },
+      {
+        id: "leak",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Later, someone commits db-password.txt by mistake and pushes it to the remote. What is the right response?",
+        options: [
+          { id: "a", label: "Treat the password as exposed: rotate it (issue a new one and revoke the old), then stop tracking the file and ignore it." },
+          { id: "b", label: "Run git rm db-password.txt and commit, which removes the secret for good." },
+          { id: "c", label: "Run git commit --amend on the pushed commit and push normally." },
+          { id: "d", label: "Do nothing, because the host's repository is private." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: deleting a file does not remove it from history, so a pushed secret is exposed and must be rotated. Keep secrets out with .gitignore, an example file with fake values, or a secrets manager.",
+      },
+      {
+        id: "config",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Sam also wants /etc tracked with etckeeper. Select every statement that is true.",
+        options: [
+          { id: "a", label: "Git records file contents and the executable bit, not ownership or ACLs, so a restored configuration may need chown, chmod or restorecon." },
+          { id: "b", label: "A repository of /etc holds sensitive files, so its .git directory must be readable only by root and it must not be pushed to a shared or public remote." },
+          { id: "c", label: "A template such as app.conf.example with fake values can be committed in place of the real file with its secrets." },
+          { id: "d", label: "Making the live edit on the server and committing it later is fine, because the server is the source of truth." },
+          { id: "e", label: "A copy of /etc is safe on a public remote as long as the commit messages are clear." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: the repository is the source of truth, not the copy on the server, and live edits that are never committed cause drift. /etc contains files such as /etc/shadow, so it never goes to a shared or public remote.",
+      },
+    ],
+  },
 ];
