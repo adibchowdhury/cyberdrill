@@ -4535,4 +4535,202 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "private-endpoints-and-service-endpoints",
+    slug: "stop-the-database-being-public",
+    ticket: {
+      id: "INC-3033",
+      title: "Stop the Database Being Reachable from the Internet",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "Our SQL database answers on the public internet. Lock it down so it is reachable only from the app network, keep the shop app working, and tell me how you proved both. Some of the finance analysts also run reports from the office over the VPN.",
+      requirements: [
+        "No public access",
+        "App still connects",
+        "Private DNS resolves correctly",
+        "Test and document",
+      ],
+    },
+    evidence: [
+      {
+        id: "finding",
+        title: "Nina's scan finding",
+        kind: "note",
+        body:
+          "Finding: sql-shop.database.windows.net accepts TCP 1433 from any address on the internet. The server firewall has one rule, Allow-All (0.0.0.0 to 255.255.255.255), added during testing. Only the password protects the data. The app runs in vnet-shop (10.20.0.0/16): app subnet snet-app 10.20.1.0/24, data subnet snet-data 10.20.3.0/24 with free addresses.",
+      },
+      {
+        id: "dns-before",
+        title: "Name resolution from the app VM, before any change",
+        kind: "log",
+        body:
+          "PS> Resolve-DnsName sql-shop.database.windows.net\n\nName                                 Type   TTL   Section    IPAddress\n----                                 ----   ---   -------    ---------\nsql-shop.database.windows.net        A      60    Answer     203.0.113.45",
+      },
+      {
+        id: "dns-after",
+        title: "Name resolution after Friday's first attempt",
+        kind: "log",
+        body:
+          "A private endpoint named pe-sql-shop now exists in snet-data and has the private address 10.20.3.5. The private DNS zone privatelink.database.windows.net exists and holds an A record for sql-shop pointing to 10.20.3.5. It is not linked to any virtual network.\n\nPS> Resolve-DnsName sql-shop.database.windows.net     (from the app VM)\n\nName                                 Type   TTL   Section    IPAddress\n----                                 ----   ---   -------    ---------\nsql-shop.database.windows.net        A      60    Answer     203.0.113.45",
+      },
+    ],
+    parts: [
+      {
+        id: "controls",
+        kind: "table",
+        lesson: 1,
+        prompt: "Nina asks what each control changes. Pick the effect that matches each control.",
+        columns: ["Control", "What it changes"],
+        rows: [
+          { id: "fw", label: "Server firewall rule for listed public IP addresses", cells: [{ id: "fw", column: "What it changes" }] },
+          { id: "se", label: "Service endpoint on the app subnet", cells: [{ id: "se", column: "What it changes" }] },
+          { id: "pe", label: "Private endpoint in the data subnet", cells: [{ id: "pe", column: "What it changes" }] },
+        ],
+        options: [
+          { id: "list", label: "Allows listed public addresses; the service stays public" },
+          { id: "backbone", label: "The subnet reaches the service over the provider backbone; the service keeps its public address" },
+          { id: "private", label: "The service gets a private address in your subnet" },
+          { id: "move", label: "The database moves into your virtual network and loses its public name" },
+        ],
+        answer: { fw: "list", se: "backbone", pe: "private" },
+        explanation:
+          "Lessons 1 to 3: firewall rules only filter public addresses, a service endpoint changes the route and adds the subnet's identity but the service keeps its public address, and a private endpoint is a network interface with an address from your own range, connected to one resource.",
+      },
+      {
+        id: "password",
+        kind: "single",
+        lesson: 1,
+        prompt: "A colleague says the database is safe because it is a managed service and needs a password. What is the right answer?",
+        options: [
+          { id: "a", label: "Managed does not mean private. The service has a public endpoint, and a wide firewall rule plus a stolen password is enough for an attacker." },
+          { id: "b", label: "Correct. Managed services are only reachable from the owner's subscription." },
+          { id: "c", label: "Correct, as long as the password is long enough." },
+          { id: "d", label: "Only storage accounts have public endpoints, not databases." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: every PaaS service, SQL included, has a public endpoint with a DNS name that resolves to a public address. Credentials and the service firewall are what stand in the way, and here the firewall allows everything.",
+      },
+      {
+        id: "choice",
+        kind: "single",
+        lesson: 2,
+        prompt: "The finance analysts reach the database from the office over the VPN. Why is a service endpoint not enough for this ticket?",
+        options: [
+          { id: "a", label: "A service endpoint works only for traffic that starts in the subnet. It does not work from on-premises over a VPN, and the service keeps its public address, so a private endpoint is needed." },
+          { id: "b", label: "A service endpoint costs more than a private endpoint." },
+          { id: "c", label: "Service endpoints are only available for storage accounts." },
+          { id: "d", label: "A service endpoint disables DNS in the subnet." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a service endpoint gives the subnet's identity and a backbone route, but it does not give the service a private IP and does not work from on-premises. A private endpoint's address can be reached over the VPN (lesson 3).",
+      },
+      {
+        id: "settings",
+        kind: "table",
+        lesson: 3,
+        prompt: "Fill in the settings for the private endpoint and its DNS. Pick one value for each.",
+        columns: ["Setting", "Value"],
+        rows: [
+          { id: "group", label: "Sub-resource (group ID) for the SQL server", cells: [{ id: "group", column: "Value" }] },
+          { id: "zone", label: "Private DNS zone to attach", cells: [{ id: "zone", column: "Value" }] },
+          { id: "link", label: "Virtual network the zone must be linked to", cells: [{ id: "link", column: "Value" }] },
+          { id: "subnet", label: "Subnet that holds the endpoint", cells: [{ id: "subnet", column: "Value" }] },
+        ],
+        options: [
+          { id: "sqlServer", label: "sqlServer" },
+          { id: "blob", label: "blob" },
+          { id: "dbzone", label: "privatelink.database.windows.net" },
+          { id: "blobzone", label: "privatelink.blob.core.windows.net" },
+          { id: "vnetshop", label: "vnet-shop" },
+          { id: "snetdata", label: "snet-data" },
+          { id: "none", label: "No network (the zone works on its own)" },
+        ],
+        answer: { group: "sqlServer", zone: "dbzone", link: "vnetshop", subnet: "snetdata" },
+        explanation:
+          "Lessons 3 and 4: Azure SQL uses the sqlServer sub-resource and the privatelink.database.windows.net zone, the zone has no effect until it is linked to the network whose machines use it, and the endpoint goes in a subnet with free addresses (snet-data).",
+      },
+      {
+        id: "dns",
+        kind: "single",
+        lesson: 4,
+        prompt: "Read Friday's result. The private endpoint exists, but the app VM still resolves the public address. What is the cause?",
+        options: [
+          { id: "a", label: "The private DNS zone is not linked to vnet-shop, so the app's machines never see the private record. Add the virtual network link." },
+          { id: "b", label: "The endpoint's address is wrong and must be recreated in snet-app." },
+          { id: "c", label: "Azure caches the public address for 24 hours, so wait." },
+          { id: "d", label: "SQL does not support private endpoints." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a private DNS zone answers only to the virtual networks linked to it. A zone with a correct record but no link has no effect, and the machine keeps getting the public answer.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the change in a safe order.",
+        items: [
+          { id: "disable", label: "Disable public network access on the SQL server" },
+          { id: "link", label: "Link the private DNS zone to vnet-shop and attach it with a zone group" },
+          { id: "record", label: "Write the change, the time, the tests and the rollback into the ticket" },
+          { id: "endpoint", label: "Create the private endpoint in snet-data for the sqlServer sub-resource" },
+          { id: "outside", label: "Test from outside the network and confirm the connection fails" },
+          { id: "test", label: "From the app VM, resolve the name and confirm a private address and a working connection" },
+        ],
+        answer: ["endpoint", "link", "test", "disable", "outside", "record"],
+        explanation:
+          "Lesson 5: switch public access off only after the private path is proven, so you never discover a broken private path with the app already down. Then prove the public door is shut and record it.",
+      },
+      {
+        id: "proof",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which results go into the ticket as proof? Choose all that apply.",
+        options: [
+          { id: "app", label: "From the app VM, the name resolves to 10.20.3.5 and TCP 1433 connects" },
+          { id: "outside", label: "From a laptop outside the network, the connection is refused or times out" },
+          { id: "dns", label: "The resolve output shows the privatelink alias, not a public address" },
+          { id: "portal", label: "A screenshot of the portal toggle saying Disabled, and nothing else" },
+          { id: "ping", label: "A reply to ping from the public IP address of the server" },
+        ],
+        answer: ["app", "outside", "dns"],
+        explanation:
+          "Lesson 5: declare success from real connections, one from each side, plus the DNS answer. A portal setting alone is not a test, and ping tells you nothing about port 1433.",
+      },
+      {
+        id: "more",
+        kind: "single",
+        lesson: 5,
+        prompt: "The server is private and the app works. What else belongs in the same piece of work?",
+        options: [
+          { id: "a", label: "Check the other managed services in the app, such as the storage account that holds database exports, plan how administrators get in (jump host, Bastion or VPN), and add an Azure Policy to stop new public databases." },
+          { id: "b", label: "Nothing. One database is one resource, so the ticket is finished." },
+          { id: "c", label: "Re-enable public access on weekends for the administrators." },
+          { id: "d", label: "Give every administrator the SQL password in a shared document." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: every PaaS resource has its own public access setting, administrators need a planned break-glass route once the public door is shut, and a policy turns a one-off fix into a standard.",
+      },
+      {
+        id: "office",
+        kind: "single",
+        lesson: 6,
+        prompt: "After the change, the finance analysts in the office still get the public address and cannot connect. What is the fix?",
+        options: [
+          { id: "a", label: "Add a conditional forwarder on the office DNS server for database.windows.net that points to the inbound endpoint of an Azure DNS Private Resolver, and link the zone to the network that holds the resolver." },
+          { id: "b", label: "Point the office forwarder at 168.63.129.16." },
+          { id: "c", label: "Forward only the privatelink.database.windows.net name from the office." },
+          { id: "d", label: "Turn public access back on for the office addresses." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: the office never asks Azure's private zone. 168.63.129.16 is reachable only from inside Azure, and applications ask for the public name, so the forwarder is for the public zone name and goes to the resolver's inbound endpoint.",
+      },
+    ],
+  },
 ];
