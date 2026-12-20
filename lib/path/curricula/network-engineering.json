@@ -2786,7 +2786,7 @@
             "slug": "design-a-small-data-center-network",
             "title": "Design a Small Data Center Network",
             "scenario": "A new server room is being built. Design a network that scales and survives failures.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

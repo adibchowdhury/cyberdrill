@@ -10501,4 +10501,172 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "data-center-networking",
+    slug: "design-a-small-data-center-network",
+    ticket: {
+      id: "NET-5601",
+      title: "Design a Small Data Center Network",
+      priority: "High",
+      from: "Tomas Ibarra, Head of Infrastructure",
+      request:
+        "We are fitting out a new server room for virtual machines, a distributed storage cluster and the online store. I need a network that can grow without a redesign and keeps running when a link, a switch or a power feed fails. A colleague drafted a design, but I am not sure it is right. Please review the evidence and answer each part of the design review.",
+      requirements: [
+        "Use the evidence on this page: Tomas's note, the traffic measurement, the draft design and the cable list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Tomas's note",
+        kind: "email",
+        body:
+          "Subject: New server room\n\nHi,\nThe room has six racks to start and room for more. We expect the storage cluster to replicate between racks all day, and the online store calls several internal services for every customer order. The firewall pair at the edge protects us from the internet. The room has two power feeds from separate circuits. Tomas",
+      },
+      {
+        id: "traffic",
+        title: "Traffic measured in the old server room (one busy hour)",
+        kind: "table",
+        body:
+          "Direction | Share of traffic\nNorth-south (to and from the internet and users) | 20 percent\nEast-west (between servers in the room) | 80 percent",
+      },
+      {
+        id: "draft",
+        title: "Draft design",
+        kind: "note",
+        body:
+          "1. Two spine switches and four leaf switches; every leaf connects to both spines.\n2. The two busiest storage servers connect directly to a spine switch to save a hop.\n3. Leaf 1 and leaf 2 are cabled together for extra bandwidth.\n4. Each server has two network cards, both plugged into the same leaf switch.\n5. Both power supplies of each switch plug into the same power distribution unit.\n6. Routing between leaves and spines uses BGP with maximum-paths 2.",
+      },
+      {
+        id: "cables",
+        title: "Cable runs to choose media for",
+        kind: "table",
+        body:
+          "Run | Distance\nServer to the top-of-rack leaf in the same rack | 3 m\nLeaf to spine, between rows in the same room | 30 m\nLeaf to a cabinet in another building on the campus | 5 km",
+      },
+    ],
+    parts: [
+      {
+        id: "design",
+        kind: "single",
+        lesson: 3,
+        prompt: "Given the measured traffic, which design suits this room best?",
+        options: [
+          { id: "a", label: "Spine-leaf, because 80 percent of traffic is east-west and every pair of leaves is the same short distance apart" },
+          { id: "b", label: "Three-tier, because the traffic mostly goes up to the core and out to the internet" },
+          { id: "c", label: "A single large layer 2 domain across all racks, because internal traffic is trusted" },
+          { id: "d", label: "Size only the internet link, because internal capacity does not matter" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: east-west traffic often far exceeds north-south, and spine-leaf suits it because traffic between any two leaves takes the same short path (leaf, spine, leaf). Measure rather than guess: here the measurement shows 80 percent east-west.",
+      },
+      {
+        id: "flaws",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which numbered items in the draft design break the design rules for this room? Choose all that apply.",
+        options: [
+          { id: "f2", label: "Item 2: servers connected directly to a spine" },
+          { id: "f3", label: "Item 3: leaf 1 and leaf 2 cabled together" },
+          { id: "f4", label: "Item 4: both server network cards in the same leaf" },
+          { id: "f5", label: "Item 5: both power supplies on one power distribution unit" },
+          { id: "f1", label: "Item 1: every leaf connected to both spines" },
+          { id: "f6", label: "Item 6: BGP with maximum-paths 2 between leaves and spines" },
+        ],
+        answer: ["f2", "f3", "f4", "f5"],
+        explanation:
+          "Lessons 2 and 4: servers connect to leaves, never to spines, and leaves do not link to each other, because that breaks the uniform path length. Dual-homing both cards to one switch leaves that switch a single point of failure, and redundant devices must not share one power feed. Items 1 and 6 are exactly how a spine-leaf fabric uses all its equal-cost paths.",
+      },
+      {
+        id: "paths",
+        kind: "table",
+        lesson: 2,
+        prompt: "For the 2-spine, 4-leaf fabric in item 1, pick the number for each row.",
+        columns: ["Number"],
+        rows: [
+          { id: "links", label: "Leaf-to-spine links in the fabric", cells: [{ id: "links", column: "Number" }] },
+          { id: "paths", label: "Equal-cost paths between two leaves", cells: [{ id: "paths", column: "Number" }] },
+          { id: "left", label: "Paths left between two leaves after one spine fails", cells: [{ id: "left", column: "Number" }] },
+        ],
+        options: [
+          { id: "n1", label: "1" },
+          { id: "n2", label: "2" },
+          { id: "n6", label: "6" },
+          { id: "n8", label: "8" },
+        ],
+        answer: { links: "n8", paths: "n2", left: "n1" },
+        explanation:
+          "Lesson 2: every leaf links to every spine, so 4 leaves times 2 spines gives 8 links. Each leaf has one path through each spine, so two between any pair of leaves. If a spine fails, one path remains and the fabric keeps running at reduced capacity.",
+      },
+      {
+        id: "oversub",
+        kind: "single",
+        lesson: 1,
+        prompt: "A leaf has 48 server ports at 10 Gbps and four uplinks at 40 Gbps. What is its oversubscription ratio?",
+        options: [
+          { id: "a", label: "3:1, since 480 Gbps of server capacity shares 160 Gbps of uplink" },
+          { id: "b", label: "12:1, since 48 ports share 4 uplinks" },
+          { id: "c", label: "1:3, since the uplinks are faster than the server ports" },
+          { id: "d", label: "1:1, since every port has a cable" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: oversubscription is the ratio of downstream capacity to upstream capacity. Compare capacities, not port counts: 48 x 10 = 480 Gbps down and 4 x 40 = 160 Gbps up, which is 3:1.",
+      },
+      {
+        id: "media",
+        kind: "table",
+        lesson: 5,
+        prompt: "Choose the cabling for each run.",
+        columns: ["Media"],
+        rows: [
+          { id: "server", label: "Server to the top-of-rack leaf, 3 m", cells: [{ id: "server", column: "Media" }] },
+          { id: "row", label: "Leaf to spine between rows, 30 m", cells: [{ id: "row", column: "Media" }] },
+          { id: "campus", label: "Leaf to a cabinet in another building, 5 km", cells: [{ id: "campus", column: "Media" }] },
+        ],
+        options: [
+          { id: "dac", label: "Direct attach copper (DAC)" },
+          { id: "mm", label: "Multimode fibre, with transceivers that match it" },
+          { id: "sm", label: "Single-mode fibre" },
+          { id: "cat", label: "Cat 6A twisted pair" },
+        ],
+        answer: { server: "dac", row: "mm", campus: "sm" },
+        explanation:
+          "Lesson 5: DAC suits runs of a few metres inside or between adjacent racks, multimode fibre suits shorter links inside a building, and single-mode reaches kilometres. Cat 6A is limited to 100 m for 10GBASE-T, and the transceivers at each end must match the fibre type and the standard.",
+      },
+      {
+        id: "optics",
+        kind: "order",
+        lesson: 5,
+        prompt: "A leaf-to-spine link shows errors. Put the checks in a sensible order, before anyone replaces a switch.",
+        items: [
+          { id: "replace", label: "Replace the transceiver or the fibre patch cord if the light level is still out of range" },
+          { id: "clean", label: "Clean the fibre connectors at both ends and reconnect them" },
+          { id: "read", label: "Read the light levels with show interfaces transceiver" },
+          { id: "switch", label: "Replace the switch only if the link is still bad with known-good optics and cabling" },
+        ],
+        answer: ["read", "clean", "replace", "switch"],
+        explanation:
+          "Lesson 5: read the transmit and receive power first; a low receive power points to a dirty connector, a bad patch cord or a broken fibre. Dust is a common cause, so clean the connectors before swapping parts, and replace the switch last.",
+      },
+      {
+        id: "test",
+        kind: "single",
+        lesson: 4,
+        prompt: "How should the team prove, before go-live, that a server survives the loss of one leaf switch?",
+        options: [
+          { id: "a", label: "Dual-home the server across two leaves with link aggregation, then in a maintenance window unplug one link and confirm traffic continues with at most a brief interruption" },
+          { id: "b", label: "Trust the design on paper, because redundancy that is drawn always works" },
+          { id: "c", label: "Plug both cards into the same leaf, and test by reading the bond status once" },
+          { id: "d", label: "Test only in production after an outage actually happens" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: dual-home servers to two different switches, using link aggregation across both (MLAG or an equivalent), and rehearse the failure. Redundancy that has never been tested may not work, and checking the bond (for example cat /proc/net/bonding/bond0) shows the member links' state.",
+      },
+    ],
+  },
 ];
