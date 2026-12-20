@@ -2589,7 +2589,7 @@
             "slug": "troubleshoot-a-carrier-mpls-circuit",
             "title": "Branch Circuit Is Up but Routes Never Arrive From the Provider",
             "scenario": "A new MPLS branch circuit shows up, but the branch prefixes never appear at headquarters. Work out what the provider hands off and fix the CE side routing.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

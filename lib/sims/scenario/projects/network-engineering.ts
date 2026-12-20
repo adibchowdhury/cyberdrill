@@ -10295,4 +10295,210 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "mpls-and-provider-networks",
+    slug: "troubleshoot-a-carrier-mpls-circuit",
+    ticket: {
+      id: "NET-5201",
+      title: "Branch Circuit Is Up but Routes Never Arrive From the Provider",
+      priority: "High",
+      from: "Tomas Reyes, network engineer",
+      request:
+        "The new MPLS circuit at the Eastside branch has been up since Tuesday, but headquarters never learns the branch network 10.2.0.0/24. The provider says their side is fine. Work out what they hand off and what our branch router actually sends.",
+      requirements: [
+        "Use the provider handoff sheet and the branch router output on this page.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "handoff",
+        title: "Provider handoff sheet (circuit CKT-EXAMPLE-0042)",
+        kind: "table",
+        body:
+          "Item | Value\nService | MPLS L3VPN, one VRF for the company\nPE address | 192.0.2.1/30\nCE address | 192.0.2.2/30\nPE-CE routing | eBGP, provider AS 65000, customer AS 65001\nPrefixes accepted from the customer | 10.2.0.0/24 only\nPrefix limit | 10 per session\nOther sites | Provider advertises headquarters 10.1.0.0/16",
+      },
+      {
+        id: "bgp",
+        title: "Eastside CE router output",
+        kind: "log",
+        body:
+          "CE-EASTSIDE# show ip bgp summary\nNeighbor     V   AS  MsgRcvd MsgSent State/PfxRcd\n192.0.2.1    4 65000      52      49 1\n\nCE-EASTSIDE# show ip bgp neighbors 192.0.2.1 advertised-routes\n\nTotal number of prefixes 0\n\nCE-EASTSIDE# show ip route 10.2.0.0\nRouting entry for 10.2.0.0/24\n  Known via \"connected\", distance 0, metric 0\n  directly connected, via GigabitEthernet0/2",
+      },
+      {
+        id: "config",
+        title: "Eastside CE BGP configuration",
+        kind: "log",
+        body:
+          "router bgp 65001\n neighbor 192.0.2.1 remote-as 65000\n neighbor 192.0.2.1 password <shared secret from the provider>\n network 10.2.0.0 mask 255.255.0.0",
+      },
+      {
+        id: "trace",
+        title: "Traceroute from the Northside branch (working circuit) to headquarters",
+        kind: "log",
+        body:
+          "C:\\> tracert 10.1.0.20\n\n  1    <1 ms  10.3.0.1\n  2    21 ms  192.0.2.1\n  3    24 ms  10.1.0.20\n\nTrace complete.",
+      },
+    ],
+    parts: [
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the checks in the order you should run them before opening a provider ticket.",
+        items: [
+          { id: "ticket", label: "Open a ticket with the circuit ID, the commands you ran and their output" },
+          { id: "advert", label: "Check what the CE advertises and compare it with the allowed prefixes" },
+          { id: "layer", label: "Check the interface and line protocol of the handoff port" },
+          { id: "bgp", label: "Check the BGP session state with show ip bgp summary" },
+          { id: "ping", label: "Ping the provider's PE address" },
+        ],
+        answer: ["layer", "ping", "bgp", "advert", "ticket"],
+        explanation:
+          "Lesson 5: work up from the physical handoff: line protocol, a ping to the PE, the routing session, then what you advertise against what the document allows, and only then open a ticket that includes your evidence.",
+      },
+      {
+        id: "established",
+        kind: "single",
+        lesson: 3,
+        prompt: "The BGP session is established and the circuit is up. Which output tells you whether the branch announces anything?",
+        options: [
+          { id: "advertised", label: "show ip bgp neighbors 192.0.2.1 advertised-routes" },
+          { id: "summary", label: "show ip bgp summary, because State/PfxRcd shows what we send" },
+          { id: "ping", label: "A ping to 192.0.2.1, because a reply proves routes are exchanged" },
+          { id: "trace", label: "The traceroute, because it lists the provider's core routers" },
+        ],
+        answer: "advertised",
+        explanation:
+          "Lesson 3: circuit up does not mean routes exchanged. The provider sees only what the CE advertises, so an empty advertised-routes list means the CE announces nothing. State/PfxRcd counts routes received from the provider.",
+      },
+      {
+        id: "why",
+        kind: "single",
+        lesson: 3,
+        prompt: "Why is the advertised list empty even though the router has the network statement?",
+        options: [
+          { id: "nomatch", label: "The network statement is 10.2.0.0/16, but the routing table has only the connected 10.2.0.0/24, so BGP has no exact route to announce." },
+          { id: "as", label: "The provider's AS number is wrong, which stops every announcement." },
+          { id: "limit", label: "The prefix limit of 10 was exceeded, so the session sends nothing." },
+          { id: "label", label: "MPLS labels are missing on the CE, which stops BGP." },
+        ],
+        answer: "nomatch",
+        explanation:
+          "Lesson 3: a BGP network statement needs a matching route in the routing table. The connected route is /24 and the statement says /16, so nothing matches and nothing is announced.",
+      },
+      {
+        id: "fix",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which change on the CE fixes it in line with what was ordered?",
+        options: [
+          { id: "match", label: "Change the statement to network 10.2.0.0 mask 255.255.255.0, which matches the connected route and the order." },
+          { id: "null", label: "Keep the /16 and add ip route 10.2.0.0 255.255.0.0 Null0, so the /16 is announced." },
+          { id: "as", label: "Change the neighbor to remote-as 65001." },
+          { id: "reset", label: "Ask the provider to reset the circuit." },
+        ],
+        answer: "match",
+        explanation:
+          "Lesson 3: announce the prefix with the mask that was ordered. A /16 through a Null0 route would now be announced, but the provider accepts only 10.2.0.0/24 and would filter it, so headquarters would still never learn the branch.",
+      },
+      {
+        id: "roles",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each router to what it does with a label.",
+        columns: ["Label operation"],
+        rows: [
+          { id: "ingress", label: "Ingress PE (first provider router)", cells: [{ id: "ingress", column: "Label operation" }] },
+          { id: "core", label: "P router in the core", cells: [{ id: "core", column: "Label operation" }] },
+          { id: "php", label: "Penultimate-hop router", cells: [{ id: "php", column: "Label operation" }] },
+        ],
+        options: [
+          { id: "push", label: "Pushes a label onto the customer's packet" },
+          { id: "swap", label: "Swaps the incoming label for an outgoing one" },
+          { id: "pop", label: "Pops the outer label" },
+          { id: "encrypt", label: "Encrypts the packet" },
+        ],
+        answer: { ingress: "push", core: "swap", php: "pop" },
+        explanation:
+          "Lesson 1: the ingress PE pushes a label, P routers swap it without reading the IP header, and the penultimate router pops the outer label (penultimate hop popping). Labels give separation, not encryption.",
+      },
+      {
+        id: "rdrt",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each item of an MPLS L3VPN to its job.",
+        columns: ["Job"],
+        rows: [
+          { id: "rd", label: "Route distinguisher (RD)", cells: [{ id: "rd", column: "Job" }] },
+          { id: "rt", label: "Route target (RT)", cells: [{ id: "rt", column: "Job" }] },
+          { id: "vpnv4", label: "VPNv4 address family", cells: [{ id: "vpnv4", column: "Job" }] },
+          { id: "ext", label: "send-community extended", cells: [{ id: "ext", column: "Job" }] },
+        ],
+        options: [
+          { id: "unique", label: "Makes overlapping customer prefixes unique in BGP" },
+          { id: "import", label: "Decides which VRFs import a route" },
+          { id: "carry", label: "Carries RD-prefixed customer routes between PEs" },
+          { id: "carrying", label: "Lets the route targets travel with the routes" },
+          { id: "ldp", label: "Distributes MPLS labels between neighbours" },
+        ],
+        answer: { rd: "unique", rt: "import", vpnv4: "carry", ext: "carrying" },
+        explanation:
+          "Lesson 2: the RD makes prefixes unique but does not control sharing, the RT controls import, VPNv4 carries the routes between PEs with MP-BGP, and without extended communities the RTs are not carried so nothing is imported. LDP is a separate protocol.",
+      },
+      {
+        id: "trace",
+        kind: "single",
+        lesson: 1,
+        prompt: "The traceroute shows only one hop between the branch and headquarters, although the provider has several routers in between. What does that tell you?",
+        options: [
+          { id: "hidden", label: "Nothing is broken. Providers often hide the core, for example with no mpls ip propagate-ttl, so a customer sees one hop." },
+          { id: "loss", label: "Packets are skipping routers, so the provider core is faulty." },
+          { id: "encrypt", label: "The traffic is encrypted, and encryption removes hops." },
+          { id: "down", label: "The circuit is down and the trace is cached." },
+        ],
+        answer: "hidden",
+        explanation:
+          "Lesson 1: a missing hop in a customer traceroute does not mean something is broken, because the provider may hide its core. MPLS does not mean encryption either.",
+      },
+      {
+        id: "service",
+        kind: "table",
+        lesson: 4,
+        prompt: "The company is also pricing a layer 2 service. Match each carrier Ethernet service to what it gives.",
+        columns: ["What it gives"],
+        rows: [
+          { id: "eline", label: "E-Line", cells: [{ id: "eline", column: "What it gives" }] },
+          { id: "elan", label: "E-LAN", cells: [{ id: "elan", column: "What it gives" }] },
+          { id: "etree", label: "E-Tree", cells: [{ id: "etree", column: "What it gives" }] },
+        ],
+        options: [
+          { id: "p2p", label: "Point-to-point, like one long cable" },
+          { id: "multi", label: "Multipoint, where all sites share one segment" },
+          { id: "rooted", label: "Rooted multipoint, where leaves reach the hub but not each other" },
+          { id: "l3", label: "A routed VRF per customer" },
+        ],
+        answer: { eline: "p2p", elan: "multi", etree: "rooted" },
+        explanation:
+          "Lesson 4: E-Line is point-to-point (VPWS), E-LAN is multipoint (VPLS) where many sites share one segment, and E-Tree is a rooted multipoint with a hub and leaves that cannot talk to each other.",
+      },
+      {
+        id: "ticket",
+        kind: "multi",
+        lesson: 5,
+        prompt: "If a provider ticket were still needed, what should it include? Choose all that apply.",
+        options: [
+          { id: "id", label: "The circuit ID" },
+          { id: "cmds", label: "The commands you ran and their output" },
+          { id: "adv", label: "The prefix you advertise compared with the prefix the order allows" },
+          { id: "down", label: "A one-line message saying the circuit is down" },
+          { id: "guess", label: "A guess about the provider's core configuration" },
+        ],
+        answer: ["id", "cmds", "adv"],
+        explanation:
+          "Lesson 5: a useful ticket carries the circuit ID, the tests and their output, and the comparison with the handoff document. \"The circuit is down\" with no tests is the lesson's first common mistake.",
+      },
+    ],
+  },
 ];
