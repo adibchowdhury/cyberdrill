@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-20T15:42:56Z
-updated: 2026-12-20T15:49:07Z
-finished: 2026-12-20T15:49:07Z
-task: replayed three conflicting sprint PRs onto main
+started: 2026-12-20T16:42:00Z
+updated: 2026-12-20T16:51:25Z
+finished: 2026-12-20T16:51:25Z
+task: replayed two conflicting sprint PRs onto main
 
-- 2026-12-20T15:49:07Z No free Cybersecurity sprint items. Replayed #1112, #1186, #1188 onto the new main and pushed. Waiting on CI and merges.
+- 2026-12-20T16:51:25Z No free Cybersecurity sprint items (every C item has a PR). Replayed #1186 (C-P72) and #1188 (C-P78) onto the new main; lint, test:sims, test:sim, test:diagrams and build pass. Waiting on CI and merges.
