@@ -17,9 +17,10 @@ import { runAnInternalAppAsAService } from "./run-an-internal-app-as-a-service";
 import { automateANightlyCleanupAndReport } from "./automate-a-nightly-cleanup-and-report";
 import { addADataDiskToAServer } from "./add-a-data-disk-to-a-server";
 import { stopThePayrollApiFromRestartingEvery30Seconds } from "./stop-the-payroll-api-from-restarting-every-30-seconds";
+import { growAFullVolumeWithoutDowntime } from "./grow-a-full-volume-without-downtime";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds, growAFullVolumeWithoutDowntime];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;

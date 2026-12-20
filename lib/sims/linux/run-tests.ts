@@ -3149,5 +3149,128 @@ test("payroll project: the common mistakes are not accepted", () => {
   assert.equal(out("systemctl is-active payroll-api", back.state), "activating\n");
 });
 
+
+// ---- logical volume management ---------------------------------------------------------------
+
+const lvmProject = findLinuxProject("linux-administration", "logical-volume-management", "grow-a-full-volume-without-downtime");
+const lvmStart = () => startingMachine(lvmProject);
+const lvmStatus = (state: MachineState) => lvmProject!.tasks.map((task) => task.check(state));
+const LVM_LOOK = ["sudo vgs", "sudo lvs", "df -h /srv/finance"];
+
+test("lvm project: the volume group is full and the tools describe it", () => {
+  assert.ok(lvmProject);
+  assert.deepEqual(lvmStatus(lvmStart()), [false, false, false, false, false, false]);
+  assert.equal(out("sudo pvs", lvmStart()), "  PV         VG      Fmt  Attr PSize   PFree\n  /dev/sdb1  vg_data lvm2 a--  <50.00g    0 \n");
+  assert.equal(out("sudo vgs", lvmStart()), "  VG      #PV #LV #SN Attr   VSize   VFree\n  vg_data   1   1   0 wz--n- <50.00g    0 \n");
+  assert.equal(out("sudo lvs", lvmStart()), "  LV         VG      Attr       LSize\n  lv_finance vg_data -wi-ao---- <50.00g\n");
+  assert.equal(out("sudo vgs -o vg_name,vg_size,vg_free", lvmStart()), "  VG      VSize   VFree\n  vg_data <50.00g    0 \n");
+  assert.match(out("sudo vgdisplay vg_data", lvmStart()), /VG Size +<50\.00 GiB\n[^]*Total PE +12799\n  Alloc PE \/ Size +12799 \/ <50\.00 GiB\n  Free  PE \/ Size +0 \/ 0 /);
+  assert.match(out("sudo lvdisplay /dev/vg_data/lv_finance", lvmStart()), /LV Path +\/dev\/vg_data\/lv_finance\n[^]*LV Size +<50\.00 GiB\n  Current LE +12799/);
+  assert.match(out("df -h /srv/finance", lvmStart()), /^Filesystem +Size +Used Avail Use% Mounted on\n\/dev\/mapper\/vg_data-lv_finance +49G +46G +2\.\dG +95% \/srv\/finance\n$/);
+  assert.match(out("lsblk", lvmStart()), /sdb +8:16 +0 +50G +0 disk\n└─sdb1 +8:17 +0 +50G +0 part\n  └─vg_data-lv_finance +252:0 +0 +50G +0 lvm +\/srv\/finance\nsdc +8:32 +0 +25G +0 disk\n/);
+  assert.equal(out("ls -l /dev/vg_data/", lvmStart()).includes("lv_finance -> ../dm-0"), true);
+  // LVM commands need root.
+  assert.equal(run(["vgs"], lvmStart()).code, 5);
+  assert.match(out("lvs", lvmStart()), /Permission denied/);
+});
+
+test("lvm project: the volume cannot grow until the group has free space", () => {
+  const start = lvmStart();
+  assert.equal(out("sudo lvextend -L +20G /dev/vg_data/lv_finance", start), "  Insufficient free space: 5120 extents needed, but only 0 available\n");
+  assert.equal(run(["sudo lvextend -L +20G /dev/vg_data/lv_finance"], start).code, 5);
+  assert.equal(out("sudo lvextend -L 20G /dev/vg_data/lv_finance", start), "  New size given (5120 extents) not larger than existing size (12799 extents)\n");
+  assert.equal(out("sudo lvextend -L +20G /dev/vg_data/nope", start), '  Failed to find logical volume "vg_data/nope"\n');
+  assert.equal(out("sudo pvcreate /dev/sdb1", start), '  Can\'t initialize physical volume "/dev/sdb1" of volume group "vg_data" without -ff\n  /dev/sdb1: physical volume not initialized.\n');
+  assert.equal(out("sudo pvcreate /dev/sda2", start), "  Can't open /dev/sda2 exclusively.  Mounted filesystem?\n");
+  assert.equal(out("sudo pvcreate /dev/sdb", start), "  Cannot use /dev/sdb: device is partitioned\n");
+  assert.equal(out("sudo pvcreate /dev/sdz", start), "  Device /dev/sdz not found.\n");
+});
+
+test("lvm project: a learner completing the work, step by step", () => {
+  let state = run(LVM_LOOK, lvmStart()).state;
+  assert.deepEqual(lvmStatus(state), [true, false, false, false, false, false]);
+  state = run(["sudo pvcreate /dev/sdc"], state).state;
+  assert.equal(out("sudo pvs", state), "  PV         VG      Fmt  Attr PSize   PFree\n  /dev/sdb1  vg_data lvm2 a--  <50.00g      0 \n  /dev/sdc           lvm2 ---  <25.00g <25.00g\n");
+  state = run(["sudo vgextend vg_data /dev/sdc"], state).state;
+  assert.equal(out("sudo vgs", state), "  VG      #PV #LV #SN Attr   VSize  VFree\n  vg_data   2   1   0 wz--n- 74.99g <25.00g\n");
+  assert.deepEqual(lvmStatus(state), [true, true, false, false, false, false]);
+  const extended = run(["sudo lvextend -L +20G /dev/vg_data/lv_finance"], state);
+  assert.equal(extended.code, 0);
+  assert.match(extended.out, /Size of logical volume vg_data\/lv_finance changed from <50\.00 GiB \(12799 extents\) to <70\.00 GiB \(17919 extents\)\.\n  Logical volume vg_data\/lv_finance successfully resized\.\n/);
+  state = extended.state;
+  assert.deepEqual(lvmStatus(state), [true, true, true, false, false, false]);
+  // The volume is bigger but the filesystem is not: df still shows the old size.
+  assert.match(out("df -h /srv/finance", state), /49G +46G +2\.\dG +95%/);
+  assert.match(out("sudo lvs", state), /<70\.00g/);
+  // The filesystem tool takes the device for ext4. The mount point is refused.
+  assert.match(run(["sudo resize2fs /srv/finance"], state).out, /^resize2fs 1\.47\.0/);
+  assert.match(out("sudo resize2fs /srv/finance", state), /Couldn't find valid filesystem superblock/);
+  assert.match(out("sudo xfs_growfs /srv/finance", state), /xfs_growfs: \/srv\/finance is not a mounted XFS filesystem/);
+  assert.equal(out("resize2fs /dev/vg_data/lv_finance", state).includes("Permission denied"), true);
+  const grown = run(["sudo resize2fs /dev/vg_data/lv_finance"], state);
+  assert.equal(grown.code, 0);
+  assert.match(grown.out, /Filesystem at \/dev\/vg_data\/lv_finance is mounted on \/srv\/finance; on-line resizing required\nold_desc_blocks = 7, new_desc_blocks = 9\nThe filesystem on \/dev\/vg_data\/lv_finance is now 18349056 \(4k\) blocks long\./);
+  state = grown.state;
+  assert.deepEqual(lvmStatus(state), [true, true, true, true, false, false]);
+  assert.match(out("sudo resize2fs /dev/vg_data/lv_finance", state), /already 18349056 \(4k\) blocks long\.  Nothing to do!/);
+  state = run(["df -h /srv/finance", "sudo lvs"], state).state;
+  assert.deepEqual(lvmStatus(state), [true, true, true, true, true, false]);
+  assert.match(out("df -h /srv/finance", state), /\/dev\/mapper\/vg_data-lv_finance +68G +46G +2\dG +68% \/srv\/finance/);
+  assert.match(out("lsblk", state), /sdc +8:32 +0 +25G +0 disk\n└─vg_data-lv_finance +252:0 +0 +70G +0 lvm +\/srv\/finance\n/);
+  assert.match(out("lsblk", state), /└─sdb1 +8:17 +0 +50G +0 part\n  └─vg_data-lv_finance/);
+  state = run(['echo "INC-3020 Rob Singh: lv_finance grown from 50 GiB to 70 GiB, online." > ~/change-record.txt'], state).state;
+  assert.deepEqual(lvmStatus(state), [true, true, true, true, true, true]);
+  // Progress survives a reload, and the project never unmounted the database volume.
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(lvmStatus(reloaded), [true, true, true, true, true, true]);
+  assert.match(out("sudo vgs", reloaded), /vg_data +2 +1/);
+});
+
+test("lvm project: lvextend -r and vgextend do the whole job in fewer steps", () => {
+  let state = run([...LVM_LOOK, "sudo vgextend vg_data /dev/sdc"], lvmStart()).state;
+  const first = run(["sudo vgextend vg_data /dev/sdc"], state);
+  assert.equal(first.code, 5);
+  assert.match(first.out, /Physical volume '\/dev\/sdc' is already in volume group 'vg_data'/);
+  const result = run(["sudo lvextend -r -L +20G /dev/mapper/vg_data-lv_finance"], state);
+  assert.equal(result.code, 0);
+  assert.match(result.out, /resize2fs 1\.47\.0[^]*is now 18349056 \(4k\) blocks long\.\n\n  Logical volume vg_data\/lv_finance successfully resized\./);
+  state = run(["df -h", "lvs"], result.state).state;
+  state = run(["sudo lvs", 'echo "Rob Singh asked: lv_finance 50 to 70 GiB" > ~/change-record.txt'], state).state;
+  assert.deepEqual(lvmStatus(state), [true, true, true, true, true, true]);
+  // vgextend prepares a new disk on its own, with pvcreate's defaults.
+  const direct = run(["sudo vgextend vg_data /dev/sdc"], lvmStart());
+  assert.match(direct.out, /Physical volume "\/dev\/sdc" successfully created\.\n  Volume group "vg_data" successfully extended\n/);
+  assert.match(out("lsblk -f /dev/sdc", direct.state), /^NAME FSTYPE +FSVER +LABEL UUID/);
+  assert.match(out("lsblk -f /dev/sdc", direct.state), /sdc +LVM2_member +LVM2 001 +\S+/);
+  assert.equal(run(["sudo lvextend -l +100%FREE vg_data/lv_finance"], direct.state).code, 0);
+  assert.match(out("sudo lvs", run(["sudo lvextend -l +100%FREE vg_data/lv_finance"], direct.state).state), /<75\.00g|74\.99g/);
+});
+
+test("lvm project: the common mistakes are not accepted", () => {
+  // Extending the volume but not the filesystem leaves df unchanged and fails the filesystem task.
+  let state = run([...LVM_LOOK, "sudo pvcreate /dev/sdc", "sudo vgextend vg_data /dev/sdc", "sudo lvextend -L +20G /dev/vg_data/lv_finance", "df -h", "sudo lvs"], lvmStart()).state;
+  assert.deepEqual(lvmStatus(state).slice(0, 5), [true, true, true, false, false]);
+  // Changing things before looking fails the review task.
+  const blind = run(["sudo pvcreate /dev/sdc", ...LVM_LOOK], lvmStart()).state;
+  assert.equal(lvmStatus(blind)[0], false);
+  // Asking for 20 GB in total, or for far more than 20 GB, is not what was asked.
+  const added = run(["sudo vgextend vg_data /dev/sdc"], lvmStart()).state;
+  assert.equal(lvmStatus(run(["sudo lvextend -l +100%FREE vg_data/lv_finance"], added).state)[2], false);
+  assert.equal(lvmStatus(run(["sudo lvextend -L +10G vg_data/lv_finance"], added).state)[2], false);
+  assert.equal(lvmStatus(run(["sudo lvextend -L 70G vg_data/lv_finance"], added).state)[2], true);
+  // The database stays open: the volume cannot be unmounted, and a learner who tries stays mounted.
+  assert.equal(out("sudo umount /srv/finance", lvmStart()), "umount: /srv/finance: target is busy.\n");
+  assert.equal(run(["sudo umount /srv/finance"], lvmStart()).code, 32);
+  assert.equal(out("umount /srv/finance", lvmStart()), "umount: /srv/finance: must be superuser to unmount.\n");
+  assert.match(out("df /srv/finance", run(["sudo umount /srv/finance"], lvmStart()).state), /\/srv\/finance\n$/);
+  // A change record that does not name the volume or the sizes is not enough.
+  state = run(["echo done > ~/change-record.txt"], state).state;
+  assert.equal(lvmStatus(state)[5], false);
+  // The other disks are left alone and the earlier disk project is unaffected.
+  assert.match(out("lsblk -d -o NAME,SERIAL", lvmStart()), /sdb +CD-ARCH-0002\nsdc +CD-DATA-0003/);
+  assert.equal(out("sudo pvs", createMachine()), "");
+});
+
 console.log(`linux simulator: ${passed} tests passed`);
 

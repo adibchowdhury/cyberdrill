@@ -1731,7 +1731,7 @@
             "slug": "grow-a-full-volume-without-downtime",
             "title": "Grow a Full Volume Without Downtime",
             "scenario": "The application volume is 95 percent full.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

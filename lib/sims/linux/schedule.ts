@@ -2,6 +2,7 @@ import { CLOCK, parentOf, resolve, lookup, permits } from "./fs";
 import { fail, ok, parse } from "./commands";
 import type { Result } from "./commands";
 import { readDb } from "./accounts";
+import { lvmMounts } from "./lvm";
 import type { MachineState } from "./types";
 
 // ---- cron -------------------------------------------------------------------------------------
@@ -291,7 +292,8 @@ export function runDf(state: MachineState, args: string[]): Result {
   const { flags, operands } = parse(args);
   for (const flag of flags) if (!["h", "k", "T", "human-readable"].includes(flag)) return fail(`df: invalid option -- '${flag}'\nTry 'df --help' for more information.\n`, 1);
   const humanReadable = flags.has("h") || flags.has("human-readable");
-  let rows = MOUNTS;
+  const mounts = [...MOUNTS, ...lvmMounts(state)];
+  let rows = mounts;
   let err = "";
   if (operands.length) {
     rows = [];
@@ -301,7 +303,7 @@ export function runDf(state: MachineState, args: string[]): Result {
         err += `df: ${operand}: No such file or directory\n`;
         continue;
       }
-      const best = [...MOUNTS].filter((m) => path === m.mount || path.startsWith(m.mount === "/" ? "/" : `${m.mount}/`)).sort((a, b) => b.mount.length - a.mount.length)[0];
+      const best = [...mounts].filter((m) => path === m.mount || path.startsWith(m.mount === "/" ? "/" : `${m.mount}/`)).sort((a, b) => b.mount.length - a.mount.length)[0];
       if (best && !rows.includes(best)) rows.push(best);
     }
   }
