@@ -4922,7 +4922,7 @@
             "slug": "debug-a-container-that-logs-nothing",
             "title": "Debug a Container That Logs Nothing",
             "scenario": "A container keeps exiting and docker logs is empty. Use nsenter, the cgroup and the host's view of the process to find the cause.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

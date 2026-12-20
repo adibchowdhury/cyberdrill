@@ -4862,4 +4862,144 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "container-internals",
+    slug: "debug-a-container-that-logs-nothing",
+    ticket: {
+      id: "REQ-3053",
+      title: "Debug a Container That Logs Nothing",
+      priority: "High",
+      from: "Priya Nair, Platform Lead",
+      request:
+        "The report-worker container keeps exiting a few seconds after it starts and podman logs is empty. Find the cause from the host, using what the kernel and the container engine know, and tell us the smallest change that fixes it.",
+      requirements: [
+        "Use the evidence on this page: Priya's note and the output of the first host-side checks.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "note",
+        body:
+          "report-worker was started last week with --memory 256m. It has run fine for months on a larger limit. A new release loads the whole monthly dataset into memory when it starts.\nI checked podman logs and it is blank. Nobody changed the image's entrypoint.",
+      },
+      {
+        id: "inspect",
+        title: "podman inspect report-worker",
+        kind: "log",
+        body:
+          "$ podman ps -a --filter name=report-worker\nCONTAINER ID  IMAGE                          STATUS                      NAMES\n3f1c0a7d92e1  registry.example.com/ops/rw:2  Exited (137) 9 seconds ago  report-worker\n$ podman inspect report-worker --format '{{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Error}}'\n137 true",
+      },
+      {
+        id: "kernel",
+        title: "Host kernel log and cgroup counters",
+        kind: "log",
+        body:
+          "$ journalctl -k --since \"10 minutes ago\" | grep -iE 'oom|killed process'\nmemory cgroup out of memory: Killed process 48211 (rw-worker) total-vm:612340kB, anon-rss:262012kB\n$ cat memory.max\n268435456\n$ cat memory.events\nlow 0\nhigh 0\nmax 41\noom 1\noom_kill 1\n$ sudo ausearch -m avc -ts recent\n<no matches>",
+      },
+    ],
+    parts: [
+      {
+        id: "exit",
+        kind: "single",
+        lesson: 5,
+        prompt: "What does exit code 137 tell you, before you look at anything else?",
+        options: [
+          { id: "a", label: "The application finished normally." },
+          { id: "b", label: "The process was ended by signal 9 (128 + 9), which is often the out-of-memory killer." },
+          { id: "c", label: "The engine could not find the command to run." },
+          { id: "d", label: "The process crashed with a segmentation fault." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: codes above 128 mean a signal ended the process, so 137 is 128 + 9, a kill. 0 is normal, 125 to 127 usually means the engine could not run the command, and 139 is a segmentation fault.",
+      },
+      {
+        id: "empty",
+        kind: "single",
+        lesson: 5,
+        prompt: "Why is podman logs empty?",
+        options: [
+          { id: "a", label: "Logging is switched off in every container by default." },
+          { id: "b", label: "The kernel killed the process within seconds, before the application wrote anything to standard output or error." },
+          { id: "c", label: "The container's file system is read-only, so logs cannot be written." },
+          { id: "d", label: "SELinux hid the logs from the engine." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2 and lesson 5: a process killed instantly has no chance to log. The evidence is on the host, in the exit code, the kernel log and the cgroup files, not inside the container. The ausearch output shows no SELinux denial.",
+      },
+      {
+        id: "evidence",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which pieces of evidence on this page confirm a memory limit was hit? Choose all that apply.",
+        options: [
+          { id: "a", label: "State.OOMKilled is true in podman inspect." },
+          { id: "b", label: "The kernel log line: memory cgroup out of memory: Killed process 48211." },
+          { id: "c", label: "memory.events shows oom_kill 1 and max 41 for the container's cgroup." },
+          { id: "d", label: "ausearch returned no matches, which proves a memory limit was hit." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 2 and lesson 5: OOMKilled, the kernel's OOM message and the oom_kill counter in memory.events all point to the same cause. An empty ausearch result only rules out an SELinux denial; it does not prove anything about memory.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 1,
+        prompt: "Pick the host-side tool or file that answers each question.",
+        columns: ["Tool or file"],
+        rows: [
+          { id: "r-pid", label: "Run ip addr inside the container's network namespace from the host", cells: [{ id: "c-pid", column: "Tool or file" }] },
+          { id: "r-limit", label: "Read the container's hard memory limit", cells: [{ id: "c-limit", column: "Tool or file" }] },
+          { id: "r-avc", label: "Look for SELinux denials", cells: [{ id: "c-avc", column: "Tool or file" }] },
+          { id: "r-layer", label: "See what files the container changed compared with its image", cells: [{ id: "c-layer", column: "Tool or file" }] },
+        ],
+        options: [
+          { id: "nsenter", label: "nsenter --target <pid> --net ip addr" },
+          { id: "memmax", label: "memory.max in the container's cgroup directory" },
+          { id: "ausearch", label: "ausearch -m avc -ts recent" },
+          { id: "diff", label: "podman diff report-worker" },
+          { id: "capsh", label: "capsh --decode" },
+        ],
+        answer: { "c-pid": "nsenter", "c-limit": "memmax", "c-avc": "ausearch", "c-layer": "diff" },
+        explanation:
+          "Lessons 1 to 5: nsenter runs a host command inside another process's namespaces, memory.max is the cgroup v2 hard limit (268435456 bytes is 256 MiB here), ausearch -m avc reads SELinux denials from the audit log, and podman diff shows what changed in the writable layer. capsh decodes capability masks, which is not any of these questions.",
+      },
+      {
+        id: "fix",
+        kind: "single",
+        lesson: 2,
+        prompt: "What is the smallest change that fixes this?",
+        options: [
+          { id: "a", label: "Recreate the container with a higher --memory value that fits the new release's start-up needs, and watch memory.events afterwards." },
+          { id: "b", label: "Add --privileged so the container is not subject to limits." },
+          { id: "c", label: "Run with --security-opt seccomp=unconfined." },
+          { id: "d", label: "Turn off SELinux on the host." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the limit is too low for what the application needs when it starts. Raising --memory fixes that. Capabilities, seccomp and SELinux are not the cause here, and loosening them would only add risk. Lesson 5 also says to change one thing at a time so you know what fixed it.",
+      },
+      {
+        id: "routine",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the host-side debugging routine in order, from the outside in.",
+        items: [
+          { id: "kernel", label: "Check the kernel log and audit log for OOM kills and SELinux denials" },
+          { id: "ps", label: "podman ps -a to see the container's status and exit code" },
+          { id: "inside", label: "Only then look inside the container with exec, nsenter or strace" },
+          { id: "inspect", label: "podman inspect for OOMKilled, Entrypoint, Cmd and User" },
+        ],
+        answer: ["ps", "inspect", "kernel", "inside"],
+        explanation:
+          "Lesson 5: work from the outside in. Start with what the engine says (status, exit code), then the full configuration, then the kernel's records, and only then go inside the container, where tools may be missing and evidence may be gone.",
+      },
+    ],
+  },
 ];
