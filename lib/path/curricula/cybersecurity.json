@@ -5441,7 +5441,7 @@
             "slug": "preserve-evidence-from-a-laptop",
             "title": "Preserve Evidence from a Laptop",
             "scenario": "A laptop is suspected in a data leak. Collect evidence correctly so it holds up in an HR or legal process.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
