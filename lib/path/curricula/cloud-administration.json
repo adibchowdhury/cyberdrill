@@ -3211,7 +3211,7 @@
             "slug": "resolve-private-names-from-the-office",
             "title": "Resolve Private Names From the Office",
             "scenario": "On-premises users cannot resolve private endpoint names over the VPN, so design the DNS forwarding that makes them work.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
