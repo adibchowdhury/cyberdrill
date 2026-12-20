@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-20T18:58:45Z
-updated: 2026-12-20T18:59:57Z
-finished: 2026-12-20T18:59:57Z
-task: Checked main CI and open pull requests; nothing ready to merge
+started: 2026-12-20T19:58:45Z
+updated: 2026-12-20T20:08:56Z
+finished: 2026-12-20T20:08:56Z
+task: Checked main CI (flaky, passed on re-run); merged #1263
 
-- 2026-12-20T18:59:57Z Run finished, nothing merged
+- 2026-12-20T20:08:56Z Run finished
