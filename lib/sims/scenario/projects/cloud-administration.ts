@@ -4733,4 +4733,215 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "messaging-queues-and-events",
+    slug: "decouple-the-order-processor",
+    ticket: {
+      id: "INC-3026",
+      title: "Decouple the Order Processor",
+      priority: "High",
+      from: "Jordan Reyes, E-commerce Manager",
+      request:
+        "Orders disappear when the processing app restarts during a deployment. We need to stop losing orders. Please put something between the web front end and the processor so a restart never costs us a sale, and make sure a bad order does not block everyone else's.",
+      requirements: [
+        "No order is lost during a restart",
+        "The web front end keeps accepting orders",
+        "Failed orders are kept for review",
+        "Explain the design in one page",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jordan's note",
+        kind: "email",
+        body:
+          "Subject: Lost orders on Tuesday\n\nHi,\nOn Tuesday the processor was redeployed at 14:05 and for about four minutes every order the shop sent to it got an error. The customers saw a confirmation page, but 38 orders never reached the warehouse. Billing and shipping both need every order, and the confirmation email should go out too. Last week one malformed order also jammed the processor for an hour.\nThanks, Jordan",
+      },
+      {
+        id: "flow",
+        title: "How an order travels today",
+        kind: "note",
+        body:
+          "1. Customer presses Pay.\n2. The web app calls the processor's HTTPS endpoint directly.\n3. The processor charges the card, writes the order to the database and returns OK.\n4. The web app shows the confirmation page.\n\nThe web app does not retry if the call fails.",
+      },
+      {
+        id: "need",
+        title: "What each team needs",
+        kind: "table",
+        body:
+          "Team | Needs | Notes\nBilling | Every order | Must not miss one\nShipping | Every order | Must not miss one\nEmail | Every order | Can be a few minutes late\nWeb shop | Fast answer to the customer | Cannot wait for billing or shipping",
+      },
+      {
+        id: "dlq",
+        title: "Test the dead-letter count after the pilot",
+        kind: "log",
+        body:
+          "$ az servicebus queue show --name orders --namespace-name sb-contoso-orders --resource-group rg-orders --query countDetails.deadLetterMessageCount\n\n2",
+      },
+    ],
+    parts: [
+      {
+        id: "loss",
+        kind: "single",
+        lesson: 1,
+        prompt: "Where exactly are the orders lost?",
+        options: [
+          { id: "a", label: "At the direct call from the web app to the processor: with no retry and no durable store, a restart turns into a lost order." },
+          { id: "b", label: "In the customer's browser, which never sends the order." },
+          { id: "c", label: "In the database, which is too small." },
+          { id: "d", label: "In the confirmation page, which shows the wrong text." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: tight coupling means the sender needs the receiver available now. A direct call that is not retried is a loss point. A message stored in a durable queue survives the receiver being down.",
+      },
+      {
+        id: "wait",
+        kind: "table",
+        lesson: 1,
+        prompt: "Which steps must the customer wait for, and which can sit behind a queue?",
+        columns: ["Step", "Where it belongs"],
+        rows: [
+          { id: "pay", label: "Taking payment authorization", cells: [{ id: "pay", column: "Where it belongs" }] },
+          { id: "email", label: "Sending the confirmation email", cells: [{ id: "email", column: "Where it belongs" }] },
+          { id: "ship", label: "Telling the warehouse to ship", cells: [{ id: "ship", column: "Where it belongs" }] },
+        ],
+        options: [
+          { id: "sync", label: "Customer waits (synchronous)" },
+          { id: "async", label: "Behind a queue (asynchronous)" },
+          { id: "drop", label: "Not part of this design" },
+        ],
+        answer: { pay: "sync", email: "async", ship: "async" },
+        explanation:
+          "Lesson 1: only steps the customer does not need to see finished belong behind a queue. Payment needs an answer now, and the email and the warehouse hand-off can be processed a little later. Showing success for work that is not done yet is a common mistake.",
+      },
+      {
+        id: "service",
+        kind: "single",
+        lesson: 2,
+        prompt: "Jordan needs a place to hold orders, with a built-in dead-letter queue, and likely a topic later. Which Azure service fits best?",
+        options: [
+          { id: "a", label: "Azure Service Bus (Standard tier), because it has a built-in dead-letter queue and supports topics." },
+          { id: "b", label: "Azure Queue Storage, because it has a built-in dead-letter queue." },
+          { id: "c", label: "Azure Event Grid, because it stores every order for the processor to collect." },
+          { id: "d", label: "A text file on the web server." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: Queue Storage is cheap and simple but has no built-in dead-letter queue. Service Bus adds dead-lettering, ordering and duplicate detection, and topics need the Standard tier or above. On AWS, SQS covers both needs.",
+      },
+      {
+        id: "restart",
+        kind: "order",
+        lesson: 2,
+        prompt: "The processor crashes halfway through an order. Put what happens to the message in order.",
+        items: [
+          { id: "again", label: "The lock expires, so the message reappears and another consumer takes it" },
+          { id: "receive", label: "The processor receives the message and it is locked from other consumers" },
+          { id: "crash", label: "The processor crashes before finishing" },
+          { id: "complete", label: "A processor finishes the order and completes the message, which deletes it" },
+          { id: "send", label: "The web app sends the order to the queue" },
+        ],
+        answer: ["send", "receive", "crash", "again", "complete"],
+        explanation:
+          "Lesson 2: a received message is not deleted, only hidden for a lock or visibility timeout. If the consumer crashes the message reappears, which is how a restart no longer loses orders. It also means a message can be delivered twice, so processors must be idempotent.",
+      },
+      {
+        id: "idempotent",
+        kind: "single",
+        lesson: 2,
+        prompt: "After the queue is in place, one order can sometimes be processed twice. What should the processor be made to do?",
+        options: [
+          { id: "a", label: "Be idempotent: handling the same order again gives the same result, for example by checking the order number first." },
+          { id: "b", label: "Delete the queue and go back to direct calls." },
+          { id: "c", label: "Set the lock to one second so duplicates cannot happen." },
+          { id: "d", label: "Ignore it: queues always deliver exactly once." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: assume at-least-once delivery. A lock that is shorter than the processing time makes duplicates more likely, not less.",
+      },
+      {
+        id: "fanout",
+        kind: "single",
+        lesson: 3,
+        prompt: "Billing, shipping and email must each get every order. How should the order messages be published?",
+        options: [
+          { id: "a", label: "To one topic with a subscription for each team, so each gets its own copy and a slow one does not hold up the others." },
+          { id: "b", label: "To one queue that all three teams read from, so each order goes to whichever team reads first." },
+          { id: "c", label: "To three separate queues that the web app must write to one after another." },
+          { id: "d", label: "To the shop's database, which the teams poll every second." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a queue delivers each message to one consumer, so two systems sharing a queue would split the orders. A topic copies each message to every subscription, and adding a new team later means adding a subscription without changing the web app.",
+      },
+      {
+        id: "events",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which of these are jobs for Event Grid or EventBridge rather than the order queue? Choose all that apply.",
+        options: [
+          { id: "blob", label: "Resize a product photo when it is uploaded to a storage account" },
+          { id: "stop", label: "Alert the team when a VM in the resource group is stopped" },
+          { id: "order", label: "Hand each customer order to a processor reliably and in order" },
+          { id: "charge", label: "Charge each customer's card exactly once" },
+        ],
+        answer: ["blob", "stop"],
+        explanation:
+          "Lesson 4: events say that something happened and suit reacting to the cloud itself. Work that must be processed reliably, like an order, belongs on a queue (Service Bus or SQS), and events are delivered at least once so handlers must be idempotent.",
+      },
+      {
+        id: "retry",
+        kind: "table",
+        lesson: 5,
+        prompt: "The dead-letter queue now holds 2 orders. Classify each failure and say what to do with it.",
+        columns: ["Failure", "Treatment"],
+        rows: [
+          { id: "timeout", label: "The database timed out for 20 seconds while the processor was handling an order", cells: [{ id: "timeout", column: "Treatment" }] },
+          { id: "bad", label: "An order has no items in it, so it fails every time", cells: [{ id: "bad", column: "Treatment" }] },
+        ],
+        options: [
+          { id: "retry", label: "Transient: retry with exponential backoff" },
+          { id: "dlq", label: "Permanent (poison): dead-letter it after the delivery limit and review it" },
+        ],
+        answer: { timeout: "retry", bad: "dlq" },
+        explanation:
+          "Lesson 5: retry what can recover and set aside what cannot. Without a limit a poison message is retried forever and blocks the queue. Dead-lettering keeps it for people to inspect and fix.",
+      },
+      {
+        id: "delivery",
+        kind: "single",
+        lesson: 5,
+        prompt: "What maximum delivery count is sensible for the orders queue?",
+        options: [
+          { id: "a", label: "About 5: enough retries to ride out a short outage, then dead-letter the order" },
+          { id: "b", label: "1, so a failing order is dead-lettered immediately" },
+          { id: "c", label: "No limit, so every order is always retried" },
+          { id: "d", label: "0, to turn the dead-letter queue off" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a count of 1 sends good orders to the DLQ after one transient error, and no limit lets one poison message be retried forever. The default in Service Bus is 10, and the lesson's example sets 5.",
+      },
+      {
+        id: "dlqwatch",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which of these belong in the dead-letter runbook? Choose all that apply.",
+        options: [
+          { id: "alarm", label: "An alert when the dead-letter queue is not empty" },
+          { id: "inspect", label: "Who looks at the message and how they read it" },
+          { id: "redrive", label: "Move the orders back to the main queue only after the cause is fixed" },
+          { id: "replay", label: "Replay every dead-lettered order straight away, before anyone knows why it failed" },
+          { id: "ignore", label: "Leave the queue unwatched until a customer complains" },
+        ],
+        answer: ["alarm", "inspect", "redrive"],
+        explanation:
+          "Lesson 5: a growing DLQ means something is wrong, so alert on it. Redriving before the cause is fixed only fails the orders again, and unwatched DLQ messages can also expire.",
+      },
+    ],
+  },
 ];
