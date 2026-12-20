@@ -5280,4 +5280,150 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "app-services-and-serverless",
+    slug: "host-the-intranet-on-app-service",
+    ticket: {
+      id: "REQ-3025",
+      title: "Host the Intranet on App Service",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "Patching the intranet server takes us a weekend, and the VM is ageing. Please plan the move to a managed web app with our own address, HTTPS and a staging slot we can test in first, and tell me what the provider will look after once we have moved.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the current server details and the DNS and plan details.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Intranet move\n\nHi,\nThe intranet is a Node.js website that staff open at intranet.contoso.example. It runs on one Windows VM that we patch by hand. It has a database connection string in its config file. We want a staging copy to test releases on, and the staging copy must never write to the real database.\nThanks, Marcus",
+      },
+      {
+        id: "current",
+        title: "The current server",
+        kind: "table",
+        body:
+          "Item | Value\nRuntime | Node.js 20\nHosting | One Windows Server VM, patched by IT\nExtra software | None (the site is plain Node.js code)\nTraffic | Steady office-hours use, about 300 staff\nCustom address | intranet.contoso.example (DNS held by Contoso)",
+      },
+      {
+        id: "plan",
+        title: "Plan options from the cloud team's notes",
+        kind: "table",
+        body:
+          "Tier | Dedicated instances | Deployment slots\nFree | No (shared) | No\nBasic | Yes | No\nStandard | Yes | Yes\nPremium | Yes | Yes",
+      },
+      {
+        id: "dns",
+        title: "DNS records Contoso can create",
+        kind: "table",
+        body:
+          "Record | Name | Value\nCNAME | intranet | contoso-intranet-001.azurewebsites.net\nTXT | asuid.intranet | (verification ID shown on the app's Custom domains page)\nA | intranet | (an IP address)",
+      },
+    ],
+    parts: [
+      {
+        id: "platform",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which hosting choice fits the intranet best?",
+        options: [
+          { id: "a", label: "App Service on a Linux or Windows plan with the Node.js runtime: the site is standard web code and nobody should patch servers." },
+          { id: "b", label: "Another VM, because every app needs full operating system control." },
+          { id: "c", label: "A serverless function, because the site is used all day and must run for long periods." },
+          { id: "d", label: "A VM running a container, to add more things to patch." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: choose App Service for standard web apps and APIs where you only want to deploy code and not patch servers. The site has no extra installed software and steady traffic, so a VM or a function adds work or the wrong model.",
+      },
+      {
+        id: "tier",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which is the lowest tier in the plan table that gives Marcus the staging slot he asked for?",
+        options: [
+          { id: "free", label: "Free" },
+          { id: "basic", label: "Basic" },
+          { id: "standard", label: "Standard" },
+          { id: "none", label: "None: slots need a separate paid service" },
+        ],
+        answer: "standard",
+        explanation:
+          "Lesson 2: deployment slots need the Standard tier or higher. Free and Basic have no slots. Slots run on the same plan as the app, so they share its compute.",
+      },
+      {
+        id: "managed",
+        kind: "multi",
+        lesson: 1,
+        prompt: "After the move to App Service, what does the provider now look after, and what stays with Contoso? Choose what the provider takes over.",
+        options: [
+          { id: "os", label: "Patching the operating system" },
+          { id: "runtime", label: "Patching the web server and the Node.js runtime" },
+          { id: "code", label: "Fixing bugs in the intranet's own code" },
+          { id: "data", label: "Deciding who may see the intranet's data" },
+          { id: "billing", label: "Paying for the plan so Contoso does not" },
+        ],
+        answer: ["os", "runtime"],
+        explanation:
+          "Lesson 1: in PaaS the provider patches the OS, the web server and the runtime. You still own your code, its configuration, identities and data, and you pay for the plan.",
+      },
+      {
+        id: "sticky",
+        kind: "single",
+        lesson: 2,
+        prompt: "The staging copy must never write to the production database, even after a swap. What should Marcus do with the database connection string?",
+        options: [
+          { id: "a", label: "Give each slot its own connection string and mark it as a slot setting, so it stays with its slot when the slots swap." },
+          { id: "b", label: "Use one shared connection string that swaps with the code." },
+          { id: "c", label: "Put the production connection string in the code so it is always correct." },
+          { id: "d", label: "Delete the staging slot after every test." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: by default settings move with the code in a swap. A slot setting (sticky) stays with its slot, so staging keeps pointing at the test database and production keeps its own.",
+      },
+      {
+        id: "domain",
+        kind: "table",
+        lesson: 2,
+        prompt: "Use the DNS table. Choose the record that does each job for the subdomain intranet.contoso.example.",
+        columns: ["Job", "Record"],
+        rows: [
+          { id: "point", label: "Point the subdomain at the app's default hostname", cells: [{ id: "point-v", column: "Record" }] },
+          { id: "prove", label: "Prove Contoso owns the domain before Azure accepts it", cells: [{ id: "prove-v", column: "Record" }] },
+        ],
+        options: [
+          { id: "cname", label: "CNAME intranet to contoso-intranet-001.azurewebsites.net" },
+          { id: "txt", label: "TXT asuid.intranet with the verification ID" },
+          { id: "a", label: "A intranet with an IP address (used for a root domain)" },
+        ],
+        answer: { "point-v": "cname", "prove-v": "txt" },
+        explanation:
+          "Lesson 2: a subdomain uses a CNAME to the app's default hostname, plus a TXT record named asuid.<subdomain> that proves ownership. An A record is for a root domain.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the migration steps in order.",
+        items: [
+          { id: "swap", label: "Swap staging into production" },
+          { id: "cert", label: "Create the managed certificate and bind it to the hostname" },
+          { id: "plan", label: "Create a Standard plan and the web app with the Node.js runtime" },
+          { id: "dns", label: "Create the CNAME and TXT records, then add the custom domain" },
+          { id: "stage", label: "Create the staging slot, mark the connection string sticky, deploy and test there" },
+          { id: "retire", label: "Retire the old VM once the new site is confirmed" },
+        ],
+        answer: ["plan", "stage", "swap", "dns", "cert", "retire"],
+        explanation:
+          "Lessons 1 and 2: create the plan and app first, test in the staging slot, then swap. The custom domain needs the DNS records before it is added, and a certificate can only be created for a hostname that is already added. Retire the VM only after the new site is confirmed.",
+      },
+    ],
+  },
 ];

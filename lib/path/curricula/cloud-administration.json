@@ -2236,7 +2236,7 @@
             "slug": "host-the-intranet-on-app-service",
             "title": "Host the Intranet on App Service",
             "scenario": "The intranet runs on an aging VM. Move it to a managed app service with a custom domain and a staging slot.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
