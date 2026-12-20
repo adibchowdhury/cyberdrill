@@ -5719,7 +5719,7 @@
             "slug": "run-a-ransomware-response",
             "title": "Run a Ransomware Response",
             "scenario": "Files on a shared drive are being encrypted right now. Work through containment, communication and recovery in order.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

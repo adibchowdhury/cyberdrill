@@ -6207,4 +6207,178 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "responding-to-ransomware",
+    slug: "run-a-ransomware-response",
+    ticket: {
+      id: "INC-4059",
+      title: "Run a Ransomware Response",
+      priority: "Critical",
+      from: "Priya Nair, Chief Operating Officer",
+      request:
+        "Files on the shared drive are being encrypted right now. Walk us through the response step by step.",
+      requirements: [
+        "Use the evidence on this page: the help desk message, the file server log excerpt and the recovery notes.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "report",
+        title: "Help desk message",
+        kind: "email",
+        body:
+          "Subject: URGENT: files will not open\n\nPriya,\nThree people in Finance cannot open spreadsheets on the S: drive. Their files now end in .locked and every folder has a file called README_RESTORE.txt. Finance say it started about ten minutes ago and more folders are changing as we speak. The file server is FS01 (192.0.2.20). The backup server is BK01 (192.0.2.30).\nSam, Service Desk",
+      },
+      {
+        id: "log",
+        title: "FS01 and EDR excerpt (times are UTC)",
+        kind: "log",
+        body:
+          "09:02 EDR alert FS01: 4,100 files renamed in 3 minutes, new extension .locked\n09:02 FS01 process creation (4688): user svc-scan, cmd.exe /c vssadmin delete shadows /all /quiet\n09:03 FS01 SMB session: ws-fin-07 (192.0.2.57), user a.khan, writing to \\\\FS01\\Finance\n09:04 SIEM: EDR tamper alert on ws-fin-07, protection service stopped\n09:05 VPN log: svc-scan signed in from 198.51.100.44 (not a company address) at 07:40\n09:06 BK01: new admin sign-in from FS01 using svc-scan",
+      },
+      {
+        id: "recovery",
+        title: "Recovery notes from IT",
+        kind: "table",
+        body:
+          "Item | Detail\nBackups on BK01 | Nightly, kept 30 days, on the same network as FS01\nOffline copy | Weekly tape, last taken Friday 04 December, stored offsite\nLast test restore | Never\nDomain controllers | DC01 and DC02; both reachable from FS01\nInvestigation so far | svc-scan first signed in from an unknown address on Thursday 03 December",
+      },
+    ],
+    parts: [
+      {
+        id: "signs",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which items in the evidence are signs of ransomware activity? Choose all that apply.",
+        options: [
+          { id: "rename", label: "Thousands of files renamed to a new extension in minutes" },
+          { id: "shadow", label: "A shadow copy deletion command run by a service account" },
+          { id: "tamper", label: "The EDR protection service stopped on ws-fin-07" },
+          { id: "note", label: "A note file left in every folder" },
+          { id: "vpn", label: "Users sometimes sign in over the VPN" },
+          { id: "mail", label: "The help desk sent an email to the COO" },
+        ],
+        answer: ["rename", "shadow", "tamper", "note"],
+        explanation:
+          "Lesson 1: mass renames, ransom notes, shadow copy deletion (T1490) and security tool tampering (T1562) are the classic signs. Ordinary VPN use and a help desk email are not. The sign-in from an unknown address is worth following, but it is not by itself ransomware activity.",
+      },
+      {
+        id: "question",
+        kind: "single",
+        lesson: 1,
+        prompt: "The second line shows `vssadmin delete shadows /all /quiet` run by svc-scan. How should the analyst treat it?",
+        options: [
+          { id: "a", label: "A strong early signal: act now, because no legitimate scanning task needs to delete every shadow copy quietly" },
+          { id: "b", label: "Routine housekeeping by a scanning account; wait for more evidence" },
+          { id: "c", label: "Proof the file server needs a reboot" },
+          { id: "d", label: "Something to investigate next week" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: shadow copy deletion by an unexpected account is rarely legitimate and removes the easiest way to restore files. Encryption can cross a share in minutes, so a responder acts on strong evidence without waiting for certainty.",
+      },
+      {
+        id: "contain",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the containment actions in the order a first responder should do them.",
+        items: [
+          { id: "backup", label: "Isolate BK01 and management access to the domain controllers so they are not hit next" },
+          { id: "log", label: "Write down each action with the time, who did it and why" },
+          { id: "isolate", label: "Use EDR network containment on FS01 and ws-fin-07 to stop the spread, leaving them powered on" },
+          { id: "accounts", label: "Disable svc-scan and a.khan and close their sessions and VPN access" },
+          { id: "channel", label: "Move the response team to a phone call or another channel the attacker cannot see" },
+        ],
+        answer: ["isolate", "accounts", "backup", "channel", "log"],
+        explanation:
+          "Lesson 2: stop the encryption first, isolating rather than powering off to keep memory evidence. Cut the attacker's access by disabling the accounts, protect what is not yet hit, use an out-of-band channel, and keep the action log that becomes the review timeline.",
+      },
+      {
+        id: "poweroff",
+        kind: "single",
+        lesson: 2,
+        prompt: "A manager says: \"Pull the plug on every machine in Finance right now.\" What is the better response?",
+        options: [
+          { id: "a", label: "Isolate the affected machines from the network and keep them running; power one down only if it cannot be isolated" },
+          { id: "b", label: "Agree: switching off is always best because it destroys the malware" },
+          { id: "c", label: "Reconnect them one by one to see which are encrypted" },
+          { id: "d", label: "Reboot them so the encryption restarts cleanly" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a powered-off machine loses memory contents that can hold evidence, and shutting many down at once makes it hard to tell what was affected. CISA's guidance is to power down only a device you cannot disconnect from the network.",
+      },
+      {
+        id: "tell",
+        kind: "table",
+        lesson: 3,
+        prompt: "Decide who owns each decision. Pick the person or group for each item.",
+        columns: ["Decision", "Owner"],
+        rows: [
+          { id: "regulator", label: "Whether and when to notify a regulator", cells: [{ id: "regulator", column: "Owner" }] },
+          { id: "shutdown", label: "Isolating a host while files are still being encrypted", cells: [{ id: "shutdown", column: "Owner" }] },
+          { id: "ransom", label: "Whether to consider paying a ransom", cells: [{ id: "ransom", column: "Owner" }] },
+          { id: "facts", label: "Updating the facts sheet every 30 to 60 minutes", cells: [{ id: "facts", column: "Owner" }] },
+        ],
+        options: [
+          { id: "mgmt", label: "Management and legal advisers, with law enforcement guidance" },
+          { id: "responder", label: "The responder, as the runbook already allows" },
+          { id: "commander", label: "The incident commander's team" },
+          { id: "staff", label: "Any staff member who feels like it" },
+        ],
+        answer: { regulator: "mgmt", shutdown: "responder", ransom: "mgmt", facts: "commander" },
+        explanation:
+          "Lesson 3: regulator, law enforcement and ransom decisions belong to management and legal advisers, not the analyst. Isolation of an actively encrypting host should already be pre-authorised in the runbook, and the incident commander keeps the facts sheet current.",
+      },
+      {
+        id: "statement",
+        kind: "single",
+        lesson: 3,
+        prompt: "Priya wants to tell staff something now. Which holding statement is best?",
+        options: [
+          { id: "a", label: "\"We are dealing with an IT incident. Do not switch devices back on. Use the phone for urgent matters. Next update at 10:30.\"" },
+          { id: "b", label: "\"No data has been stolen and everything will be fixed by lunchtime.\"" },
+          { id: "c", label: "\"Ransomware has hit us; forward the details to your friends in other companies.\"" },
+          { id: "d", label: "\"Send updates on the company email as usual.\"" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: say what is known, what is not yet known and when the next update comes. Never claim no data was taken before the facts are known, and do not coordinate over email the attacker may be watching.",
+      },
+      {
+        id: "restore",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Before restoring from backups, which checks does the recovery plan need? Choose all that apply.",
+        options: [
+          { id: "eradicate", label: "Confirm the attacker has no access: reset credentials, remove persistence and close the entry point" },
+          { id: "point", label: "Choose a restore point from before svc-scan first signed in from the unknown address" },
+          { id: "integrity", label: "Check the backups are intact, for example with a test restore of a sample" },
+          { id: "isolated", label: "Restore into an isolated network and scan the restored data before reconnecting" },
+          { id: "nightly", label: "Restore last night's backup straight away because it is the newest" },
+          { id: "dc", label: "Skip identity systems and restore file shares first" },
+        ],
+        answer: ["eradicate", "point", "integrity", "isolated"],
+        explanation:
+          "Lesson 4: restoring before eradication gets you encrypted again. The attacker was present from 03 December, so last night's backup may hold their tools. BK01 sits on the same network as FS01, so test the backups, and restore identity first, in an isolated network.",
+      },
+      {
+        id: "review",
+        kind: "single",
+        lesson: 5,
+        prompt: "Files are back and Priya wants to close the ticket. What should the analyst recommend?",
+        options: [
+          { id: "a", label: "Hold a blameless review with a timeline from the action log, find the root cause (an account used from an unknown address) and give each fix an owner and date" },
+          { id: "b", label: "Close it: the files are back, so the incident is over" },
+          { id: "c", label: "Blame the Finance staff who reported late" },
+          { id: "d", label: "Reformat ws-fin-07 and consider the cause fixed" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: closing when systems return skips the review. Fix the entry point as well as the symptom, make actions owned and dated, and add detections for mass renames and shadow copy deletion. A blameless review finds process gaps instead of hiding them.",
+      },
+    ],
+  },
 ];
