@@ -2788,4 +2788,166 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "endpoint-protection",
+    slug: "configure-and-verify-endpoint-protection",
+    ticket: {
+      id: "REQ-2049",
+      title: "Configure and Verify Endpoint Protection",
+      priority: "Normal",
+      from: "Dev Patel, IT Manager",
+      request:
+        "Antivirus settings vary across machines. Standardize them and prove they're protected: real-time protection and tamper protection on, a weekly full scan on Sundays at 3 AM, an exclusion only for D:\\SQLData on the SQL server, signatures no older than a day, and a test detection with the EICAR test file.",
+      requirements: [
+        "Use the evidence on this page: Dev's message, the Defender status of three machines and the detection log.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "message",
+        title: "Dev's message",
+        kind: "email",
+        body:
+          "Subject: antivirus is a mess\n\nWe have three kinds of machine: the SQL server (SQL01), the file server (FS01) and the finance laptops. Someone told me a developer turned real-time protection off on one machine \"because the app was slow\", and someone else excluded all of C:\\ on another. I want one standard, and I want to be able to prove it is working, not just assume it.\nDev",
+      },
+      {
+        id: "status",
+        title: "Get-MpComputerStatus on three machines",
+        kind: "log",
+        body:
+          "PS> Get-MpComputerStatus | Select AMServiceEnabled, RealTimeProtectionEnabled, IsTamperProtected, AntivirusSignatureLastUpdated\n\nSQL01    True   True    False   12/19/2026 6:02 AM\nFS01     True   False   True    12/12/2026 4:40 PM\nLT-FIN07 True   True    True    12/19/2026 7:15 AM\n\nPS> (Get-MpPreference).ExclusionPath   # on FS01\nC:\\\nD:\\Shares",
+      },
+      {
+        id: "detections",
+        title: "Detection log on LT-FIN07",
+        kind: "log",
+        body:
+          "Microsoft-Windows-Windows Defender/Operational\n12/19 08:41  Event 1116  Malware detected: Virus:DOS/EICAR_Test_File  Path: C:\\Users\\mgrant\\Downloads\\eicar.com\n12/19 08:41  Event 1117  Action taken: Quarantine\n12/19 10:12  Event 1116  Malware detected: Trojan:Win32/Wacatac  Path: C:\\Users\\mgrant\\Downloads\\invoice_1209.exe  Source: email attachment\n12/19 10:12  Event 1117  Action taken: Quarantine\n12/19 11:30  Outbound connections from LT-FIN07 to an unfamiliar address on port 4444 (firewall log)",
+      },
+    ],
+    parts: [
+      {
+        id: "read-status",
+        kind: "table",
+        lesson: 1,
+        prompt: "Read the status table. What is the problem on each machine?",
+        columns: ["Finding"],
+        rows: [
+          { id: "sql", label: "SQL01", cells: [{ id: "sql-find", column: "Finding" }] },
+          { id: "fs", label: "FS01", cells: [{ id: "fs-find", column: "Finding" }] },
+          { id: "lt", label: "LT-FIN07", cells: [{ id: "lt-find", column: "Finding" }] },
+        ],
+        options: [
+          { id: "tamper", label: "Tamper protection is off" },
+          { id: "rtp", label: "Real-time protection is off and signatures are a week old" },
+          { id: "ok", label: "Protection is on and signatures are current" },
+        ],
+        answer: { "sql-find": "tamper", "fs-find": "rtp", "lt-find": "ok" },
+        explanation:
+          "Lesson 1: read RealTimeProtectionEnabled and the signature date, not the green tick in Windows Security. FS01 has real-time protection off and signatures from 12 December; SQL01 protects files but IsTamperProtected is False (lesson 3).",
+      },
+      {
+        id: "fix-fs",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps in order to bring FS01 back to a protected state.",
+        items: [
+          { id: "verify", label: "Check Get-MpComputerStatus again for RealTimeProtectionEnabled and the signature date" },
+          { id: "update", label: "Pull the latest signatures with Update-MpSignature" },
+          { id: "rtp", label: "Turn real-time protection on with Set-MpPreference -DisableRealtimeMonitoring $false" },
+          { id: "status", label: "Read the current state with Get-MpComputerStatus" },
+        ],
+        answer: ["status", "rtp", "update", "verify"],
+        explanation:
+          "Lesson 1: read the state, turn real-time protection back on, update the signatures, and then check again instead of assuming the change worked.",
+      },
+      {
+        id: "scan-schedule",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which command sets a full scan every Sunday at 3 AM?",
+        options: [
+          { id: "a", label: "Set-MpPreference -ScanScheduleDay 1 -ScanScheduleTime 03:00:00 -ScanParameters FullScan" },
+          { id: "b", label: "Set-MpPreference -ScanScheduleDay 7 -ScanScheduleTime 03:00:00 -ScanParameters FullScan" },
+          { id: "c", label: "Set-MpPreference -ScanScheduleDay 0 -ScanScheduleTime 03:00:00 -ScanParameters QuickScan" },
+          { id: "d", label: "Start-MpScan -ScanType FullScan" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: scan day 1 is Sunday (0 is every day, 7 is Saturday, 8 never). Start-MpScan runs a scan once by hand and sets no schedule.",
+      },
+      {
+        id: "exclusions",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Dev wants an exclusion only for D:\\SQLData on SQL01. Select every statement that is true.",
+        options: [
+          { id: "a", label: "Add it with Add-MpPreference -ExclusionPath 'D:\\SQLData' on SQL01 only." },
+          { id: "b", label: "The C:\\ exclusion on FS01 should be removed, because it hides everything on the drive from Defender." },
+          { id: "c", label: "D:\\Shares on FS01 should be removed, because a folder users can write to lets malware hide there." },
+          { id: "d", label: "Excluding the same folder on every machine is simpler and just as safe." },
+          { id: "e", label: "Follow the database vendor's guidance on which folders and processes to exclude." },
+        ],
+        answer: ["a", "b", "c", "e"],
+        explanation:
+          "Lesson 2: keep exclusions few and narrow, never a whole drive or a user-writable share, and set one only on the machine that needs it, following the vendor's guidance. Remove-MpPreference -ExclusionPath removes the wrong ones.",
+      },
+      {
+        id: "tamper",
+        kind: "multi",
+        lesson: 3,
+        prompt: "SQL01 reports IsTamperProtected False. Select every correct statement about tamper protection.",
+        options: [
+          { id: "a", label: "For a managed fleet, turn it on once from the central console such as Intune or the Microsoft Defender portal." },
+          { id: "b", label: "It cannot be turned on with Group Policy or a PowerShell cmdlet." },
+          { id: "c", label: "With it on, Set-MpPreference -DisableRealtimeMonitoring $true leaves real-time protection running." },
+          { id: "d", label: "It lets a local administrator switch Defender off, but only from an elevated prompt." },
+          { id: "e", label: "A GPO setting under Microsoft Defender Antivirus is the way to enable it." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: tamper protection blocks changes to Defender's key settings even from local administrators, and it is set from Windows Security on one device or centrally from a console, never by Group Policy or a cmdlet.",
+      },
+      {
+        id: "edr",
+        kind: "table",
+        lesson: 4,
+        prompt: "Dev asks what Defender for Endpoint adds. Match each item to its place.",
+        columns: ["Belongs to"],
+        rows: [
+          { id: "sense", label: "The Sense service, onboarding state 1", cells: [{ id: "sense-c", column: "Belongs to" }] },
+          { id: "scan", label: "Scanning files as they are opened on one machine", cells: [{ id: "scan-c", column: "Belongs to" }] },
+          { id: "iso", label: "Isolating a device from the network from the portal", cells: [{ id: "iso-c", column: "Belongs to" }] },
+        ],
+        options: [
+          { id: "mde", label: "Defender for Endpoint (cloud EDR service)" },
+          { id: "av", label: "Defender Antivirus (on the device)" },
+          { id: "fw", label: "Windows Firewall (network rules on the device)" },
+        ],
+        answer: { "sense-c": "mde", "scan-c": "av", "iso-c": "mde" },
+        explanation:
+          "Lesson 4: Defender Antivirus scans on the device; Defender for Endpoint is the cloud EDR service whose sensor is the Sense service, and it offers response actions such as isolation.",
+      },
+      {
+        id: "respond",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Read the detection log on LT-FIN07. The EICAR detection was the planned test. Select every correct response to the later events.",
+        options: [
+          { id: "a", label: "The EICAR detection and quarantine prove protection works; it needs no further action." },
+          { id: "b", label: "Treat the Wacatac detection as real: find where it came from (an email attachment) and whether others received it." },
+          { id: "c", label: "The outbound connections on port 4444 after the detection are a sign of compromise: isolate the machine and escalate." },
+          { id: "d", label: "Add an exclusion for the Downloads folder to stop the alerts." },
+          { id: "e", label: "Close the ticket because the file was quarantined." },
+          { id: "f", label: "Record the time, machine, path, threat name and action in the ticket." },
+        ],
+        answer: ["a", "b", "c", "f"],
+        explanation:
+          "Lesson 5: EICAR is the harmless way to test protection. A quarantine is not the end: find the source, treat signs it ran, such as odd outbound connections, as a compromise, isolate and escalate, and never add an exclusion just to stop an alert.",
+      },
+    ],
+  },
 ];

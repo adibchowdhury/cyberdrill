@@ -4813,7 +4813,7 @@
             "slug": "configure-and-verify-endpoint-protection",
             "title": "Configure and Verify Endpoint Protection",
             "scenario": "Antivirus settings vary across machines. Standardize them and confirm protection is working.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
