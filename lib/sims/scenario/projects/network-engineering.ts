@@ -2781,4 +2781,150 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "ip-multicast",
+    slug: "fix-multicast-video-that-works-on-floor-2-only",
+    ticket: {
+      id: "NET-3401",
+      title: "Multicast Video Works on Floor 2 Only",
+      priority: "High",
+      from: "Dana Whitfield, Facilities Manager",
+      request:
+        "The camera wall plays fine on floor 2. On floor 3 the same wall starts, then goes black after a few minutes. Both floors use the same cameras and the same core. Please find the cause, fix it and tell me how you know it will stay fixed.",
+      requirements: [
+        "Use the evidence on this page: Dana's ticket, the show output from both floors and the design table.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "ticket",
+        title: "Dana's ticket",
+        kind: "email",
+        body:
+          "Subject: Camera wall black on floor 3\n\nThe cameras send to group 239.10.10.1. Floor 2 (VLAN 20) has played it all week. Floor 3 (VLAN 30) plays for about five minutes after someone opens the wall, then stops. Reopening the wall brings it back for another five minutes. Nobody has changed the cameras.\nDana",
+      },
+      {
+        id: "design",
+        title: "How the floors are built",
+        kind: "table",
+        body:
+          "Item | Floor 2 | Floor 3\nVLAN | 20 | 30\nLayer 3 interface for the VLAN | Vlan20 on R1, ip pim sparse-mode | None: layer 2 only, switch SW3\nIGMP snooping | On | On\nRP | 10.255.0.1 (static, same on every router) | Same",
+      },
+      {
+        id: "floor2",
+        title: "Floor 2: R1 and SW2",
+        kind: "log",
+        body:
+          "R1# show ip igmp groups\nGroup Address    Interface    Uptime    Expires   Last Reporter\n239.10.10.1      Vlan20       02:14:52  00:02:10  10.20.0.55\n\nSW2# show ip igmp snooping querier\nVlan   IP Address    IGMP Version   Port\n20     10.20.0.1     v2             Gi0/1",
+      },
+      {
+        id: "floor3",
+        title: "Floor 3: SW3",
+        kind: "log",
+        body:
+          "SW3# show ip igmp snooping vlan 30\nGlobal IGMP Snooping configuration:\nIGMP snooping : Enabled\nVlan 30:\nIGMP snooping : Enabled\n\nSW3# show ip igmp snooping querier vlan 30\nVlan   IP Address    IGMP Version   Port\n(no querier found)\n\nSW3# show ip igmp snooping groups vlan 30\n(empty)",
+      },
+    ],
+    parts: [
+      {
+        id: "compare",
+        kind: "single",
+        lesson: 5,
+        prompt: "Floor 2 works and floor 3 does not. What is the best first move?",
+        options: [
+          { id: "a", label: "Compare the floor 2 and floor 3 VLAN, router interface and IGMP settings side by side" },
+          { id: "b", label: "Change the RP address on every router in case it is wrong" },
+          { id: "c", label: "Replace the cameras, because they are the common factor" },
+          { id: "d", label: "Add a static group join on SW3 and close the ticket" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: when one place works and another does not, the difference between them is the answer. The RP and the cameras are the same on both floors, and a static join only hides the problem.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the checks in the order the lessons suggest, from the receiver back toward the source.",
+        items: [
+          { id: "rpf", label: "Check RPF for the source with show ip rpf" },
+          { id: "igmp", label: "Check the group is learned with show ip igmp groups" },
+          { id: "pim", label: "Check PIM neighbors and the entry in show ip mroute" },
+          { id: "snoop", label: "Check snooping and the querier on the VLAN" },
+          { id: "rp", label: "Check every router agrees on the RP with show ip pim rp mapping" },
+        ],
+        answer: ["igmp", "snoop", "pim", "rp", "rpf"],
+        explanation:
+          "Lesson 5: start at the receiver (did the group get joined), then layer 2 snooping and the querier, then PIM and the multicast routing table, then the RP and the source, and RPF last. Change one thing at a time.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which finding explains a stream that plays for a few minutes and then stops on floor 3 only?",
+        options: [
+          { id: "a", label: "Snooping is on in VLAN 30 but nothing sends IGMP queries, so membership is never refreshed and the entry ages out" },
+          { id: "b", label: "The group address 239.10.10.1 is link-local and is never routed" },
+          { id: "c", label: "The cameras use PIM dense mode, which floor 3 does not support" },
+          { id: "d", label: "The RP is on a loopback, which multicast cannot use" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: snooping depends on a querier. With none on the VLAN, members are never asked to refresh and the snooping table entries age out, so the stream stops after a few minutes. 239.0.0.0/8 is the administratively scoped private range, not link-local, and the lessons recommend putting the RP on a loopback.",
+      },
+      {
+        id: "table",
+        kind: "table",
+        lesson: 1,
+        prompt: "Read the evidence. What does each line tell you?",
+        columns: ["Line", "Meaning"],
+        rows: [
+          { id: "f2q", label: "SW2 shows a querier at 10.20.0.1", cells: [{ id: "f2q", column: "Meaning" }] },
+          { id: "f3q", label: "SW3 shows no querier on VLAN 30", cells: [{ id: "f3q", column: "Meaning" }] },
+          { id: "f3g", label: "SW3 snooping groups for VLAN 30 are empty", cells: [{ id: "f3g", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "router", label: "The router on VLAN 20 asks for membership, so entries are refreshed" },
+          { id: "noquery", label: "Nothing on VLAN 30 asks for membership, so it cannot be kept" },
+          { id: "expired", label: "No membership is currently recorded, consistent with entries having aged out" },
+          { id: "dense", label: "The VLAN is running dense mode" },
+        ],
+        answer: { f2q: "router", f3q: "noquery", f3g: "expired" },
+        explanation:
+          "Lesson 1: the router with ip pim sparse-mode on Vlan20 is the IGMP querier for floor 2. VLAN 30 has only layer 2 switches and so no querier, and its empty snooping table is what aged-out membership looks like.",
+      },
+      {
+        id: "fix",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which changes would fix the cause and keep it fixed? Choose every correct one.",
+        options: [
+          { id: "sq", label: "Configure a snooping querier for VLAN 30 on SW3" },
+          { id: "svi", label: "Give VLAN 30 a router interface with ip pim sparse-mode so the router queries" },
+          { id: "static", label: "Add a static IGMP join for the wall on SW3's receiver ports and leave it" },
+          { id: "rp", label: "Point floor 3's router at a different RP" },
+        ],
+        answer: ["sq", "svi"],
+        explanation:
+          "Lesson 5: put a querier on the VLAN, either a PIM-enabled router interface or a snooping querier on the switch. A static join is a test tool that hides the problem, and the RP is the same on both floors and is not the fault.",
+      },
+      {
+        id: "verify",
+        kind: "single",
+        lesson: 5,
+        prompt: "How do you prove the fix works before closing the ticket?",
+        options: [
+          { id: "a", label: "Check that the group and a querier now appear, play it on a wired test client, and confirm it is still playing after the IGMP timeout" },
+          { id: "b", label: "Play it once and close the ticket" },
+          { id: "c", label: "Test from a laptop on Wi-Fi only" },
+          { id: "d", label: "Skip testing because the configuration was accepted" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: the fault shows up only after membership would expire, so a single quick play proves nothing. Test with a real wired client past the timeout, and avoid Wi-Fi, which has its own multicast behavior (lesson 4).",
+      },
+    ],
+  },
 ];
