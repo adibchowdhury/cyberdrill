@@ -6152,7 +6152,7 @@
             "slug": "set-up-cloud-identity",
             "title": "Set Up Cloud Identity",
             "scenario": "Staff are starting to use cloud apps. Create users, groups and app access in Entra ID.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
