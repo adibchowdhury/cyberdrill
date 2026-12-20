@@ -2840,7 +2840,7 @@
             "slug": "write-a-brute-force-detection",
             "title": "Write a Brute-Force Detection",
             "scenario": "Management wants an alert for password guessing. Write the rule, test it on sample logs and tune the threshold.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
