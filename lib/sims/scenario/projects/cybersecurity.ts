@@ -5083,4 +5083,188 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "cloud-incident-response-and-forensics",
+    slug: "respond-to-a-leaked-cloud-access-key",
+    ticket: {
+      id: "INC-4068",
+      title: "Respond to a Leaked Cloud Access Key",
+      priority: "High",
+      from: "Dana Okafor, Head of Engineering",
+      request:
+        "A build key was committed to a public repository. Our alerting says it was used to list storage and create a user. Work out what happened, contain it without losing evidence, and tell us what to set up so the next one is faster.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the CloudTrail excerpt, the key owner's normal behaviour and the evidence plan.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Build key in a public repo\n\nHi,\nA developer pushed a config file with the build-bot access key to a public repository this morning. We took the file down within the hour, but the alert says the key was used from an address we do not recognise. I need to know what the attacker did, whether they can still get in, and how we keep this evidence usable if it goes to our insurer. This is our own account and you are authorised to investigate it.\nDana",
+      },
+      {
+        id: "cloudtrail",
+        title: "CloudTrail excerpt for key AKIAEXAMPLEEXAMPLE1 (times in UTC)",
+        kind: "log",
+        body:
+          "eventTime            eventName            sourceIPAddress  userAgent        region     result\n2026-12-18T08:02:11Z GetCallerIdentity    203.0.113.25     aws-cli/2.15     us-east-1  Success\n2026-12-18T08:02:40Z ListBuckets          203.0.113.25     aws-cli/2.15     us-east-1  Success\n2026-12-18T08:03:05Z ListUsers            203.0.113.25     aws-cli/2.15     us-east-1  Success\n2026-12-18T08:03:30Z GetSecretValue       203.0.113.25     aws-cli/2.15     us-east-1  AccessDenied\n2026-12-18T08:05:12Z CreateUser           203.0.113.25     aws-cli/2.15     us-east-1  Success (user: svc-backup2)\n2026-12-18T08:05:48Z AttachUserPolicy     203.0.113.25     aws-cli/2.15     us-east-1  Success (AdministratorAccess)\n2026-12-18T08:06:20Z CreateAccessKey      203.0.113.25     aws-cli/2.15     us-east-1  Success (key for svc-backup2)\n2026-12-18T08:09:02Z StopLogging          203.0.113.25     aws-cli/2.15     us-east-1  Success (trail: org-trail)\n2026-12-18T08:14:47Z RunInstances         203.0.113.25     aws-cli/2.15     ap-southeast-2  Success (8 large instances)",
+      },
+      {
+        id: "owner",
+        title: "How the key owner normally works",
+        kind: "table",
+        body:
+          "Item | Normal\nKey | AKIAEXAMPLEEXAMPLE1, long-term key on the IAM user build-bot\nUsed by | The CI server at 198.51.100.40\nUser agent | Build tool, never aws-cli\nRegions | us-east-1 only\nTypical calls | PutObject to the artefact bucket; never creates users",
+      },
+      {
+        id: "plan",
+        title: "What the team has today",
+        kind: "table",
+        body:
+          "Item | Today\nLog storage | The trail delivers to a bucket in the same account\nEvidence | Nothing has been copied yet\nResponder access | Two engineers share one administrator login\nPlaybook | None written\nForensics account | None",
+      },
+    ],
+    parts: [
+      {
+        id: "source",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which log source answers 'what did this access key do in our AWS account?'",
+        options: [
+          { id: "ct", label: "CloudTrail: every API call is recorded with the key ID, the source address and the time" },
+          { id: "az", label: "The Azure Activity log, because it records every cloud action" },
+          { id: "ds", label: "Data events only, because management events are not recorded by default" },
+          { id: "vpc", label: "VPC flow logs, because they show the user who made each API call" },
+        ],
+        answer: "ct",
+        explanation:
+          "Lesson 1: CloudTrail records AWS API calls with the identity, event name, source address and user agent. Management events are on by default, the Azure Activity log is a different provider's record, and flow logs show network traffic, not API callers.",
+      },
+      {
+        id: "timeline",
+        kind: "table",
+        lesson: 2,
+        prompt: "Read the CloudTrail excerpt. Pick the kind of attacker activity each event shows.",
+        columns: ["Event", "Activity"],
+        rows: [
+          { id: "list", label: "ListBuckets and ListUsers", cells: [{ id: "list", column: "Activity" }] },
+          { id: "create", label: "CreateUser, AttachUserPolicy and CreateAccessKey", cells: [{ id: "create", column: "Activity" }] },
+          { id: "stop", label: "StopLogging on org-trail", cells: [{ id: "stop", column: "Activity" }] },
+          { id: "run", label: "RunInstances in ap-southeast-2", cells: [{ id: "run", column: "Activity" }] },
+        ],
+        options: [
+          { id: "discovery", label: "Discovery: learning what the account holds" },
+          { id: "persistence", label: "Persistence: keeping access after the first key is gone" },
+          { id: "evasion", label: "Hiding: stopping the record of what they did" },
+          { id: "mining", label: "Likely cryptocurrency mining in an unused region" },
+          { id: "normal", label: "Normal build activity" },
+        ],
+        answer: { list: "discovery", create: "persistence", stop: "evasion", run: "mining" },
+        explanation:
+          "Lesson 2: attackers start with discovery calls, then create users and keys for staying power, try to stop logging, and start virtual machines in unused regions, which points to mining. None of it matches the key's normal build activity.",
+      },
+      {
+        id: "scope",
+        kind: "multi",
+        lesson: 2,
+        prompt: "What should the investigation cover beyond the original key's calls? Pick all that apply.",
+        options: [
+          { id: "newkey", label: "The new user svc-backup2, its administrator policy and its new access key, and anything they then did" },
+          { id: "regions", label: "Every region, including ap-southeast-2, not only us-east-1" },
+          { id: "denied", label: "The AccessDenied call, because it shows what the attacker tried" },
+          { id: "leak", label: "How the key leaked, so the next key does not leak the same way" },
+          { id: "onlyone", label: "Only the original key in us-east-1, because that is where it normally works" },
+          { id: "ignorefail", label: "Nothing that failed, because failed calls are harmless" },
+        ],
+        answer: ["newkey", "regions", "denied", "leak"],
+        explanation:
+          "Lesson 2: look wider than the one key (new users, keys, roles and policies), search every region, treat failed calls as evidence of what was tried, and find the leak route. Looking only at the original key misses the attacker's own new key.",
+      },
+      {
+        id: "unusual",
+        kind: "single",
+        lesson: 2,
+        prompt: "Compare the excerpt with the owner's normal behaviour. What is the strongest sign this was not the build server?",
+        options: [
+          { id: "ip", label: "The address 203.0.113.25 and the aws-cli user agent are not the CI server's 198.51.100.40 and build tool, and the key never creates users" },
+          { id: "time", label: "The calls happened in the morning" },
+          { id: "success", label: "Most of the calls succeeded" },
+          { id: "format", label: "The key ID starts with AKIA" },
+        ],
+        answer: "ip",
+        explanation:
+          "Lesson 2: compare source address and user agent with the owner's normal ones. AKIA only means a long-term key on an IAM user, so it is the same for the real owner and the thief.",
+      },
+      {
+        id: "contain",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the containment steps in a sensible order.",
+        items: [
+          { id: "revoke", label: "Revoke active sessions for any role the attacker could have used, and fix the cause so new ones cannot be issued" },
+          { id: "record", label: "Record the key's details and last-used information, and preserve the logs" },
+          { id: "attacker", label: "Deactivate the attacker's new access key and user, after recording what they hold" },
+          { id: "deactivate", label: "Deactivate the leaked key (set it to Inactive, do not delete it)" },
+          { id: "rotate", label: "Rotate secrets that the key could read and remove the leak source" },
+        ],
+        answer: ["record", "deactivate", "attacker", "revoke", "rotate"],
+        explanation:
+          "Lesson 3: record details first, deactivate rather than delete so the key stays available as evidence, deal with the attacker's own persistence, revoke temporary sessions, then rotate secrets and close the leak route.",
+      },
+      {
+        id: "delete",
+        kind: "single",
+        lesson: 3,
+        prompt: "A teammate wants to delete the leaked key and terminate the eight mining instances straight away. What is the best response?",
+        options: [
+          { id: "keep", label: "Deactivate the key and snapshot the instances' volumes first, then isolate them with a pre-built isolation group and tell their owners" },
+          { id: "delete", label: "Delete both now: a gone key and gone instances cannot be abused" },
+          { id: "wait", label: "Do nothing until the insurer replies" },
+          { id: "rotate", label: "Rotate the key only; temporary sessions end by themselves at once" },
+        ],
+        answer: "keep",
+        explanation:
+          "Lesson 3: deactivate, do not delete, and snapshot before you change anything. Terminating an instance destroys the disk and memory, and rotating a key does not end temporary credentials that were already issued.",
+      },
+      {
+        id: "evidence",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The team wants the evidence to stand up for the insurer. Pick every step that fits.",
+        options: [
+          { id: "forensics", label: "Share snapshots (and their encryption key) with a separate forensics account and work on copies" },
+          { id: "lock", label: "Copy the logs to write-once storage, such as an S3 bucket with Object Lock in compliance mode" },
+          { id: "hash", label: "Record a SHA-256 hash of each export and run CloudTrail log file integrity validation" },
+          { id: "custody", label: "Keep a custody table: item, source, who collected it, time in UTC, hash, storage and every transfer" },
+          { id: "original", label: "Analyse the original volume in the compromised account, since it is the real evidence" },
+          { id: "local", label: "Record times in each engineer's local time" },
+        ],
+        answer: ["forensics", "lock", "hash", "custody"],
+        explanation:
+          "Lesson 4: preserve first and analyse a copy, move evidence out of the account the attacker controls, hash everything, keep a chain of custody and use UTC. Analysing the original changes timestamps, and local times with no zone cannot be lined up.",
+      },
+      {
+        id: "readiness",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What should Dana set up in advance so the next incident is faster? Pick all that apply.",
+        options: [
+          { id: "roles", label: "A read-only investigator role and a separate responder role, both needing MFA, with every use logged" },
+          { id: "archive", label: "Logs from every account sent to a log archive account that ordinary administrators cannot change" },
+          { id: "playbook", label: "A short leaked-access-key playbook, tried in a test account, plus a tabletop exercise" },
+          { id: "breakglass", label: "A break-glass account whose credentials are stored offline, and a forensics account with an isolation security group ready" },
+          { id: "admin", label: "Full administrator rights for all responders, just in case" },
+          { id: "shared", label: "Keep the shared administrator login, because it is quicker" },
+        ],
+        answer: ["roles", "archive", "playbook", "breakglass"],
+        explanation:
+          "Lesson 5: set up separate investigator and responder roles with MFA, central protected logging, a practised playbook, a break-glass account and a ready forensics account. Shared or over-broad administrator access removes control and accountability.",
+      },
+    ],
+  },
 ];
