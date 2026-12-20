@@ -990,6 +990,19 @@ test("device hardening lab: the mistakes the lessons warn about are rejected", (
   assert.equal(isCorrect(part("exception"), "hide"), false);
 });
 
+test("Privileged access lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "privileged-access-management", "control-administrator-access")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Service accounts are in scope, a shared spreadsheet is not a vault, and the break-glass password never lives in the vault.
+  assert.equal(isCorrect(part("risks"), ["leaver", "shared", "daily", "nonhuman"]), false);
+  assert.equal(isCorrect(part("vault"), "b"), false);
+  assert.equal(isCorrect(part("vault"), "d"), false);
+  assert.equal(isCorrect(part("adminrules"), ["nomail", "mfa", "password", "where", "same"]), false);
+  assert.equal(isCorrect(part("where"), "b"), false);
+  assert.equal(isCorrect(part("steps"), ["confirm", "retrieve", "use", "review", "rotate"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {

@@ -12129,4 +12129,203 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "privileged-access-management",
+    slug: "control-administrator-access",
+    ticket: {
+      id: "CHG-4048",
+      title: "Control Administrator Access",
+      priority: "High",
+      from: "Marcus Lee, Internal Auditor",
+      request:
+        "Our administrators do all their work with their daily accounts. Design a safer way to grant and watch administrator access, including what to do when the normal way in is broken.",
+      requirements: [
+        "Use the evidence on this page: the audit extract, the admin account list and the emergency access notes.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "audit",
+        title: "Marcus's audit extract",
+        kind: "note",
+        body:
+          "Finding 1: the Domain Admins group has five members and nobody could say why each one is there.\nFinding 2: administrators read email and browse the web with the same account they use to administer servers.\nFinding 3: the network team shares one password for the switches. It is kept in a spreadsheet on a file share and has not changed in four years.\nFinding 4: audit logs are stored only on the servers the administrators manage.\nFinding 5: if the identity provider is down, nobody is sure how anyone would get in.",
+      },
+      {
+        id: "admins",
+        title: "Domain Admins members",
+        kind: "table",
+        body:
+          "Account | Owner | Notes\na.khan | Aisha Khan, IT manager | Used for email and daily work as well\nsvc-backup | Backup software | Service account, password never changed since it was created\nnetops-shared | Network team and a vendor | One shared password for several people\nj.ortiz | Former engineer | Left eight months ago, account still enabled\nh.novak | Hana Novak, systems engineer | Separate account h.novak-adm exists but is not in use",
+      },
+      {
+        id: "emergency",
+        title: "Emergency access notes",
+        kind: "note",
+        body:
+          "Today there is no emergency account. The idea on the table: store one very powerful account's password in the new password vault, and use the same account for urgent weekend jobs. The identity provider and the vault both sign in through the same single sign-on service. Management agrees to a one-page written procedure and a test every quarter.",
+      },
+    ],
+    parts: [
+      {
+        id: "risks",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which entries in the Domain Admins list are standing risks that the review should flag? Choose all that apply.",
+        options: [
+          { id: "leaver", label: "j.ortiz: a former engineer whose account is still enabled" },
+          { id: "shared", label: "netops-shared: one shared password with no record of who used it" },
+          { id: "service", label: "svc-backup: a service account with admin rights and a password nobody has rotated" },
+          { id: "daily", label: "a.khan: an administrator using the same account for email and administration" },
+          { id: "nonhuman", label: "svc-backup is a non-human account, so it is out of scope for an access review" },
+          { id: "five", label: "The group has only five members, which is too few to be worth reviewing" },
+        ],
+        answer: ["leaver", "shared", "service", "daily"],
+        explanation:
+          "Lesson 1: the list of privileged accounts must include service accounts, vendor and shared accounts and the accounts of leavers. Standing privilege that nobody reviews, shared passwords that never change and admin rights used for email are the failures the lesson names.",
+      },
+      {
+        id: "split",
+        kind: "table",
+        lesson: 2,
+        prompt: "After the change, which account should each task use? Pick one for each.",
+        columns: ["Task", "Account"],
+        rows: [
+          { id: "email", label: "Reading email and browsing the web", cells: [{ id: "email", column: "Account" }] },
+          { id: "dns", label: "Changing DNS settings on a server", cells: [{ id: "dns", column: "Account" }] },
+          { id: "group", label: "Adding a user to the Server Admins group", cells: [{ id: "group", column: "Account" }] },
+          { id: "chat", label: "Joining a video meeting and editing documents", cells: [{ id: "chat", column: "Account" }] },
+        ],
+        options: [
+          { id: "everyday", label: "The everyday account (for example h.novak)" },
+          { id: "admin", label: "The separate admin account (for example h.novak-adm), from an administration workstation" },
+          { id: "shared", label: "A shared administrator account" },
+          { id: "local", label: "A local administrator on the person's own laptop" },
+        ],
+        answer: { email: "everyday", dns: "admin", group: "admin", chat: "everyday" },
+        explanation:
+          "Lesson 2: everyday work (email, web, documents, chat) is where phishing arrives, so it uses a normal account. Administration uses a distinct admin account that has no mailbox and is used only from trusted administration machines.",
+      },
+      {
+        id: "adminrules",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which settings belong on the new admin accounts? Choose all that apply.",
+        options: [
+          { id: "nomail", label: "No mailbox, and no email or web browsing with the account" },
+          { id: "mfa", label: "MFA, preferably phishing-resistant such as a FIDO2 security key" },
+          { id: "password", label: "A different, strong credential from the everyday account" },
+          { id: "where", label: "Sign-in allowed only on trusted administration machines" },
+          { id: "same", label: "The same password as the everyday account, so people do not forget it" },
+          { id: "anywhere", label: "Permission to sign in on any workstation, for convenience" },
+        ],
+        answer: ["nomail", "mfa", "password", "where"],
+        explanation:
+          "Lesson 2: admin accounts have no mailbox, use stronger sign-in with MFA, have their own credential and sign in only on trusted machines. Reusing the password or letting the account sign in anywhere defeats the separation and tiering.",
+      },
+      {
+        id: "vault",
+        kind: "single",
+        lesson: 3,
+        prompt: "Finding 3: the network team shares one switch password kept in a spreadsheet. What is the best fix?",
+        options: [
+          { id: "a", label: "Put it in a privileged vault: people check the credential out after proving who they are, each checkout is logged, and the password rotates after use." },
+          { id: "b", label: "Choose a longer shared password and keep the spreadsheet, but restrict who can open it." },
+          { id: "c", label: "Email the password to each engineer every month so everyone has the current one." },
+          { id: "d", label: "Give the shared account permanent access for seven days at a time and call it just-in-time." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a vault ties each use of a shared credential to a person, logs it, can require approval and can rotate the password after each use. Leaving the old spreadsheet in place, or granting days of access, keeps the standing risk.",
+      },
+      {
+        id: "controls",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each problem to the control that fits it best.",
+        columns: ["Problem", "Control"],
+        rows: [
+          { id: "standing", label: "Five people hold Domain Admin all day, though most only need it a few times a month", cells: [{ id: "standing", column: "Control" }] },
+          { id: "svc", label: "svc-backup has a password that nobody dares change", cells: [{ id: "svc", column: "Control" }] },
+          { id: "vendor", label: "A vendor and the network team share one credential", cells: [{ id: "vendor", column: "Control" }] },
+          { id: "scope", label: "A helpdesk technician only needs to restart one service", cells: [{ id: "scope", column: "Control" }] },
+        ],
+        options: [
+          { id: "jit", label: "Just-in-time access with approval and automatic expiry" },
+          { id: "gmsa", label: "A group managed service account, so no person knows or types the password" },
+          { id: "vaultco", label: "Vault checkout with logging and rotation" },
+          { id: "jea", label: "Just-enough access limited to that one task" },
+          { id: "longer", label: "A longer password in the same spreadsheet" },
+        ],
+        answer: { standing: "jit", svc: "gmsa", vendor: "vaultco", scope: "jea" },
+        explanation:
+          "Lesson 3: just-in-time access removes standing privilege, managed service accounts remove the password people fear to rotate, the vault handles shared credentials, and just-enough access limits scope to the task.",
+      },
+      {
+        id: "alerts",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which alerts should go into the SIEM for privileged accounts? Choose all that apply.",
+        options: [
+          { id: "group", label: "A new member added to a privileged group (Windows events 4728 or 4732)" },
+          { id: "cleared", label: "The audit log being cleared (event 1102)" },
+          { id: "workstation", label: "An admin account signing in on an ordinary workstation" },
+          { id: "hours", label: "An admin account signing in outside its normal hours or from a new place" },
+          { id: "everylogon", label: "Every successful sign-in by every user in the company" },
+          { id: "fileopen", label: "Every file opened on the shared drive" },
+        ],
+        answer: ["group", "cleared", "workstation", "hours"],
+        explanation:
+          "Lesson 4: alert on a short list of privileged-account events, such as group changes, cleared logs, admin use on ordinary workstations and unusual sign-ins. Alerting on everything buries the real alert in noise.",
+      },
+      {
+        id: "logs",
+        kind: "single",
+        lesson: 4,
+        prompt: "Finding 4: audit logs sit only on the servers the administrators manage. What should change?",
+        options: [
+          { id: "a", label: "Forward the logs to the SIEM, and route sensitive administration through a jump host that records sessions, so an administrator cannot erase the evidence." },
+          { id: "b", label: "Keep the logs where they are and tell administrators not to delete them." },
+          { id: "c", label: "Record video of every session on every system and keep it forever." },
+          { id: "d", label: "Turn logging off on the servers so there is nothing to tamper with." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: logs kept only on a system an admin controls can be cleared by that admin. A jump host gives one place to log and record, and recordings need a retention period, restricted viewing and a policy staff are told about.",
+      },
+      {
+        id: "where",
+        kind: "single",
+        lesson: 5,
+        prompt: "Finding 5: where should the break-glass account's password be kept? The vault and the identity provider share the same sign-in service.",
+        options: [
+          { id: "a", label: "Offline and sealed, for example in a safe, with dual control, and not in the vault or directory it is meant to rescue." },
+          { id: "b", label: "In the new password vault, so it is always one click away." },
+          { id: "c", label: "In the IT team's chat channel, so anyone on call can find it." },
+          { id: "d", label: "In Aisha's head, because fewer copies means less risk." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: the credentials are long, random and kept offline, with dual control. They must not sit in the system that may be down, because the account exists for the day that system cannot be reached.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the break-glass procedure in order.",
+        items: [
+          { id: "rotate", label: "Sign out, change the credentials and seal the new ones" },
+          { id: "use", label: "Sign in, make only the fix, and log each action against the ticket" },
+          { id: "review", label: "Review the use and correct the written procedure" },
+          { id: "confirm", label: "Confirm the emergency is real and get approval from the named approvers" },
+          { id: "retrieve", label: "Retrieve the sealed credentials with two people present" },
+        ],
+        answer: ["confirm", "retrieve", "use", "rotate", "review"],
+        explanation:
+          "Lesson 5: using a break-glass account is an event. It needs a reason and approval, dual control, logging, an immediate change of credentials afterwards and a review of how the procedure worked. Its use also raises an alert to more than one person.",
+      },
+    ],
+  },
 ];
