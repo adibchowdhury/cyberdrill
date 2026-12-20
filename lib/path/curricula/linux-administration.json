@@ -2700,7 +2700,7 @@
             "slug": "open-only-what-the-web-server-needs",
             "title": "Open Only What the Web Server Needs",
             "scenario": "The server's firewall is wide open.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
