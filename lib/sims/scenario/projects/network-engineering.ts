@@ -12194,4 +12194,140 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-source-of-truth-and-ci-cd",
+    slug: "turn-the-switch-audit-into-a-pipeline",
+    ticket: {
+      id: "NET-74001",
+      title: "Turn the Switch Audit Into a Pipeline",
+      priority: "Normal",
+      from: "Dana Whitfield, Network Operations Lead",
+      request:
+        "Last month's audit of the branch access switches found that no two of them match what the diagrams say. We want to stop fixing them by hand. A colleague has sketched a pipeline that renders configs from data and pushes them. Please review the sketch, find what would hurt us, and tell me the shape the pipeline should have before anything is merged.",
+      requirements: [
+        "Use the evidence on this page: the audit summary, the site data, the template, the diff output and the draft pipeline.",
+        "Complete all five parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "audit",
+        title: "Audit summary",
+        kind: "table",
+        body:
+          "Switch | Management IP in diagram | Management IP on device | VLANs on device\nsw-branch01 | 10.10.1.11 | 10.10.1.11 | 10, 20\nsw-branch02 | 10.10.1.12 | 10.10.1.21 | 10, 20, 30\nsw-branch03 | 10.10.1.13 | 10.10.1.13 | 10, 20 (VLAN 30 allowed on the trunk but not created)\nThe diagrams, a spreadsheet and the monitoring tool each hold their own copy of the management addresses.",
+      },
+      {
+        id: "data",
+        title: "Data file for sw-branch02",
+        kind: "log",
+        body:
+          "hostname: sw-branch02\nmgmt_ip: 10.10.1.12\nvlans:\n  - {id: 10, name: STAFF}\n  - {id: 20, name: VOICE}\n  - {id: 20, name: GUEST}\n  - {id: 4096, name: TEST}",
+      },
+      {
+        id: "template",
+        title: "Template and renderer",
+        kind: "log",
+        body:
+          "access-switch.j2\nhostname {{ hostname }}\n{% for v in vlans %}\nvlan {{ v.id }}\n name {{ v.name }}\n{% endfor %}\ninterface Vlan1\n ip address {{ mgmt_ip }} 255.255.255.0\nusername admin secret Winter2020!\nline vty 0 4\n transport input telnet ssh\n\nrender.py\nenv = Environment(loader=FileSystemLoader(\".\"))   # default settings",
+      },
+      {
+        id: "diff",
+        title: "Diff of rendered config against the running config of sw-branch02",
+        kind: "log",
+        body:
+          "--- running.cfg\n+++ rendered.cfg\n@@ hostname sw-branch02\n-interface GigabitEthernet1/0/1\n- description Reception PC\n- switchport access vlan 10\n- (38 more interface lines removed)\n-ntp server 10.10.0.5\n-logging host 10.10.0.6\n+username admin secret Winter2020!\n+line vty 0 4\n+ transport input telnet ssh",
+      },
+      {
+        id: "pipeline",
+        title: "Draft pipeline",
+        kind: "log",
+        body:
+          "on: push to main\njobs:\n  deploy:\n    steps:\n      - run: python render.py --all\n      - run: python push.py --all --user admin --password Winter2020!\n(no tests, no diff step, no approval, no verification, everyone can push to main)",
+      },
+    ],
+    parts: [
+      {
+        id: "sot",
+        kind: "multi",
+        lesson: 1,
+        prompt: "What should the team do about the disagreeing management addresses? Pick all that apply.",
+        options: [
+          { id: "one", label: "Record each management address once in the source of truth, and let configs, monitoring and documentation read it from there" },
+          { id: "drift", label: "Treat the device as drifted where it differs from the intended state, and decide for each case whether the record or the device is wrong before fixing one of them" },
+          { id: "first", label: "Update the source of truth first when something changes, then touch the device" },
+          { id: "sheet", label: "Keep the spreadsheet as a second source and update both by hand" },
+          { id: "free", label: "Store the VLANs as free text such as 'vlan 20 or so'" },
+        ],
+        answer: ["one", "drift", "first"],
+        explanation:
+          "Lesson 1: one record per fact, intended state versus actual state (drift), and the change process updates the source of truth first. Several hand-kept copies and free text are what let the diagrams and devices disagree.",
+      },
+      {
+        id: "template",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which problems in the template and renderer must be fixed? Pick all that apply.",
+        options: [
+          { id: "strict", label: "The renderer uses default settings, so a missing variable renders as empty text; set StrictUndefined so it fails instead" },
+          { id: "secret", label: "A password is written into the template; secrets belong in a secrets manager, not in a file" },
+          { id: "telnet", label: "The template allows telnet on the vty lines, which sends everything unencrypted" },
+          { id: "loop", label: "Using a for loop for VLANs is a mistake and every VLAN should be typed out" },
+          { id: "git", label: "Templates should stay outside Git so they cannot be changed by mistake" },
+        ],
+        answer: ["strict", "secret", "telnet"],
+        explanation:
+          "Lesson 2: templates need guard rails such as StrictUndefined, and a template is code that is reviewed. Lesson 3 adds that secrets never go in Git, and lesson 4 gives a rendered-config rule that no line allows telnet. The for loop is the right use of Jinja2.",
+      },
+      {
+        id: "git",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes to the repository workflow does the draft need? Pick all that apply.",
+        options: [
+          { id: "branch", label: "Changes are made on a branch and merged through a pull request, with main protected against direct pushes" },
+          { id: "review", label: "A reviewer reads the diff and the checks must pass before the merge is allowed" },
+          { id: "small", label: "Keep pull requests small, for example one VLAN at one site, with the change ticket in the commit message" },
+          { id: "push", label: "Allow direct pushes to main when it is urgent" },
+          { id: "vault", label: "Move the admin password into the CI system's secret store, and rotate it because it is already in the history" },
+        ],
+        answer: ["branch", "review", "small", "vault"],
+        explanation:
+          "Lesson 3: use branches and pull requests, protect main, review the diff, keep changes small, and keep secrets out of Git. A password that has been committed stays in history, so it should be treated as exposed.",
+      },
+      {
+        id: "validation",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which automatic checks would have stopped the problems in sw-branch02's data and diff? Pick all that apply.",
+        options: [
+          { id: "dup", label: "A test that no VLAN ID appears twice at one site (ID 20 is used for two names)" },
+          { id: "range", label: "A test that every VLAN ID is between 1 and 4094 (4096 is not valid)" },
+          { id: "diffcheck", label: "A diff step against the running config, read by a person, which shows 40 interface lines and the NTP and logging lines would be removed" },
+          { id: "rule", label: "A rule on the rendered config that fails on telnet or a plain-text password" },
+          { id: "syntax", label: "A YAML syntax check alone, because the file is valid YAML" },
+        ],
+        answer: ["dup", "range", "diffcheck", "rule"],
+        explanation:
+          "Lesson 4: add schema, policy and rendered-config checks, and diff against the running config. A syntax check alone passes this file even though it holds a duplicate ID and an invalid one. The diff also shows the template is missing interface, NTP and logging configuration.",
+      },
+      {
+        id: "pipeline",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the stages of a safe pipeline in order.",
+        items: [
+          { id: "deploy-rest", label: "Deploy to the remaining sites, a few at a time, with the same verification" },
+          { id: "tests", label: "Run the tests and the validation checks, and stop on any failure" },
+          { id: "pilot", label: "Deploy to one low-risk pilot site and run verification such as neighbours up and a ping to the gateway" },
+          { id: "render", label: "Render the configs and show the diff against the running configs" },
+          { id: "approval", label: "Wait for approval after the diff is read" },
+        ],
+        answer: ["tests", "render", "approval", "pilot", "deploy-rest"],
+        explanation:
+          "Lesson 5: check and test first, render and show the diff, wait for approval, deploy to a pilot and verify, then deploy gradually. If the pilot fails, revert the commit and run the pipeline again, so rollback is a plan and not a hope.",
+      },
+    ],
+  },
 ];

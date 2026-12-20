@@ -3669,7 +3669,7 @@
             "slug": "turn-the-switch-audit-into-a-pipeline",
             "title": "Turn the Switch Audit Into a Pipeline",
             "scenario": "Generate switch configs from structured data, diff them against the running configs, and pass a validation check before the change is merged.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
