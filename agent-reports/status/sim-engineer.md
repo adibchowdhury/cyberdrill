@@ -1,7 +1,7 @@
 # [sim-engineer] finished
-started: 2026-12-20T09:21:01Z
-updated: 2026-12-20T09:27:58Z
-finished: 2026-12-20T09:27:58Z
-task: Built W-P90 scenario lab
+started: 2026-12-20T10:21:02Z
+updated: 2026-12-20T10:40:00Z
+finished: 2026-12-20T10:40:00Z
+task: Rebased #1237 and #1238
 
-- 2026-12-20T09:27:58Z Opened PR #1250 (W-P90); at the open pull request cap, stopping
+- 2026-12-20T10:40:00Z Replayed #1238 and #1237 onto main; at the open pull request cap
