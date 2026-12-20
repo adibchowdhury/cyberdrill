@@ -7158,4 +7158,188 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "documentation-change-management-and-tickets",
+    slug: "write-a-change-request-and-post-incident-review",
+    ticket: {
+      id: "REQ-3064",
+      title: "Write a Change Request and Post-Incident Review",
+      priority: "Normal",
+      from: "Elena Park, IT Director",
+      request:
+        "Please write the change record and post-incident review for last week's failed update: what was changed, the timeline of the outage, the root cause, and the actions that stop it happening again.",
+      requirements: [
+        "Use the evidence on this page: Elena's note, the change ticket, the log excerpt from fs-01 and the help desk record.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Elena's note",
+        kind: "email",
+        body:
+          "Subject: fs-01 outage last Thursday\n\nHi,\nThe file server was down for about three hours on Thursday night and the finance team could not open month-end files on Friday morning. I need a proper written record and review before Tuesday's management meeting. I do not want to know who to blame; I want to know how we stop it happening again, and I will send a short summary to the finance team myself.\nElena",
+      },
+      {
+        id: "ticket",
+        title: "The change ticket (as it was)",
+        kind: "note",
+        body:
+          "CHG-2210: Update fs-01\nRequested by: Sam Okafor\nWhat: apt upgrade on fs-01 (Ubuntu 24.04), includes a new kernel.\nWhy: security updates.\nTest: none recorded.\nRollback plan: (blank)\nWindow: (blank)\nApproval: (blank)\nNotes: Done after hours, nobody told the finance team.",
+      },
+      {
+        id: "log",
+        title: "Log excerpt from fs-01 (times in UTC)",
+        kind: "log",
+        body:
+          "2026-12-10 22:04:11 Sam Okafor logs in over SSH\n2026-12-10 22:06:40 start apt upgrade (linux-image, nfs-kernel-server and 38 other packages)\n2026-12-10 22:15:52 systemd: reboot requested by sam\n2026-12-10 22:19:03 kernel: Linux version 6.8.0-50-generic booting\n2026-12-10 22:19:44 systemd: srv-shares.mount: Failed with result 'timeout'\n2026-12-10 22:19:47 exportfs: Failed to stat /srv/shares/finance: No such file or directory\n2026-12-10 22:19:47 systemd: nfs-server.service: Failed with result 'exit-code'\n2026-12-11 01:12:30 systemd: srv-shares.mount: Mounted\n2026-12-11 01:12:41 systemd: nfs-server.service: Started\n\n$ grep shares /etc/fstab\n/dev/sdb1  /srv/shares  ext4  defaults  0  2\n\n$ lsblk -f | grep ext4\nsdc1  ext4  3f6a1c2e-0b7d-4c1c-9d77-8a0c5b1e44aa  /srv/shares",
+      },
+      {
+        id: "helpdesk",
+        title: "Help desk record",
+        kind: "table",
+        body:
+          "Time (UTC) | Event\n2026-12-10 22:41 | First call from a finance user: shared drive not available (no monitoring alert had fired)\n2026-12-10 23:58 | Sam sees the mount failure and finds the disk is now sdc, not sdb\n2026-12-11 01:12 | Sam changes fstab to the disk's UUID and mounts it; the shares return\n2026-12-11 01:30 | Finance confirms files open",
+      },
+    ],
+    parts: [
+      {
+        id: "change-type",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Sam ran a full apt upgrade with a new kernel and a reboot on the main file server, with no approval. What kind of change should CHG-2210 have been?",
+        options: [
+          { id: "standard", label: "A standard change, because security updates are routine and pre-approved." },
+          { id: "emergency", label: "An emergency change, because any security update can skip approval." },
+          { id: "normal", label: "A normal change: it needed an assessment, an approver, a test, a rollback plan and a window agreed with the people affected." },
+          { id: "none", label: "Not a change at all, because no new software was added." },
+        ],
+        answer: "normal",
+        explanation:
+          "Lesson 2: a kernel upgrade is the lesson's own example of a normal change. Nothing was broken and urgent, so calling it emergency would only be a way to skip approval, which the lesson lists as a mistake.",
+      },
+      {
+        id: "missing-fields",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which parts of a good change request are missing or blank in CHG-2210? Choose all that apply.",
+        options: [
+          { id: "rollback", label: "A rollback plan" },
+          { id: "test", label: "The test done beforehand" },
+          { id: "window", label: "The time window agreed with the people affected" },
+          { id: "what", label: "What will change" },
+          { id: "users", label: "Telling the finance team before and after" },
+          { id: "approver", label: "A named approver" },
+        ],
+        answer: ["rollback", "test", "window", "users", "approver"],
+        explanation:
+          "Lesson 2: a change request records what changes, why, who is affected, the risk, the test, the implementation plan, the rollback plan and the window, and higher-risk changes go to an approver. CHG-2210 did say what would change and why; everything else was blank or never done.",
+      },
+      {
+        id: "timeline",
+        kind: "order",
+        lesson: 4,
+        prompt:
+          "Build the timeline from the log and the help desk record (not from memory). Put the events in the order they happened.",
+        items: [
+          { id: "restored", label: "fstab corrected to the UUID, shares mounted and NFS started" },
+          { id: "call", label: "First user call to the help desk" },
+          { id: "reboot", label: "fs-01 rebooted after the upgrade" },
+          { id: "found", label: "Sam finds that the disk is now sdc, not sdb" },
+          { id: "start", label: "apt upgrade started with the new kernel" },
+          { id: "fail", label: "The mount and nfs-server fail on boot" },
+        ],
+        answer: ["start", "reboot", "fail", "call", "found", "restored"],
+        explanation:
+          "Lesson 4: the timeline lists the change start, the failure, when someone noticed and when service was restored, in one time zone and taken from logs. Here: 22:06 upgrade, 22:15 reboot, 22:19 failure, 22:41 first call, 23:58 cause found, 01:12 restored.",
+      },
+      {
+        id: "detection",
+        kind: "single",
+        lesson: 4,
+        prompt: "What does the timeline show about detection, and what gap should the review record?",
+        options: [
+          { id: "a", label: "Monitoring caught the failure at once, so there is no gap to record." },
+          { id: "b", label: "Users noticed about 22 minutes after the failure and no alert fired, so the review should record a monitoring gap (nothing watches the NFS service or the share)." },
+          { id: "c", label: "The outage lasted 22 minutes, so it was minor and needs no actions." },
+          { id: "d", label: "Sam should have noticed sooner, so the gap is his attention." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: if users noticed before monitoring did, that is a gap to fix. The failure was at 22:19 and the first call at 22:41. The review looks at what the system lacked, not at one person's attention.",
+      },
+      {
+        id: "root-cause",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which statement is the best root cause for the review?",
+        options: [
+          { id: "a", label: "The patch broke the server." },
+          { id: "b", label: "Sam made a mistake by not being careful." },
+          { id: "c", label: "The change was not tested on a matching system and had no rollback plan, and fstab named the disk /dev/sdb1, which changed to sdc at the reboot, so /srv/shares did not mount and NFS could not start." },
+          { id: "d", label: "The kernel version 6.8.0-50 is faulty." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 4: the first answer (\"the patch broke the server\") is rarely the real cause, and \"human error\" is a stop-too-early mistake. A root cause is something you can change: an untested change with no rollback plan, and a device name in fstab where a UUID belongs.",
+      },
+      {
+        id: "actions",
+        kind: "table",
+        lesson: 4,
+        prompt: "Mark each proposed follow-up as a real action or not.",
+        columns: ["Verdict"],
+        rows: [
+          { id: "r-careful", label: "Everyone should be more careful with updates", cells: [{ id: "c-careful", column: "Verdict" }] },
+          { id: "r-uuid", label: "Change fstab on fs-01 to use UUIDs. Owner: Sam, due Friday, checked with findmnt --verify", cells: [{ id: "c-uuid", column: "Verdict" }] },
+          { id: "r-snap", label: "Add a snapshot-before-change step and a rollback section to the patching runbook. Owner: Priya, due next Wednesday", cells: [{ id: "c-snap", column: "Verdict" }] },
+          { id: "r-monitor", label: "Improve monitoring at some point", cells: [{ id: "c-monitor", column: "Verdict" }] },
+        ],
+        options: [
+          { id: "action", label: "Real action (has an owner, a due date and a check)" },
+          { id: "vague", label: "Not an action (no owner, date or check)" },
+          { id: "blame", label: "Blame for an individual" },
+          { id: "done", label: "Already done before the incident" },
+          { id: "other", label: "Someone else's job, outside IT" },
+        ],
+        answer: { "c-careful": "vague", "c-uuid": "action", "c-snap": "action", "c-monitor": "vague" },
+        explanation:
+          "Lesson 4: actions need an owner, a due date and a way to check they are done. \"Be more careful\" is the lesson's own example of something that is not an action.",
+      },
+      {
+        id: "notice",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which short summary should Elena send to the finance team?",
+        options: [
+          { id: "a", label: "The NFS export failed because /dev/sdb1 moved to sdc after the kernel update; fixed by switching fstab to a UUID. See the journal for details." },
+          { id: "b", label: "Sorry, it should be fine now and will not happen again." },
+          { id: "c", label: "Last Thursday night the shared drive was unavailable for about three hours after a planned update, and finance files could not be opened until Friday morning. IT has restored it. We are now testing updates first, adding a way to undo them, and telling you before any work; we will update you again on Tuesday." },
+          { id: "d", label: "The outage was caused by one engineer who did not follow the change process." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 5: a summary for non-technical staff says what happened, how long it lasted, what was done and what will change, in plain words. Jargon, an unexplained promise (\"should be fine\") and blaming a person are the mistakes the lesson lists.",
+      },
+      {
+        id: "documents",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which of these belong in the written change record and review? Choose all that apply.",
+        options: [
+          { id: "text", label: "Log excerpts and command output as text, with the ticket and change numbers" },
+          { id: "pw", label: "The root password for fs-01, so the next engineer can log in" },
+          { id: "decision", label: "The decision to use UUIDs in fstab and why" },
+          { id: "owner", label: "An owner and a last-reviewed date for the document" },
+          { id: "shot", label: "Only a screenshot of the terminal, with no text copy" },
+        ],
+        answer: ["text", "decision", "owner"],
+        explanation:
+          "Lesson 1: keep evidence as searchable text, record decisions and not only settings, and give every document an owner and a review date. Never put passwords in documentation, and screenshots alone cannot be searched or copied.",
+      },
+    ],
+  },
 ];
