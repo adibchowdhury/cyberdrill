@@ -5324,4 +5324,265 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "bgp-fundamentals",
+    slug: "connect-to-two-internet-providers",
+    ticket: {
+      id: "NET-28001",
+      title: "Connect to Two Internet Providers",
+      priority: "High",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "Last month a single provider outage took the company offline for a morning. We have ordered a second internet link. Tomas has to bring up BGP with both providers so our address block is reachable through either one. We want ISP-A to carry our traffic in normal times and ISP-B to be the backup, and we must never carry one provider's traffic to the other. The ISP-B session will not come up. Work through the design and the fault.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the BGP summary, the neighbor detail, the access list and the route table.",
+        "Complete all twelve parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "This lab uses documentation ASNs (64496 to 64511) and documentation address blocks, as the lessons do.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: Second internet provider\n\nOur AS number is 64500 and our address block is 198.51.100.0/24. ISP-A is AS 64501; its router is 203.0.113.1 on our link 203.0.113.0/30. ISP-B is AS 64502; its router is 192.0.2.1 on our link 192.0.2.0/30. Our two edge routers are EDGE-1 (to ISP-A) and EDGE-2 (to ISP-B) and they peer with each other inside our network. A core router also needs the routes. The ISP-B side was done yesterday and is not working.\nThanks, Marta",
+      },
+      {
+        id: "summary",
+        title: "EDGE-2: show ip bgp summary",
+        kind: "log",
+        body:
+          "EDGE-2# show ip bgp summary\nBGP router identifier 192.0.2.10, local AS number 64500\n\nNeighbor        V    AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd\n192.0.2.1       4 64502       0       0        1    0    0 never    Active\n10.0.0.1        4 64500      52      55       12    0    0 00:41:12        3",
+      },
+      {
+        id: "detail",
+        title: "EDGE-2: ping and neighbor detail",
+        kind: "log",
+        body:
+          "EDGE-2# ping 192.0.2.1\n!!!!!\nSuccess rate is 100 percent (5/5)\n\nEDGE-2# show ip bgp neighbors 192.0.2.1\nBGP neighbor is 192.0.2.1, remote AS 64502, external link\n  BGP state = Active\n  Connections established 0; dropped 0\n  Last reset never\n\nEDGE-2# show ip access-lists FROM-ISP-B\nExtended IP access list FROM-ISP-B\n    10 permit icmp any any\n    20 deny ip any any\n(applied inbound on GigabitEthernet0/1)",
+      },
+      {
+        id: "core",
+        title: "Core router: show ip bgp 203.0.113.128/25",
+        kind: "log",
+        body:
+          "CORE# show ip bgp 203.0.113.128/25\nBGP routing table entry for 203.0.113.128/25\n  64501 64496\n    203.0.113.1 (inaccessible) from 10.0.0.2 (192.0.2.11)\n      Origin IGP, localpref 100, valid, internal\n\nCORE# show ip route 203.0.113.128\n% Network not in table",
+      },
+      {
+        id: "paths",
+        title: "EDGE-1: show ip bgp 203.0.113.128/25 (a SaaS prefix reached through both providers)",
+        kind: "table",
+        body:
+          "Path | Learned from | Weight | Local pref | AS path | Origin\nvia ISP-A | 203.0.113.1 | 0 | 100 | 64501 64496 | IGP\nvia ISP-B | 10.0.0.2 (EDGE-2, iBGP) | 0 | 100 | 64502 64503 64496 | IGP",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "Why does this company need BGP when a company with one provider can use a static default route?",
+        options: [
+          { id: "a", label: "It has more than one provider and wants its own address block announced through both, with policy over which is used" },
+          { id: "b", label: "BGP finds the fastest path through the office LAN better than OSPF" },
+          { id: "c", label: "BGP discovers its neighbors automatically, so there is nothing to configure" },
+          { id: "d", label: "Static routes cannot carry traffic to the internet" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: BGP is for connecting separate networks under policy. You need it when you have several providers and want your own block announced through both. BGP peers are configured by hand and run over TCP port 179.",
+      },
+      {
+        id: "loop",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "EDGE-1 receives a route from ISP-A with the AS path 64501 64510 64500. What does it do with it?",
+        options: [
+          { id: "a", label: "Rejects it, because the path already contains its own ASN 64500, which means a loop" },
+          { id: "b", label: "Installs it, because shorter paths are always better" },
+          { id: "c", label: "Installs it and removes 64500 from the path" },
+          { id: "d", label: "Sends it to ISP-B so the loop can be broken there" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a BGP router rejects any route whose AS_PATH already contains its own ASN. This is how BGP prevents loops between autonomous systems.",
+      },
+      {
+        id: "types",
+        kind: "table",
+        lesson: 3,
+        prompt: "Classify each BGP session.",
+        columns: ["Session type"],
+        rows: [
+          { id: "ispa", label: "EDGE-1 (AS 64500) to ISP-A (AS 64501)", cells: [{ id: "ispa", column: "Session type" }] },
+          { id: "inside", label: "EDGE-1 (AS 64500) to EDGE-2 (AS 64500)", cells: [{ id: "inside", column: "Session type" }] },
+          { id: "ispb", label: "EDGE-2 (AS 64500) to ISP-B (AS 64502)", cells: [{ id: "ispb", column: "Session type" }] },
+        ],
+        options: [
+          { id: "ebgp", label: "eBGP (different ASes)" },
+          { id: "ibgp", label: "iBGP (same AS)" },
+          { id: "igp", label: "An interior routing protocol, not BGP" },
+        ],
+        answer: { ispa: "ebgp", inside: "ibgp", ispb: "ebgp" },
+        explanation:
+          "Lesson 3: peers in different ASes use eBGP (administrative distance 20 on Cisco IOS), peers in the same AS use iBGP (200).",
+      },
+      {
+        id: "nexthop",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The core router has the SaaS route in its BGP table, marked inaccessible, with next hop 203.0.113.1, and nothing in its routing table. What is the usual fix?",
+        options: [
+          { id: "a", label: "Set next-hop-self on the edge routers for their iBGP neighbors, or carry the edge link in the IGP, so the core can reach the next hop" },
+          { id: "b", label: "Lower the administrative distance of iBGP to 20" },
+          { id: "c", label: "Add ebgp-multihop on the core router" },
+          { id: "d", label: "Reset the session to ISP-A" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: an iBGP router does not change the next hop, so the core receives the provider's own address, which it cannot reach. next-hop-self on the edge, or advertising the edge link in the IGP, fixes that.",
+      },
+      {
+        id: "prefer",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each setting, what makes a value better when BGP chooses a path?",
+        columns: ["Preferred value"],
+        rows: [
+          { id: "lp", label: "LOCAL_PREF", cells: [{ id: "lp", column: "Preferred value" }] },
+          { id: "med", label: "MED", cells: [{ id: "med", column: "Preferred value" }] },
+          { id: "aspath", label: "AS_PATH length", cells: [{ id: "aspath", column: "Preferred value" }] },
+          { id: "weight", label: "Weight (Cisco only)", cells: [{ id: "weight", column: "Preferred value" }] },
+        ],
+        options: [
+          { id: "higher", label: "Higher" },
+          { id: "lower", label: "Lower" },
+          { id: "shorter", label: "Shorter" },
+          { id: "longer", label: "Longer" },
+        ],
+        answer: { lp: "higher", med: "lower", aspath: "shorter", weight: "higher" },
+        explanation:
+          "Lesson 4: higher local preference and higher weight win, lower MED wins, and a shorter AS_PATH wins. LOCAL_PREF stays inside your AS and is the main tool for choosing an exit.",
+      },
+      {
+        id: "policy",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Marta wants ISP-A used normally and ISP-B as a backup, in both directions, without becoming a transit network. Which changes do that? Pick all that apply.",
+        options: [
+          { id: "lp", label: "Set a higher local preference, such as 200, on routes received from ISP-A with a route map applied in" },
+          { id: "prepend", label: "Prepend our ASN a few times on the 198.51.100.0/24 announcement sent to ISP-B" },
+          { id: "filter", label: "Apply an outbound filter on both providers that permits only 198.51.100.0/24" },
+          { id: "lpout", label: "Set local preference 200 on what we send to ISP-A, and expect ISP-A to follow it" },
+          { id: "prependA", label: "Prepend our ASN toward ISP-A so ISP-A is the backup" },
+          { id: "all", label: "Advertise every route learned from each provider to the other, for redundancy" },
+        ],
+        answer: ["lp", "prepend", "filter"],
+        explanation:
+          "Lesson 5: local preference steers outbound traffic, because every router in your AS follows it. Prepending toward the provider you want used less makes your path look longer to the networks outside, which influences inbound traffic. An outbound filter stops you becoming a transit network. Local preference is never sent to an eBGP neighbor, and prepending toward ISP-A would do the opposite of what is wanted.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 6,
+        prompt:
+          "The ping to 192.0.2.1 works but the ISP-B session is stuck in Active with no connections established. What is the most likely cause?",
+        options: [
+          { id: "a", label: "The inbound access list on Gi0/1 allows only ICMP, so TCP port 179 never reaches the router" },
+          { id: "b", label: "A wrong remote-as, which would show as a NOTIFICATION and not leave the session in Active" },
+          { id: "c", label: "A hold time mismatch, which the routers settle by using the lower value" },
+          { id: "d", label: "The iBGP rule that routes are not passed between iBGP peers" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: Active means the router is trying to open the TCP connection and has not managed. If the neighbor address answers a ping, a filter on TCP port 179 is the next suspect. The access list denies everything except ICMP.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 6,
+        prompt: "A provider route is missing from EDGE-2's routing table. Put the checks in order.",
+        items: [
+          { id: "table", label: "Is the route in the BGP table, and is it the best path?" },
+          { id: "sent", label: "Is the neighbor sending it (the PfxRcd count and the received routes)?" },
+          { id: "installed", label: "Was it installed in the routing table, or beaten by a source with a lower administrative distance?" },
+          { id: "policy", label: "Did our inbound policy reject it?" },
+        ],
+        answer: ["sent", "policy", "table", "installed"],
+        explanation:
+          "Lesson 6: check whether the neighbor is sending the route, then whether your inbound policy rejected it, then whether it is in the BGP table and best, then whether it was installed in the routing table.",
+      },
+      {
+        id: "bestpath",
+        kind: "single",
+        lesson: 7,
+        prompt:
+          "Look at the SaaS prefix on EDGE-1. Before any policy change, which path is best and why?",
+        options: [
+          { id: "a", label: "Via ISP-A, because weight and local preference tie and its AS path is shorter (2 against 3)" },
+          { id: "b", label: "Via ISP-B, because iBGP routes are preferred" },
+          { id: "c", label: "Via ISP-B, because it has the longer AS path and so more information" },
+          { id: "d", label: "Both are installed, because BGP always load-shares between providers" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 7: BGP stops at the first rule that picks a winner. Weight and local preference tie, a locally originated route is not involved, so the shortest AS path wins. By default BGP installs one best path.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 7,
+        prompt: "Put the best-path rules in the order Cisco IOS applies them.",
+        items: [
+          { id: "med", label: "Lowest MED (from the same neighboring AS)" },
+          { id: "lp", label: "Highest local preference" },
+          { id: "origin", label: "Lowest origin code (IGP before EGP before incomplete)" },
+          { id: "weight", label: "Highest weight" },
+          { id: "aspath", label: "Shortest AS path" },
+        ],
+        answer: ["weight", "lp", "aspath", "origin", "med"],
+        explanation:
+          "Lesson 7: weight, local preference, locally originated, AS path length, origin, then MED. A longer path can still win if it has a higher weight or local preference, because those steps come first.",
+      },
+      {
+        id: "outfilter",
+        kind: "single",
+        lesson: 8,
+        prompt:
+          "Which outbound prefix list stops the company becoming a transit network between its two providers?",
+        options: [
+          { id: "a", label: "permit 198.51.100.0/24 (and nothing else)" },
+          { id: "b", label: "permit 0.0.0.0/0 le 32" },
+          { id: "c", label: "permit 203.0.113.0/24 le 32" },
+          { id: "d", label: "deny 198.51.100.0/24, permit everything else" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 8: a customer that is not a transit provider should advertise only its own prefixes. A prefix list that permits 0.0.0.0/0 le 32 matches everything and so filters nothing, and the implicit deny at the end drops the rest.",
+      },
+      {
+        id: "infilter",
+        kind: "multi",
+        lesson: 8,
+        prompt: "Which protections belong on the inbound side of each provider session? Pick all that apply.",
+        options: [
+          { id: "private", label: "Reject private ranges such as 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16" },
+          { id: "long", label: "Reject IPv4 prefixes longer than /24" },
+          { id: "maxp", label: "Set a maximum-prefix limit sized to what the provider really sends" },
+          { id: "trust", label: "Accept everything, because the provider already filters" },
+          { id: "outonly", label: "Filter outbound only, since inbound filters protect nobody" },
+          { id: "tiny", label: "Set maximum-prefix to 1 so any change shuts the session" },
+        ],
+        answer: ["private", "long", "maxp"],
+        explanation:
+          "Lesson 8: filter both directions. An inbound filter protects you from prefixes that should never be on the internet, such as private ranges and very long prefixes, and a sensible maximum-prefix limits the damage if a neighbor leaks a full table. A limit set too low shuts the session on normal growth.",
+      },
+    ],
+  },
 ];
