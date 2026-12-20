@@ -2261,7 +2261,7 @@
             "slug": "find-what-filled-the-disk",
             "title": "Find What Filled the Disk",
             "scenario": "The root filesystem is at 100 percent.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
