@@ -3840,7 +3840,7 @@
             "slug": "scan-a-server-and-fix-the-top-findings",
             "title": "Scan a Server and Fix the Top Findings",
             "scenario": "An audit needs a scan and a remediation plan.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
