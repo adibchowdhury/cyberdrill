@@ -1,9 +1,10 @@
 name: Merge bot
 
 # Merges project sprint pull requests as soon as they are ready, so they do not
-# wait for the manager's hourly run. It is a plain script, not an AI agent, and
-# it merges only what the manager would: see "Merge bot" in
-# docs/agents/conventions.md. Anything it skips is left for the manager.
+# wait for the manager's hourly run, and rebases the ones that conflict only
+# because they add to the same shared files. It is a plain script, not an AI
+# agent: see "Merge bot" in docs/agents/conventions.md. Anything it skips is
+# left for the author or the manager.
 
 on:
   schedule:
@@ -27,12 +28,16 @@ jobs:
     name: Merge ready sprint pull requests
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Merge
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge and rebase
         shell: bash
         run: |
           set -uo pipefail
@@ -52,7 +57,19 @@ jobs:
           allowed='^(lib/sims/|components/sims/|lib/sim/|components/sim/|lib/path/curricula/(windows-administration|network-engineering|linux-administration|cybersecurity|cloud-administration)\.json$)'
           risky='(pay|checkout|subscri|stripe|billing)'
 
-          merged=0
+          ci_of() {
+            gh api "repos/$GH_REPO/commits/$1/check-runs?check_name=Lint,%20test%20and%20build" \
+              --jq '.check_runs | sort_by(.started_at) | last | .conclusion // "pending"'
+          }
+          mergeable_of() {
+            local m
+            for try in 1 2 3 4; do
+              m=$(gh pr view "$1" --json headRefOid,mergeable --jq '"\(.headRefOid) \(.mergeable)"')
+              case "$m" in *UNKNOWN) sleep 5 ;; *) break ;; esac
+            done
+            echo "$m"
+          }
+
           gh pr list --base main --state open --limit 200 \
             --json number,headRefName,title,createdAt,isDraft \
             --jq 'sort_by(.createdAt) | .[] | select(.isDraft | not)
@@ -60,33 +77,19 @@ jobs:
                   | "\(.number)\t\(.headRefName)\t\(.title)"' > prs.tsv
           echo "Open sprint pull requests: $(wc -l < prs.tsv)"
 
+          merged=0
+          busy=" "        # paths with a mergeable pull request still waiting for CI
+          : > candidates  # conflicting pull requests whose own CI passed, oldest first
           while IFS=$'\t' read -r n branch title; do
             agent=$(echo "$branch" | cut -d/ -f2)
+            path=$(echo "$branch" | sed -E 's/.*sprint-([A-Z])-P.*/\1/')
             case "$title" in
               "[$agent] "*) ;;
               *) echo "#$n: title does not start with [$agent], skipped"; continue ;;
             esac
 
-            # GitHub works out mergeability lazily: ask again while it is UNKNOWN.
-            for try in 1 2 3 4; do
-              read -r sha mergeable < <(gh pr view "$n" --json headRefOid,mergeable --jq '"\(.headRefOid) \(.mergeable)"')
-              [ "$mergeable" != "UNKNOWN" ] && break
-              sleep 5
-            done
-            if [ "$mergeable" != "MERGEABLE" ]; then
-              echo "#$n: $mergeable, left for its author or the manager"
-              continue
-            fi
-
-            ci=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=Lint,%20test%20and%20build" \
-              --jq '.check_runs | sort_by(.started_at) | last | .conclusion // "pending"')
-            if [ "$ci" != "success" ]; then
-              echo "#$n: CI is $ci on $sha, skipped"
-              continue
-            fi
-
             files=$(gh pr view "$n" --json files --jq '.files[].path')
-            bad=$(echo "$files" | grep -Ev "$allowed" ; echo "$files" | grep -Ei "$risky")
+            bad=$( (echo "$files" | grep -Ev "$allowed"; echo "$files" | grep -Ei "$risky") | sort -u)
             if [ -n "$bad" ]; then
               echo "#$n: changes files the bot does not merge ($(echo $bad)), left for the manager"
               continue
@@ -94,6 +97,24 @@ jobs:
             # A curriculum change may set a project's status, never a module's access tier.
             if gh pr diff "$n" | grep -E '^[+-][^+-]' | grep -q '"tier"'; then
               echo "#$n: changes a tier, left for the manager"
+              continue
+            fi
+
+            read -r sha mergeable <<< "$(mergeable_of "$n")"
+            ci=$(ci_of "$sha")
+
+            if [ "$mergeable" = "CONFLICTING" ] && [ "$ci" = "success" ]; then
+              printf '%s\t%s\t%s\t%s\n' "$n" "$branch" "$path" "$sha" >> candidates
+              echo "#$n: conflicting, may be rebased"
+              continue
+            fi
+            if [ "$mergeable" != "MERGEABLE" ]; then
+              echo "#$n: $mergeable with CI $ci, left for its author or the manager"
+              continue
+            fi
+            if [ "$ci" != "success" ]; then
+              echo "#$n: CI is $ci, waiting"
+              [ "$ci" = "pending" ] && busy="$busy$path "
               continue
             fi
 
@@ -105,7 +126,59 @@ jobs:
             fi
           done < prs.tsv
 
-          echo "Merged $merged pull request(s)."
+          # Rebase the oldest conflicting pull request on each path, one path at a time, when nothing on
+          # that path is already waiting for CI. Every project adds to the end of the same lists, so those
+          # conflicts are resolved by keeping both sides' lines (git's union merge). Any other conflict, or
+          # a leftover conflict marker, leaves the pull request to its author. CI must pass on the new head
+          # before a later run merges it.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          attrs="$RUNNER_TEMP/union-attributes"
+          cat > "$attrs" <<'ATTR'
+          lib/sims/scenario/projects/*.ts merge=union
+          lib/sims/scenario/run-tests.ts merge=union
+          lib/sims/*/projects/index.ts merge=union
+          lib/sims/*/run-tests.ts merge=union
+          lib/sims/registry.ts merge=union
+          lib/sim/projects/index.ts merge=union
+          ATTR
+          sed -i 's/^ *//' "$attrs"
+          git config core.attributesFile "$attrs"
+          git fetch -q origin main
+
+          rebased=0
+          for p in W N L C A; do
+            case "$busy" in *" $p "*) echo "Path $p: a pull request is waiting for CI, no rebase this run"; continue ;; esac
+            tries=0
+            while IFS=$'\t' read -r n branch path sha; do
+              [ "$path" = "$p" ] || continue
+              tries=$((tries + 1)); [ "$tries" -gt 3 ] && break
+              read -r now state <<< "$(mergeable_of "$n")"
+              [ "$now" = "$sha" ] && [ "$state" = "CONFLICTING" ] || continue
+              git fetch -q origin "$branch" || continue
+              git checkout -q -B work "origin/$branch"
+              if ! git rebase -q origin/main; then
+                git rebase --abort
+                echo "#$n: conflicts outside the shared lists, left for its author"
+                continue
+              fi
+              if git diff --name-only origin/main HEAD | xargs -r grep -l -E '^(<<<<<<<|>>>>>>>) ' 2>/dev/null | grep -q .; then
+                echo "#$n: conflict markers left after the rebase, left for its author"
+                continue
+              fi
+              if git push -q --force-with-lease="$branch:$sha" origin "HEAD:$branch"; then
+                gh pr comment "$n" --body "[merge-bot] Rebased onto main, keeping both sides of the shared project lists. CI is running on the new head; the bot merges it once CI passes." >/dev/null
+                gh workflow run ci.yml --ref "$branch"
+                echo "#$n: rebased onto main, CI started"
+                rebased=$((rebased + 1))
+                break
+              fi
+              echo "#$n: push refused (the author may have pushed), skipped"
+            done < candidates
+          done
+          git checkout -q --detach origin/main
+
+          echo "Merged $merged, rebased $rebased."
           # Merges made with this workflow's token do not start CI on main by themselves, so start it.
           if [ "$merged" -gt 0 ]; then
             gh workflow run ci.yml --ref main
