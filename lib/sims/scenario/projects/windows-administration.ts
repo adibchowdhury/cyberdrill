@@ -5601,4 +5601,156 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "it-service-management",
+    slug: "work-the-service-desk-queue",
+    ticket: {
+      id: "REQ-2084",
+      title: "Work the Service Desk Queue",
+      priority: "Normal",
+      from: "Service Desk Queue",
+      request:
+        "Today's queue has eight tickets of mixed priority. You are on the desk: sort them into the right kind of work, set priority and SLAs, decide who handles what, write the notes properly and turn the repeat problem into a knowledge article.",
+      requirements: [
+        "Use the evidence on this page: the morning queue, the priority matrix and the draft notes.",
+        "Complete all five parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "queue",
+        title: "Morning queue",
+        kind: "table",
+        body:
+          "Ticket | Summary | Reported by\nT1 | Cannot print to the Floor 2 printer, all 30 staff on the floor affected | Floor 2 supervisor\nT2 | New starter Maria Lopez needs a laptop and an AD account | HR\nT3 | VPN drops every afternoon, third user this week | Three remote staff\nT4 | Root cause of the afternoon VPN drops | Opened by the service desk\nT5 | Finance share \\\\fs01\\finance unreachable for 40 users since 09:10 | Finance manager\nT6 | Outlook keeps asking for a password after a reset | One user\nT7 | Request for a second monitor | One user\nT8 | The Managing Director cannot open her calendar before a board meeting at 11:00 | Executive assistant",
+      },
+      {
+        id: "matrix",
+        title: "Priority matrix and targets (this company)",
+        kind: "table",
+        body:
+          "Impact \\ Urgency | High | Medium | Low\nCompany-wide | P1 | P2 | P3\nDepartment | P2 | P3 | P3\nSingle user | P3 | P4 | P4\n\nTargets: P1 respond 15 min, resolve 4 h | P2 respond 1 h, resolve 8 h | P3 respond 4 h, resolve 3 days | P4 respond 1 day, resolve 5 days\nThe clock may be paused only while the ticket waits on the customer.",
+      },
+      {
+        id: "notes",
+        title: "Draft notes from the last shift",
+        kind: "note",
+        body:
+          "T6 resolution note: \"Fixed. User OK.\"\n\nT5 escalation note: \"fs01 is broken, please look. Password for the admin account is Winter2026! if you need it.\"\n\nT5 facts the last shift had but did not write down: fs01 pings and accepts RDP, the Server service is running, Event ID 7 in the System log at 09:08 for the disk driver, the E: volume shows offline in Disk Management, nothing was changed on the server, the P2 resolve target is 17:10.",
+      },
+    ],
+    parts: [
+      {
+        id: "classify",
+        kind: "table",
+        lesson: 1,
+        prompt: "Classify each ticket from the queue as an incident, a service request or a problem.",
+        columns: ["Type"],
+        rows: [
+          { id: "t1", label: "T1: Floor 2 printer unreachable, 30 staff affected", cells: [{ id: "t1-type", column: "Type" }] },
+          { id: "t2", label: "T2: New starter needs a laptop and an AD account", cells: [{ id: "t2-type", column: "Type" }] },
+          { id: "t4", label: "T4: Root cause of the afternoon VPN drops", cells: [{ id: "t4-type", column: "Type" }] },
+          { id: "t7", label: "T7: Request for a second monitor", cells: [{ id: "t7-type", column: "Type" }] },
+        ],
+        options: [
+          { id: "incident", label: "Incident" },
+          { id: "request", label: "Service request" },
+          { id: "problem", label: "Problem" },
+          { id: "change", label: "Change" },
+        ],
+        answer: { "t1-type": "incident", "t2-type": "request", "t4-type": "problem", "t7-type": "request" },
+        explanation:
+          "Lesson 1: an unplanned interruption is an incident, a standard ask for something the desk normally provides is a service request, and the underlying cause of repeating incidents is a problem. Link the three VPN incidents (T3) to the problem record so the history stays clear.",
+      },
+      {
+        id: "priority",
+        kind: "table",
+        lesson: 2,
+        prompt: "Use the company matrix to set the priority of each ticket from its impact and urgency.",
+        columns: ["Priority"],
+        rows: [
+          { id: "t1", label: "T1: Floor 2 printer (a department, urgent: the floor cannot print)", cells: [{ id: "t1-p", column: "Priority" }] },
+          { id: "t7", label: "T7: Second monitor (one user, not urgent)", cells: [{ id: "t7-p", column: "Priority" }] },
+          { id: "t5", label: "T5: Finance share (a department, urgent: month end)", cells: [{ id: "t5-p", column: "Priority" }] },
+          { id: "t8", label: "T8: MD's calendar (one user, urgent: meeting at 11:00)", cells: [{ id: "t8-p", column: "Priority" }] },
+        ],
+        options: [
+          { id: "p1", label: "P1" },
+          { id: "p2", label: "P2" },
+          { id: "p3", label: "P3" },
+          { id: "p4", label: "P4" },
+        ],
+        answer: { "t1-p": "p2", "t7-p": "p4", "t5-p": "p2", "t8-p": "p3" },
+        explanation:
+          "Lesson 2: priority comes from impact and urgency in the matrix, not from who shouts loudest. A single executive with an urgent need is low impact and high urgency, so P3 here; department-wide and urgent is P2. Raise a ticket later if it turns out to affect more people, and note why.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the work in the order the desk should take it, given the SLA targets.",
+        items: [
+          { id: "t6", label: "T6: Outlook password prompts (P4, resolve target in 5 days)" },
+          { id: "t1", label: "T1: Floor 2 printer (P2, reported 10:00, resolve target 18:00)" },
+          { id: "t8", label: "T8: MD's calendar (P3, resolve target in 3 days, but needed before 11:00)" },
+          { id: "t5", label: "T5: Finance share (P2, reported 09:10, resolve target 17:10)" },
+        ],
+        answer: ["t5", "t1", "t8", "t6"],
+        explanation:
+          "Lesson 2: take breaching or soon-to-breach P1 and P2 first, then the rest by due time rather than arrival order. Of the two P2 tickets the Finance share is due first. T8 is only P3, but the desk can see the 11:00 need and act on it before it becomes a miss. If an SLA will be missed, say so early and tell the requester instead of letting it breach silently.",
+      },
+      {
+        id: "notes",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Select what a good resolution note for T6 and a good escalation note for T5 must contain.",
+        options: [
+          { id: "a", label: "T6: the cause (an old password stored in Credential Manager), the action taken and how it was confirmed." },
+          { id: "b", label: "T5: the impact (40 users, P2, since 09:10) and the SLA target." },
+          { id: "c", label: "T5: what was checked and found, with the exact evidence (Event ID 7 at 09:08, E: offline) and that nothing was changed." },
+          { id: "d", label: "T5: the exact ask, for example bring E: online or advise." },
+          { id: "e", label: "T5: the admin password, so the server team can sign in quickly." },
+          { id: "f", label: "T6: just \"Fixed. User OK.\", because the user is happy." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 3: notes must make sense to someone with no context: facts, exact errors and timestamps, results of each step and a clear ask. Never put passwords in a ticket (reference the vault instead), and a one-line closure leaves the next reader with nothing.",
+      },
+      {
+        id: "escalate",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Select the right moves for T5, where the E: volume on fs01 is offline.",
+        options: [
+          { id: "a", label: "Escalate functionally to the server team (tier 2), because the next step is beyond the runbook." },
+          { id: "b", label: "Send the note with impact, what you checked, the evidence and the exact ask, so they can start without calling you." },
+          { id: "c", label: "Say who owns the ticket now, and tell the Finance manager that it has moved and what happens next." },
+          { id: "d", label: "Escalate early, well before the 17:10 resolve target is at risk." },
+          { id: "e", label: "Try bringing the volume online yourself first and hand over without saying you did." },
+          { id: "f", label: "Wait until the SLA has breached, then escalate with \"please look\"." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 4: escalate when you are out of runbook steps and the impact is large, with a note the receiver can act on. Keep ownership clear and tell the requester. Changing things and not saying so, or escalating after a breach with no detail, loses time.",
+      },
+      {
+        id: "kb",
+        kind: "multi",
+        lesson: 5,
+        prompt: "T6 is a repeat problem. Select what the knowledge article for it should be like.",
+        options: [
+          { id: "a", label: "A title that matches how users describe it: \"Outlook keeps asking for a password after a reset\"." },
+          { id: "b", label: "The symptoms, the cause, numbered fix steps and how to confirm it worked." },
+          { id: "c", label: "One problem only, with the versions it applies to and keywords including the exact error text." },
+          { id: "d", label: "A review by a second person before it is published, and a review date so it can be retired later." },
+          { id: "e", label: "Two or three unrelated fixes in one long article, to save time." },
+          { id: "f", label: "The service account password, so the steps can be tried at once." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 5: an article is findable, covers one problem, has tested steps and goes through draft, review, publish and later review. Never put secrets in articles, and link the article to the ticket that used it.",
+      },
+    ],
+  },
 ];
