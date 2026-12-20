@@ -12097,4 +12097,166 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "application-observability-and-slos",
+    slug: "set-slos-for-the-checkout-service",
+    ticket: {
+      id: "REQ-3045",
+      title: "Set SLOs for the Checkout Service",
+      priority: "Normal",
+      from: "Dana Whitfield, Head of Product",
+      request:
+        "Leadership keeps asking how reliable checkout really is, and today the only answer is that the servers look fine. Please define the indicators and objectives for checkout, work out how much of the error budget we have used, and tell me what we do when it runs out.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the 30-day checkout figures, the incident hour and the trace of a slow order.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Is checkout reliable or not?\n\nHi,\nThe board wants one number for checkout reliability. Our dashboard shows CPU at 35% and average response time of 180 ms, so I told them it is fine. Then support said customers complained about failed payments last Tuesday. I would like a target everyone agrees on, and a rule for when we stop shipping features to fix reliability. Engineering suggested 100%, which sounds safest to me.\nThanks, Dana",
+      },
+      {
+        id: "figures",
+        title: "Checkout requests, last 30 days (workspace-based Application Insights, AppRequests)",
+        kind: "table",
+        body:
+          "Measure | Count\nAll checkout requests | 4,100,000\nRejected by the app with 4xx (bad card number, empty basket) | 100,000\nValid requests (everything else) | 4,000,000\nFailed with a 5xx error | 2,800\nPlanned maintenance 5xx (already excluded from the count above) | 0\n\nLatency, valid requests: average 180 ms, p95 1,450 ms, share under 400 ms: 91%",
+      },
+      {
+        id: "incident",
+        title: "Last Tuesday, 14:00 to 15:00 UTC",
+        kind: "log",
+        body:
+          "Checkout 5xx rate for the hour: 1.44%\nThe availability objective under discussion allows 0.1% failures over 30 days (720 hours).\nNo alert fired: the CPU alert threshold is 90%, and CPU peaked at 48%.",
+      },
+      {
+        id: "trace",
+        title: "End-to-end transaction for one slow order (operation ID 4bda799d)",
+        kind: "table",
+        body:
+          "Service (cloud role) | Operation | Duration\nshop-web | POST /checkout | 4.2 s\nshop-api | POST /orders | 3.9 s\norders-sql | SELECT ... FROM Stock (dependency) | 3.7 s\n\nNo spans appear for payment-worker, although the order was published to a queue for it. Support says the payment ran. The worker's own logs show a different operation ID.",
+      },
+    ],
+    parts: [
+      {
+        id: "where",
+        kind: "single",
+        lesson: 1,
+        prompt: "Checkout is instrumented with the Azure Monitor OpenTelemetry Distro. Where do you query the request counts and failures to build the SLI?",
+        options: [
+          { id: "a", label: "The AppRequests table in the Log Analytics workspace behind the Application Insights resource, with KQL." },
+          { id: "b", label: "The Azure Monitor workspace used for managed Prometheus." },
+          { id: "c", label: "The VM CPU metric on the web servers." },
+          { id: "d", label: "The activity log of the resource group." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: workspace-based Application Insights stores requests, dependencies and exceptions in tables such as AppRequests, which you query with KQL. Prometheus metrics live in a separate Azure Monitor workspace, and CPU or the activity log say nothing about whether orders succeeded.",
+      },
+      {
+        id: "trace",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Read the trace. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "a", label: "Most of the time is spent in one SQL query on the stock table, so that is where to look first." },
+          { id: "b", label: "The payment-worker spans are missing because the trace context was not carried inside the queue message, so the worker started a new trace." },
+          { id: "c", label: "Adding more web servers will fix the 4.2 seconds." },
+          { id: "d", label: "Setting a cloud role name on each service is what makes shop-web, shop-api and payment-worker appear as separate boxes on the Application Map." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 2: 3.7 of the 3.9 seconds is the SQL dependency, so the database query is the lead. A different operation ID in the worker means the context was dropped at the queue and must be propagated in the message. Role names label the map. More web servers do nothing for time spent waiting on SQL.",
+      },
+      {
+        id: "sli",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which availability SLI describes what customers experience at checkout?",
+        options: [
+          { id: "a", label: "The share of web server minutes with CPU under 90%." },
+          { id: "b", label: "Valid checkout requests that return a status below 500, divided by all valid checkout requests." },
+          { id: "c", label: "The average response time of the checkout page." },
+          { id: "d", label: "The number of servers that are running." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: an SLI is a ratio of good events to valid events, from the user's point of view. CPU and server counts are causes, not experience, and an average is a latency figure, not availability. The 4xx rejections are not valid events, so they stay out of both sides of the ratio.",
+      },
+      {
+        id: "budget",
+        kind: "table",
+        lesson: 3,
+        prompt: "Fill in the position against a 99.9% objective over the 30 days in the figures.",
+        columns: ["Measure", "Value"],
+        rows: [
+          { id: "sli", label: "Measured availability (to two decimals)", cells: [{ id: "sli", column: "Value" }] },
+          { id: "allowed", label: "Failures the objective allows", cells: [{ id: "allowed", column: "Value" }] },
+          { id: "spent", label: "Share of the error budget spent", cells: [{ id: "spent", column: "Value" }] },
+        ],
+        options: [
+          { id: "o1", label: "99.93%" },
+          { id: "o2", label: "99.90%" },
+          { id: "o3", label: "4,000" },
+          { id: "o4", label: "2,800" },
+          { id: "o5", label: "70%" },
+          { id: "o6", label: "30%" },
+        ],
+        answer: { sli: "o1", allowed: "o3", spent: "o5" },
+        explanation:
+          "Lesson 3: (4,000,000 - 2,800) / 4,000,000 = 99.93%. The budget is 0.1% of 4,000,000 = 4,000 failures. 2,800 of 4,000 is 70% spent, so 30% remains. The 100,000 rejected 4xx requests are not valid events and are left out.",
+      },
+      {
+        id: "burn",
+        kind: "single",
+        lesson: 3,
+        prompt: "In last Tuesday's hour the 5xx rate was 1.44% against an allowance of 0.1%. What was the burn rate, and about how much of the 30-day budget did that one hour use?",
+        options: [
+          { id: "a", label: "A burn rate of 1.44, using about 0.2% of the budget." },
+          { id: "b", label: "A burn rate of 14.4, using about 2% of the budget." },
+          { id: "c", label: "A burn rate of 14.4, using about 14% of the budget." },
+          { id: "d", label: "A burn rate of 144, using the whole budget." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: burn rate is the actual failure rate divided by the allowed rate, 1.44 / 0.1 = 14.4. A 30-day window has 720 hours, so one hour at 14.4 uses 14.4 / 720 = 2% of the budget. An alert on burn rate would have caught this hour, which the CPU alert never could.",
+      },
+      {
+        id: "cardinality",
+        kind: "single",
+        lesson: 4,
+        prompt: "The platform team plans managed Prometheus on the AKS cluster for a checkout request counter, and wants a customer_id label on it \"for debugging\". What do you advise?",
+        options: [
+          { id: "a", label: "Add it. Labels are free." },
+          { id: "b", label: "Do not add it. Each distinct customer creates its own time series, so cardinality and cost grow without limit. Keep customer detail in traces and logs instead." },
+          { id: "c", label: "Add it, then move the metrics into the Log Analytics workspace to save money." },
+          { id: "d", label: "Add it only on Fridays." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: a label with many distinct values multiplies the number of time series. Per-customer detail belongs in traces and logs, and the metrics stay low-cardinality, such as status code or route. Managed Prometheus data lives in the Azure Monitor workspace, not Log Analytics.",
+      },
+      {
+        id: "kql",
+        kind: "multi",
+        lesson: 5,
+        prompt: "You are building the SLO workbook. Which choices are right? Choose all that apply.",
+        options: [
+          { id: "a", label: "Report latency with percentile(DurationMs, 95), because the 180 ms average hides the slow tail." },
+          { id: "b", label: "Count failures with countif(Success == false) in the same summarize, grouped by bin(TimeGenerated, 5m)." },
+          { id: "c", label: "Guard the percentage so a time bin with zero requests does not divide by zero." },
+          { id: "d", label: "Use the average duration as the latency SLI because it is simpler to explain." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: percentiles show the slow tail (p95 is 1,450 ms against a 180 ms average), summarize with countif and bin turns events into a time series, and an empty bin needs a guard. The same query can feed a log alert. The average is the wrong latency measure.",
+      },
+    ],
+  },
 ];
