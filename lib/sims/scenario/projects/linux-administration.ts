@@ -3201,4 +3201,156 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "patching-and-fleet-management-at-scale",
+    slug: "roll-a-kernel-security-patch-to-200-servers",
+    ticket: {
+      id: "CHG-3045",
+      title: "Roll a Kernel Security Patch to 200 Servers",
+      priority: "High",
+      from: "Rosa Delgado, Security Analyst",
+      request:
+        "A high-severity kernel vulnerability is being exploited. Plan how the fix reaches our 200 servers safely, then work out from the compliance report which machines are still exposed.",
+      requirements: [
+        "Use the evidence on this page: Rosa's note, the fleet layout, the vendor advisory excerpt and the compliance report.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Rosa's note",
+        kind: "email",
+        body:
+          "Subject: CHG-3045 urgent kernel fix\n\nHi,\nThe advisory says the flaw is being used in the wild. Policy: critical security updates within 7 days. Our servers pull packages from the internal mirror, which was last synced yesterday. We have a Livepatch/kpatch subscription. The fleet is listed in the next item. I want it fixed fast, but not at the price of an outage.\nRosa",
+      },
+      {
+        id: "fleet",
+        title: "Fleet layout (Ansible inventory groups)",
+        kind: "table",
+        body:
+          "lab01-lab03        3 servers   test lab, run no real workload\ncanary            4 servers   2 web, 1 app, 1 db: low-risk but representative of production\nwave2            36 servers   web and app tiers\nwave3           140 servers   web and app tiers, in pairs behind load balancers\ncritical         17 servers   payroll and billing database pairs\n\nA tested rollback exists: the previous kernel stays installed and selectable at boot, and the mirror keeps the previous snapshot.",
+      },
+      {
+        id: "advisory",
+        title: "Vendor advisory (excerpt)",
+        kind: "note",
+        body:
+          "A fixed kernel package is available. A live patch for the running kernel is available for the supported kernel versions and fixes this issue. Systems should install the updated kernel and reboot at the next opportunity.",
+      },
+      {
+        id: "report",
+        title: "Compliance report after wave 3 (excerpt)",
+        kind: "table",
+        body:
+          "host        running kernel     installed kernel   pending security   last patched\nweb14       5.14.0-570.12.1    5.14.0-570.12.1    0                  2026-12-17\nweb22       5.14.0-503.40.1    5.14.0-570.12.1    0                  2026-12-17\napp09       5.14.0-503.40.1    5.14.0-503.40.1    3                  2026-11-02\ndb07        (no data: unreachable since 2026-12-10)\nlb02        5.14.0-570.12.1    5.14.0-570.12.1    0                  2026-12-17",
+      },
+    ],
+    parts: [
+      {
+        id: "waves",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the rollout in the order that limits the damage of a bad update.",
+        items: [
+          { id: "critical", label: "Patch the 17 critical database servers, one node of each pair at a time" },
+          { id: "wave3", label: "Patch the 140 servers in wave 3, in batches, after wave 2's health check passes" },
+          { id: "canary", label: "Patch the 4 canary servers and watch them against an agreed health check" },
+          { id: "wave2", label: "Patch the 36 servers in wave 2 once the canaries pass" },
+        ],
+        answer: ["canary", "wave2", "wave3", "critical"],
+        explanation:
+          "Lesson 1: start with a small representative canary group, move on only when a health check passes, and leave production-critical systems for last. An urgent patch shortens the time between waves; it does not remove the waves.",
+      },
+      {
+        id: "canaries",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which group makes the better canary, and why?",
+        options: [
+          { id: "a", label: "The 4 canary servers: low risk, but they run the real web, app and database workloads." },
+          { id: "b", label: "The 3 lab servers: nothing can break there, so the result is the safest to rely on." },
+          { id: "c", label: "The 17 critical servers: they matter most, so test there first." },
+          { id: "d", label: "Any 4 servers chosen at random each time." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a canary must be representative. Lab servers that run none of the real workload prove little, and critical servers are the last place to find a problem.",
+      },
+      {
+        id: "pairs",
+        kind: "single",
+        lesson: 1,
+        prompt: "Wave 3 servers sit in pairs behind load balancers. How should the playbook run?",
+        options: [
+          { id: "a", label: "In batches (for example serial: 5) so that no pair loses both nodes in the same step." },
+          { id: "b", label: "On all 140 at once to finish within the window." },
+          { id: "c", label: "With the mirror switched off so servers take the update from the internet." },
+          { id: "d", label: "On a timer, moving on after one hour whatever the health check shows." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: patch redundant services one node at a time, limit how many machines change together, and move on only when a health check passes, not on a timer.",
+      },
+      {
+        id: "mirror-live",
+        kind: "table",
+        lesson: 3,
+        prompt: "For each statement about the fix, choose whether it is true of the package update, the live patch, or both.",
+        columns: ["Applies to"],
+        rows: [
+          { id: "r-run", label: "Fixes the flaw in the running kernel without a reboot", cells: [{ id: "c-run", column: "Applies to" }] },
+          { id: "r-reboot", label: "Still needs a reboot to be the running kernel", cells: [{ id: "c-reboot", column: "Applies to" }] },
+          { id: "r-fleet", label: "Should be recorded in the compliance report as installed and running", cells: [{ id: "c-fleet", column: "Applies to" }] },
+        ],
+        options: [
+          { id: "live", label: "Live patch" },
+          { id: "pkg", label: "Package update" },
+          { id: "both", label: "Both" },
+        ],
+        answer: { "c-run": "live", "c-reboot": "pkg", "c-fleet": "both" },
+        explanation:
+          "Lesson 3: a live patch fixes the running kernel until you can reboot, while the installed package is the lasting fix and only becomes the running kernel at the next reboot. The report must show which of the two is actually in effect on each host.",
+      },
+      {
+        id: "report-read",
+        kind: "table",
+        lesson: 5,
+        prompt: "Read the compliance report. Decide the status of each host.",
+        columns: ["Status"],
+        rows: [
+          { id: "r-web14", label: "web14", cells: [{ id: "c-web14", column: "Status" }] },
+          { id: "r-web22", label: "web22", cells: [{ id: "c-web22", column: "Status" }] },
+          { id: "r-app09", label: "app09", cells: [{ id: "c-app09", column: "Status" }] },
+          { id: "r-db07", label: "db07", cells: [{ id: "c-db07", column: "Status" }] },
+        ],
+        options: [
+          { id: "ok", label: "Compliant" },
+          { id: "reboot", label: "Package installed, running kernel still old: needs a reboot" },
+          { id: "behind", label: "Behind: updates pending" },
+          { id: "straggler", label: "Straggler: cannot tell, needs an owner and a date" },
+        ],
+        answer: { "c-web14": "ok", "c-web22": "reboot", "c-app09": "behind", "c-db07": "straggler" },
+        explanation:
+          "Lessons 3 and 5: the installed kernel and the running kernel differ until a reboot, so web22 is not yet fixed. app09 has pending security updates. A host with no data must not be dropped from the numbers; it is a straggler that needs a reason, an owner and a date.",
+      },
+      {
+        id: "report-actions",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What should the report to Rosa include? Select every one.",
+        options: [
+          { id: "a", label: "Compliance counted from machine state (running kernel and pending updates), not from \"the patch job succeeded\"." },
+          { id: "b", label: "db07 listed as a straggler with an owner and a date, not dropped from the percentage." },
+          { id: "c", label: "Any exception written down, approved and given an expiry date." },
+          { id: "d", label: "A statement that live patching means no reboots are needed any more." },
+          { id: "e", label: "A note that the mirror makes gpgcheck unnecessary, so it can be turned off." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: report real machine state, keep unreachable hosts in the numbers with an owner, and give every exception an end date. Lesson 3 says live patches buy time but do not replace reboots, and lesson 2 says clients keep verifying package signatures even with a local mirror.",
+      },
+    ],
+  },
 ];

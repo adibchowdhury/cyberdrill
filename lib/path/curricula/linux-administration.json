@@ -3703,7 +3703,7 @@
             "slug": "roll-a-kernel-security-patch-to-200-servers",
             "title": "Roll a Kernel Security Patch to 200 Servers",
             "scenario": "Plan canary, wave and rollback steps for an urgent kernel patch, then check compliance reports for stragglers.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
