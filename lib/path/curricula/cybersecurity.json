@@ -4091,7 +4091,7 @@
             "slug": "harden-the-customer-portal",
             "title": "Harden the Customer Portal",
             "scenario": "The portal passed review but headers and sessions are weak. Apply defences and verify them.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
