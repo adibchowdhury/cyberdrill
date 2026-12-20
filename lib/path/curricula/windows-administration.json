@@ -5778,7 +5778,7 @@
             "slug": "respond-to-a-compromised-server",
             "title": "Respond to a Compromised Server",
             "scenario": "An attacker got in through a weak account. Scope it, contain it, remove every foothold and recover.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

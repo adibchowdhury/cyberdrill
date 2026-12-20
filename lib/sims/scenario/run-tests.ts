@@ -976,3 +976,30 @@ test("Recovery plan lab: the mistakes the lessons warn about are rejected", () =
 });
 
 console.log(`scenario: ${passed} tests passed`);
+
+test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "incident-response", "respond-to-a-compromised-server")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Containment is not part of preparation.
+  assert.equal(isCorrect(part("phases"), { "plan-p": "prep", "triage-p": "detect", "stop-p": "prep", "review-p": "post" }), false);
+  // Logs are the last thing to collect, not the first.
+  assert.equal(isCorrect(part("volatility"), ["logs", "disk", "network", "memory"]), false);
+  // Rebooting and writing to the compromised disk destroy evidence.
+  assert.equal(isCorrect(part("handling"), ["share", "evtx", "hash", "others", "reboot"]), false);
+  assert.equal(isCorrect(part("handling"), ["share", "evtx", "hash", "others", "install"]), false);
+  // Powering off loses memory; a password reset alone leaves the sessions open.
+  assert.equal(isCorrect(part("contain"), "a"), false);
+  assert.equal(isCorrect(part("contain"), "b"), false);
+  assert.equal(isCorrect(part("contain"), "d"), false);
+  // Genuine software entries are not persistence.
+  assert.equal(isCorrect(part("persistence"), ["task", "admin", "wmi", "veeam", "onedrive"]), false);
+  // The newest backup is after the compromise.
+  assert.equal(isCorrect(part("restore"), "a"), false);
+  assert.equal(isCorrect(part("restore"), "b"), false);
+  // Reconnecting before verifying, or restoring before rebuilding, is wrong.
+  assert.equal(isCorrect(part("recovery"), ["restore", "rebuild", "verify", "reconnect", "reenable"]), false);
+  assert.equal(isCorrect(part("recovery"), ["rebuild", "restore", "reconnect", "verify", "reenable"]), false);
+  // The root cause is not a recommendation.
+  assert.equal(isCorrect(part("report"), { "t-s": "timeline", "r-s": "recs", "i-s": "scope", "f-s": "rootcause" }), false);
+});

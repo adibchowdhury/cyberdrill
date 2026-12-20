@@ -7091,4 +7091,184 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "incident-response",
+    slug: "respond-to-a-compromised-server",
+    ticket: {
+      id: "INC-2057",
+      title: "Respond to a Compromised Server",
+      priority: "Critical",
+      from: "Security Alert, escalated to Priya Raman, IT Director",
+      request:
+        "An attacker got into HQ-APP01 through a weak account. You are the incident lead. Work out the order of the response, collect evidence without destroying it, contain the incident, remove every foothold, recover from a clean restore point and make sure the report is useful.",
+      requirements: [
+        "Use the evidence on this page: the alert, the findings on HQ-APP01 and the backup list.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alert",
+        title: "Security alert",
+        kind: "note",
+        body:
+          "INC-2057, Critical. Event ID 4624 (successful logon) for svc-reports on HQ-APP01 from 203.0.113.50 at 2026-12-10 03:40 UTC, after 212 failed logons (4625) from the same address in the previous hour. The same account also logged on to HQ-FS02 at 03:55 UTC. svc-reports has a short password and no multifactor authentication.",
+      },
+      {
+        id: "findings",
+        title: "Findings on HQ-APP01",
+        kind: "log",
+        body:
+          "PS> Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\\Microsoft\\*' }\nTaskName     TaskPath  State\nUpdateCheck  \\         Ready      (runs powershell.exe from C:\\Users\\Public\\u.ps1)\nVeeamAgentJob \\        Ready      (vendor backup job)\n\nPS> Get-LocalGroupMember -Group Administrators\nHQ-APP01\\Administrator\nHQ\\Domain Admins\nHQ-APP01\\svc_backup2    (created 2026-12-10 04:02 UTC)\n\nPS> Get-CimInstance -Namespace root\\subscription -ClassName __EventFilter\nName: WinUpdFilter   (starts u.ps1 every 30 minutes)\n\nPS> Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run'\nOneDrive    C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe",
+      },
+      {
+        id: "backups",
+        title: "Backup sets for HQ-APP01",
+        kind: "table",
+        body:
+          "Version | Backup time (UTC)\nA | 2026-12-07 22:00\nB | 2026-12-09 22:00\nC | 2026-12-11 22:00\nD | 2026-12-12 22:00",
+      },
+    ],
+    parts: [
+      {
+        id: "phases",
+        kind: "table",
+        lesson: 1,
+        prompt: "Place each piece of work in the incident response phase it belongs to.",
+        columns: ["Phase"],
+        rows: [
+          { id: "plan", label: "Central event logs, a contact list and a named incident lead set up beforehand", cells: [{ id: "plan-p", column: "Phase" }] },
+          { id: "triage", label: "Confirming the alert is real and rating its severity", cells: [{ id: "triage-p", column: "Phase" }] },
+          { id: "stop", label: "Disabling the account, isolating the server and rebuilding it", cells: [{ id: "stop-p", column: "Phase" }] },
+          { id: "review", label: "The lessons-learned meeting and the written report", cells: [{ id: "review-p", column: "Phase" }] },
+        ],
+        options: [
+          { id: "prep", label: "Preparation" },
+          { id: "detect", label: "Detection and analysis" },
+          { id: "contain", label: "Containment, eradication and recovery" },
+          { id: "post", label: "Post-incident activity" },
+        ],
+        answer: { "plan-p": "prep", "triage-p": "detect", "stop-p": "contain", "review-p": "post" },
+        explanation:
+          "Lesson 1: the four NIST phases are preparation, detection and analysis, containment, eradication and recovery, and post-incident activity. The phases are a loop, so new findings (like the second server HQ-FS02) can send you back to analysis.",
+      },
+      {
+        id: "volatility",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put what you collect from HQ-APP01 in order of volatility, most short-lived first.",
+        items: [
+          { id: "logs", label: "Event logs, exported as .evtx files" },
+          { id: "disk", label: "Files and the disk" },
+          { id: "memory", label: "Memory and the running process list" },
+          { id: "network", label: "Network connections and logged-on sessions" },
+        ],
+        answer: ["memory", "network", "disk", "logs"],
+        explanation:
+          "Lesson 2: collect the data that disappears fastest first: memory and running processes, then network connections and sessions, then files and the disk, then logs. Rebooting would lose the first two straight away.",
+      },
+      {
+        id: "handling",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which actions are right for collecting evidence from HQ-APP01? Choose all that apply.",
+        options: [
+          { id: "share", label: "Save the output to a trusted share or USB drive, not to the server's own disk" },
+          { id: "evtx", label: "Export the Security, System and PowerShell logs with wevtutil epl so every field is kept" },
+          { id: "hash", label: "Hash every collected file with Get-FileHash and keep a record of who collected what and when" },
+          { id: "others", label: "Also export the logs that saw the same activity from the domain controller, VPN and firewall" },
+          { id: "reboot", label: "Reboot the server first to make sure it is in a safe state" },
+          { id: "install", label: "Install a new forensic tool on HQ-APP01 and write the results to C:\\" },
+        ],
+        answer: ["share", "evtx", "hash", "others"],
+        explanation:
+          "Lesson 2: use the smallest footprint, save evidence away from the suspect disk, hash it for chain of custody and gather logs from other systems that saw the activity. A reboot loses memory, and installing tools and writing to the server's own disk overwrite evidence.",
+      },
+      {
+        id: "contain",
+        kind: "single",
+        lesson: 3,
+        prompt: "The alert shows svc-reports on HQ-APP01 and also on HQ-FS02. What is the right containment?",
+        options: [
+          { id: "a", label: "Power off HQ-APP01 straight away and reset the password on svc-reports." },
+          { id: "b", label: "Reset the password on svc-reports and leave its open sessions running so users are not disturbed." },
+          { id: "c", label: "Disable svc-reports, log off its sessions, isolate HQ-APP01 but keep it powered on, and search 4624 events for the account on other servers, starting with HQ-FS02." },
+          { id: "d", label: "Disable the network adapter on HQ-APP01 from the Remote Desktop session you are using." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 3: disable the account and end its sessions, isolate rather than power off so memory is kept, and search for the account's logons on other systems because every machine it touched is suspect. A password reset while a session is open lets the attacker keep access, and disabling the adapter over your own remote session cuts you off.",
+      },
+      {
+        id: "persistence",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which findings on HQ-APP01 are the attacker's persistence and must be removed (after recording them)? Choose all that apply.",
+        options: [
+          { id: "task", label: "Scheduled task UpdateCheck, which runs powershell.exe from C:\\Users\\Public\\u.ps1" },
+          { id: "admin", label: "Local administrator svc_backup2, created at 04:02 UTC on 10 December" },
+          { id: "wmi", label: "WMI event filter WinUpdFilter, which starts u.ps1 every 30 minutes" },
+          { id: "veeam", label: "Scheduled task VeeamAgentJob, the vendor backup job" },
+          { id: "onedrive", label: "The OneDrive entry in the HKLM Run key, pointing to the Microsoft OneDrive folder" },
+        ],
+        answer: ["task", "admin", "wmi"],
+        explanation:
+          "Lesson 4: persistence includes scheduled tasks, new accounts in Administrators and WMI event subscriptions that survive reboots and password resets. The vendor backup job and the OneDrive Run entry point to genuine software paths. Deleting only the file would leave the task and the WMI filter to download it again.",
+      },
+      {
+        id: "restore",
+        kind: "single",
+        lesson: 5,
+        prompt: "The rebuilt HQ-APP01 needs its data. The first successful attacker logon was at 03:40 UTC on 10 December. Which backup set do you restore data from?",
+        options: [
+          { id: "a", label: "Set D, 12 December, because it is the newest." },
+          { id: "b", label: "Set C, 11 December, because it is after the clean-up started." },
+          { id: "c", label: "Set A, 7 December, because older is always safer." },
+          { id: "d", label: "Set B, 9 December, the newest set taken before the attacker got in." },
+        ],
+        answer: "d",
+        explanation:
+          "Lesson 5: choose a restore point from before the earliest malicious activity. Sets C and D were taken after the attacker was present and may carry their changes. Set A is clean but loses two days of data for no reason.",
+      },
+      {
+        id: "recovery",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the recovery of HQ-APP01 in the right order.",
+        items: [
+          { id: "reconnect", label: "Reconnect it to a restricted segment, turn up logging and watch for the IOCs" },
+          { id: "rebuild", label: "Rebuild it from the trusted image" },
+          { id: "reenable", label: "Re-enable the accounts with new passwords and multifactor authentication" },
+          { id: "verify", label: "Patch it, apply the hardened configuration and check that the persistence is absent" },
+          { id: "restore", label: "Restore the data from set B and reinstall the application from trusted media" },
+        ],
+        answer: ["rebuild", "restore", "verify", "reconnect", "reenable"],
+        explanation:
+          "Lessons 4 and 5: rebuild from a trusted image, restore data (not programs) from before the compromise, verify before reconnecting, bring the server back to a restricted segment with heightened monitoring, and only then re-enable accounts, with changed passwords and MFA where it was missing.",
+      },
+      {
+        id: "report",
+        kind: "table",
+        lesson: 6,
+        prompt: "Put each line of the incident report under the right section.",
+        columns: ["Report section"],
+        rows: [
+          { id: "t", label: "03:40 UTC: first successful logon for svc-reports from 203.0.113.50", cells: [{ id: "t-s", column: "Report section" }] },
+          { id: "r", label: "The attacker guessed a short password on an account with no multifactor authentication", cells: [{ id: "r-s", column: "Report section" }] },
+          { id: "i", label: "Two servers and one account affected, no data theft found", cells: [{ id: "i-s", column: "Report section" }] },
+          { id: "f", label: "Enforce MFA and audit service account passwords: owner Priya Raman, due 29 January", cells: [{ id: "f-s", column: "Report section" }] },
+        ],
+        options: [
+          { id: "timeline", label: "Timeline" },
+          { id: "rootcause", label: "Root cause" },
+          { id: "scope", label: "Scope and impact" },
+          { id: "recs", label: "Lessons learned and recommendations" },
+        ],
+        answer: { "t-s": "timeline", "r-s": "rootcause", "i-s": "scope", "f-s": "recs" },
+        explanation:
+          "Lesson 6: the timeline holds dated events in UTC, the root cause says how the attacker got in, scope and impact list the hosts, accounts and business effect, and each recommendation has an owner and a date so it actually gets done.",
+      },
+    ],
+  },
 ];
