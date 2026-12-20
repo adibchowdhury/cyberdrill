@@ -2976,7 +2976,7 @@
             "slug": "test-the-disaster-recovery-network-failover",
             "title": "Prove the Network Survives the Loss of the Primary Data Center",
             "scenario": "Leadership wants evidence that the network fails over to the second site. Plan and run a failover test, then document what broke.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

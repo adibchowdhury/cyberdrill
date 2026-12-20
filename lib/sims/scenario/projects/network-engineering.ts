@@ -8611,4 +8611,147 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "data-center-interconnect-and-resiliency",
+    slug: "test-the-disaster-recovery-network-failover",
+    ticket: {
+      id: "NET-6001",
+      title: "Prove the Network Survives the Loss of the Primary Data Center",
+      priority: "High",
+      from: "Marcus Webb, Chief Information Officer",
+      request:
+        "The board asked for evidence that the company keeps running if the Dallas data center is lost. We have a second site in Denver. I want a failover test planned and run, and a list of what broke. Here is what we know about the setup. Tell me what the test must cover and how to run it safely.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the design summary, the last test log and the business targets.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Marcus",
+        kind: "email",
+        body:
+          "Hi,\nThe sites are linked and the servers are copied to Denver. Nobody has ever tested a failover. Sales is nervous about downtime and Finance wants it done this month. Can we just switch Dallas off on a Saturday and see?\nThanks,\nMarcus",
+      },
+      {
+        id: "design",
+        title: "Design summary",
+        kind: "table",
+        body:
+          "Item | Dallas (primary) | Denver (standby)\nPublic prefix 203.0.113.0/24 | Advertised with BGP, local preference 200 | Advertised with BGP, local preference 100\nBFD | Not enabled | Not enabled\nDNS for shop.example.com | TTL 86400 (1 day) | Same record\nDirectory, NTP, certificate services | Running | Not deployed\nVLAN 40 (app servers) | Stretched to Denver | Stretched to Denver\nData replication | Asynchronous to Denver every 15 minutes | \nDCI | One leased circuit via one provider | Same circuit",
+      },
+      {
+        id: "last",
+        title: "Last unplanned outage (summary)",
+        kind: "log",
+        body:
+          "A fibre cut took the single DCI circuit down. BGP took about 90 seconds to notice. Two hours later users still could not log in at Denver because the directory servers existed only in Dallas. Existing sessions on the firewalls dropped.",
+      },
+      {
+        id: "targets",
+        title: "Business targets",
+        kind: "note",
+        body:
+          "Shop and payments: RTO 30 minutes, RPO 15 minutes. Internal reporting: RTO 8 hours, RPO 24 hours.",
+      },
+    ],
+    parts: [
+      {
+        id: "gaps",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which findings from the evidence would stop the failover from meeting the shop's targets? Pick all that apply.",
+        options: [
+          { id: "dir", label: "Directory, NTP and certificate services exist only in Dallas, so Denver cannot authenticate users" },
+          { id: "bfd", label: "BFD is not enabled, so BGP takes about 90 seconds to notice a dead neighbour" },
+          { id: "ttl", label: "A one-day DNS TTL means clients keep the old answer long after a change" },
+          { id: "single", label: "One circuit through one provider is one failure, so a single cut separates the sites" },
+          { id: "rpo", label: "Replication every 15 minutes is fine, so it is not a finding for the shop's 15-minute RPO" },
+        ],
+        answer: ["dir", "bfd", "ttl", "single"],
+        explanation:
+          "Lessons 2 and 4: dependencies must exist at the surviving site, BFD speeds up failure detection, DNS failover is only as fast as the TTL, and two circuits that share a path or provider are one failure. Asynchronous replication every 15 minutes can lose up to the full interval, so it only just matches the stated RPO and leaves no margin, but it is not what stops failover.",
+      },
+      {
+        id: "steer",
+        kind: "single",
+        lesson: 4,
+        prompt: "Both sites advertise the shop's prefix by BGP. How does traffic move to Denver when Dallas is lost?",
+        options: [
+          { id: "a", label: "Dallas's advertisement disappears and traffic follows the remaining route from Denver, whose lower local preference only matters while both exist" },
+          { id: "b", label: "Denver must be reconfigured by hand with a higher local preference first" },
+          { id: "c", label: "Traffic never moves automatically, since BGP cannot withdraw routes" },
+          { id: "d", label: "The firewall connection tables move traffic" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: with both sites advertising a prefix, traffic goes to the preferred one. When that site fails its advertisement is withdrawn and traffic moves to the other.",
+      },
+      {
+        id: "l2",
+        kind: "single",
+        lesson: 3,
+        prompt: "VLAN 40 is stretched between the sites. What is the main risk, and what do you recommend?",
+        options: [
+          { id: "a", label: "A loop or broadcast storm in one site can affect the other because they share a failure domain; use routed Layer 3 with per-site subnets and fail over by DNS or a load balancer, or stretch only the VLANs that truly need it" },
+          { id: "b", label: "No risk, because stretched VLANs are isolated by the DCI" },
+          { id: "c", label: "Stretching improves resilience, so stretch every VLAN" },
+          { id: "d", label: "The risk is only that the VLAN number is too low" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: stretching Layer 2 carries BUM traffic across the DCI and joins the sites' failure domains. Prefer routed Layer 3 between sites, and if you must stretch, do it narrowly.",
+      },
+      {
+        id: "scope",
+        kind: "single",
+        lesson: 5,
+        prompt: "Marcus asks if you can switch off Dallas on a Saturday and see. What should the first test be?",
+        options: [
+          { id: "a", label: "Agree a measurable scope and approval first, capture a baseline, and start with a small, reversible test such as shutting a BGP session or the DCI interface, with a rollback point" },
+          { id: "b", label: "Pull the power on the whole Dallas site, because that is the most realistic" },
+          { id: "c", label: "Test with no announcement so the team's reactions are honest" },
+          { id: "d", label: "Skip the test and trust the design diagram" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a real failover test can cause an outage, so agree scope, approval and a window, capture the baseline, simulate the failure the way it really happens and start small. A whole-site power loss needs far more preparation.",
+      },
+      {
+        id: "run",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the test steps in order.",
+        items: [
+          { id: "fail", label: "Trigger the failure and note the start time" },
+          { id: "time", label: "Time when monitoring noticed, when traffic moved and when the shop worked" },
+          { id: "baseline", label: "Capture the baseline: routes, BGP neighbours, DNS answers and key metrics" },
+          { id: "check", label: "Test the shop from outside the site as a user, not from a dashboard inside" },
+          { id: "write", label: "Roll back, then write up what worked, what failed, and actions with owners and dates" },
+          { id: "approve", label: "Get approval, a window and a rollback point agreed with the people affected" },
+        ],
+        answer: ["approve", "baseline", "fail", "time", "check", "write"],
+        explanation:
+          "Lesson 5: approval and a window come first, then the baseline, then the failure with timing, a user-side check, and finally the write-up with actions. Repeat the test after the fixes.",
+      },
+      {
+        id: "pass",
+        kind: "multi",
+        lesson: 5,
+        prompt: "After the test, which results should count as a pass for the shop? Pick all that apply.",
+        options: [
+          { id: "app", label: "Users reach the shop at Denver and complete a checkout end to end" },
+          { id: "rto", label: "The measured recovery time is within the 30-minute RTO, with detection and failover times recorded" },
+          { id: "rpo", label: "The data at Denver is no older than the 15-minute RPO" },
+          { id: "routes", label: "The routes moved, so it passes whatever the application does" },
+          { id: "quiet", label: "The test ran only at a quiet time, so no one needs to check under load" },
+        ],
+        answer: ["app", "rto", "rpo"],
+        explanation:
+          "Lessons 1 and 5: judge the result against the business RTO and RPO and check the application from the user's side. Moved routes alone are not a pass, and a quiet-period-only test misses what happens under load.",
+      },
+    ],
+  },
 ];
