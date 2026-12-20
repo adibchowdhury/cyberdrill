@@ -4990,7 +4990,7 @@
             "slug": "move-secrets-out-of-config-files",
             "title": "Move Secrets out of Config Files",
             "scenario": "Connection strings sit in app config files. Move them into a key vault with managed identity access.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
