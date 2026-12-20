@@ -2129,7 +2129,7 @@
             "slug": "capture-evidence-from-a-server-that-will-not-boot-after-patching",
             "title": "Server Will Not Boot After Patching",
             "scenario": "A server hangs after a kernel update. Boot into an emergency target, rebuild the initramfs and capture a crash dump for the vendor.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
