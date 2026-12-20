@@ -1413,6 +1413,22 @@ test("Centralized logging lab: the mistakes the lessons warn about are rejected"
   assert.equal(isCorrect(part("retention"), ["default"]), false);
 });
 
+test("Storage lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "storage-troubleshooting", "rescue-a-failing-data-volume")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Repairing before copying, running chkdsk /r on a failing disk and deleting data are wrong.
+  assert.equal(isCorrect(part("first"), "chkdsk"), false);
+  assert.equal(isCorrect(part("first"), "delete"), false);
+  assert.equal(isCorrect(part("capacity"), ["rotate", "owner", "alert", "winsxs"]), false);
+  assert.equal(isCorrect(part("capacity"), ["ledgers"]), false);
+  assert.equal(isCorrect(part("chkdsk-r"), "yes"), false);
+  assert.equal(isCorrect(part("replace"), "smart"), false);
+  assert.equal(isCorrect(part("recover"), ["versions", "robocopy", "verify", "install"]), false);
+  assert.equal(isCorrect(part("recover"), ["heroic"]), false);
+  assert.equal(isCorrect(part("perf"), "buy"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
