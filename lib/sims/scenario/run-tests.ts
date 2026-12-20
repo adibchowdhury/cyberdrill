@@ -830,4 +830,19 @@ test("Security career lab: the mistakes the lessons warn about are rejected", ()
   assert.equal(isCorrect(part("plan"), ["goals", "sources", "practise", "review"]), true);
 });
 
+test("Encryption lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "encryption-and-key-management", "plan-encryption-for-customer-data")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Encryption at rest is not a cure-all, internal traffic still needs TLS, and a key in a repository is exposed.
+  assert.equal(isCorrect(part("safe"), "b"), false);
+  assert.equal(isCorrect(part("tls"), ["dbtls", "lb", "vpn", "trusted"]), false);
+  assert.equal(isCorrect(part("tls"), ["dbtls", "lb", "vpn", "tde"]), false);
+  assert.equal(isCorrect(part("keyhome"), "b"), false);
+  assert.equal(isCorrect(part("keyhome"), "d"), false);
+  assert.equal(isCorrect(part("keyaccess"), ["separate", "mfa", "alert", "wait", "all"]), false);
+  assert.equal(isCorrect(part("certs"), ["inventory", "alerts", "acme", "newkey", "selfsigned"]), false);
+  assert.equal(isCorrect(part("lifecycle"), ["generate", "store", "use", "retire", "rotate", "destroy"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);

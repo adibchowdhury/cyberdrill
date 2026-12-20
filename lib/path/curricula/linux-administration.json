@@ -5910,7 +5910,7 @@
             "slug": "recover-a-server-with-a-lost-root-password",
             "title": "Recover a Server With a Lost Root Password",
             "scenario": "Nobody knows the root password.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
