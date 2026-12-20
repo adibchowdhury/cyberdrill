@@ -1217,4 +1217,151 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "name-resolution-and-hostnames",
+    slug: "fix-an-application-that-cannot-resolve-a-name",
+    ticket: {
+      id: "INC-3027",
+      title: "Fix an Application That Cannot Resolve a Name",
+      priority: "High",
+      from: "Dana Fisher, Application Owner",
+      request:
+        "The orders app on app01 says it cannot reach its database host db01 and times out. The database team says db01 is up and was moved to a new address last month. Find out why, fix it at the right layer and prove it.",
+      requirements: [
+        "Use the evidence on this page: Dana's note and the output from app01.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: orders app cannot reach db01\n\nHi,\nSince last week the orders app on app01 times out when it connects to db01. Other servers connect fine. The database team moved db01 to a new server last month and updated DNS. I do not want anyone changing DNS or the database. Please fix app01 and show me it works.\nThanks, Dana",
+      },
+      {
+        id: "lookups",
+        title: "Lookups from app01",
+        kind: "log",
+        body:
+          "$ getent hosts db01\n192.168.10.30   db01.corp.example.com db01\n\n$ dig +short db01.corp.example.com\n192.168.10.40\n\n$ dig @192.168.10.2 db01.corp.example.com +short\n192.168.10.40\n\n$ ping -c1 -W2 192.168.10.30\n1 packets transmitted, 0 received, 100% packet loss",
+      },
+      {
+        id: "files",
+        title: "Name resolution files on app01",
+        kind: "log",
+        body:
+          "$ grep '^hosts' /etc/nsswitch.conf\nhosts:      files dns\n\n$ cat /etc/hosts\n127.0.0.1   localhost\n192.168.10.20  app01.corp.example.com app01\n192.168.10.30  db01.corp.example.com db01   # old db server\n\n$ ls -l /etc/resolv.conf\nlrwxrwxrwx 1 root root 39 Nov  3 /etc/resolv.conf -> ../run/systemd/resolve/stub-resolv.conf\n\n$ resolvectl status | grep -E 'DNS Servers|DNS Domain'\n     DNS Servers: 192.168.10.2 192.168.10.3\n      DNS Domain: corp.example.com",
+      },
+    ],
+    parts: [
+      {
+        id: "disagree",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "getent hosts db01 answers 192.168.10.30 but dig answers 192.168.10.40. What does the disagreement tell you?",
+        options: [
+          { id: "a", label: "The application is being given an answer that does not come from DNS, because getent follows nsswitch and dig talks to DNS directly. DNS is correct." },
+          { id: "b", label: "DNS is down, because dig and getent should always match." },
+          { id: "c", label: "dig is wrong, because applications never use DNS." },
+          { id: "d", label: "The DNS record has a very long TTL and will fix itself in time." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: getent hosts resolves the way applications do, through nsswitch, while dig asks DNS and ignores /etc/hosts. When they disagree, a local source is overriding DNS. Both DNS servers return the new address, so DNS is not the fault.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each command, does it read /etc/hosts when it resolves db01?",
+        columns: ["Reads /etc/hosts?"],
+        rows: [
+          { id: "getent", label: "getent hosts db01", cells: [{ id: "getent-v", column: "Reads /etc/hosts?" }] },
+          { id: "dig", label: "dig +short db01.corp.example.com", cells: [{ id: "dig-v", column: "Reads /etc/hosts?" }] },
+          { id: "digat", label: "dig @192.168.10.2 db01.corp.example.com", cells: [{ id: "digat-v", column: "Reads /etc/hosts?" }] },
+          { id: "app", label: "The orders app calling getaddrinfo()", cells: [{ id: "app-v", column: "Reads /etc/hosts?" }] },
+        ],
+        options: [
+          { id: "yes", label: "Yes, through nsswitch" },
+          { id: "no", label: "No, it queries DNS directly" },
+          { id: "short", label: "Only for short names with no dots" },
+          { id: "root", label: "Only when run as root" },
+        ],
+        answer: {
+          "getent-v": "yes",
+          "dig-v": "no",
+          "digat-v": "no",
+          "app-v": "yes",
+        },
+        explanation:
+          "Lessons 1 and 4: applications and getent follow nsswitch, which checks files before dns. dig never reads /etc/hosts and uses only the server in resolv.conf or the one you name with @server, which is why testing with dig alone hid the problem.",
+      },
+      {
+        id: "why",
+        kind: "single",
+        lesson: 2,
+        prompt: "Why does the old address win over DNS on app01?",
+        options: [
+          { id: "a", label: "nsswitch.conf says hosts: files dns, so /etc/hosts is checked first and its stale db01 line is returned before DNS is asked." },
+          { id: "b", label: "resolv.conf lists the DNS servers in the wrong order." },
+          { id: "c", label: "systemd-resolved is caching the old answer from last month." },
+          { id: "d", label: "The search domain makes db01 resolve to a different host." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: with hosts: files dns the local file is consulted first, so a stale entry for a server that moved overrides the correct DNS record. Both nameservers return .40, and the cache is not what produced .30.",
+      },
+      {
+        id: "layer",
+        kind: "single",
+        lesson: 2,
+        prompt: "Where should the fix be made, given Dana's request?",
+        options: [
+          { id: "a", label: "On app01: remove the stale db01 line from /etc/hosts (or correct it to 192.168.10.40) and let DNS answer." },
+          { id: "b", label: "On the DNS servers: change the db01 record back to 192.168.10.30." },
+          { id: "c", label: "On the database server: give it the old address 192.168.10.30 again." },
+          { id: "d", label: "In /etc/resolv.conf: edit it and change the nameserver order." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the fault is local config, so fix it at that layer. Removing the entry lets DNS answer, which keeps one source of truth if db01 moves again; pinning the new address in the hosts file would repeat the problem. Changing DNS or the database would break every server that already works.",
+      },
+      {
+        id: "resolvconf",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which statements about this machine's resolver setup are true? Select every one.",
+        options: [
+          { id: "a", label: "/etc/resolv.conf is a symlink managed by systemd-resolved, so hand edits would be overwritten." },
+          { id: "b", label: "127.0.0.53 in resolv.conf is the local stub; the real servers (192.168.10.2 and .3) are configured per link and shown by resolvectl status." },
+          { id: "c", label: "resolvectl flush-caches clears the resolver cache after a DNS fix, but it would not have changed the /etc/hosts answer." },
+          { id: "d", label: "The resolv.conf file is the first place to look for a stale db01 address." },
+          { id: "e", label: "Pointing /etc/resolv.conf at a static file is the recommended way to fix split DNS." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: with systemd-resolved, resolv.conf is generated and points at the 127.0.0.53 stub, servers are per link, and flushing the cache affects DNS answers, not /etc/hosts. A stale address lives in /etc/hosts, and bypassing the stub with a static file breaks split DNS.",
+      },
+      {
+        id: "verify",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the work in a sensible order, from reproducing the fault to proving the fix.",
+        items: [
+          { id: "verify", label: "Run getent hosts db01 and dig +short again; both must give 192.168.10.40, then have the app reconnect" },
+          { id: "fix", label: "Remove the stale db01 line from /etc/hosts (keep a copy of the file first)" },
+          { id: "reproduce", label: "Reproduce: run getent hosts db01 and dig +short db01.corp.example.com" },
+          { id: "check", label: "Read /etc/nsswitch.conf and /etc/hosts to see which source returned the old address" },
+          { id: "dns", label: "Ask the DNS servers directly with dig @192.168.10.2 to rule out DNS" },
+        ],
+        answer: ["reproduce", "dns", "check", "fix", "verify"],
+        explanation:
+          "Lessons 1 to 4: reproduce the way the app resolves and the way DNS answers, confirm DNS is right, find the source that overrides it, change the one faulty entry, and verify with the same two commands, since only both agreeing proves the app now gets the DNS answer.",
+      },
+    ],
+  },
 ];
