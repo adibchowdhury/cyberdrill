@@ -6383,6 +6383,192 @@ export const scenarioProjects: ScenarioProject[] = [
   },
   {
     path: "cybersecurity",
+    module: "vulnerability-scanning",
+    slug: "run-and-read-a-scan-report",
+    ticket: {
+      id: "REQ-4040",
+      title: "Run and Read a Scan Report",
+      priority: "Normal",
+      from: "Ines Duarte, Infrastructure Manager, Northwind Dental Group",
+      request:
+        "The scan of the server subnet finished. Make sense of the report and tell each owner what matters.",
+      requirements: [
+        "Use the evidence on this page: the approved scope, the scan run record, the report summary and the findings.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "scope",
+        title: "Approved scope record",
+        kind: "note",
+        body:
+          "Scan name:   Server subnet, monthly\nTargets:     192.0.2.0/24 (servers)\nExcluded:    192.0.2.250 (building controller, fragile)\nWindow:      Saturday 01:00-05:00\nPolicy:      Credentialed, safe checks on\nApproved by: Ines Duarte (Infrastructure Manager)\nContact:     security on-call, ext. 5500",
+      },
+      {
+        id: "run",
+        title: "Scan run record",
+        kind: "log",
+        body:
+          "Started:       Tuesday 10:30\nTargets:       192.0.2.0/24, 198.51.100.0/24\nExclusions:    none\nPolicy:        Credentialed, safe checks off\nPlugin feed:   last updated 41 days ago\nHosts scanned: 31 of 31 responding hosts",
+      },
+      {
+        id: "summary",
+        title: "Report by host: unauthenticated and authenticated results",
+        kind: "table",
+        body:
+          "Host          Role              Unauth    Auth      Credential status\n192.0.2.10    File server       4         37        OK\n192.0.2.11    Finance database  4         5         Login failed\n192.0.2.12    Linux web server  6         6         OK\n192.0.2.15    Domain member     3         29        OK",
+      },
+      {
+        id: "findings",
+        title: "Selected findings",
+        kind: "table",
+        body:
+          "F1  192.0.2.12:22   OpenSSH 8.9p1 on Ubuntu reported vulnerable. Evidence: banner only. Host package changelog lists the security fix.\nF2  192.0.2.10:445  Missing Windows security updates since October, remote code execution, known to be exploited. Evidence: installed update list (credentialed).\nF3  192.0.2.12:443  Web server flaw reported. Evidence: the reply came from the load balancer, which fronts a different product.\nF4  192.0.2.15      Missing update KB-A. The same missing update produces 14 separate lines on this host.\nF5  192.0.2.15:3389 Remote Desktop flaw reported. Evidence: the vulnerable feature is disabled by policy and a firewall blocks the port from outside the management subnet.",
+      },
+    ],
+    parts: [
+      {
+        id: "feed",
+        kind: "single",
+        lesson: 1,
+        prompt: "The run record shows the plugin feed was last updated 41 days ago. What does that mean for the report?",
+        options: [
+          { id: "a", label: "Nothing; the feed only affects the speed of the scan" },
+          { id: "b", label: "Newer flaws are missing from the checks, so a clean result cannot be trusted until the feed is updated and the host is scanned again" },
+          { id: "c", label: "The report is fully accurate because scanners ignore the feed age" },
+          { id: "d", label: "Every finding in the report is a false positive" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: checks (plugins or NVTs) are updated daily, so a scanner with an old feed misses new flaws. Check the last-updated date before a scan and do not trust a clean report from an out-of-date feed.",
+      },
+      {
+        id: "scopechecks",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Compare the run record with the approved scope. Which problems do you report? Choose all that apply.",
+        options: [
+          { id: "range", label: "198.51.100.0/24 was scanned but is not in the approved scope" },
+          { id: "excl", label: "The fragile building controller 192.0.2.250 was not excluded" },
+          { id: "window", label: "The scan ran on Tuesday at 10:30, outside the agreed Saturday window" },
+          { id: "safe", label: "Safe checks were switched off, but the approved policy has them on" },
+          { id: "cred", label: "The scan used a credentialed policy, which is not allowed" },
+        ],
+        answer: ["range", "excl", "window", "safe"],
+        explanation:
+          "Lesson 2: scope is the agreed list of targets, exclusions, timing and policy. This run differs on all four: an extra range, a fragile device left in, the wrong time and safe checks off. A credentialed policy is what the scope asks for.",
+      },
+      {
+        id: "creds",
+        kind: "table",
+        lesson: 3,
+        prompt: "For each host, decide how to treat its result in the report.",
+        columns: ["Host", "Decision"],
+        rows: [
+          { id: "h10", label: "192.0.2.10: 4 unauthenticated, 37 authenticated, credential status OK", cells: [{ id: "h10", column: "Decision" }] },
+          { id: "h11", label: "192.0.2.11: 4 unauthenticated, 5 authenticated, login failed", cells: [{ id: "h11", column: "Decision" }] },
+          { id: "h12", label: "192.0.2.12: 6 unauthenticated, 6 authenticated, credential status OK", cells: [{ id: "h12", column: "Decision" }] },
+        ],
+        options: [
+          { id: "trust", label: "Credentials worked; use the result" },
+          { id: "fix", label: "Fix the login (firewall rule, expired password or permission) and rescan before trusting it" },
+          { id: "clean", label: "Report the host as nearly clean" },
+        ],
+        answer: { h10: "trust", h11: "fix", h12: "trust" },
+        explanation:
+          "Lesson 3: a short authenticated result is only meaningful if the login worked. 192.0.2.11 looks calm only because few checks ran, and it is the finance database. Check credential status per host first.",
+      },
+      {
+        id: "account",
+        kind: "single",
+        lesson: 3,
+        prompt: "The scan account will log in to every server. How should it be set up?",
+        options: [
+          { id: "a", label: "Reuse the domain administrator account because it always works" },
+          { id: "b", label: "A dedicated account used by nothing else, with the least privilege the scan needs, its secret in the scanner's vault, rotated, and an alert when it is used outside scan times" },
+          { id: "c", label: "Share one account between the scanner and the backup tool to save effort" },
+          { id: "d", label: "Use no account, because unauthenticated scans find the same things" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: the scanning account holds powerful access to every system it logs in to, so treat it as a sensitive credential: dedicated, least privilege, vaulted, rotated and monitored.",
+      },
+      {
+        id: "verdicts",
+        kind: "table",
+        lesson: 4,
+        prompt: "Decide each finding after reading its evidence.",
+        columns: ["Finding", "Verdict"],
+        rows: [
+          { id: "f1", label: "F1: OpenSSH 8.9p1 on 192.0.2.12 (banner only, package changelog shows the fix)", cells: [{ id: "f1", column: "Verdict" }] },
+          { id: "f2", label: "F2: missing Windows security updates on 192.0.2.10 (exploited, credentialed evidence)", cells: [{ id: "f2", column: "Verdict" }] },
+          { id: "f3", label: "F3: web flaw on 192.0.2.12:443 (reply came from the load balancer)", cells: [{ id: "f3", column: "Verdict" }] },
+          { id: "f4", label: "F4: missing update KB-A shown on 14 lines for 192.0.2.15", cells: [{ id: "f4", column: "Verdict" }] },
+          { id: "f5", label: "F5: Remote Desktop flaw on 192.0.2.15 (feature disabled by policy, port blocked)", cells: [{ id: "f5", column: "Verdict" }] },
+        ],
+        options: [
+          { id: "backport", label: "False positive: backported fix. Record an exception" },
+          { id: "real", label: "Real: validate it and report it as a priority" },
+          { id: "wrongdet", label: "False positive: wrong detection. Record an exception and rescan the real host" },
+          { id: "group", label: "Real: group the lines into one fix" },
+          { id: "comp", label: "Compensating control: record an exception with a reason and review date" },
+        ],
+        answer: { f1: "backport", f2: "real", f3: "wrongdet", f4: "group", f5: "comp" },
+        explanation:
+          "Lesson 4: a banner on a distribution package can look old after a backported fix, a proxy or load balancer can answer instead of the real system, and one missing update creates many lines, so group by fix. A flaw that is blocked by a disabled feature and a firewall is handled as a recorded exception, not deleted. F2 is credentialed evidence of an exploited flaw.",
+      },
+      {
+        id: "triageorder",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the triage steps in order.",
+        items: [
+          { id: "group", label: "Group the real findings by fix" },
+          { id: "sort", label: "Sort by severity and exposure" },
+          { id: "quality", label: "Confirm scan quality: scope, feed date, credential status and hosts covered" },
+          { id: "fp", label: "Mark false positives as exceptions, with a reason, approver and review date" },
+          { id: "validate", label: "Validate the top findings against the evidence" },
+        ],
+        answer: ["quality", "sort", "validate", "fp", "group"],
+        explanation:
+          "Lesson 4: confirm scan quality first, then sort by severity and exposure, validate the top findings, record false positives with a reason rather than deleting them, and group what is left by fix.",
+      },
+      {
+        id: "summaryparts",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Choose what belongs in the summary you send to the owner of 192.0.2.10.",
+        options: [
+          { id: "host", label: "The host, the finding in plain words and why it matters" },
+          { id: "fix", label: "The fix and a due date from the patch policy, marked confirmed or reported by scanner" },
+          { id: "excluded", label: "A line saying which findings were removed as false positives and that a rescan will confirm the fix" },
+          { id: "all", label: "The raw 600-line export of every host in the subnet" },
+          { id: "blame", label: "A comment on how careless the team has been about patching" },
+        ],
+        answer: ["host", "fix", "excluded"],
+        explanation:
+          "Lesson 5: an owner report is specific and actionable: host, finding, why it matters, fix, due date and confidence, plus what was excluded and when you will rescan. Keep the raw export for analysts and avoid blame. Reports list weaknesses, so share them only with those who need them.",
+      },
+      {
+        id: "closing",
+        kind: "single",
+        lesson: 5,
+        prompt: "The finance owner says F2 is fixed. When do you close the ticket?",
+        options: [
+          { id: "a", label: "Now, because the owner said so" },
+          { id: "b", label: "After a rescan of the host confirms the update is installed" },
+          { id: "c", label: "After deleting the finding from the report" },
+          { id: "d", label: "Never; findings stay open permanently" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: after owners fix findings, rescan and close the ticket only when the scan confirms it.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
     module: "tabletop-exercises-and-lessons-learned",
     slug: "run-a-tabletop-exercise",
     ticket: {
@@ -6531,8 +6717,8 @@ export const scenarioProjects: ScenarioProject[] = [
         columns: ["Observation", "Type"],
         rows: [
           { id: "deputy", label: "No deputy is named for the IT lead in the plan", cells: [{ id: "deputy", column: "Type" }] },
-          { id: "number", label: "\"I think finance has the number\" for the payment freeze approver", cells: [{ id: "number", column: "Type" }] },
           { id: "owner", label: "\"Probably marketing\" will tell customers, but nobody holds the communications lead role", cells: [{ id: "owner", column: "Type" }] },
+          { id: "number", label: "\"I think finance has the number\" for the payment freeze approver", cells: [{ id: "number", column: "Type" }] },
           { id: "night", label: "The contact list has no out-of-hours numbers", cells: [{ id: "night", column: "Type" }] },
         ],
         options: [

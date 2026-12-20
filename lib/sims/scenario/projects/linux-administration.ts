@@ -3054,4 +3054,151 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "auditing-and-intrusion-prevention",
+    slug: "detect-changes-to-sensitive-files",
+    ticket: {
+      id: "REQ-3039",
+      title: "Detect Changes to Sensitive Files",
+      priority: "High",
+      from: "Rosa Delgado, Security Analyst",
+      request:
+        "Record every change to /etc/passwd and /etc/sudoers, and ban addresses with repeated failed SSH logins. Show a sample event so I can see it works.",
+      requirements: [
+        "Use the evidence on this page: Rosa's note, the rules file, the fail2ban settings and the log excerpts.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Rosa's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3039 audit and bans\n\nHi,\nThe server is Ubuntu 24.04 (web01). Our management network is 192.0.2.0/24 and it logs SSH to the journal. I want a record of who changes /etc/passwd and the sudoers files, a label that makes the events easy to find, and repeated SSH password failures banned for an hour. Keep the rules across reboots, and do not lock us out.\nRosa",
+      },
+      {
+        id: "rules",
+        title: "What was tried first",
+        kind: "log",
+        body:
+          "$ sudo auditctl -w /etc/passwd -p wa\n$ sudo auditctl -w /etc/sudoers -p wa\n$ sudo auditctl -l\n-w /etc/passwd -p wa\n-w /etc/sudoers -p wa\n\n(after a reboot)\n$ sudo auditctl -l\nNo rules",
+      },
+      {
+        id: "event",
+        title: "Sample ausearch output (raw, abridged)",
+        kind: "log",
+        body:
+          "$ sudo useradd audittest\n$ sudo ausearch -k identity -ts recent\ntype=SYSCALL msg=audit(1766200000.101:412): arch=c000003e syscall=257 success=yes exit=5 auid=1001 uid=0 comm=\"useradd\" exe=\"/usr/sbin/useradd\" key=\"identity\"\ntype=PATH msg=audit(1766200000.101:412): item=0 name=\"/etc/passwd\" nametype=NORMAL\n\nauid=1001 uid=0",
+      },
+      {
+        id: "f2b",
+        title: "/etc/fail2ban/jail.conf (edited) and status",
+        kind: "log",
+        body:
+          "[sshd]\nenabled  = true\nmaxretry = 3\nbantime  = 1h\n\n$ sudo fail2ban-client status sshd\nStatus for the jail: sshd\n|- Filter\n|  |- Currently failed: 0\n|  |- Total failed:     0\n`- Actions\n   |- Currently banned: 0\n\nMeanwhile: journalctl -u ssh shows 40 'Failed password' lines since morning.",
+      },
+    ],
+    parts: [
+      {
+        id: "persist",
+        kind: "single",
+        lesson: 2,
+        prompt: "Why did the watches disappear after the reboot, and what is the fix?",
+        options: [
+          { id: "a", label: "They were added only with auditctl. Put them in a .rules file under /etc/audit/rules.d/, run augenrules --load and check with auditctl -l." },
+          { id: "b", label: "auditd deletes watch rules when the log rotates. Increase max_log_file." },
+          { id: "c", label: "Watches only work on directories, so use /etc instead." },
+          { id: "d", label: "They need -e 2 to survive a reboot." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a rule added only with auditctl is lost at reboot. Rules kept under /etc/audit/rules.d/ are merged and loaded by augenrules --load. -e 2 only locks the configuration; it does not save rules.",
+      },
+      {
+        id: "rule-lines",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which lines belong in /etc/audit/rules.d/50-identity.rules to meet Rosa's request? Select every one.",
+        options: [
+          { id: "a", label: "-w /etc/passwd -p wa -k identity" },
+          { id: "b", label: "-w /etc/sudoers -p wa -k sudoers" },
+          { id: "c", label: "-w /etc/sudoers.d/ -p wa -k sudoers" },
+          { id: "d", label: "-w / -p rwxa -k everything" },
+          { id: "e", label: "-w /etc/passwd -p r" },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lessons 1 and 2: watch writes and attribute changes (wa) on the identity file and on sudoers, include the sudoers.d directory, and give each rule a key. Watching the whole filesystem for every access is noise that fills the disk, and a rule with no key is hard to find.",
+      },
+      {
+        id: "who",
+        kind: "single",
+        lesson: 1,
+        prompt: "In the sample event, uid=0 and auid=1001. Who made the change?",
+        options: [
+          { id: "a", label: "The login identity with auid 1001, who then used sudo. auid stays the original login, so uid=0 only shows the privilege used." },
+          { id: "b", label: "root, because uid=0 is the user who ran useradd." },
+          { id: "c", label: "Nobody can tell, because sudo hides the user." },
+          { id: "d", label: "The useradd package, because comm=\"useradd\"." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the audit user id keeps the original login through su and sudo. That is why audit records identify a person where a shell history or the effective uid cannot.",
+      },
+      {
+        id: "search",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each job to the command that does it.",
+        columns: ["Command"],
+        rows: [
+          { id: "r-key", label: "Show events with the key identity since a short time ago, with names instead of numbers", cells: [{ id: "c-key", column: "Command" }] },
+          { id: "r-list", label: "List the rules now loaded in the kernel", cells: [{ id: "c-list", column: "Command" }] },
+          { id: "r-fail", label: "Summarise failed events", cells: [{ id: "c-fail", column: "Command" }] },
+        ],
+        options: [
+          { id: "ausearch", label: "sudo ausearch -k identity -ts recent -i" },
+          { id: "auditctl", label: "sudo auditctl -l" },
+          { id: "aureport", label: "sudo aureport --failed" },
+        ],
+        answer: { "c-key": "ausearch", "c-list": "auditctl", "c-fail": "aureport" },
+        explanation:
+          "Lesson 2: ausearch finds events (-k for the key, -ts for the time, -i for names), auditctl -l lists what is loaded, and aureport summarises.",
+      },
+      {
+        id: "f2b-fault",
+        kind: "multi",
+        lesson: 3,
+        prompt: "The jail shows 0 failures although the journal has 40 failed logins. What must change? Select every one.",
+        options: [
+          { id: "a", label: "Move the settings out of jail.conf into /etc/fail2ban/jail.d/sshd.local (or jail.local) so an upgrade does not replace them." },
+          { id: "b", label: "Add backend = systemd, because the server logs SSH to the journal." },
+          { id: "c", label: "Add ignoreip = 127.0.0.1/8 192.0.2.0/24 so the management network is never banned." },
+          { id: "d", label: "Set maxretry = 1 so every failure bans at once." },
+          { id: "e", label: "Run fail2ban-client set sshd unbanip on every address." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: put settings in jail.local or jail.d, use the systemd backend when logs are in the journal so the jail can see failures, and list the management network in ignoreip so a typo cannot lock the team out. maxretry = 1 would ban honest typing mistakes.",
+      },
+      {
+        id: "aide-next",
+        kind: "order",
+        lesson: 4,
+        prompt: "Rosa also asks for file integrity checking with AIDE. Put the steps in the right order.",
+        items: [
+          { id: "daily", label: "Schedule a daily check and mail the report to administrators" },
+          { id: "copy", label: "Copy the database (and configuration) to read-only or remote storage" },
+          { id: "init", label: "Initialise the database while the server is in a known good state" },
+          { id: "excl", label: "Exclude noisy paths such as /var/log and /tmp in the configuration" },
+          { id: "review", label: "Review a check after planned changes, then update the database" },
+        ],
+        answer: ["excl", "init", "copy", "daily", "review"],
+        explanation:
+          "Lesson 4: set exclusions first so reports are readable, build the baseline while the system is known good, keep a copy an intruder with root cannot edit, check on a schedule, and update the database only after reading the report, never to approve changes unseen.",
+      },
+    ],
+  },
 ];
