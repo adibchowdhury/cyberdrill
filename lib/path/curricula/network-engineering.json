@@ -1226,7 +1226,7 @@
             "slug": "bring-up-ospf-across-three-sites",
             "title": "Bring Up OSPF Across Three Sites",
             "scenario": "Three sites must share routes automatically. Configure OSPF and fix the neighbor that will not form.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
