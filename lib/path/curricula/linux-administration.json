@@ -4526,7 +4526,7 @@
             "slug": "build-a-reusable-web-server-role",
             "title": "Build a Reusable Web Server Role",
             "scenario": "Many servers need the same web setup.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
