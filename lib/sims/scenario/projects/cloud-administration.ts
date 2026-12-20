@@ -14826,4 +14826,166 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "well-architected-design",
+    slug: "review-an-existing-architecture",
+    ticket: {
+      id: "REQ-3058",
+      title: "Review an Existing Architecture",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "A contractor gave us this design for the new customer order portal. Is it any good? Please review it against the well-architected pillars, find the biggest risks, suggest fixes and tell me what to do first.",
+      requirements: [
+        "Use the evidence on this page: Marcus's requirements, the contractor's design and the cost estimate.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "reqs",
+        title: "Requirements from Marcus",
+        kind: "email",
+        body:
+          "Subject: Order portal requirements\n\nHi,\nThe portal takes customer orders all day and the shop makes most of its money through it. We can tolerate about an hour of downtime in a bad month, not days. We can lose at most 15 minutes of orders. It holds customer names, addresses and order history. The budget is modest, so I do not want to pay for things we do not need. Two of us run it, and neither is a cloud specialist.\nThanks, Marcus",
+      },
+      {
+        id: "design",
+        title: "The contractor's design (three-tier)",
+        kind: "table",
+        body:
+          "Tier | What the design says\nWeb | One VM (Standard_D4s_v5) with a public IP, in subnet snet-all, zone 1\nApp | One VM in the same subnet snet-all, zone 1, public IP for \"easy admin\"\nData | SQL Server installed on one VM in snet-all, zone 1, public IP, backups never restored\nSecrets | Database password stored in the app's web.config file\nAccess | RDP open to * on every VM, shared admin account\nMonitoring | None. \"We will notice if it stops.\"\nDeployment | Built by hand in the portal; no template\nTest and dev | Copies of the same three VMs run 24/7",
+      },
+      {
+        id: "cost",
+        title: "Monthly cost estimate (planning figures, not real prices)",
+        kind: "table",
+        body:
+          "Item | Share of estimate\nProduction VMs (3) | 45%\nTest and dev VMs (3), running all day and night | 40%\nStorage and backups | 10%\nEverything else | 5%",
+      },
+    ],
+    parts: [
+      {
+        id: "pillars",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each finding to the Azure Well-Architected pillar it mainly belongs to.",
+        columns: ["Pillar"],
+        rows: [
+          { id: "single", label: "One database VM in one zone", cells: [{ id: "single", column: "Pillar" }] },
+          { id: "rdp", label: "RDP open to the internet on every VM", cells: [{ id: "rdp", column: "Pillar" }] },
+          { id: "devvm", label: "Dev and test VMs run all night", cells: [{ id: "devvm", column: "Pillar" }] },
+          { id: "manual", label: "Everything built by hand and no monitoring", cells: [{ id: "manual", column: "Pillar" }] },
+        ],
+        options: [
+          { id: "rel", label: "Reliability" },
+          { id: "sec", label: "Security" },
+          { id: "cost", label: "Cost Optimization" },
+          { id: "ops", label: "Operational Excellence" },
+          { id: "perf", label: "Performance Efficiency" },
+        ],
+        answer: { single: "rel", rdp: "sec", devvm: "cost", manual: "ops" },
+        explanation:
+          "Lesson 1: the Azure framework has five pillars: Reliability, Security, Cost Optimization, Operational Excellence and Performance Efficiency. AWS adds a sixth, Sustainability.",
+      },
+      {
+        id: "requirements",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why does the review start from Marcus's written requirements rather than the contractor's diagram?",
+        options: [
+          { id: "a", label: "Without stated availability, recovery, data and budget needs there is nothing to judge a design against." },
+          { id: "b", label: "Because the framework says every workload needs 99.99% availability." },
+          { id: "c", label: "Because the contractor's diagram is never trustworthy." },
+          { id: "d", label: "Because requirements are only needed for AWS reviews." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: good design starts from requirements such as acceptable downtime, data sensitivity and budget. A review without them makes everything look fine, and not every workload needs the highest availability because each step costs more.",
+      },
+      {
+        id: "reliability",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which changes fix the reliability findings, given about an hour of downtime and 15 minutes of data loss at most? Choose all that apply.",
+        options: [
+          { id: "zones", label: "Run web and app instances in two or more availability zones behind a load balancer" },
+          { id: "db", label: "Use a managed database with zone redundancy (or a replica) and automatic backups" },
+          { id: "restore", label: "Test restoring a backup and check it meets the 15 minute recovery point" },
+          { id: "autoscale", label: "Add health probes and autoscale rules so failed or overloaded instances are replaced or added" },
+          { id: "bigger", label: "Make the single database VM bigger" },
+          { id: "tworegions", label: "Build a full active-active copy in a second region straight away" },
+        ],
+        answer: ["zones", "db", "restore", "autoscale"],
+        explanation:
+          "Lesson 2: remove single points of failure with zones and redundancy, set RTO and RPO and actually test recovery, and design for failure with probes and scaling. A bigger VM is still one VM (scale up does not remove a single point of failure), and a second region is only justified when the requirements demand it. Marcus's targets do not.",
+      },
+      {
+        id: "security",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes fix the security findings? Choose all that apply.",
+        options: [
+          { id: "ips", label: "Remove the public IPs from the app and database VMs and close RDP to the internet" },
+          { id: "segment", label: "Put each tier in its own subnet with NSGs allowing only the traffic it needs" },
+          { id: "kv", label: "Keep the database password in Key Vault and use a managed identity instead of web.config" },
+          { id: "mfa", label: "Give each administrator their own account with MFA instead of the shared one" },
+          { id: "rename", label: "Rename the shared admin account to something less obvious" },
+          { id: "nsgonly", label: "Rely on the provider's security: shared responsibility means it covers the VMs" },
+        ],
+        answer: ["ips", "segment", "kv", "mfa"],
+        explanation:
+          "Lesson 3: use least privilege, defense in depth and no public management ports, keep secrets in a vault and use managed identities, and protect administrators with MFA. Renaming an account is obscurity, and under shared responsibility the customer secures the guest OS, network rules and identities.",
+      },
+      {
+        id: "cost",
+        kind: "single",
+        lesson: 3,
+        prompt: "Looking at the cost estimate, which saving does the design most clearly allow without touching reliability or security?",
+        options: [
+          { id: "a", label: "Shut down or auto-shutdown the test and dev VMs outside office hours, since they are 40% of the estimate." },
+          { id: "b", label: "Drop the backups from the design." },
+          { id: "c", label: "Cut production to one VM and accept the downtime." },
+          { id: "d", label: "Move production to the cheapest VM size with no testing." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: turn off what is not needed and scale to demand. Test and dev VMs running 24/7 are 40% of the estimate, and shutting them down overnight and at weekends costs nothing in production reliability. Removing backups or redundancy trades away requirements Marcus gave.",
+      },
+      {
+        id: "ops",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which operational excellence changes does the design need? Choose all that apply.",
+        options: [
+          { id: "iac", label: "Define the environment in a Bicep or Terraform template and deploy it through a pipeline" },
+          { id: "whatif", label: "Preview changes before applying them, for example with a what-if" },
+          { id: "alerts", label: "Collect logs and metrics and alert on symptoms users feel, such as errors and slow responses, with a named owner" },
+          { id: "runbook", label: "Write runbooks for the likely failures and record who is on call" },
+          { id: "portal", label: "Keep building changes by hand in the portal and document the clicks afterwards" },
+          { id: "monitoring", label: "Rely on the team to notice when it stops" },
+        ],
+        answer: ["iac", "whatif", "alerts", "runbook"],
+        explanation:
+          "Lesson 4: automate with infrastructure as code, make small reviewed changes, observe with alerts that someone owns, and prepare runbooks. Manual setups cause drift, and no monitoring means customers find outages before the team does.",
+      },
+      {
+        id: "priority",
+        kind: "order",
+        lesson: 5,
+        prompt: "Rank these fixes in a sensible order for the backlog: high-risk and cheap first.",
+        items: [
+          { id: "iac", label: "Rebuild from a template and add a deployment pipeline" },
+          { id: "devshut", label: "Auto-shutdown the dev and test VMs overnight" },
+          { id: "zones", label: "Spread web and app tiers over zones behind a load balancer" },
+          { id: "ips", label: "Close public RDP and remove public IPs from the app and database VMs" },
+          { id: "db", label: "Move the database to a managed, zone-redundant service and test a restore" },
+        ],
+        answer: ["ips", "db", "zones", "devshut", "iac"],
+        explanation:
+          "Lesson 5: rank by risk and effort. Closing public management ports is high risk and quick, so it comes first. The single, untested database is next because it threatens the data and the recovery targets, then removing the other single points of failure. Auto-shutdown is cheap but lower risk, and a full rebuild from a template is valuable but the biggest piece of work. The owner decides what to accept, and the decision is recorded.",
+      },
+    ],
+  },
 ];
