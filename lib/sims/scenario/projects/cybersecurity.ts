@@ -7354,6 +7354,7 @@ export const scenarioProjects: ScenarioProject[] = [
           "Lesson 5: close the loop by retesting. Only when the same test shows the result has changed is the ticket done. Every ticket also needs an owner and a date.",
       },
     ],
+  },
   {
     path: "cybersecurity",
     module: "incident-command-and-crisis-management",
@@ -7586,7 +7587,6 @@ export const scenarioProjects: ScenarioProject[] = [
           "Lesson 5: executive briefings are short: status, business impact, decisions needed and the next update time. Raw logs are for analysts, and naming an attacker without evidence is speculation.",
       },
     ],
-  },
   },
   {
     path: "cybersecurity",
