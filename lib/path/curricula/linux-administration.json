@@ -2177,7 +2177,7 @@
             "slug": "set-up-and-prove-a-nightly-backup",
             "title": "Set Up and Prove a Nightly Backup",
             "scenario": "Home directories are not backed up. Fix that and prove it works.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
