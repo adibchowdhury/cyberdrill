@@ -1335,4 +1335,192 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "vmware-administration",
+    slug: "take-over-a-vmware-environment",
+    ticket: {
+      id: "INC-2038",
+      title: "Take Over a VMware Environment",
+      priority: "Normal",
+      from: "Dev Patel, IT Manager",
+      request:
+        "We inherited a small VMware environment. A datastore is nearly full and VMs show snapshot warnings. Take over day-to-day management and fix the storage problem without causing an outage.",
+      requirements: [
+        "Use the evidence on this page: Dev's note, the datastore report and the snapshot list. Today is 19 December.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dev's note",
+        kind: "email",
+        body:
+          "Subject: VMware handover\n\nHi,\nThe previous admin left a one-line handover: \"DS01 is getting full, ignore the snapshots, they are our backups.\" We also had a host drop out of vCenter last week after a power cut. I need DS01 back above 20% free, one VM moved to DS02, and a short document of what we run.\nThanks, Dev",
+      },
+      {
+        id: "datastores",
+        title: "Datastore report",
+        kind: "table",
+        body:
+          "Datastore | Type | CapacityGB | FreeSpaceGB\nDS01 | VMFS | 1000 | 120\nDS02 | VMFS | 2000 | 700\nDS03 | NFS | 500 | 110",
+      },
+      {
+        id: "snapshots",
+        title: "Get-VM | Get-Snapshot",
+        kind: "log",
+        body:
+          "VM      Name              Created      SizeGB\nsql01   Pre-upgrade       28 Nov       142\napp01   Before patching   01 Dec       38\nfile01  Before cleanup    09 Dec       22\nweb01   Test change       15 Dec       3\n\nVMs on DS01: sql01 (provisioned 600 GB), app01 (provisioned 300 GB, used 180 GB), file01, web01, web-old",
+      },
+      {
+        id: "hosts",
+        title: "Host status",
+        kind: "log",
+        body:
+          "esx01.example.com   Connected      vmk0 192.0.2.11 (static)\nesx02.example.com   NotResponding  vmk0 192.0.2.57 (DHCP lease, was 192.0.2.22)\nvCenter: vcenter.example.com (VCSA), DNS record for esx02 still points to 192.0.2.22",
+      },
+    ],
+    parts: [
+      {
+        id: "dhcp",
+        kind: "single",
+        lesson: 1,
+        prompt: "esx02 dropped out of vCenter after the power cut. What is the cause, and the lasting fix?",
+        options: [
+          { id: "a", label: "Its management network is on DHCP and the address changed. Give vmk0 a fixed address and a matching DNS name, using the DCUI or the Host Client." },
+          { id: "b", label: "ESXi hosts must be rebuilt from the ISO after every power cut." },
+          { id: "c", label: "Turn on SSH permanently so vCenter can find the host." },
+          { id: "d", label: "Put the host in maintenance mode, which fixes the address." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: leaving the management network on a DHCP address, so the host moves and vCenter loses it, is a listed mistake. Give vmk0 a fixed address and a DNS name, and leave SSH off unless you are using it.",
+      },
+      {
+        id: "console",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each job to the vSphere term or tool you would use.",
+        columns: ["Tool or term"],
+        rows: [
+          { id: "r1", label: "Move a running VM from esx01 to esx02 with no downtime", cells: [{ id: "c1", column: "Tool or term" }] },
+          { id: "r2", label: "Manage one host when vCenter is unavailable", cells: [{ id: "c2", column: "Tool or term" }] },
+          { id: "r3", label: "Set the management network on a new host's own screen", cells: [{ id: "c3", column: "Tool or term" }] },
+          { id: "r4", label: "Treat several hosts as one pool of CPU and memory", cells: [{ id: "c4", column: "Tool or term" }] },
+        ],
+        options: [
+          { id: "vmotion", label: "vMotion" },
+          { id: "hostclient", label: "ESXi Host Client" },
+          { id: "dcui", label: "DCUI" },
+          { id: "cluster", label: "Cluster" },
+          { id: "storagevmotion", label: "Storage vMotion" },
+        ],
+        answer: { c1: "vmotion", c2: "hostclient", c3: "dcui", c4: "cluster" },
+        explanation:
+          "Lesson 2 and lesson 1: vMotion moves a running VM between hosts, the Host Client at https://<host>/ui manages one host without vCenter (VMs keep running if vCenter is down), the DCUI is the text screen for first setup and a cluster is a group of hosts managed as a pool.",
+      },
+      {
+        id: "usage",
+        kind: "table",
+        lesson: 3,
+        prompt:
+          "Use the datastore report and the default vCenter alarm levels (warning at roughly 75% used, critical at roughly 85%). What state is each datastore in?",
+        columns: ["Alarm state"],
+        rows: [
+          { id: "ds1", label: "DS01 (1000 GB, 120 GB free)", cells: [{ id: "ds1-state", column: "Alarm state" }] },
+          { id: "ds2", label: "DS02 (2000 GB, 700 GB free)", cells: [{ id: "ds2-state", column: "Alarm state" }] },
+          { id: "ds3", label: "DS03 (500 GB, 110 GB free)", cells: [{ id: "ds3-state", column: "Alarm state" }] },
+        ],
+        options: [
+          { id: "ok", label: "Below the warning level" },
+          { id: "warn", label: "Warning" },
+          { id: "crit", label: "Critical" },
+        ],
+        answer: { "ds1-state": "crit", "ds2-state": "ok", "ds3-state": "warn" },
+        explanation:
+          "Lesson 3: DS01 is 88% used (critical), DS02 is 65% used (fine) and DS03 is 78% used (warning). A full datastore pauses VMs that need to write, which is an outage, so both warning and critical are signs to act.",
+      },
+      {
+        id: "old",
+        kind: "multi",
+        lesson: 4,
+        prompt:
+          "Dev asked to remove snapshots older than seven days. Which snapshots match, if today is 19 December? (You would still ask each VM's owner before deleting.)",
+        options: [
+          { id: "sql", label: "sql01 Pre-upgrade (28 Nov, 142 GB)" },
+          { id: "app", label: "app01 Before patching (1 Dec, 38 GB)" },
+          { id: "file", label: "file01 Before cleanup (9 Dec, 22 GB)" },
+          { id: "web", label: "web01 Test change (15 Dec, 3 GB)" },
+        ],
+        answer: ["sql", "app", "file"],
+        explanation:
+          "Lesson 4: VMware's guidance is to keep snapshots for days, not weeks. The web01 snapshot is four days old and stays; the other three are 21, 18 and 10 days old. The handover note says snapshots are backups, which is exactly the mistake the lesson warns about, so check with the owner first.",
+      },
+      {
+        id: "delete",
+        kind: "single",
+        lesson: 4,
+        prompt: "The app01 owner says the changes made since the snapshot should be kept. Which snapshot action does that?",
+        options: [
+          { id: "a", label: "Delete: it merges the changes into the parent disk and keeps them, then removes the snapshot." },
+          { id: "b", label: "Revert: it keeps the new changes and removes the snapshot." },
+          { id: "c", label: "Revert: it merges the delta disk into the parent." },
+          { id: "d", label: "Delete: it throws away the changes made since the snapshot." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: Revert returns the VM to the snapshot and throws away the changes made since. Delete is the confusing word: it merges the changes into the parent disk and keeps them. Choosing Revert when you meant Delete loses the work.",
+      },
+      {
+        id: "space",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "DS01 has 120 GB free and the sql01 snapshot's delta is 142 GB. What is the safe way to proceed?",
+        options: [
+          { id: "a", label: "Make room first by moving another VM to DS02, then delete the snapshot through vCenter, because the merge needs extra space." },
+          { id: "b", label: "Delete the snapshot now, because it is the biggest one and the merge frees space immediately." },
+          { id: "c", label: "Delete the sql01 delta .vmdk files in the datastore browser." },
+          { id: "d", label: "Revert the snapshot, which needs no free space." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: deleting a large snapshot takes time and extra space because the delta is merged into the parent, and doing it on a nearly full datastore can fill it. Lesson 3: never remove .vmdk files by hand. Lesson 5: Storage vMotion creates room by moving a VM's files to another datastore.",
+      },
+      {
+        id: "move",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps for moving app01 to DS02 and cleaning up in a safe order.",
+        items: [
+          { id: "consolidate", label: "Check for a consolidation warning, run Consolidate if needed, and recheck DS01 free space" },
+          { id: "owner", label: "Ask the VM owners whether each old snapshot is still needed" },
+          { id: "move", label: "Move app01 to DS02 with Move-VM while it keeps running (Storage vMotion)" },
+          { id: "check", label: "Confirm DS02 has enough free space for app01's files" },
+          { id: "remove", label: "Remove the approved old snapshots through vCenter or Remove-Snapshot" },
+          { id: "document", label: "Write up hosts, datastores, free space, snapshots removed and the VM moved" },
+        ],
+        answer: ["owner", "check", "move", "remove", "consolidate", "document"],
+        explanation:
+          "Lessons 4 and 5: ask who owns each snapshot, confirm the target datastore has room, Storage vMotion the VM, remove the approved snapshots with room to merge, handle any consolidation, then document the environment so the next administrator is not guessing.",
+      },
+      {
+        id: "retire",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "web-old has no owner and no notes, and has been off for a year. How do you retire it safely?",
+        options: [
+          { id: "a", label: "Power it off, wait a safe period and tell people, then Delete from Disk through vCenter when no one objects." },
+          { id: "b", label: "Choose Remove from Inventory, which erases its files and frees the space." },
+          { id: "c", label: "Delete its .vmdk files in the datastore browser." },
+          { id: "d", label: "Use Reset on it to confirm it is still healthy before deleting it." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: Remove from Inventory only forgets the VM and frees nothing, while Delete from Disk erases its files. Power it off first and wait, because a VM with no owner or notes is the one nobody dares delete. Files are never removed by hand in the datastore browser (lesson 3).",
+      },
+    ],
+  },
 ];
