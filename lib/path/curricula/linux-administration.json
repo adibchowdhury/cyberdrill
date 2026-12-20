@@ -2788,7 +2788,7 @@
             "slug": "bond-two-nics-for-the-database-server",
             "title": "Bond Two NICs for the Database Server",
             "scenario": "Configure active-backup bonding with nmcli on a database server and prove failover by downing one link.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -2318,4 +2318,147 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "advanced-networking-bonding-vlans-bridges-nftables",
+    slug: "bond-two-nics-for-the-database-server",
+    ticket: {
+      id: "REQ-3030",
+      title: "Bond Two NICs for the Database Server",
+      priority: "Normal",
+      from: "Dana Ortiz, Infrastructure Lead",
+      request:
+        "db01 has one live network cable and a single point of failure. Last week a bad cable took the payroll database offline for forty minutes. Two ports are cabled to two ordinary switches. Join them into one resilient interface, and prove it survives a dead link before we call it done.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the interface list on db01 and the status file from the first attempt.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3030 db01 bonding\n\nHi,\ndb01 runs a RHEL-family system with NetworkManager. ens33 goes to switch A and ens34 to switch B. Both are ordinary access ports: the network team has not set up any port-channel and will not this quarter. The address for the database is 192.168.10.30/24 with gateway 192.168.10.1. The reporting VLAN (20) will come later over the same cabling. Please do not use teaming.\nDana",
+      },
+      {
+        id: "links",
+        title: "On db01 (console)",
+        kind: "log",
+        body:
+          "$ ip -br link\nlo      UNKNOWN  00:00:00:00:00:00\nens33   UP       00:50:56:aa:10:01\nens34   UP       00:50:56:aa:10:02\n\n$ nmcli -t -f NAME,DEVICE connection show\nens33:ens33",
+      },
+      {
+        id: "trial",
+        title: "/proc/net/bonding/bond0 after the first attempt",
+        kind: "log",
+        body:
+          "Bonding Mode: IEEE 802.3ad Dynamic link aggregation\nMII Status: up\nMII Polling Interval (ms): 0\n\nSlave Interface: ens33\nMII Status: up\nSlave Interface: ens34\nMII Status: up\n\nPartner Mac Address: 00:00:00:00:00:00",
+      },
+    ],
+    parts: [
+      {
+        id: "mode",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which bonding mode fits db01, given Dana's note?",
+        options: [
+          { id: "a", label: "active-backup: one port works and the other waits, with no switch configuration needed." },
+          { id: "b", label: "802.3ad (LACP): both ports carry traffic, so it is always the better choice." },
+          { id: "c", label: "balance-rr: it uses both links, so it is fastest for a database." },
+          { id: "d", label: "No bond: add a second address on ens34 instead." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: active-backup needs no switch configuration, so it is the safe choice on two ordinary switch ports. LACP needs a matching port-channel on the switch, which the network team will not build, and round-robin can reorder packets, which is rarely right for TCP.",
+      },
+      {
+        id: "trial-fault",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Read the status file from the first attempt. Which problems does it show? Choose all that apply.",
+        options: [
+          { id: "lacp", label: "It was built as 802.3ad, but the switch ports are not in a port-channel." },
+          { id: "partner", label: "The partner MAC address is all zeros, so the switch never negotiated LACP." },
+          { id: "miimon", label: "The polling interval is 0, so no link monitoring (miimon) is set." },
+          { id: "ports", label: "Both ports are down." },
+          { id: "noports", label: "The bond has no ports." },
+        ],
+        answer: ["lacp", "partner", "miimon"],
+        explanation:
+          "Lesson 1: an all-zero partner MAC means LACP never negotiated, which is what happens with no matching port-channel, and a polling interval of 0 means failures may never be noticed. Both ports show MII Status up and both are listed, so those options are wrong.",
+      },
+      {
+        id: "build",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps in the order that builds the bond with NetworkManager.",
+        items: [
+          { id: "up", label: "Run sudo nmcli connection up bond0" },
+          { id: "port2", label: "Add ens34 as a port with nmcli connection add type ethernet slave-type bond ... master bond0" },
+          { id: "bond", label: "Create bond0 with nmcli connection add type bond ... bond.options \"mode=active-backup,miimon=100\" and the static address" },
+          { id: "port1", label: "Add ens33 as a port with nmcli connection add type ethernet slave-type bond ... master bond0" },
+          { id: "read", label: "Read cat /proc/net/bonding/bond0" },
+        ],
+        answer: ["bond", "port1", "port2", "up", "read"],
+        explanation:
+          "Lesson 1: create the bond with its mode, miimon and address, add each NIC as a port that names the bond as its master, bring the bond up, then read /proc/net/bonding/bond0 to confirm the mode and the status of each port.",
+      },
+      {
+        id: "options",
+        kind: "table",
+        lesson: 1,
+        prompt: "Pick the setting for each line of the bond configuration.",
+        columns: ["Setting"],
+        rows: [
+          { id: "r-mode", label: "Bond options: how the ports work together", cells: [{ id: "c-mode", column: "Setting" }] },
+          { id: "r-link", label: "Bond options: how quickly a dead link is noticed", cells: [{ id: "c-link", column: "Setting" }] },
+          { id: "r-addr", label: "Where the IP address 192.168.10.30/24 is set", cells: [{ id: "c-addr", column: "Setting" }] },
+        ],
+        options: [
+          { id: "ab", label: "mode=active-backup" },
+          { id: "lacp", label: "mode=802.3ad" },
+          { id: "mii100", label: "miimon=100" },
+          { id: "mii0", label: "miimon=0" },
+          { id: "bond", label: "On bond0 only" },
+          { id: "both", label: "On bond0 and on ens33 and ens34 as well" },
+        ],
+        answer: { "c-mode": "ab", "c-link": "mii100", "c-addr": "bond" },
+        explanation:
+          "Lesson 1: use active-backup here, set miimon=100 so the driver checks link state every 100 ms, and put the address on the bond only. An address on a port as well as the bond is a common mistake, because applications and the address belong to bond0.",
+      },
+      {
+        id: "failover",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "Dana wants proof that the bond survives a dead link. Which test and evidence does the lesson give?",
+        options: [
+          { id: "a", label: "Run ping to the gateway, take ens33 down with ip link set ens33 down, and check /proc/net/bonding/bond0: the Currently Active Slave should change to ens34 and pings should continue." },
+          { id: "b", label: "Run nmcli connection show and confirm bond0 is listed." },
+          { id: "c", label: "Reboot db01 and see whether it comes up." },
+          { id: "d", label: "Check that both ports show MII Status up and stop there." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: failover is proven by taking a link down while traffic flows, then reading the active port in /proc/net/bonding/bond0. A healthy-looking status with no failure test proves nothing, and the bond should switch within the miimon interval.",
+      },
+      {
+        id: "vlan",
+        kind: "single",
+        lesson: 2,
+        prompt: "The reporting VLAN 20 will come later over the same two cables. How is it added to db01?",
+        options: [
+          { id: "a", label: "Create a VLAN subinterface on the bond, bond0.20, once the switch ports are set up as trunks that allow VLAN 20." },
+          { id: "b", label: "Put the VLAN address on ens33 so it is separate from the bond." },
+          { id: "c", label: "Create bond0.20 now, because an access port will carry VLAN 20 automatically." },
+          { id: "d", label: "Create a second bond named vlan20 with the same ports." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a VLAN on top of a bond works the same way as on a NIC and is named bond0.20. The switch port must be a trunk that allows that VLAN; on an access port nothing works and nothing reports an error.",
+      },
+    ],
+  },
 ];
