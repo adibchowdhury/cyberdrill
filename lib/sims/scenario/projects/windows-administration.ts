@@ -8065,4 +8065,148 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "sysinternals-suite",
+    slug: "investigate-a-misbehaving-program",
+    ticket: {
+      id: "INC-2073",
+      title: "Investigate a Misbehaving Program",
+      priority: "Normal",
+      from: "Dev Patel, IT Manager",
+      request:
+        "The ShipLabel app on the shipping PC SHIP-PC07 keeps crashing, and a toolbar that we removed twice comes back after every reboot. Find out why the app crashes, what keeps reinstalling the toolbar and whether it talks to anything it should not.",
+      requirements: [
+        "Use the evidence on this page: Dev's note and the captures from SHIP-PC07.",
+        "Complete all five parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dev's note",
+        kind: "email",
+        body:
+          "Subject: SHIP-PC07\n\nHi,\nShipLabel closes without a message when staff print a label. It worked until the toolbar showed up last week. We uninstalled the toolbar and it was back after the next reboot. I ran Process Explorer, Process Monitor, Autoruns and TCPView as administrator on the PC and pasted what I found. Please do not delete anything you cannot undo; the shipping team starts at 6 am.\nThanks, Dev",
+      },
+      {
+        id: "procexp",
+        title: "Process Explorer (as administrator)",
+        kind: "table",
+        body:
+          "Process | Path | Signature | Parent\nshipapp.exe | C:\\Program Files\\ShipLabel\\shipapp.exe | Verified (ShipLabel Ltd) | explorer.exe\nsvchost.exe | C:\\Windows\\System32\\svchost.exe | Verified (Microsoft Windows) | services.exe\ntoolbarsvc.exe | C:\\Users\\Public\\Toolbar\\toolbarsvc.exe | (Not verified) | svchost.exe\nspoolsv.exe | C:\\Windows\\System32\\spoolsv.exe | Verified (Microsoft Windows) | services.exe",
+      },
+      {
+        id: "procmon",
+        title: "Process Monitor, filtered on shipapp.exe, last events before it exits",
+        kind: "log",
+        body:
+          "Operation   Path                                          Result\nCreateFile  C:\\Program Files\\ShipLabel\\zebra32.dll         NAME NOT FOUND\nCreateFile  C:\\Windows\\System32\\zebra32.dll                SUCCESS\nCreateFile  C:\\ProgramData\\ShipLabel\\labels.cfg             SUCCESS\nRegOpenKey  HKLM\\SOFTWARE\\ShipLabel\\Printer              NAME NOT FOUND\nCreateFile  C:\\ProgramData\\ShipLabel\\queue.db               ACCESS DENIED\nProcess Exit                                                SUCCESS",
+      },
+      {
+        id: "autoruns",
+        title: "Autoruns (Microsoft entries hidden)",
+        kind: "table",
+        body:
+          "Entry | Location | Publisher | Image path\nShipLabel Tray | HKLM Run | ShipLabel Ltd | C:\\Program Files\\ShipLabel\\tray.exe\nToolbarUpdate | Scheduled Tasks | (none) | C:\\Users\\Public\\Toolbar\\toolbarsvc.exe\nZebra Print Driver | Drivers | Zebra Technologies | C:\\Windows\\System32\\drivers\\zebra.sys\nShipLabel Updater | Services | ShipLabel Ltd | C:\\Program Files\\ShipLabel\\update.exe",
+      },
+      {
+        id: "tcpview",
+        title: "TCPView",
+        kind: "table",
+        body:
+          "Process | Local | Remote | State\nshipapp.exe | 10.20.4.15:50211 | 10.20.1.10:445 | ESTABLISHED\ntoolbarsvc.exe | 10.20.4.15:50388 | 203.0.113.45:443 | ESTABLISHED\nsvchost.exe | 0.0.0.0:135 | 0.0.0.0:0 | LISTENING\nspoolsv.exe | 0.0.0.0:49152 | 0.0.0.0:0 | LISTENING",
+      },
+    ],
+    parts: [
+      {
+        id: "procexp",
+        kind: "multi",
+        lesson: 1,
+        prompt:
+          "Looking at the Process Explorer table, which facts make toolbarsvc.exe worth investigating, while the others look normal? Choose all that apply.",
+        options: [
+          { id: "a", label: "It runs from C:\\Users\\Public, a user-writable folder, and not from Program Files or System32." },
+          { id: "b", label: "Its image signature is not verified." },
+          { id: "c", label: "It is named like a service, so it must be a Windows component." },
+          { id: "d", label: "Its parent is svchost.exe, which is not the normal parent of a program in a user folder." },
+          { id: "e", label: "It uses very little CPU, so it can be ignored." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 1: judge a process by its path, signature and parent, not by its name. A real Windows file runs from System32 and is signed by Microsoft; an unsigned file in a public folder started by a service is the odd one out.",
+      },
+      {
+        id: "crash",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "In the Process Monitor capture, what most likely caused ShipLabel to crash, and what is the fix?",
+        options: [
+          { id: "a", label: "The NAME NOT FOUND for zebra32.dll in Program Files: copy the DLL into that folder." },
+          { id: "b", label: "ACCESS DENIED on C:\\ProgramData\\ShipLabel\\queue.db just before the exit: give the account that runs ShipLabel Modify permission on that folder, then test again." },
+          { id: "c", label: "The NAME NOT FOUND for the registry key: delete the ShipLabel registry key." },
+          { id: "d", label: "The SUCCESS results mean the app is healthy, so the crash must be caused by the toolbar." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: many NAME NOT FOUND results are normal probing (the DLL was found in System32 straight after). The ACCESS DENIED right before the exit is a permissions failure on a file the app needs to write.",
+      },
+      {
+        id: "persistence",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Which Autoruns entry reinstalls the toolbar every reboot, and what is the safest first action?",
+        options: [
+          { id: "a", label: "ShipLabel Updater: delete the service." },
+          { id: "b", label: "Zebra Print Driver: untick it, because drivers cause crashes." },
+          { id: "c", label: "ToolbarUpdate (scheduled task, no publisher, image in C:\\Users\\Public\\Toolbar): untick it to disable it, which can be undone." },
+          { id: "d", label: "ShipLabel Tray: delete the Run key entry." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 3: look for entries with no publisher and an image in a user folder. Unticking disables an entry without deleting it, so you can undo it; the other entries are signed ShipLabel and Zebra components the shipping team needs.",
+      },
+      {
+        id: "tcp",
+        kind: "table",
+        lesson: 4,
+        prompt:
+          "Match each TCPView row to what it tells you.",
+        columns: ["Reading"],
+        rows: [
+          { id: "ship", label: "shipapp.exe to 10.20.1.10:445", cells: [{ id: "ship-v", column: "Reading" }] },
+          { id: "tool", label: "toolbarsvc.exe to 203.0.113.45:443", cells: [{ id: "tool-v", column: "Reading" }] },
+          { id: "svc", label: "svchost.exe listening on 135", cells: [{ id: "svc-v", column: "Reading" }] },
+        ],
+        options: [
+          { id: "internal", label: "An internal file share connection that fits the app, no action" },
+          { id: "investigate", label: "An unsigned process talking to an outside address: investigate the process and tell the security team" },
+          { id: "normal", label: "A normal Windows RPC listener, no action" },
+          { id: "kill", label: "An attack in progress: end every connection immediately" },
+        ],
+        answer: { "ship-v": "internal", "tool-v": "investigate", "svc-v": "normal" },
+        explanation:
+          "Lesson 4: check the process that owns each connection and where it goes. The shipping app talking to the file server and the RPC listener are expected; an unsigned process connecting out needs a look, but not every external connection is an attack.",
+      },
+      {
+        id: "remove",
+        kind: "order",
+        lesson: 5,
+        prompt:
+          "The shipping PC is SHIP-PC07 and you are at your own desk. Put the removal and check in a safe order.",
+        items: [
+          { id: "verify", label: "After the restart, run Autoruns and TCPView again and confirm the task is gone and toolbarsvc.exe does not return" },
+          { id: "export", label: "Save the Autoruns list with autorunsc and note the entry, so the change is recorded" },
+          { id: "stop", label: "Untick the ToolbarUpdate task in Autoruns, then end toolbarsvc.exe after checking its path with pskill -accepteula" },
+          { id: "remote", label: "Connect to SHIP-PC07 with PsExec using your own admin account and -accepteula, and tell the security team you are using it" },
+          { id: "restart", label: "Restart SHIP-PC07" },
+        ],
+        answer: ["remote", "export", "stop", "restart", "verify"],
+        explanation:
+          "Lesson 5: use PsExec with your own admin account and -accepteula, and tell security. Record before you change, disable instead of delete, end the process only after checking what it is, and always verify after a restart.",
+      },
+    ],
+  },
 ];
