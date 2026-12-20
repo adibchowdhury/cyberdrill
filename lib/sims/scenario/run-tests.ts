@@ -555,4 +555,21 @@ test("Security hardening lab: the mistakes the lessons warn about are rejected",
   assert.equal(isCorrect(part("rollout"), ["a", "b", "c", "d", "e"]), false);
 });
 
+test("Incident timeline lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "forensic-timelines-and-reporting", "reconstruct-an-incident-timeline")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Collecting from one machine only, or working on originals, is wrong.
+  assert.equal(isCorrect(part("sources"), ["copy", "hash", "window", "alertonly"]), false);
+  assert.equal(isCorrect(part("sources"), ["copy", "hash", "open"]), false);
+  // Subtracting the offset instead of adding it, and sorting local times, are wrong.
+  assert.equal(isCorrect(part("utc"), { logon: "t0121", cmd: "t0829", copy: "t0833" }), false);
+  assert.equal(isCorrect(part("order"), ["success", "fails", "lap", "read", "clear", "stop"]), false);
+  // Linking events only because they are close in time, and blaming a person, are wrong.
+  assert.equal(isCorrect(part("pivot"), "c"), false);
+  assert.equal(isCorrect(part("root"), "a"), false);
+  // One report for both audiences is wrong.
+  assert.equal(isCorrect(part("report"), { ioc: "exec", impact: "exec", evid: "tech", limits: "both" }), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
