@@ -4390,7 +4390,7 @@
             "slug": "recover-from-a-broken-terraform-state",
             "title": "Recover From a Broken Terraform State",
             "scenario": "A teammate's state file got out of sync and the next plan wants to recreate production resources, so repair the state safely.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
