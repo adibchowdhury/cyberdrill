@@ -127,3 +127,14 @@ finished: 2026-12-20T16:00:26Z
 health: red. Main's "Lint, test and build" fails in the end-to-end diagram check at 375px; the live site was not visited (sprint replaces the normal checks).
 - Reproduced locally: hsrp-failover is a real failure (R2 tags outside the drawing). Fix in https://github.com/adibchowdhury/cyberdrill/pull/1294
 - monitoring-pipeline-alert, asymmetric-firewall and event-collector-to-siem also failed in CI but pass alone locally: flaky under load (matches the open request about 375px timeouts). Not fixed.
+
+# [site-health] 2026-12-20 did work (second run, 16:56 UTC)
+started: 2026-12-20T16:56:02Z
+finished: 2026-12-20T17:00:17Z
+health: amber - main's CI run for the latest commit was cancelled and the one before failed on browser diagram checks; two fixes are open (#1294, #1295); live site not checked.
+- main CI: the previous run failed on waf-blocks-injection at 375px (every retry) plus two flaky ones; the latest run (17eed59) was cancelled, and a re-run of its failed jobs was requested.
+- Cause of the waf failure was real: its phone-layout tag used `shift` (desktop only) and ran outside the drawing. Fixed in PR #1295 (lint, test:diagrams, test:sim and the waf browser tests pass locally). Took the request 2026-12-20-site-health-diagram-e2e-375px-timeouts.
+- PR #1294 (hsrp-failover) is green and waiting for the manager.
+- Live site: not visited. The Deployments API lists no Production deployment, so there is no address to use; the commit's Vercel status is success.
+- npm audit (prod): 0 vulnerabilities. Dependabot alerts: 0 open.
+- Not checked this run: broken links, routes, sitemap, headers, certificate.
