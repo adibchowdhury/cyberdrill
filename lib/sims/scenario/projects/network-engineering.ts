@@ -6711,4 +6711,163 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-security-fundamentals",
+    slug: "assess-a-small-network-s-weaknesses",
+    ticket: {
+      id: "NET-4001",
+      title: "Assess a Small Network's Weaknesses",
+      priority: "Normal",
+      from: "Dr. Helen Marsh, owner of Marsh Dental",
+      request:
+        "Our insurer asked how exposed our network is. We have a file server with patient records, six PCs, guest Wi-Fi in the waiting room and one internet router. I do not know where to start. Please tell me what the biggest risks are, what to fix first, and what we should write down.",
+      requirements: [
+        "Use the evidence on this page: Dr. Marsh's note, the authorised scan and the equipment list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dr. Marsh's note",
+        kind: "email",
+        body:
+          "Subject: Insurance questionnaire\n\nThe records are only useful if they are correct and there when we open at 8. The waiting room Wi-Fi uses the same network as the front desk PCs. The router password is still the one it came with. Nobody has updated the router since we bought it. We have no written rules, and the nightly backup has never been restored.\nHelen",
+      },
+      {
+        id: "scan",
+        title: "Authorised scan of the router's outside address, 192.0.2.10",
+        kind: "log",
+        body:
+          "nmap -sV 192.0.2.10\n\nPORT    STATE SERVICE VERSION\n22/tcp  open  ssh     OpenSSH 9.6\n23/tcp  open  telnet\n80/tcp  open  http    (router web management)\n3389/tcp closed ms-wbt-server",
+      },
+      {
+        id: "equipment",
+        title: "Equipment list",
+        kind: "table",
+        body:
+          "Item | Detail\nFile server | Patient records, 192.168.1.10\nFront desk PCs | 192.168.1.20 to 192.168.1.25\nWaiting room Wi-Fi | Same subnet, 192.168.1.0/24\nSwitch ports | 24 ports, 10 in use, the rest active and unlabelled\nBackup | Nightly to a disk in the server room, never restored",
+      },
+    ],
+    parts: [
+      {
+        id: "cia",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each problem to the goal it threatens.",
+        columns: ["Problem", "Goal threatened"],
+        rows: [
+          { id: "leak", label: "A guest could read patient records", cells: [{ id: "leak", column: "Goal threatened" }] },
+          { id: "edit", label: "Someone alters a record without being noticed", cells: [{ id: "edit", column: "Goal threatened" }] },
+          { id: "down", label: "The router fails and the office cannot open the system at 8", cells: [{ id: "down", column: "Goal threatened" }] },
+        ],
+        options: [
+          { id: "c", label: "Confidentiality" },
+          { id: "i", label: "Integrity" },
+          { id: "a", label: "Availability" },
+        ],
+        answer: { leak: "c", edit: "i", down: "a" },
+        explanation:
+          "Lesson 1: confidentiality is about who can read the data, integrity is about unauthorised or undetected changes, and availability is about the system working when people need it.",
+      },
+      {
+        id: "priority",
+        kind: "single",
+        lesson: 1,
+        prompt: "Dr. Marsh says the records must be correct and there at 8 a.m. Which two goals matter most for the file server, alongside confidentiality?",
+        options: [
+          { id: "a", label: "Integrity and availability" },
+          { id: "b", label: "Only availability" },
+          { id: "c", label: "Authentication and accounting" },
+          { id: "d", label: "None, because it is a small office" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: priorities differ by system. Patient records need confidentiality and integrity, and the office needs them available to work, so all three apply and the size of the office does not change that.",
+      },
+      {
+        id: "findings",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which items in the scan and the notes are findings to fix? Choose every correct one.",
+        options: [
+          { id: "telnet", label: "Telnet (port 23) is open on the router's outside address" },
+          { id: "http", label: "Router web management (port 80) is reachable from the internet" },
+          { id: "default", label: "The router still has its default password" },
+          { id: "rdp", label: "Port 3389 is closed on the outside address" },
+          { id: "ports", label: "Unused switch ports are active and unlabelled" },
+        ],
+        answer: ["telnet", "http", "default", "ports"],
+        explanation:
+          "Lessons 2 and 4: Telnet sends passwords in clear text, management should never be open to the internet, default credentials must be changed and unused ports should be shut down. A closed port is the result you want, not a finding.",
+      },
+      {
+        id: "vuln",
+        kind: "table",
+        lesson: 2,
+        prompt: "Name the weakness in each case.",
+        columns: ["Situation", "Kind of weakness"],
+        rows: [
+          { id: "def", label: "Router password is the factory one", cells: [{ id: "def", column: "Kind of weakness" }] },
+          { id: "patch", label: "Router firmware never updated", cells: [{ id: "patch", column: "Kind of weakness" }] },
+          { id: "flat", label: "Guests and the file server share one subnet", cells: [{ id: "flat", column: "Kind of weakness" }] },
+        ],
+        options: [
+          { id: "cred", label: "Default credentials" },
+          { id: "unpatched", label: "Unpatched software with known vulnerabilities" },
+          { id: "seg", label: "No segmentation: one infected device can reach everything" },
+          { id: "dos", label: "A denial of service attack" },
+        ],
+        answer: { def: "cred", patch: "unpatched", flat: "seg" },
+        explanation:
+          "Lessons 2 to 4: default credentials, unpatched equipment and flat networks are among the most common weaknesses. A denial of service is a threat, not a weakness in these items.",
+      },
+      {
+        id: "rank",
+        kind: "order",
+        lesson: 5,
+        prompt: "Rank the fixes from most urgent to least urgent, by risk.",
+        items: [
+          { id: "policy", label: "Write the remote access and incident response policies" },
+          { id: "outside", label: "Close Telnet and web management on the outside address and change the router password" },
+          { id: "guest", label: "Put guest Wi-Fi on its own VLAN with rules keeping it away from the server" },
+          { id: "restore", label: "Test a restore of the nightly backup" },
+        ],
+        answer: ["outside", "guest", "restore", "policy"],
+        explanation:
+          "Lesson 5 says to rank gaps by risk. Services open to the internet with a default password can be used by anyone right now, so they come first. Segmentation (lesson 3) and a tested restore (lesson 1) follow, and the written policies, which make the rest repeatable, come after.",
+      },
+      {
+        id: "layers",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which design gives the patient records real defence in depth?",
+        options: [
+          { id: "a", label: "Edge firewall, a server VLAN rule allowing only staff, a host firewall, file permissions and a tested backup" },
+          { id: "b", label: "One expensive firewall at the edge and an open inside" },
+          { id: "c", label: "Two controls that both depend on the same shared password" },
+          { id: "d", label: "Hiding the guest Wi-Fi name" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: use several independent layers, covering the edge, the network, the host, the data and recovery. Two controls that fail for the same reason count as one layer, and a strong edge with a flat inside falls to one stolen laptop.",
+      },
+      {
+        id: "policy",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which written rule is a good one for the practice?",
+        options: [
+          { id: "a", label: "Remote access only through the company VPN with a second factor, granted by the IT manager and removed on the day someone leaves" },
+          { id: "b", label: "Staff should be careful with passwords" },
+          { id: "c", label: "Rules apply except when someone is in a hurry" },
+          { id: "d", label: "Exceptions are allowed whenever the owner agrees, with nothing written down" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a policy must be enforceable and measurable, with an owner, and exceptions need a reason and an end date. \"Be careful\" cannot be checked.",
+      },
+    ],
+  },
 ];

@@ -1986,7 +1986,7 @@
             "slug": "assess-a-small-network-s-weaknesses",
             "title": "Assess a Small Network's Weaknesses",
             "scenario": "A small company asks how exposed its network is. Identify the biggest risks and prioritize fixes.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
