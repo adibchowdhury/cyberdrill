@@ -6025,7 +6025,7 @@
             "slug": "build-a-golden-path-for-new-services",
             "title": "Build a Golden Path for New Services",
             "scenario": "Developers wait days for a new environment, so build a template that gives them a compliant one on request.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
