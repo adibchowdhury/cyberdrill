@@ -921,4 +921,18 @@ test("Incident response plan lab: the mistakes the lessons warn about are reject
   assert.equal(isCorrect(part("framework"), ["cite", "map", "govern", "improve", "rewrite"]), false);
 });
 
+test("Hybrid identity lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "hybrid-identity-design-and-authentication", "move-off-ad-fs")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Staying federated, a single PTA agent, certificate trust and converting only one domain are wrong.
+  assert.equal(isCorrect(part("method"), "b"), false);
+  assert.equal(isCorrect(part("method"), "c"), false);
+  assert.equal(isCorrect(part("prereq"), ["phs", "only-corp", "document"]), false);
+  assert.equal(isCorrect(part("prereq"), ["phs", "both", "document", "single"]), false);
+  assert.equal(isCorrect(part("hello"), "b"), false);
+  assert.equal(isCorrect(part("join"), "b"), false);
+  assert.equal(isCorrect(part("authority"), { "synced-user-cell": "cloud", "cloud-user-cell": "cloud", "writeback-cell": "onprem" }), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
