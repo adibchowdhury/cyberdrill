@@ -5640,7 +5640,7 @@
             "slug": "investigate-a-malware-alert",
             "title": "Investigate a Malware Alert",
             "scenario": "Endpoint protection flagged a laptop. Confirm the infection, contain it and clean it up.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

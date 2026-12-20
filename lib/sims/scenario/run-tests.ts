@@ -310,4 +310,20 @@ test("Sigma lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("results"), { r1: "tp", r2: "tp", r3: "tn", r4: "miss" }), false);
 });
 
+test("EDR lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "endpoint-detection-and-response", "investigate-a-malware-alert")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Closing the alert because powershell.exe is a normal program is wrong.
+  assert.equal(isCorrect(part("verdict"), "a"), false);
+  // Powering off loses memory evidence.
+  assert.equal(isCorrect(part("powerdown"), "a"), false);
+  // Cleaning before isolating, and deleting the file before the persistence, are wrong orders.
+  assert.equal(isCorrect(part("contain"), ["package", "isolate", "creds", "tell"]), false);
+  assert.equal(isCorrect(part("cleanup"), ["files", "persist", "stop", "scan"]), false);
+  // Real software entries are not persistence, and one clean scan is not enough to release.
+  assert.equal(isCorrect(part("persistence"), ["run", "task", "adobe"]), false);
+  assert.equal(isCorrect(part("release"), ["clean", "av"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
