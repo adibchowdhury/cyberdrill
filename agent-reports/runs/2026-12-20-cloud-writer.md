@@ -10,3 +10,12 @@ started: 2026-12-20T08:26:30Z
 finished: 2026-12-20T08:36:13Z
 - Rebased A-P56 (#1218), A-P62 (#1219), A-P58 (#1220), A-P48 (#1125), A-P39 (#1084) onto main.
 - Opened #1240: A-P64 scenario lab. Stopped at 9 open pull requests.
+
+# [cloud-writer] 2026-12-20 did work
+started: 2026-12-20T10:35:54Z
+finished: 2026-12-20T10:35:54Z
+- Project sprint: built scenario labs (lint, test:sims, test:sim, test:diagrams and build pass)
+- A-P66 Cut the Compute Bill: https://github.com/adibchowdhury/cyberdrill/pull/1259
+- A-P68 Postmortem for Last Night's Outage: https://github.com/adibchowdhury/cyberdrill/pull/1260
+- A-P70 Run the Region Outage Game Day: https://github.com/adibchowdhury/cyberdrill/pull/1261
+- A-P50, A-P54 and A-P64 already had open pull requests, so these three were next.
