@@ -5941,7 +5941,7 @@
             "slug": "translate-an-azure-design-to-aws",
             "title": "Translate an Azure Design to AWS",
             "scenario": "A new customer uses AWS. Map the existing Azure design to AWS equivalents.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -11885,4 +11885,216 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "multi-cloud-and-vendor-strategy",
+    slug: "translate-an-azure-design-to-aws",
+    ticket: {
+      id: "REQ-3061",
+      title: "Translate an Azure Design to AWS",
+      priority: "Normal",
+      from: "Olivia Grant, Head of E-commerce",
+      request:
+        "The partner we are merging with is on AWS. How do our services map across? I need a mapping I can show their team, an honest view of where we are tied to Azure, and a recommendation on whether we should run both clouds.",
+      requirements: [
+        "Map compute, network, storage and identity.",
+        "Note differences.",
+        "Flag gaps.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Olivia's note",
+        kind: "email",
+        body:
+          "Subject: Merging with an AWS shop\n\nHi,\nTheir team lives in AWS and ours lives in Azure. Before the first joint meeting I want a service map, and I want to know how stuck we are. Someone told me that because we use Terraform our code works on any cloud. Another person wants us to run everything in both clouds \"for safety\". Please tell me what is true.\nThanks, Olivia",
+      },
+      {
+        id: "inventory",
+        title: "Azure resources in use (az resource list, summarised)",
+        kind: "table",
+        body:
+          "Job | Azure service\nVirtual machines for the web shop | Virtual Machines\nProduct images and invoices | Blob Storage\nPrivate network | Virtual Network\nOrders database | Azure SQL Database\nAPI keys and certificates | Key Vault\nMetrics and alerts | Azure Monitor\nContainers for the search service | Azure Kubernetes Service",
+      },
+      {
+        id: "lockin",
+        title: "Where we are tied to Azure",
+        kind: "table",
+        body:
+          "Situation | Detail\nCheckout events are handled by a service only Azure offers | Rewrite needed to move\n40 TB of invoices in Blob Storage | Exporting it takes weeks and egress is charged\nOnly two engineers have ever used a cloud other than Azure | The team knows one platform\nA three-year reserved capacity purchase | Cancelling early costs money",
+      },
+      {
+        id: "networks",
+        title: "Proposed network plan",
+        kind: "table",
+        body:
+          "Cloud | Network | Address range\nAzure | Production | 10.10.0.0/16\nAWS (partner) | Production | 10.10.0.0/16",
+      },
+    ],
+    parts: [
+      {
+        id: "which-account",
+        kind: "single",
+        lesson: 1,
+        prompt: "On day one you are given access to the partner's AWS environment. What do you do before changing anything?",
+        options: [
+          { id: "a", label: "Run `aws sts get-caller-identity` to confirm which account and identity you are using" },
+          { id: "b", label: "Run `az account show`, because it works on every cloud" },
+          { id: "c", label: "Start creating resources and check the bill later" },
+          { id: "d", label: "Assume it is the same as an Azure resource group" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: check which account, subscription or project you are in before you change anything, and use that provider's own tool. `az account show` reports Azure, not AWS.",
+      },
+      {
+        id: "grouping",
+        kind: "table",
+        lesson: 1,
+        prompt: "The unit that holds resources and is billed is an Azure subscription. Pick the matching unit on each of the other two providers.",
+        columns: ["AWS", "Google Cloud"],
+        rows: [{ id: "sub", label: "Azure subscription", cells: [{ id: "sub-aws", column: "AWS" }, { id: "sub-gcp", column: "Google Cloud" }] }],
+        options: [
+          { id: "account", label: "Account" },
+          { id: "project", label: "Project" },
+          { id: "rg", label: "Resource group" },
+          { id: "folder", label: "Folder" },
+        ],
+        answer: { "sub-aws": "account", "sub-gcp": "project" },
+        explanation:
+          "Lesson 1: Azure uses subscriptions, AWS uses accounts and Google Cloud uses projects. None of them is the same thing as an Azure resource group.",
+      },
+      {
+        id: "service-map",
+        kind: "table",
+        lesson: 2,
+        prompt: "Build the AWS column of the service map by job, using the Azure inventory.",
+        columns: ["AWS service"],
+        rows: [
+          { id: "vm", label: "Virtual Machines", cells: [{ id: "vm-c", column: "AWS service" }] },
+          { id: "blob", label: "Blob Storage", cells: [{ id: "blob-c", column: "AWS service" }] },
+          { id: "vnet", label: "Virtual Network", cells: [{ id: "vnet-c", column: "AWS service" }] },
+          { id: "sql", label: "Azure SQL Database", cells: [{ id: "sql-c", column: "AWS service" }] },
+          { id: "kv", label: "Key Vault (secrets)", cells: [{ id: "kv-c", column: "AWS service" }] },
+          { id: "monitor", label: "Azure Monitor", cells: [{ id: "monitor-c", column: "AWS service" }] },
+          { id: "aks", label: "Azure Kubernetes Service", cells: [{ id: "aks-c", column: "AWS service" }] },
+        ],
+        options: [
+          { id: "ec2", label: "EC2" },
+          { id: "s3", label: "S3" },
+          { id: "vpc", label: "VPC" },
+          { id: "rds", label: "RDS" },
+          { id: "sm", label: "Secrets Manager" },
+          { id: "cw", label: "CloudWatch" },
+          { id: "eks", label: "EKS" },
+          { id: "lambda", label: "Lambda" },
+        ],
+        answer: { "vm-c": "ec2", "blob-c": "s3", "vnet-c": "vpc", "sql-c": "rds", "kv-c": "sm", "monitor-c": "cw", "aks-c": "eks" },
+        explanation:
+          "Lesson 2: map by the job to be done. Virtual Machines are EC2, Blob Storage is S3, a Virtual Network is a VPC, Azure SQL Database is RDS, Key Vault's secrets map to Secrets Manager, Azure Monitor is CloudWatch and AKS is EKS. Lambda is the Functions equivalent, which this inventory does not use.",
+      },
+      {
+        id: "partial-match",
+        kind: "single",
+        lesson: 2,
+        prompt: "The map says Key Vault equals Secrets Manager. What else should that row record?",
+        options: [
+          { id: "a", label: "The differences, such as the different access policy model, and whether it is a direct match, a partial match or a gap" },
+          { id: "b", label: "Nothing; equal names mean equal features" },
+          { id: "c", label: "Only the price of each service" },
+          { id: "d", label: "The logo of each provider" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: an equivalent is rarely identical, so record the difference for every pair and mark each row direct, partial or gap. Treating a partial match as a direct one is a listed mistake.",
+      },
+      {
+        id: "lockin-kinds",
+        kind: "table",
+        lesson: 3,
+        prompt: "Name the kind of lock-in in each situation from Olivia's evidence.",
+        columns: ["Kind of lock-in"],
+        rows: [
+          { id: "events", label: "Checkout events use a service only Azure offers", cells: [{ id: "events-c", column: "Kind of lock-in" }] },
+          { id: "data", label: "40 TB of invoices would take weeks to export, with egress charged", cells: [{ id: "data-c", column: "Kind of lock-in" }] },
+          { id: "team", label: "Only two engineers have used any other cloud", cells: [{ id: "team-c", column: "Kind of lock-in" }] },
+          { id: "reserved", label: "A three-year reserved capacity purchase", cells: [{ id: "reserved-c", column: "Kind of lock-in" }] },
+        ],
+        options: [
+          { id: "technical", label: "Technical" },
+          { id: "data", label: "Data" },
+          { id: "skills", label: "Skills" },
+          { id: "contractual", label: "Contractual" },
+        ],
+        answer: { "events-c": "technical", "data-c": "data", "team-c": "skills", "reserved-c": "contractual" },
+        explanation:
+          "Lesson 3: lock-in is technical (a service only one provider offers), data (volume and egress), skills (the team knows one platform) or contractual (committed spend).",
+      },
+      {
+        id: "terraform",
+        kind: "single",
+        lesson: 3,
+        prompt: "Someone says that because the company uses Terraform, the code will run on AWS unchanged. What is the accurate reply?",
+        options: [
+          { id: "a", label: "Terraform works with many providers, but the resource definitions are provider specific, so the code still has to be rewritten for AWS" },
+          { id: "b", label: "That is true; Terraform code is fully portable" },
+          { id: "c", label: "Terraform only works on Azure" },
+          { id: "d", label: "Terraform removes all lock-in, including data egress" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a multi-provider tool does not make the code itself portable, because an `azurerm_storage_account` is still an Azure resource. Believing otherwise is a listed mistake.",
+      },
+      {
+        id: "good-reasons",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which are good reasons to use more than one cloud? Choose all that apply.",
+        options: [
+          { id: "a", label: "An acquisition brings a second cloud, as in this merger" },
+          { id: "b", label: "A customer or regulator requires a specific provider" },
+          { id: "c", label: "A required service exists on only one provider" },
+          { id: "d", label: "\"To avoid lock-in\" with no plan for how" },
+          { id: "e", label: "\"To get the best price\" when running two platforms costs more than the saving" },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 4: an acquisition, a required provider and a service that exists on only one provider are good reasons. Avoiding lock-in without a plan, or chasing price when two platforms cost more to run, are weak ones.",
+      },
+      {
+        id: "overlap",
+        kind: "single",
+        lesson: 4,
+        prompt: "The network plan joins the two production networks. What is the problem, and what should happen first?",
+        options: [
+          { id: "a", label: "Both use 10.10.0.0/16, so they cannot route to each other; change one range before connecting them" },
+          { id: "b", label: "Nothing is wrong; identical ranges are required for a VPN" },
+          { id: "c", label: "AWS cannot use private address ranges" },
+          { id: "d", label: "Connect them first and fix the clash afterwards" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: overlapping address space prevents routing between networks, so check for it before connecting them. Discovering it after the VPN is built is a listed mistake.",
+      },
+      {
+        id: "learn-order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Olivia's team will learn AWS by repeating the exercise they already know from Azure. Put it in order.",
+        items: [
+          { id: "delete", label: "Delete everything and check the cost" },
+          { id: "vm", label: "Launch a small virtual machine on that network" },
+          { id: "network", label: "Create a network" },
+          { id: "logs", label: "Turn on logs" },
+          { id: "role", label: "Assign a least-privilege role" },
+          { id: "file", label: "Store a file" },
+        ],
+        answer: ["network", "vm", "file", "role", "logs", "delete"],
+        explanation:
+          "Lesson 5: the repeatable exercise is create a network, launch a small VM, store a file, assign a least-privilege role, turn on logs, then delete everything and watch the cost, because defaults and free allowances differ on a new platform.",
+      },
+    ],
+  },
 ];
