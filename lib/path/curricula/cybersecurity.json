@@ -3114,7 +3114,7 @@
             "slug": "measure-our-detection-coverage",
             "title": "Measure Our Detection Coverage",
             "scenario": "Leadership asks how well we would detect an attack. Map our detections to ATT&CK and find the gaps.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
