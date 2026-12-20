@@ -4614,4 +4614,163 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "windows-event-logs",
+    slug: "find-the-cause-in-the-logs",
+    ticket: {
+      id: "INC-2071",
+      title: "Find the Cause in the Logs",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "HQ-APP01 restarted unexpectedly at 3:12 AM. Find out why. The finance team saw the app go away and come back and wants to know whether the server crashed.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the System log excerpt and the last week's restart events.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: HQ-APP01 restarted overnight\n\nHi,\nThe finance app was down for about two minutes around 3:12 this morning. Nobody was on site. Did the server crash, or did someone restart it? Please do not clear or change any logs while you look: I may need to show them to the auditors.\nThanks, Priya",
+      },
+      {
+        id: "system",
+        title: "HQ-APP01 System log, 02:30 to 03:20",
+        kind: "log",
+        body:
+          "Time      Level        Source                          Event ID  Message\n02:41:07  Error        Service Control Manager         7034      The Backup Agent service terminated unexpectedly. It has done this 1 time(s).\n02:58:44  Information  Microsoft-Windows-WindowsUpdateClient  19  Installation Successful: Windows successfully installed the following update: 2026-12 Cumulative Update.\n03:11:52  Information  User32                          1074      The process C:\\Windows\\System32\\MoUsoCoreWorker.exe (HQ-APP01) has initiated the restart of computer HQ-APP01 on behalf of user NT AUTHORITY\\SYSTEM for the following reason: Operating System: Recovery (Planned). Shutdown Type: restart\n03:12:09  Information  EventLog                        6006      The Event Log service was stopped.\n03:13:02  Information  EventLog                        6005      The Event Log service was started.",
+      },
+      {
+        id: "week",
+        title: "Restart events on HQ-APP01 this week",
+        kind: "table",
+        body:
+          "Date | Event IDs seen | Notes\nMon | 1074, 6006, 6005 | Planned restart after maintenance by Sam Okafor\nWed | 41, 6008, 6005 | Power cut in the head office\nSat (today) | 1074, 6006, 6005 | The 3:12 AM restart\n\nNo event 41 or 6008 appears near 3:12 AM.",
+      },
+    ],
+    parts: [
+      {
+        id: "where",
+        kind: "single",
+        lesson: 1,
+        prompt: "Where do you start, without changing any logs or signing in to HQ-APP01's desktop?",
+        options: [
+          { id: "a", label: "Open Event Viewer on your own PC, use Action > Connect to Another Computer, choose HQ-APP01 and read Windows Logs > System around 3:12 AM." },
+          { id: "b", label: "Clear the System log so the events from last night are easier to find." },
+          { id: "c", label: "Read only the Application log, because the finance app is an application." },
+          { id: "d", label: "Read the newest events first, and stop at the first Error you see." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: Event Viewer can connect to another computer, and the key restart events are in the System log, read around the time of the problem. Clearing a log destroys the evidence Priya wants to keep.",
+      },
+      {
+        id: "ids",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each System log event ID to what it tells you.",
+        columns: ["Meaning"],
+        rows: [
+          { id: "r6006", label: "6006", cells: [{ id: "r6006-m", column: "Meaning" }] },
+          { id: "r6008", label: "6008", cells: [{ id: "r6008-m", column: "Meaning" }] },
+          { id: "r41", label: "41 (Kernel-Power)", cells: [{ id: "r41-m", column: "Meaning" }] },
+          { id: "r1074", label: "1074", cells: [{ id: "r1074-m", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "clean", label: "The Event Log service stopped: a clean shutdown" },
+          { id: "unexpected", label: "The previous shutdown was unexpected" },
+          { id: "lost", label: "The system rebooted without cleanly shutting down first" },
+          { id: "asked", label: "A process or user asked for the restart, with a reason" },
+          { id: "logon", label: "A successful logon" },
+        ],
+        answer: { "r6006-m": "clean", "r6008-m": "unexpected", "r41-m": "lost", "r1074-m": "asked" },
+        explanation:
+          "Lesson 2: 6006 marks a clean shutdown, 6008 says the previous shutdown was unexpected, 41 says the system restarted without shutting down cleanly, and 1074 records a requested restart with the reason and the user. A logon is 4624 in the Security log.",
+      },
+      {
+        id: "verdict",
+        kind: "single",
+        lesson: 2,
+        prompt: "Using the System log excerpt, what happened at 3:12 AM?",
+        options: [
+          { id: "a", label: "A planned restart: Windows Update installed the December update, and its update service (MoUsoCoreWorker.exe) requested a planned restart. The 1074 and the clean 6006 show it, and there is no 41 or 6008." },
+          { id: "b", label: "A crash, because the restart was not expected by the finance team." },
+          { id: "c", label: "A power loss, because the server came back on its own." },
+          { id: "d", label: "The Backup Agent failure at 02:41 restarted the server." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a 1074 with a reason, followed by a clean shutdown, means the restart was asked for. A crash or power loss leaves 41 and 6008, as on Wednesday. Do not assume a restart is a crash when a 1074 shows Windows Update asked for it.",
+      },
+      {
+        id: "view",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Priya wants a view she can open for future restart checks. Select every setting that belongs in the custom view.",
+        options: [
+          { id: "a", label: "By log: System" },
+          { id: "b", label: "Event IDs 41, 1074, 6005, 6006, 6008" },
+          { id: "c", label: "A time range, such as the last 7 days" },
+          { id: "d", label: "A clear name, such as Unexpected restarts, so the view can be exported and shared" },
+          { id: "e", label: "Level: Error and Critical only" },
+          { id: "f", label: "Every log on the server, to be safe" },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 3: the best view is specific: the System log, the restart event IDs and a time range, saved under a name and exportable. Filtering on Error alone misses restarts logged as Information or Warning, and including every log brings the noise back.",
+      },
+      {
+        id: "query",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which command lists the restart events from the last three days, filtering inside the command so it stays fast on a large log?",
+        options: [
+          { id: "a", label: "Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 41, 1074, 6005, 6006, 6008; StartTime = (Get-Date).AddDays(-3) }" },
+          { id: "b", label: "Get-WinEvent -LogName System | Where-Object { $_.Id -in 41, 1074, 6006 }" },
+          { id: "c", label: "Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 41, 1074, 6005, 6006, 6008; StartTime = '3 days ago' }" },
+          { id: "d", label: "Clear-EventLog -LogName System" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: -FilterHashtable filters while the events are read, and the start time must be a [datetime] value, not text. Piping a whole log through Where-Object is slow, and Clear-EventLog erases the evidence.",
+      },
+      {
+        id: "related",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the investigation in order, from the first step to the last.",
+        items: [
+          { id: "export", label: "Export the findings to a CSV file for the report, leaving the logs untouched" },
+          { id: "ids", label: "Query the System log for events 41, 1074, 6005, 6006 and 6008 around 3:12 AM and read the 1074 reason" },
+          { id: "errors", label: "Query Level 1 and 2 events from the hour before 3:12 AM, sorted by time, to find related errors" },
+          { id: "elevate", label: "Open an elevated PowerShell session so every log can be read" },
+        ],
+        answer: ["elevate", "ids", "errors", "export"],
+        explanation:
+          "Lesson 4: start elevated, find the restart events and their reason, then look at the errors in the hour before for related causes, and export the results for the report. The 02:41 Backup Agent error is related to HQ-APP01 but is not what restarted it.",
+      },
+      {
+        id: "collect",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Priya wants restart events from all the servers in one place. Select every step that sets up a collector-initiated subscription properly.",
+        options: [
+          { id: "a", label: "On the collector, run winrm quickconfig and wecutil qc." },
+          { id: "b", label: "Add the collector's computer account to the Event Log Readers group on each source server." },
+          { id: "c", label: "Collect only the events you need, such as System IDs 41, 1074 and 6008." },
+          { id: "d", label: "Raise the size of the Forwarded Events log on the collector." },
+          { id: "e", label: "Collect whole logs from every server, in case something is useful." },
+          { id: "f", label: "Expect the subscription to bring in events from before it was created." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 5: prepare WinRM and the collector service, give the collector permission to read the logs, collect only selected events, and plan the Forwarded Events log size. A subscription collects new events only, and collecting everything fills the collector's disk.",
+      },
+    ],
+  },
 ];
