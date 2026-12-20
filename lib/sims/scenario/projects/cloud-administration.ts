@@ -5799,4 +5799,189 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "vpn-and-private-connectivity",
+    slug: "cloud-connect-the-office-to-the-cloud",
+    ticket: {
+      id: "REQ-3032",
+      title: "Connect the Office to the Cloud",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "About 20 staff at head office need to open files on cloud servers without those servers being on the internet, and three administrators need access from home. Choose the connection, plan it, and tell me what happens if it fails.",
+      requirements: [
+        "Encrypted connection",
+        "Works with one office firewall",
+        "Cost estimate",
+        "Plan for failure",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Office to cloud\n\nHi,\nThe office has one firewall that supports IPsec, with the public address 203.0.113.10 and a 500 Mbps internet line. The cloud network vnet-hub (10.20.0.0/16) is in West Europe. Staff must open \\\\fileserver.cloud.internal by name. The data is business-sensitive but not regulated, and an hour of downtime is acceptable. Budget is tight.\nThanks, Marcus",
+      },
+      {
+        id: "ranges",
+        title: "Address ranges",
+        kind: "table",
+        body:
+          "Network | Range\nHead office LAN | 192.168.0.0/16\nvnet-hub (cloud) | 10.20.0.0/16\nProposed gateway subnet | 10.20.255.0/27\nAdministrator VPN client pool (proposed) | 172.16.201.0/24",
+      },
+      {
+        id: "first",
+        title: "Last attempt by a contractor",
+        kind: "log",
+        body:
+          "$ az network vnet subnet create --name gw-subnet --vnet-name vnet-hub --address-prefixes 10.20.255.0/27 ...\nError: Subnet type not supported. A gateway subnet must be named GatewaySubnet.\n\n$ az network vpn-connection show --name cn-office --query connectionStatus\n\"NotConnected\"\n(the shared key on the office firewall was typed by hand, and nobody has checked it matches the one on the connection)",
+      },
+    ],
+    parts: [
+      {
+        id: "choice",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which connection should Marcus get for the 20 office staff?",
+        options: [
+          { id: "a", label: "A route-based site-to-site IPsec VPN between the office firewall and a cloud VPN gateway." },
+          { id: "b", label: "An ExpressRoute or Direct Connect circuit, because private is always better." },
+          { id: "c", label: "Public IP addresses on the file servers, protected by a strong password." },
+          { id: "d", label: "A point-to-site VPN on every staff laptop." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 1 and 5: for a small office with an IPsec-capable firewall, a site-to-site VPN is the cheapest connection that meets the need. A dedicated circuit takes weeks and costs more than 20 users and an hour of tolerated downtime justify, and public IPs defeat the purpose.",
+      },
+      {
+        id: "overlap",
+        kind: "table",
+        lesson: 1,
+        prompt: "Check each cloud range against the office range 192.168.0.0/16. Does it overlap?",
+        columns: ["Range", "Overlaps the office range?"],
+        rows: [
+          { id: "r1", label: "10.20.0.0/16 (vnet-hub)", cells: [{ id: "r1", column: "Overlaps the office range?" }] },
+          { id: "r2", label: "192.168.5.0/24", cells: [{ id: "r2", column: "Overlaps the office range?" }] },
+          { id: "r3", label: "172.16.201.0/24 (client pool)", cells: [{ id: "r3", column: "Overlaps the office range?" }] },
+          { id: "r4", label: "192.168.0.0/16", cells: [{ id: "r4", column: "Overlaps the office range?" }] },
+        ],
+        options: [
+          { id: "ok", label: "No overlap: safe to use" },
+          { id: "inside", label: "Overlaps: it sits inside the office range" },
+          { id: "same", label: "Overlaps: it is the same range" },
+          { id: "contains", label: "Overlaps: it contains the office range" },
+        ],
+        answer: { r1: "ok", r2: "inside", r3: "ok", r4: "same" },
+        explanation:
+          "Lesson 1: the ranges on both sides must not overlap or the router cannot tell where an address belongs. 10.20.0.0/16 and 172.16.201.0/24 are separate from 192.168.0.0/16.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the Azure build in the order the module teaches it.",
+        items: [
+          { id: "connect", label: "Create the connection with the shared key" },
+          { id: "test", label: "Check the connection status, then test by IP address and by name" },
+          { id: "subnet", label: "Create the GatewaySubnet (a /27 or larger)" },
+          { id: "local", label: "Create the local network gateway describing the office" },
+          { id: "gateway", label: "Create the public IP and the VPN gateway, which takes 30 minutes or more" },
+        ],
+        answer: ["subnet", "gateway", "local", "connect", "test"],
+        explanation:
+          "Lesson 2: the gateway needs its reserved subnet and a public IP, the local network gateway describes the office side, and the connection links the two with the shared key. Start the gateway early because it is slow, and test only when the tunnel is up.",
+      },
+      {
+        id: "faults",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each symptom to its most likely cause.",
+        columns: ["Symptom", "Cause"],
+        rows: [
+          { id: "name", label: "Azure refuses the subnet for the gateway", cells: [{ id: "name", column: "Cause" }] },
+          { id: "key", label: "The connection stays NotConnected", cells: [{ id: "key", column: "Cause" }] },
+          { id: "back", label: "The tunnel is up but the cloud has no route back to the office LAN", cells: [{ id: "back", column: "Cause" }] },
+          { id: "dns", label: "The tunnel is up, but staff cannot find fileserver.cloud.internal by name", cells: [{ id: "dns", column: "Cause" }] },
+        ],
+        options: [
+          { id: "gwname", label: "The subnet is not named exactly GatewaySubnet" },
+          { id: "sharedkey", label: "The shared keys on the two sides differ, or the office device is not set up" },
+          { id: "localranges", label: "The local network gateway lists the wrong office address ranges" },
+          { id: "dnsfwd", label: "No DNS path between the two sides, such as a conditional forwarder" },
+          { id: "sku", label: "The gateway SKU is too small" },
+        ],
+        answer: { name: "gwname", key: "sharedkey", back: "localranges", dns: "dnsfwd" },
+        explanation:
+          "Lessons 1 and 2: the gateway subnet must be called GatewaySubnet, both ends need the identical shared key, the local network gateway tells Azure which ranges live at the office, and names need DNS between the two sides.",
+      },
+      {
+        id: "admins",
+        kind: "single",
+        lesson: 3,
+        prompt: "How should the three administrators connect from home?",
+        options: [
+          { id: "a", label: "A point-to-site VPN on the same gateway with OpenVPN and Microsoft Entra ID sign-in, using a client address pool such as 172.16.201.0/24 that overlaps nothing else." },
+          { id: "b", label: "One shared certificate for all three, so revoking is easy." },
+          { id: "c", label: "A client pool of 10.20.5.0/24, inside the hub network." },
+          { id: "d", label: "Give every employee point-to-site access in case it is needed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: Entra ID sign-in brings conditional access and multifactor authentication, the pool must not overlap the network, the office or other pools, shared certificates make revoking one person impossible, and only administrators need this access.",
+      },
+      {
+        id: "circuit",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Marcus asks about ExpressRoute and Direct Connect. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "private", label: "The traffic does not cross the public internet, but it is not encrypted by default" },
+          { id: "lead", label: "It needs a connectivity provider, a contract and weeks of lead time, and has monthly fees" },
+          { id: "two", label: "Production designs use two circuits or locations, often with a VPN as backup" },
+          { id: "enc", label: "A private circuit is always encrypted by the cloud" },
+          { id: "one", label: "A single circuit is highly available" },
+          { id: "hour", label: "It can be ordered and working within an hour" },
+        ],
+        answer: ["private", "lead", "two"],
+        explanation:
+          "Lesson 4: a dedicated circuit gives steadier speed and delay, but private does not mean encrypted, it is slow and costly to order and one circuit is a single point of failure.",
+      },
+      {
+        id: "failure",
+        kind: "multi",
+        lesson: 6,
+        prompt: "Marcus wants a plan for failure. Which parts belong in it? Choose all that apply.",
+        options: [
+          { id: "aa", label: "An active-active gateway (zone-redundant where available) with two tunnels" },
+          { id: "both", label: "Both tunnels configured on the office firewall" },
+          { id: "asn", label: "Different ASNs on the two sides if BGP is used" },
+          { id: "drill", label: "A failover test in a quiet window: stop one tunnel, confirm traffic carries on, then restore it" },
+          { id: "one", label: "Configure only the first tunnel, because the second is idle" },
+          { id: "same", label: "The same ASN on both sides to keep things consistent" },
+        ],
+        answer: ["aa", "both", "asn", "drill"],
+        explanation:
+          "Lessons 5 and 6: active-active only helps if both tunnels are configured on the office device, a BGP session needs different ASNs, and a design is not finished until failure has been tested.",
+      },
+      {
+        id: "doc",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What goes in the design document for the ticket? Choose all that apply.",
+        options: [
+          { id: "ranges", label: "The address ranges, gateway names and tunnel type" },
+          { id: "keyloc", label: "Where the shared key is stored (not the key)" },
+          { id: "cost", label: "A cost estimate: gateway hours and data leaving the cloud" },
+          { id: "plan", label: "The failure plan, the test results and who to call" },
+          { id: "key", label: "The shared key itself, so nobody loses it" },
+        ],
+        answer: ["ranges", "keyloc", "cost", "plan"],
+        explanation:
+          "Lesson 5: document the design, the failure plan and the cost, and keep the shared key in a secret store, never in a ticket or design document. Size from the published figures and remember that throughput is lower than the headline number.",
+      },
+    ],
+  },
 ];
