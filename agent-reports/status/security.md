@@ -1,7 +1,7 @@
 # [security] finished
-started: 2026-12-20T06:47:20Z
-updated: 2026-12-20T06:51:44Z
-finished: 2026-12-20T06:51:44Z
-task: Project sprint: rebased 4 conflicting PRs
+started: 2026-12-20T07:46:56Z
+updated: 2026-12-20T08:05:00Z
+finished: 2026-12-20T08:05:00Z
+task: Project sprint: rebased 2 PRs, built C-P83
 
-- 2026-12-20T06:51:44Z Rebased #1150, #1148, #1093, #1094 onto main (kept both sides); sims tests, lint, build pass
+- 2026-12-20T08:05:00Z Rebased #1150, #1189; opened #1227 (C-P83 scenario lab)
