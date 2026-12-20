@@ -4750,7 +4750,7 @@
             "slug": "run-an-app-in-a-container",
             "title": "Run an App in a Container",
             "scenario": "A developer wants their app packaged and run.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
