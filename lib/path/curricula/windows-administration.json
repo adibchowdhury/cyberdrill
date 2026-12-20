@@ -4991,7 +4991,7 @@
             "slug": "block-unapproved-software",
             "title": "Block Unapproved Software",
             "scenario": "Staff install whatever they want. Allow only approved applications without breaking work.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
