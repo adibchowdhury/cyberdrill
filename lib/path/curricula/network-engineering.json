@@ -2740,7 +2740,7 @@
             "slug": "prepare-the-network-for-a-new-phone-system",
             "title": "Prepare the Network for a New Phone System",
             "scenario": "The company is switching to IP phones. Get the network ready for good call quality.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

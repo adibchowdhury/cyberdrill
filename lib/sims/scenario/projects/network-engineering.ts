@@ -5946,4 +5946,222 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "voice-and-video-networks",
+    slug: "prepare-the-network-for-a-new-phone-system",
+    ticket: {
+      id: "NET-5501",
+      title: "Prepare the Network for a New Phone System",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "We are replacing the old phones with IP phones and a SIP phone system in four weeks. Please check that the network is ready: capacity, firewall, branch links, desk ports and power. Then give the phone vendor a short list of what must be fixed first.",
+      requirements: [
+        "Use the vendor's pilot notes, the firewall log, the branch measurements and the switch excerpt on this page.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "pilot",
+        title: "Phone vendor pilot notes",
+        kind: "email",
+        body:
+          "From: Tomasz Kowal, phone vendor\nTo: Priya Raman\n\nHeadquarters will have 20 simultaneous calls at peak, using G.711 with 20 ms packets. The phone system (SIP server) is at 10.20.30.5. In the pilot, phones registered and calls rang and connected, but the person who answered could not hear the caller. Some wireless softphone users on floor 3 also reported choppy audio at lunchtime.\n\nThe phone system uses UDP ports 16384 to 16482 for audio.",
+      },
+      {
+        id: "fwlog",
+        title: "Firewall log during a pilot call (example values)",
+        kind: "log",
+        body:
+          "10:02:11 permit udp 10.20.12.41:5060 -> 10.20.30.5:5060\n10:02:11 permit udp 10.20.30.5:5060 -> 10.20.12.41:5060\n10:02:13 deny   udp 10.20.12.41:16390 -> 10.20.30.5:16410\n10:02:13 deny   udp 10.20.30.5:16410 -> 10.20.12.41:16390\n10:02:15 deny   udp 10.20.12.41:16390 -> 10.20.30.5:16410",
+      },
+      {
+        id: "paths",
+        title: "Branch call report, one-way delay and packet loss from the phone system's call reports",
+        kind: "table",
+        body:
+          "Branch | One-way delay | Packet loss\nEast | 40 ms | 0.1%\nNorth | 95 ms | 0.5%\nWest | 180 ms | 0.2%\nSouth | 60 ms | 2.5%",
+      },
+      {
+        id: "port",
+        title: "Excerpt from SW-FLOOR1, desk 12 (example values)",
+        kind: "log",
+        body:
+          "interface GigabitEthernet1/0/12\n description Desk 12 phone and PC\n switchport mode access\n switchport access vlan 10\n spanning-tree portfast\n power inline never\n!\nshow power inline (summary)\nAvailable: 370.0 W   Used: 0.0 W",
+      },
+    ],
+    parts: [
+      {
+        id: "capacity",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "Headquarters needs 20 simultaneous G.711 calls at 20 ms packets. About how much bandwidth does that need in each direction at the IP layer, before headroom?",
+        options: [
+          { id: "codec", label: "About 1.3 Mbps, because 20 calls at 64 kbps is the codec rate" },
+          { id: "ip", label: "About 1.6 Mbps, because each call is about 80 kbps per direction once the RTP, UDP and IP headers are added" },
+          { id: "small", label: "About 160 kbps, because voice packets are tiny" },
+          { id: "double", label: "About 3.2 Mbps, because each call needs the rate in both directions added together" },
+        ],
+        answer: "ip",
+        explanation:
+          "Lesson 1: each packet carries 160 bytes of audio plus 40 bytes of headers, so a G.711 call is about 80 kbps per direction at the IP layer. Twenty calls is about 1.6 Mbps each way. Plan with the full figure, not the codec rate, and leave headroom for signaling and framing.",
+      },
+      {
+        id: "ports",
+        kind: "table",
+        lesson: 2,
+        prompt: "The firewall team asks what to open. Match each flow to what it uses.",
+        columns: ["Uses"],
+        rows: [
+          { id: "sip", label: "SIP signaling in the clear", cells: [{ id: "sip", column: "Uses" }] },
+          { id: "siptls", label: "SIP signaling with TLS", cells: [{ id: "siptls", column: "Uses" }] },
+          { id: "rtp", label: "The audio itself (RTP)", cells: [{ id: "rtp", column: "Uses" }] },
+        ],
+        options: [
+          { id: "p5060", label: "Port 5060, UDP or TCP" },
+          { id: "p5061", label: "Port 5061" },
+          { id: "range", label: "A UDP port range set on the phone system" },
+          { id: "p4789", label: "UDP 4789" },
+          { id: "p443", label: "TCP 443 only" },
+        ],
+        answer: { sip: "p5060", siptls: "p5061", rtp: "range" },
+        explanation:
+          "Lesson 2: SIP commonly uses port 5060 for UDP or TCP and 5061 for TLS. RTP uses a range of UDP ports chosen by the phone system, so the firewall must allow the range your system is set to use. UDP 4789 is VXLAN, which has nothing to do with calls.",
+      },
+      {
+        id: "oneway",
+        kind: "single",
+        lesson: 2,
+        prompt: "Phones register and calls ring and connect, but the person who answers hears nothing. What does the firewall log show, and what is the fix?",
+        options: [
+          { id: "codec", label: "The caller's codec is wrong. Change every phone to G.729." },
+          { id: "sip", label: "SIP port 5060 is blocked. Open it." },
+          { id: "rtp", label: "Signaling on 5060 is permitted but the audio on UDP 16384 to 16482 is denied in both directions. Allow that range between the phones and the phone system." },
+          { id: "vlan", label: "The phones are missing a voice VLAN, which stops registration. Add one." },
+        ],
+        answer: "rtp",
+        explanation:
+          "Lesson 2: signaling and audio are separate flows. The log shows 5060 permitted and the RTP ports denied, which is why registration and ringing work while the audio does not. A registered phone is not proof that audio will work.",
+      },
+      {
+        id: "measure",
+        kind: "multi",
+        lesson: 3,
+        prompt:
+          "Using the design targets in the lessons (about 150 ms one-way delay and under 1% packet loss), which branches are ready for voice over their current links? Choose all that apply.",
+        options: [
+          { id: "east", label: "East" },
+          { id: "north", label: "North" },
+          { id: "west", label: "West" },
+          { id: "south", label: "South" },
+        ],
+        answer: ["east", "north"],
+        explanation:
+          "Lesson 3: conversation becomes awkward past about 150 ms one way, and about 1% loss or more is noticeable as clipped or robotic audio. West has 180 ms of delay and South has 2.5% loss, so both need their links or queues fixed before go-live.",
+      },
+      {
+        id: "buffer",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "South's loss is caused by its WAN link filling at midday. A colleague proposes enlarging the phones' jitter buffers. What is the right reply?",
+        options: [
+          { id: "fix", label: "A bigger buffer only adds delay and hides the symptom. Fix the congestion, for example by giving voice its own queue, and then re-measure." },
+          { id: "bigger", label: "Do it. A bigger jitter buffer removes packet loss as well as jitter." },
+          { id: "ping", label: "Skip measuring. A bandwidth test of the link is enough proof that voice will work." },
+          { id: "average", label: "Look only at the daily average. Voice is damaged by average use, not by the busiest moments." },
+        ],
+        answer: "fix",
+        explanation:
+          "Lesson 3: a bigger buffer hides more jitter but adds delay, and it does not bring back packets that never arrived. Voice is damaged by the worst moments, so fix the congestion and measure again during the busy period.",
+      },
+      {
+        id: "portfault",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which lines or settings in the SW-FLOOR1 desk 12 excerpt stop a PoE phone from working properly? Choose all that apply.",
+        options: [
+          { id: "novoice", label: "There is no switchport voice vlan, so the phone has no voice VLAN" },
+          { id: "never", label: "power inline never, so the port supplies no power to the phone" },
+          { id: "data", label: "switchport access vlan 10 for the desk computer's data traffic" },
+          { id: "portfast", label: "spanning-tree portfast on an access port" },
+        ],
+        answer: ["novoice", "never"],
+        explanation:
+          "Lesson 4: a phone port needs the data VLAN as the access VLAN and a separate voice VLAN, for example switchport voice vlan 150, and it needs power inline auto to supply PoE. VLAN 10 for the computer and portfast on an access port are both normal.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps for adding voice to the floor 1 switch in a sensible order.",
+        items: [
+          { id: "test", label: "Make a test call from the pilot phone and confirm audio in both directions" },
+          { id: "ports", label: "Configure the access ports with switchport voice vlan and power inline auto" },
+          { id: "budget", label: "Add up the phones against the switch's PoE power budget" },
+          { id: "vlan", label: "Create the voice VLAN with its own subnet, DHCP scope and a route to the phone system" },
+          { id: "verify", label: "Check show interfaces switchport and show power inline for the pilot ports" },
+        ],
+        answer: ["budget", "vlan", "ports", "verify", "test"],
+        explanation:
+          "Lesson 4: check the power budget first, give the voice VLAN its own DHCP scope and a route to the phone system, configure the ports, confirm the VLAN and power with the show commands, and finish with a real call. The voice VLAN needs its own scope and route or the phones cannot reach the phone system.",
+      },
+      {
+        id: "poe",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "SW-FLOOR1 has a 370 W PoE budget. The plan adds 20 phones at up to 15.4 W each and 6 wireless access points at up to 30 W each. What do you conclude?",
+        options: [
+          { id: "fine", label: "It fits, because 20 phones at 15.4 W is only 308 W" },
+          { id: "over", label: "The maximum comes to 488 W, above the 370 W budget, so some ports may be refused power. Check the real draw, add a switch or choose a larger budget." },
+          { id: "ignore", label: "The budget does not matter, because PoE power comes from the cable and not from the switch" },
+          { id: "vlan", label: "The only fix is to move the access points into the voice VLAN" },
+        ],
+        answer: "over",
+        explanation:
+          "Lesson 4: a switch has a total power budget, and ports can be refused power once it is used up. Phones at 308 W plus access points at 180 W is 488 W in the worst case. Add up every device on the switch, including access points and cameras.",
+      },
+      {
+        id: "symptoms",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each complaint to its most likely cause.",
+        columns: ["Likely cause"],
+        rows: [
+          { id: "choppy", label: "Choppy, robotic audio", cells: [{ id: "choppy", column: "Likely cause" }] },
+          { id: "drop", label: "Calls drop after a fixed time", cells: [{ id: "drop", column: "Likely cause" }] },
+          { id: "echo", label: "Echo on calls", cells: [{ id: "echo", column: "Likely cause" }] },
+        ],
+        options: [
+          { id: "loss", label: "Packet loss or heavy jitter, such as congestion or a bad cable" },
+          { id: "timeout", label: "A firewall or NAT session timing out" },
+          { id: "device", label: "A device in the path, such as an analogue gateway or a speakerphone" },
+          { id: "vlan", label: "A wrong data VLAN on the desk computer" },
+        ],
+        answer: { choppy: "loss", drop: "timeout", echo: "device" },
+        explanation:
+          "Lesson 5: choppy or robotic audio points to loss or jitter, calls that drop after a fixed time often point to a firewall or NAT session timeout, and echo usually comes from a device in the path rather than from IP itself.",
+      },
+      {
+        id: "wireless",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Wireless softphone users on floor 3 report choppy audio at lunchtime, but a wired PC test call on floor 3 sounds fine. How do you test next?",
+        options: [
+          { id: "wired", label: "Close the ticket, because the wired test proved the network is fine" },
+          { id: "wifi", label: "Test over the same Wi-Fi, in the busy period. Check coverage, roaming and retries, then capture a call and read the RTP stream's loss and jitter." },
+          { id: "buffer", label: "Change the codec, the jitter buffer and the QoS settings at once so one of them works" },
+          { id: "provider", label: "Raise a ticket with the internet provider first" },
+        ],
+        answer: "wifi",
+        explanation:
+          "Lesson 5: test the way the complaint happens. A wired PC does not show Wi-Fi problems, and changing several things at once hides which one helped. Capture a call and read loss and jitter for each stream, and re-test during the busy period after each change.",
+      },
+    ],
+  },
 ];
