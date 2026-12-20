@@ -9818,4 +9818,198 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "enterprise-landing-zones-and-management-group-design",
+    slug: "stand-up-a-landing-zone-for-a-new-team",
+    ticket: {
+      id: "REQ-3058",
+      title: "Stand Up a Landing Zone for a New Team",
+      priority: "High",
+      from: "Marcus Webb, Head of Retail Platforms",
+      request:
+        "The Orders team starts on Monday and needs a governed subscription with networking, policy and budgets in place. Please place it correctly, set the guardrails and the baseline, and make sure it cannot cause trouble for the other teams.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the management group tree, the vending request and the policy list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Orders team subscription by Monday\n\nHi,\nThe Orders team is building a customer-facing order system that stays on our private network, with internal staff apps behind the company VPN and no direct internet exposure. We also have a separate team, Labs, who want to try new services with no link to company networks. Budget for Orders is 2,000 a month. We only operate in West Europe and North Europe.\nThanks, Marcus",
+      },
+      {
+        id: "tree",
+        title: "Management group tree today",
+        kind: "table",
+        body:
+          "Group | Parent | Holds\nTenant root group | none | Contoso (top group)\nContoso | Tenant root | Platform, Landing zones, Sandbox, Decommissioned\nPlatform | Contoso | Identity, Management, Connectivity subscriptions\nLanding zones | Contoso | Corp, Online\nCorp | Landing zones | Private workloads connected to the hub network\nOnline | Landing zones | Internet-facing workloads\nSandbox | Contoso | Experiments, no connection to company networks\nDecommissioned | Contoso | Retired subscriptions awaiting deletion",
+      },
+      {
+        id: "request",
+        title: "Draft vending request (orders.yaml)",
+        kind: "log",
+        body:
+          "name: app-orders-prod\nmanagementGroup: ???\nenvironment: prod\nowner: orders-team@contoso.example\ncostCenter: CC-1042\nnetwork:\n  addressSpace: 10.0.0.0/16\nbudgetMonthly: 2000\n\nAddress ranges already allocated: hub 10.0.0.0/22, app-shop-prod 10.20.0.0/24, app-hr-prod 10.20.1.0/24",
+      },
+      {
+        id: "policies",
+        title: "Guardrails being considered",
+        kind: "table",
+        body:
+          "Policy | Proposed effect | Proposed scope\nAllowed locations (westeurope, northeurope) | Deny | Contoso\nDeny public IP addresses | Deny | Corp\nRequire diagnostic settings to the central workspace | DeployIfNotExists | Landing zones\nRequire cost-center tag | Audit first, then Deny | Landing zones",
+      },
+    ],
+    parts: [
+      {
+        id: "designareas",
+        kind: "table",
+        lesson: 1,
+        prompt: "Marcus's note raises several questions. Match each to the design area that owns the answer.",
+        columns: ["Design area"],
+        rows: [
+          { id: "billing", label: "Which budget the subscription is charged to", cells: [{ id: "billing", column: "Design area" }] },
+          { id: "network", label: "Which address range the Orders network gets, without overlap", cells: [{ id: "network", column: "Design area" }] },
+          { id: "governance", label: "Which regions may be used and which resources are blocked", cells: [{ id: "governance", column: "Design area" }] },
+          { id: "automation", label: "Creating the subscription from a request in Git, not by hand", cells: [{ id: "automation", column: "Design area" }] },
+        ],
+        options: [
+          { id: "billing", label: "Billing and Microsoft Entra tenant" },
+          { id: "network", label: "Network topology and connectivity" },
+          { id: "governance", label: "Governance" },
+          { id: "automation", label: "Platform automation and DevOps" },
+          { id: "identity", label: "Identity and access management" },
+        ],
+        answer: { billing: "billing", network: "network", governance: "governance", automation: "automation" },
+        explanation:
+          "Lesson 1: the eight design areas each own a set of questions. Billing structure, network ranges, governance rules and automation are separate areas the platform team must answer for every new landing zone.",
+      },
+      {
+        id: "placement",
+        kind: "table",
+        lesson: 2,
+        prompt: "Place each subscription in the right management group using the tree.",
+        columns: ["Management group"],
+        rows: [
+          { id: "orders", label: "app-orders-prod: private, connected to the hub, staff apps only", cells: [{ id: "orders", column: "Management group" }] },
+          { id: "labs", label: "Labs team subscription: experiments, no link to company networks", cells: [{ id: "labs", column: "Management group" }] },
+          { id: "hub", label: "Shared connectivity subscription holding the hub network", cells: [{ id: "hub", column: "Management group" }] },
+        ],
+        options: [
+          { id: "corp", label: "Corp" },
+          { id: "online", label: "Online" },
+          { id: "sandbox", label: "Sandbox" },
+          { id: "platform", label: "Platform" },
+          { id: "decom", label: "Decommissioned" },
+        ],
+        answer: { orders: "corp", labs: "sandbox", hub: "platform" },
+        explanation:
+          "Lesson 2: group subscriptions by the rules they share. Private workloads that connect to the hub go in Corp, experiments with no company network go in Sandbox, and shared services such as connectivity sit under Platform.",
+      },
+      {
+        id: "hierarchy",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which design rules should the platform team follow for the hierarchy? Choose all that apply.",
+        options: [
+          { id: "policy", label: "Group subscriptions by the policy and compliance they share, not by the org chart" },
+          { id: "shallow", label: "Keep the hierarchy shallow, usually three or four levels" },
+          { id: "default", label: "Set a default management group so new subscriptions do not land unmanaged under the root" },
+          { id: "check", label: "Check what policies and roles a subscription will inherit before moving it" },
+          { id: "org", label: "Mirror the reporting lines, and reorganize whenever a team moves" },
+          { id: "root", label: "Put new subscriptions directly under the tenant root group" },
+        ],
+        answer: ["policy", "shallow", "default", "check"],
+        explanation:
+          "Lesson 2: policy needs change rarely while teams move often, so design by policy needs. A shallow tree is easier to reason about, a default group keeps new subscriptions managed and checking inheritance first avoids surprises.",
+      },
+      {
+        id: "request",
+        kind: "table",
+        lesson: 3,
+        prompt: "Complete the vending request for Orders. For each field, pick the right value.",
+        columns: ["Value"],
+        rows: [
+          { id: "group", label: "managementGroup", cells: [{ id: "group", column: "Value" }] },
+          { id: "address", label: "network.addressSpace", cells: [{ id: "address", column: "Value" }] },
+        ],
+        options: [
+          { id: "corp", label: "corp" },
+          { id: "online", label: "online" },
+          { id: "free", label: "10.20.2.0/24: free, inside the company range, no overlap" },
+          { id: "overlap", label: "10.20.0.0/24: already allocated to app-shop-prod" },
+          { id: "wide", label: "10.0.0.0/16: overlaps the hub" },
+        ],
+        answer: { group: "corp", address: "free" },
+        explanation:
+          "Lesson 3: the request must name the group the subscription inherits policy from and a range that does not overlap anything already allocated. The draft 10.0.0.0/16 would overlap the hub and the other subscriptions.",
+      },
+      {
+        id: "baseline",
+        kind: "multi",
+        lesson: 3,
+        prompt: "What should the vending baseline put in place before the team gets access? Choose all that apply.",
+        options: [
+          { id: "tags", label: "Tags for owner, cost center and environment" },
+          { id: "budget", label: "A 2,000 monthly budget with alerts" },
+          { id: "rbac", label: "RBAC for the Orders team at the smallest scope that works" },
+          { id: "diag", label: "Diagnostic settings that send logs to the central workspace" },
+          { id: "peer", label: "A virtual network peered to the hub with the non-overlapping range" },
+          { id: "owner", label: "Owner at the tenant root for every member of the Orders team" },
+        ],
+        answer: ["tags", "budget", "rbac", "diag", "peer"],
+        explanation:
+          "Lesson 3: a baseline makes every new subscription the same from the first minute: tags, a budget, scoped access, central logs and, for Corp, a peered network. Granting Owner at the root would defeat the guardrails.",
+      },
+      {
+        id: "guardrails",
+        kind: "table",
+        lesson: 4,
+        prompt: "Review the proposed guardrails. For each, say whether it is right as drafted or needs a change.",
+        columns: ["Verdict"],
+        rows: [
+          { id: "locations", label: "Allowed locations, Deny, at Contoso", cells: [{ id: "locations", column: "Verdict" }] },
+          { id: "publicip", label: "Deny public IP addresses, at Corp", cells: [{ id: "publicip", column: "Verdict" }] },
+          { id: "diag", label: "Diagnostic settings, DeployIfNotExists, at Landing zones (with no managed identity or remediation task planned)", cells: [{ id: "diag", column: "Verdict" }] },
+          { id: "tag", label: "Cost-center tag: audit first, then switch to Deny", cells: [{ id: "tag", column: "Verdict" }] },
+        ],
+        options: [
+          { id: "ok", label: "Right as drafted" },
+          { id: "identity", label: "Needs a managed identity with a role, plus a remediation task for existing resources" },
+          { id: "root", label: "Should move to the tenant root group" },
+          { id: "drop", label: "Should be dropped" },
+        ],
+        answer: { diag: "identity", locations: "ok", publicip: "ok", tag: "ok" },
+        explanation:
+          "Lesson 4: Deny at the right group works as planned, and auditing first before Deny is the safe rollout. DeployIfNotExists needs a managed identity with the right role to make changes, and existing resources need a remediation task.",
+      },
+      {
+        id: "aws",
+        kind: "table",
+        lesson: 5,
+        prompt: "Marcus asks how the same design looks in AWS. Match each Azure idea to its AWS equivalent.",
+        columns: ["AWS equivalent"],
+        rows: [
+          { id: "mg", label: "Management group", cells: [{ id: "mg", column: "AWS equivalent" }] },
+          { id: "sub", label: "Subscription", cells: [{ id: "sub", column: "AWS equivalent" }] },
+          { id: "deny", label: "Azure Policy with the Deny effect", cells: [{ id: "deny", column: "AWS equivalent" }] },
+          { id: "vend", label: "Subscription vending", cells: [{ id: "vend", column: "AWS equivalent" }] },
+        ],
+        options: [
+          { id: "ou", label: "Organizational unit (OU)" },
+          { id: "account", label: "Account" },
+          { id: "scp", label: "Service control policy (SCP)" },
+          { id: "factory", label: "Account Factory or Account Factory for Terraform" },
+          { id: "config", label: "AWS Config rule" },
+        ],
+        answer: { mg: "ou", sub: "account", deny: "scp", vend: "factory" },
+        explanation:
+          "Lesson 5: Organizations uses OUs and accounts where Azure uses management groups and subscriptions. SCPs are the preventive guardrail and Account Factory is the vending equivalent. Remember an SCP only limits permissions, it never grants any.",
+      },
+    ],
+  },
 ];
