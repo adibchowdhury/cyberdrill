@@ -4839,7 +4839,7 @@
             "slug": "containerise-a-two-tier-app",
             "title": "Containerise a Two-Tier App",
             "scenario": "Web and database should start together.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
