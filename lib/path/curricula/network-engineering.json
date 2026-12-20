@@ -1678,7 +1678,7 @@
             "slug": "fix-multicast-video-that-works-on-floor-2-only",
             "title": "Multicast Video Works on Floor 2 Only",
             "scenario": "Camera feeds play on floor 2 but not on floor 3. IGMP snooping has no querier on one VLAN, so find and fix it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
