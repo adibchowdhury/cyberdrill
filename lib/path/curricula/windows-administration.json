@@ -8382,7 +8382,7 @@
             "slug": "run-the-bridge-for-a-site-wide-outage",
             "title": "Run the Bridge for a Site-Wide Outage",
             "scenario": "A DNS failure took down sign-ins at three sites; act as incident commander, assign roles, send updates and write the postmortem.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
