@@ -1833,7 +1833,7 @@
             "slug": "secure-the-company-wi-fi",
             "title": "Secure the Company Wi-Fi",
             "scenario": "Staff use a shared Wi-Fi password that everyone knows. Move to proper authentication and find rogue access points.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

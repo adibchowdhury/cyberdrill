@@ -5787,4 +5787,163 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "wireless-security",
+    slug: "secure-the-company-wi-fi",
+    ticket: {
+      id: "NET-3701",
+      title: "Secure the Company Wi-Fi",
+      priority: "High",
+      from: "Priya Raman, Head of Finance",
+      request:
+        "Everyone at Brightwater uses one Wi-Fi password and it is written on the whiteboard. A contractor who left in March can still join. Our auditor asked how we know who is on the network and whether strangers' access points are plugged into it. Please fix the staff Wi-Fi, deal with anything suspicious, and keep guests away from our systems.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the access point survey and the switch lookup.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Wi-Fi audit findings\n\nThe auditor's findings: (1) staff SSID \"Brightwater\" uses WPA2-Personal with one shared passphrase, (2) we cannot show who connected, (3) there is no list of approved access points, and (4) guests use the same SSID as staff. We have a Windows server that could run RADIUS and a directory of all staff accounts.\nPriya",
+      },
+      {
+        id: "survey",
+        title: "Access point survey from the controller",
+        kind: "table",
+        body:
+          "BSSID | SSID | Channel | Signal | On approved list\naa:aa:aa:00:00:01 | Brightwater | 36 | -48 dBm | Yes\naa:aa:aa:00:00:02 | Brightwater | 149 | -52 dBm | Yes\n9c:3d:cf:11:22:33 | Brightwater | 6 | -41 dBm | No\n44:55:66:77:88:99 | CafeNextDoor | 11 | -78 dBm | No\n9c:3d:cf:11:22:34 | TP-Office | 1 | -45 dBm | No",
+      },
+      {
+        id: "switch",
+        title: "Switch lookup for the unknown BSSIDs",
+        kind: "log",
+        body:
+          "SW-FIN-2# show mac address-table address 9c3d.cf11.2233\nVlan  Mac Address       Type     Ports\n10    9c3d.cf11.2233    DYNAMIC  Gi1/0/14\n\nSW-FIN-2# show mac address-table address 4455.6677.8899\n(no entry)\n\nSW-FIN-2# show mac address-table address 9c3d.cf11.2234\n(no entry)",
+      },
+    ],
+    parts: [
+      {
+        id: "weakness",
+        kind: "single",
+        lesson: 2,
+        prompt: "What is the main problem with the shared passphrase on the staff SSID?",
+        options: [
+          { id: "a", label: "Everyone holds the same secret, so users cannot be told apart and a leaver who knows it can still join" },
+          { id: "b", label: "WPA2 cannot encrypt traffic at all" },
+          { id: "c", label: "The passphrase is too long for the access points to accept" },
+          { id: "d", label: "Personal mode needs a RADIUS server, which is missing" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: with a shared passphrase you cannot tell users apart, and removing a leaver means changing the passphrase everywhere. WPA2 does encrypt, and Personal mode needs no extra server.",
+      },
+      {
+        id: "mode",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which design fits the staff network best, given the Windows server and the staff directory?",
+        options: [
+          { id: "a", label: "WPA2 or WPA3 Enterprise with 802.1X and RADIUS, so each person signs in with their own account" },
+          { id: "b", label: "Keep WPA2-Personal but hide the SSID" },
+          { id: "c", label: "Keep the passphrase and change it every year" },
+          { id: "d", label: "Use an open SSID with a captive portal" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: Enterprise mode gives each user their own credentials and keys, lets you disable one account without touching the rest, and gives accounting of who connected. A captive portal does not encrypt anything (lesson 5).",
+      },
+      {
+        id: "roles",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each part of the 802.1X sign-in to its role.",
+        columns: ["Component", "Role"],
+        rows: [
+          { id: "laptop", label: "A staff laptop", cells: [{ id: "laptop", column: "Role" }] },
+          { id: "ap", label: "The access point", cells: [{ id: "ap", column: "Role" }] },
+          { id: "server", label: "The RADIUS server", cells: [{ id: "server", column: "Role" }] },
+        ],
+        options: [
+          { id: "supp", label: "Supplicant: the client that wants access" },
+          { id: "auth", label: "Authenticator: enforces access and relays the request, without knowing the credentials" },
+          { id: "as", label: "Authentication server: checks the credentials and answers accept or reject" },
+          { id: "ca", label: "Rogue AP: a device nobody approved" },
+        ],
+        answer: { laptop: "supp", ap: "auth", server: "as" },
+        explanation:
+          "Lesson 3: the supplicant is the client, the authenticator (the AP or controller) controls access and wraps EAP in RADIUS, and the authentication server decides.",
+      },
+      {
+        id: "classify",
+        kind: "table",
+        lesson: 4,
+        prompt: "Use the survey and the switch lookup to classify each unapproved access point.",
+        columns: ["BSSID", "Classification"],
+        rows: [
+          { id: "b1", label: "9c:3d:cf:11:22:33 (Brightwater, strong signal)", cells: [{ id: "b1", column: "Classification" }] },
+          { id: "b2", label: "44:55:66:77:88:99 (CafeNextDoor)", cells: [{ id: "b2", column: "Classification" }] },
+          { id: "b3", label: "9c:3d:cf:11:22:34 (TP-Office)", cells: [{ id: "b3", column: "Classification" }] },
+        ],
+        options: [
+          { id: "rogue", label: "Rogue on the wired network: its MAC is on a switch port, and it copies our SSID" },
+          { id: "neighbour", label: "Neighbour: visible but not on our wired network" },
+          { id: "approved", label: "Approved access point" },
+        ],
+        answer: { b1: "rogue", b2: "neighbour", b3: "neighbour" },
+        explanation:
+          "Lesson 4: a rogue is more serious when its MAC address appears on your wired network, and an AP that copies your SSID can also be an evil twin. The other two are not on any switch port, so they are neighbours that mostly cause interference.",
+      },
+      {
+        id: "response",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the response to the rogue AP in a sensible order.",
+        items: [
+          { id: "prevent", label: "Add 802.1X or port security on access ports and disable unused ports" },
+          { id: "port", label: "Note the switch port from the MAC lookup (Gi1/0/14) and disable it" },
+          { id: "record", label: "Find the device, then record what happened" },
+          { id: "list", label: "Check the BSSID against the approved list and search the switches for its MAC address" },
+        ],
+        answer: ["list", "port", "record", "prevent"],
+        explanation:
+          "Lesson 4: compare against the approved list, search the switches for the MAC, note and disable the port, find the device and record it, then prevent it happening again on the wired side. Containment by deauthentication is not chosen: it interferes with others and needs approval first.",
+      },
+      {
+        id: "guest",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which measures keep guests away from staff systems? Choose every correct one.",
+        options: [
+          { id: "ssid", label: "A separate guest SSID" },
+          { id: "vlan", label: "A separate guest VLAN and subnet" },
+          { id: "fw", label: "Firewall rules that allow DHCP, DNS and the internet and deny the private ranges" },
+          { id: "client", label: "Client isolation on the guest SSID" },
+          { id: "portal", label: "A captive portal alone, with guests on the staff VLAN" },
+        ],
+        answer: ["ssid", "vlan", "fw", "client"],
+        explanation:
+          "Lesson 5: isolation works in layers: separate SSID, separate VLAN, firewall rules and client isolation. A captive portal controls access but does not isolate or encrypt anything.",
+      },
+      {
+        id: "test",
+        kind: "single",
+        lesson: 5,
+        prompt: "From a laptop on the guest SSID, which result shows the isolation works?",
+        options: [
+          { id: "a", label: "Connections to a staff file server and an AP management address fail, and a connection to the internet on port 443 succeeds" },
+          { id: "b", label: "All three connections succeed" },
+          { id: "c", label: "Only the internet connection fails" },
+          { id: "d", label: "No test is needed after the firewall is configured" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: guests need the internet and nothing else, so internal addresses must fail and the internet must succeed. Isolation that was never tested is only a belief, so repeat the test after every change.",
+      },
+    ],
+  },
 ];
