@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-20T06:45:17Z
-updated: 2026-12-20T06:45:17Z
-finished: 2026-12-20T06:45:17Z
-task: rebased #1096 and #1095
+started: 2026-12-20T07:47:06Z
+updated: 2026-12-20T07:47:06Z
+finished: 2026-12-20T07:47:06Z
+task: rebased ten open sprint PRs on main
 
-- 2026-12-20T06:45:17Z At the open pull request cap (12). Rebased #1096 (C-P54) and #1095 (C-P51) on main, tests pass.
+- 2026-12-20T07:47:06Z At the PR cap (10). Rebased all ten on main, tests pass.
