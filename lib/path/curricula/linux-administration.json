@@ -4666,7 +4666,7 @@
             "slug": "join-servers-to-the-company-directory",
             "title": "Join Servers to the Company Directory",
             "scenario": "Admins keep local accounts on each server.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
