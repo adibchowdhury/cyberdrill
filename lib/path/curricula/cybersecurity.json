@@ -4178,7 +4178,7 @@
             "slug": "commission-and-use-a-penetration-test",
             "title": "Commission and Use a Penetration Test",
             "scenario": "The company wants its first authorised penetration test. Write the scope, rules and how findings will be tracked.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
