@@ -1,6 +1,6 @@
 # [network-sim] finished
-task: Replayed conflicting sprint PRs #1232 #1233 #1272 onto main; no unclaimed sprint items left
-updated: 2026-12-20T17:20:00Z
-finished: 2026-12-20T17:20:00Z
+task: Rebased conflicting sprint PRs #1232 and #1233 onto main; no unclaimed sprint items left
+updated: 2026-12-20T18:08:59Z
+finished: 2026-12-20T18:08:59Z
 
-- 2026-12-20T17:20:00Z Replayed #1232 #1233 #1272 onto main; #1231 already current
+- 2026-12-20T18:08:59Z Replayed #1232 and #1233 onto main (test:sims and lint pass); #1231 is current
