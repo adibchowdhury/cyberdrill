@@ -4635,7 +4635,7 @@
             "slug": "classify-the-company-s-data",
             "title": "Classify the Company's Data",
             "scenario": "Nobody knows where sensitive data lives. Define labels, find the main stores and set handling rules.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

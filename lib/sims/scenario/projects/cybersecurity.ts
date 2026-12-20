@@ -6993,4 +6993,187 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "data-classification-and-loss-prevention",
+    slug: "classify-the-company-s-data",
+    ticket: {
+      id: "REQ-4049",
+      title: "Classify the Company's Data",
+      priority: "Normal",
+      from: "Dana Whitfield, HR Manager",
+      request:
+        "We do not know where personal and financial data lives. Define labels, find the main stores and set simple handling rules.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the data store list and the sample DLP alert.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Where is our sensitive data?\n\nHi,\nAn auditor asked me which systems hold personal and financial data, who is responsible for each, and what the rules are for sharing and deleting it. I could not answer. Everyone just calls everything 'confidential'. I would like a short scheme staff can follow, a list of the main places the data lives, and a first set of rules. Please keep it simple: I do not want ten labels.\nThanks, Dana",
+      },
+      {
+        id: "stores",
+        title: "Data store list",
+        kind: "table",
+        body:
+          "Store | What it holds | Notes\nHR share (\\\\fs01\\hr) | Contracts, payroll files, sick notes | Used by the HR team only\nWebsite price list | Published prices | Public page\nStaff handbook | Policies, org chart | On the intranet\nCustomer database | Names, addresses, order history | Run by IT for the sales team\nOld export folder (\\\\fs01\\temp\\exports) | Unknown CSV files from 2021 | Nobody claims it\nNightly backup | Copy of every share above | Kept for 5 years\nSales laptops | Local copies of customer spreadsheets | 30 laptops, no disk encryption noted",
+      },
+      {
+        id: "alert",
+        title: "Sample DLP alert",
+        kind: "log",
+        body:
+          "2026-03-04T10:12:45Z  DLP  policy=Outbound-Personal-Data  user=a.khan\naction=LOG  channel=email  recipient=someone@example.net\nmatch=40 rows of names and bank details  source_ip=192.0.2.44  label=Restricted\nmode=monitor",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Dana asks why labels come before buying any security tool. What is the best answer?",
+        options: [
+          { id: "a", label: "The label tells you how sensitive the data is, so you can decide who may see it, where it may be stored, whether it needs encryption and how long it is kept" },
+          { id: "b", label: "Labelling a file encrypts it automatically" },
+          { id: "c", label: "Labels are only needed by regulators and have no effect on controls" },
+          { id: "d", label: "Every file should receive the strongest protection, so no labels are needed" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: classification drives decisions, so effort goes where the risk is. It is not encryption: it decides what protection is needed, and encryption is one way to provide it. Treating everything the same either wastes money on public text or under-protects payroll.",
+      },
+      {
+        id: "levels",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose a label for each kind of data, using a four-level scheme.",
+        columns: ["Data", "Label"],
+        rows: [
+          { id: "prices", label: "Published price list on the website", cells: [{ id: "prices", column: "Label" }] },
+          { id: "handbook", label: "Staff handbook and org chart", cells: [{ id: "handbook", column: "Label" }] },
+          { id: "contracts", label: "Customer contracts and order history", cells: [{ id: "contracts", column: "Label" }] },
+          { id: "payroll", label: "Payroll files with bank details and sick notes", cells: [{ id: "payroll", column: "Label" }] },
+        ],
+        options: [
+          { id: "public", label: "Public" },
+          { id: "internal", label: "Internal" },
+          { id: "confidential", label: "Confidential" },
+          { id: "restricted", label: "Restricted" },
+        ],
+        answer: { prices: "public", handbook: "internal", contracts: "confidential", payroll: "restricted" },
+        explanation:
+          "Lesson 2: Public can be shared with anyone, Internal is for staff, Confidential is need-to-know where a leak harms the business or individuals, and Restricted is the most sensitive: bank details and health information belong here. Four labels are simple enough for staff to apply without guessing.",
+      },
+      {
+        id: "owners",
+        kind: "table",
+        lesson: 2,
+        prompt: "Assign a role for each party in relation to the HR share.",
+        columns: ["Party", "Role"],
+        rows: [
+          { id: "dana", label: "Dana Whitfield, HR Manager", cells: [{ id: "dana", column: "Role" }] },
+          { id: "it", label: "The IT team that runs the file server", cells: [{ id: "it", column: "Role" }] },
+          { id: "hr", label: "HR staff who open the files every day", cells: [{ id: "hr", column: "Role" }] },
+        ],
+        options: [
+          { id: "owner", label: "Data owner: accountable for the label and who may have access" },
+          { id: "custodian", label: "Data custodian: runs the systems and applies the controls the owner decides" },
+          { id: "user", label: "User: follows the handling rules" },
+          { id: "security", label: "The security team should own it instead" },
+        ],
+        answer: { dana: "owner", it: "custodian", hr: "user" },
+        explanation:
+          "Lesson 2: the business person owns the data and its classification, IT as custodian runs the systems and applies what the owner decides, and users follow the handling rules. Making the security team the owner of everyone's data leaves nobody who understands its value.",
+      },
+      {
+        id: "map",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Look at the data store list. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "dark", label: "The old export folder nobody claims is dark data: it carries risk and has no known business value, so find its owner or review it before it is deleted" },
+          { id: "backups", label: "The nightly backup and the sales laptops belong in the data map, because sensitive data is copied there too" },
+          { id: "owner", label: "Each store in the map should have a named data owner" },
+          { id: "once", label: "One scan of the file server is enough, because data does not move" },
+          { id: "skip", label: "Backups can be left out, because backups are not real data" },
+        ],
+        answer: ["dark", "backups", "owner"],
+        explanation:
+          "Lesson 3: dark data, backups, test copies and laptops are the places people forget. A data map records what exists, where, and who owns it, and discovery is regular, not one-off because data moves and grows.",
+      },
+      {
+        id: "scan",
+        kind: "single",
+        lesson: 3,
+        prompt: "You want to scan the HR share for card-like numbers and national identity numbers. What is the right way to do it?",
+        options: [
+          { id: "a", label: "Run the scan on any share you can reach, and save the matched values in a shared spreadsheet" },
+          { id: "b", label: "Get the owner's approval first, scan only systems you are authorised to scan, review the hits by hand because pattern matches include false positives, and protect the results as sensitive" },
+          { id: "c", label: "Accept every match as real, because a pattern match proves the data is sensitive" },
+          { id: "d", label: "Skip scanning and rely on the first list of stores, because people know everything" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: scan only with authority, expect false positives (a pattern such as a 16-digit number can match something harmless), and treat the report as sensitive because it points straight at the data. Interview owners first, then scan to find the surprises.",
+      },
+      {
+        id: "states",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each situation to the state the data is in when DLP looks at it.",
+        columns: ["Situation", "State"],
+        rows: [
+          { id: "usb", label: "A user copies a Restricted file to a USB drive", cells: [{ id: "usb", column: "State" }] },
+          { id: "mail", label: "A spreadsheet is attached to an email to an outside address", cells: [{ id: "mail", column: "State" }] },
+          { id: "share", label: "Payroll files sit on the HR file share overnight", cells: [{ id: "share", column: "State" }] },
+        ],
+        options: [
+          { id: "use", label: "Data in use (open on an endpoint)" },
+          { id: "motion", label: "Data in motion (crossing a network)" },
+          { id: "rest", label: "Data at rest (stored)" },
+        ],
+        answer: { usb: "use", mail: "motion", share: "rest" },
+        explanation:
+          "Lesson 4: data at rest is stored, data in motion crosses a network, and data in use is open on an endpoint (copy, print, save to USB). Endpoint, network and cloud DLP cover different states, so watching only email leaves the USB and cloud-upload routes open.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 4,
+        prompt: "The sample alert came from a policy in monitor mode. Put the DLP rollout in order.",
+        items: [
+          { id: "block", label: "Move the tuned policy to block, telling users how to ask for an approved exception" },
+          { id: "pick", label: "Pick two or three high-value cases, such as personal data in outbound email" },
+          { id: "warn", label: "Warn the user and ask for a business justification" },
+          { id: "monitor", label: "Run the policy in monitor mode and log the matches" },
+          { id: "tune", label: "Review the results with the data owners and tune the rules, adding approved partners as time-limited exceptions" },
+        ],
+        answer: ["pick", "monitor", "tune", "warn", "block"],
+        explanation:
+          "Lesson 4: start small, monitor, tune with the owners, then warn and finally block once false positives are under control. Starting in block mode stops legitimate work and teaches staff to find ways around it. The alert itself is a security event for the SIEM and for someone to triage, with HR involved because it concerns a member of staff.",
+      },
+      {
+        id: "rules",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which handling rules suit Restricted data? Choose all that apply.",
+        options: [
+          { id: "enc", label: "Encrypted at rest and in transit" },
+          { id: "named", label: "Shared only with named people, and each access logged" },
+          { id: "personal", label: "Never sent to a personal email address" },
+          { id: "dispose", label: "Destroyed with a method that matches the label, with a destruction record for the media" },
+          { id: "forever", label: "Kept for ever, just in case, including in every backup" },
+        ],
+        answer: ["enc", "named", "personal", "dispose"],
+        explanation:
+          "Lesson 5: handling rules cover storage, sharing, sending, logging and disposal for each label. Keeping everything for ever enlarges the damage of any breach, and backups must follow the same retention rules as the originals or deleted data lives on in them.",
+      },
+    ],
+  },
 ];
