@@ -2932,7 +2932,7 @@
             "slug": "convert-a-sigma-rule-and-prove-it-fires",
             "title": "Convert a Sigma Rule and Prove It Fires",
             "scenario": "Given a Sigma rule for suspicious PowerShell, map its fields to the SIEM schema, test it on replayed events and record the true and false positives.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
