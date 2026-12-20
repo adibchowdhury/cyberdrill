@@ -3429,7 +3429,7 @@
             "slug": "design-a-phishing-playbook",
             "title": "Design a Phishing Playbook",
             "scenario": "Analysts spend hours on reported phishing emails. Design an automated playbook with human approval points.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
