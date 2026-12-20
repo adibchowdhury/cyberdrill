@@ -428,4 +428,36 @@ test("Authentication failure lab: the mistakes the lessons warn about are reject
   assert.equal(isCorrect(part("confirm"), "c"), false);
 });
 
+test("cluster quorum lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "software-defined-datacenter-s2d-and-azure-local", "recover-from-lost-cluster-quorum")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Blaming the drives or the mirror, and building the pool instead of adding a witness, are wrong.
+  assert.equal(isCorrect(part("why"), "b"), false);
+  assert.equal(isCorrect(part("witness"), "b"), false);
+  // Synchronous replication over 40 ms, and treating Azure Local as an edition bought once, are wrong.
+  assert.equal(isCorrect(part("replica"), "b"), false);
+  assert.equal(isCorrect(part("local"), ["a", "b", "c", "d", "e"]), false);
+  // Patching the second node while storage is still resyncing is wrong.
+  assert.equal(isCorrect(part("resync"), "b"), false);
+  assert.equal(isCorrect(part("resync"), "d"), false);
+});
+
+test("cloud backup lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "cloud-backup-and-recovery", "protect-servers-with-cloud-backup")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Treating replication as a backup, and turning soft delete off, are wrong.
+  assert.equal(isCorrect(part("tool"), "b"), false);
+  assert.equal(isCorrect(part("vault"), ["a", "b", "c", "d", "e"]), false);
+  // A vault in another region cannot protect the East US VM.
+  assert.equal(isCorrect(part("region"), "b"), false);
+  // A passphrase in one notebook and an untested backup are wrong.
+  assert.equal(isCorrect(part("mars"), ["a", "b", "c", "d", "e", "f"]), false);
+  // Replacing backup with Site Recovery is wrong.
+  assert.equal(isCorrect(part("asr"), "b"), false);
+  // Cleanup before checking the application is the wrong order.
+  assert.equal(isCorrect(part("test"), ["net", "start", "cleanup", "check", "record"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);

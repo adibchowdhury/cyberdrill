@@ -3953,7 +3953,7 @@
             "slug": "recover-from-lost-cluster-quorum",
             "title": "Recover From Lost Cluster Quorum",
             "scenario": "A two-node cluster went offline after a switch reboot because it had no witness; bring it back and add a cloud witness.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -6914,7 +6914,7 @@
             "slug": "protect-servers-with-cloud-backup",
             "title": "Protect Servers With Cloud Backup",
             "scenario": "Set up cloud backup and a tested recovery plan for critical servers.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
