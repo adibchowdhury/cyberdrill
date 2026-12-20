@@ -9221,4 +9221,209 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "security-awareness-and-culture",
+    slug: "launch-an-awareness-programme",
+    ticket: {
+      id: "REQ-4065",
+      title: "Launch an Awareness Programme",
+      priority: "Normal",
+      from: "Dana Whitfield, HR Manager",
+      request:
+        "Many staff clicked on a phishing test last month. Plan awareness training that helps rather than blames, and set measures so we can tell whether it works.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the draft year plan, the simulation results and the draft simulation plan.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: After the phishing test\n\nHi,\nThe security team ran a phishing test last month and 31 of our 140 people clicked. The managing director wants the names so the clickers can be \"dealt with\". I would rather help people than punish them, and I am worried that nobody will tell us the next time something looks wrong. We have an annual compliance course and a budget for a little more. Please plan the next twelve months and tell me how we will know it is working.\nThanks, Dana",
+      },
+      {
+        id: "plan",
+        title: "Draft year plan",
+        kind: "note",
+        body:
+          "Programme goal: 100% of staff complete the annual course\nFormat: one 90-minute slide deck with a 40-question quiz in January\nTopics: every attack type in one session\nOnboarding: none\nRole-based training: none\nReporting: email the IT mailbox (no report button; the mailbox is read on Fridays)\nOwner: nobody named yet",
+      },
+      {
+        id: "results",
+        title: "Phishing test results",
+        kind: "table",
+        body:
+          "Measure | Value\nStaff who received the message | 140\nStaff who clicked the link | 31\nStaff who reported it | 4\nMedian time to first report | 6 hours\nLure used | \"Your bonus statement is ready\"\nReal suspicious emails reported last quarter | 9",
+      },
+      {
+        id: "simplan",
+        title: "Draft simulation plan",
+        kind: "note",
+        body:
+          "Audience: all staff, plus the three contractors and the supplier contacts on the mailing list\nLure: \"Redundancy consultation: confirm your details\"\nHelpdesk and security team: not told in advance\nAfter a click: nothing shown\nResults: names and department posted on the intranet\nHow reports are handled: not decided",
+      },
+    ],
+    parts: [
+      {
+        id: "can",
+        kind: "single",
+        lesson: 1,
+        prompt: "The managing director asks whether training will \"fix the human problem\". Which answer is accurate?",
+        options: [
+          { id: "a", label: "Training reduces risk but cannot remove it, so it must be backed by technical controls such as email filtering and MFA that catch what people miss." },
+          { id: "b", label: "Yes: once everyone has completed the course, technical controls are no longer needed." },
+          { id: "c", label: "No: awareness training has no effect on behaviour, so the budget should go elsewhere." },
+          { id: "d", label: "Yes, as long as the course is run every month." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: awareness is one control among many. Tired, rushed or targeted people still make mistakes, so defence in depth applies to people too.",
+      },
+      {
+        id: "goals",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which goals for the programme are behaviours Dana can observe? Choose all that apply.",
+        options: [
+          { id: "reports", label: "More suspicious emails are reported each month" },
+          { id: "mfa", label: "Fewer people approve an MFA prompt they did not start" },
+          { id: "sharing", label: "Fewer sensitive files are shared outside the company" },
+          { id: "complete", label: "100% of staff complete the annual course" },
+          { id: "aware", label: "Everyone is more aware of security" },
+        ],
+        answer: ["reports", "mfa", "sharing"],
+        explanation:
+          "Lesson 1: set goals as behaviours you can observe. Completion is an activity, and \"more aware\" cannot be seen or counted.",
+      },
+      {
+        id: "design",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which changes make the draft year plan better? Choose all that apply.",
+        options: [
+          { id: "micro", label: "Replace the 90-minute deck with short topics of a few minutes, repeated through the year" },
+          { id: "action", label: "Teach what to do (\"hover over the sender, and if unsure, click Report\") rather than only what to fear" },
+          { id: "onboard", label: "Add a short security briefing for new starters in their first week" },
+          { id: "role", label: "Add a short extra module for finance and for administrators" },
+          { id: "quiz", label: "Add more trivia questions to the quiz" },
+          { id: "fear", label: "Open with shocking breach stories so people take it seriously" },
+        ],
+        answer: ["micro", "action", "onboard", "role"],
+        explanation:
+          "Lesson 2: keep it short and spaced, tell people what to do, brief new starters and give exposed roles extra training. Trivia and fear do not change behaviour.",
+      },
+      {
+        id: "calendar",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each quarter's topic to the control that must back it up.",
+        columns: ["Topic", "Backed by"],
+        rows: [
+          { id: "phish", label: "Q1: spotting and reporting phishing", cells: [{ id: "phish", column: "Backed by" }] },
+          { id: "mfa", label: "Q2: passwords, MFA and approval fatigue", cells: [{ id: "mfa", column: "Backed by" }] },
+          { id: "data", label: "Q3: handling sensitive data and sharing", cells: [{ id: "data", column: "Backed by" }] },
+          { id: "remote", label: "Q4: working away from the office", cells: [{ id: "remote", column: "Backed by" }] },
+        ],
+        options: [
+          { id: "button", label: "A one-click report button and someone who answers the reports" },
+          { id: "manager", label: "A password manager and MFA enforced for everyone" },
+          { id: "classification", label: "Data classification labels" },
+          { id: "vpn", label: "A VPN and encrypted laptops" },
+          { id: "poster", label: "A longer annual quiz" },
+        ],
+        answer: { phish: "button", mfa: "manager", data: "classification", remote: "vpn" },
+        explanation:
+          "Lesson 2: pair every topic with a control that makes the safe action easy. This matches the example year plan: report button, password manager and MFA, data classification, VPN and device encryption.",
+      },
+      {
+        id: "simfix",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes make the draft simulation plan fair and safe? Choose all that apply.",
+        options: [
+          { id: "audience", label: "Send only to our own staff, never to contractors' outside addresses or supplier contacts" },
+          { id: "lure", label: "Replace the redundancy lure with a realistic one such as a parcel delivery notice or a shared-document request" },
+          { id: "inform", label: "Tell the helpdesk and security team in advance so they do not treat it as a real incident" },
+          { id: "landing", label: "Show a short, friendly page after a click that explains what to look for" },
+          { id: "private", label: "Report results by department, never by name" },
+          { id: "names", label: "Keep posting names so people take it seriously" },
+        ],
+        answer: ["audience", "lure", "inform", "landing", "private"],
+        explanation:
+          "Lesson 3: use fair lures, test only your own organisation, brief the teams who will see the reports, teach at the moment of the click and keep individual results private. A wall of shame teaches people to hide mistakes.",
+      },
+      {
+        id: "headline",
+        kind: "single",
+        lesson: 4,
+        prompt: "Of the simulation results, which measure should Dana lead with when reporting progress to leadership?",
+        options: [
+          { id: "a", label: "The report rate and time to report: only 4 of 140 reported it, and the first report took 6 hours." },
+          { id: "b", label: "The click rate alone: 31 of 140." },
+          { id: "c", label: "The number of staff who received the message." },
+          { id: "d", label: "The number of people who completed the annual course." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: report rate and time to report matter more than click rate, because a report lets the security team remove the message for everyone. Delivery and completion counts are activity metrics.",
+      },
+      {
+        id: "metrics",
+        kind: "table",
+        lesson: 4,
+        prompt: "Classify each measure as an activity, behaviour or outcome metric.",
+        columns: ["Measure", "Type"],
+        rows: [
+          { id: "sent", label: "Courses assigned to staff this year", cells: [{ id: "sent", column: "Type" }] },
+          { id: "reported", label: "Share of simulated phishing reported within an hour", cells: [{ id: "reported", column: "Type" }] },
+          { id: "incidents", label: "Incidents caused by user error this quarter", cells: [{ id: "incidents", column: "Type" }] },
+          { id: "enrol", label: "Users enrolled in MFA", cells: [{ id: "enrol", column: "Type" }] },
+        ],
+        options: [
+          { id: "activity", label: "Activity metric: what we did" },
+          { id: "behaviour", label: "Behaviour metric: what people do" },
+          { id: "outcome", label: "Outcome metric: linked to risk" },
+          { id: "none", label: "Not a useful measure of the programme" },
+        ],
+        answer: { sent: "activity", reported: "behaviour", incidents: "outcome", enrol: "behaviour" },
+        explanation:
+          "Lesson 4: activity metrics count what you did, behaviour metrics show what people do (reporting, MFA enrolment) and outcome metrics link to risk, such as incidents caused by user error.",
+      },
+      {
+        id: "baseline",
+        kind: "single",
+        lesson: 4,
+        prompt: "How should Dana set the targets for the year?",
+        options: [
+          { id: "a", label: "Use the test results as the baseline, then measure at fixed intervals and state the target as a trend, such as reports within an hour rising each quarter." },
+          { id: "b", label: "Declare the programme a success if the click rate is lower after the first quarter." },
+          { id: "c", label: "Wait until the end of the year and then count completions." },
+          { id: "d", label: "Compare each department's click rate and rank them." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: set a baseline before training, compare like with like at fixed intervals and aim for a trend. One good quarter or a departmental league table hides noise and unfair comparisons.",
+      },
+      {
+        id: "culture",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps in order for building a reporting culture, starting from Dana's problem that few people reported the test.",
+        items: [
+          { id: "button", label: "Add one report button and promise a reply within a working day" },
+          { id: "safe", label: "Tell leaders and managers that honest mistakes will not be punished" },
+          { id: "test", label: "Report a harmless message yourself and time how long it takes to get a reply" },
+          { id: "loop", label: "Close the loop: tell each reporter what happened because of their report" },
+          { id: "share", label: "Share anonymous stories of good catches in newsletters and meetings" },
+        ],
+        answer: ["safe", "button", "test", "loop", "share"],
+        explanation:
+          "Lesson 5: psychological safety is the foundation, then make reporting effortless, test your own reporting path before encouraging more reports, close the loop with feedback and thank people in general terms.",
+      },
+    ],
+  },
 ];
