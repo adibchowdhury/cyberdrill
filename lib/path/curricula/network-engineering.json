@@ -1438,7 +1438,7 @@
             "slug": "stop-leaking-customer-routes-to-the-transit-provider",
             "title": "We Are Leaking Customer Routes to Our Transit Provider",
             "scenario": "The transit provider has complained that the company is advertising customer prefixes it does not own. Write prefix lists and route maps so only the company's own aggregates go out.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
