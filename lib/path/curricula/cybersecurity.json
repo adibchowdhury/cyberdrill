@@ -3911,7 +3911,7 @@
             "slug": "review-an-app-against-the-owasp-top-10",
             "title": "Review an App Against the OWASP Top 10",
             "scenario": "The company's customer portal is going live. Check its design against the OWASP Top 10 and list defences for each risk.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
