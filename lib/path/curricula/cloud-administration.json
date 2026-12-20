@@ -3887,7 +3887,7 @@
             "slug": "build-a-health-dashboard",
             "title": "Build a Health Dashboard",
             "scenario": "Management wants one screen showing whether the servers are healthy. Build it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
