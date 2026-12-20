@@ -11873,4 +11873,175 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "advanced-troubleshooting",
+    slug: "solve-an-intermittent-outage",
+    ticket: {
+      id: "NET-68001",
+      title: "Solve an Intermittent Outage",
+      priority: "High",
+      from: "Dana Whitfield, Network Operations Lead",
+      request:
+        "The Millbrook branch loses connectivity two or three times a day for about a minute. Everything works when anyone looks. The provider says their line tests clean. Please read the evidence we collected, rule out what it is not, name what it is, and give me the order of work so the ticket is closed on proof and not on a quiet afternoon.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the ping log, the router and switch output and the path checks.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Millbrook keeps dropping\n\nHi,\nMillbrook staff lose the cloud accounting system and VoIP phones for about a minute, two or three times a day, then it comes back by itself. Nobody has changed anything that we know of. We left a timestamped ping running from the Millbrook branch router to head office (10.10.0.1) for two days and turned on timestamps and NTP on both routers. The WAN link to head office is a fibre circuit on GigabitEthernet0/1. The branch LAN is behind a switch with the PCs on GigabitEthernet1/0/12 to 1/0/30.\nThanks, Dana",
+      },
+      {
+        id: "ping",
+        title: "Timestamped ping from the branch router (lost replies only)",
+        kind: "log",
+        body:
+          "Day 1  09:14:07 - 09:15:02  no reply (55 seconds)\nDay 1  12:41:33 - 12:42:21  no reply (48 seconds)\nDay 1  15:02:50 - 15:03:41  no reply (51 seconds)\nDay 2  09:13:58 - 09:14:51  no reply (53 seconds)\nDay 2  14:58:20 - 14:59:09  no reply (49 seconds)\nAll other replies: 0% loss, 11 ms average.",
+      },
+      {
+        id: "router",
+        title: "Branch router log, both days (NTP synchronised)",
+        kind: "log",
+        body:
+          "Day 1 09:14:06 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down\nDay 1 09:14:06 %OSPF-5-ADJCHG: Process 1, Nbr 10.10.0.1 on GigabitEthernet0/1 from FULL to DOWN, Neighbor Down: Interface down\nDay 1 09:14:58 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up\nDay 1 09:15:01 %OSPF-5-ADJCHG: Process 1, Nbr 10.10.0.1 on GigabitEthernet0/1 from LOADING to FULL, Loading Done\nDay 1 12:41:32 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down\nDay 1 12:42:19 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up\nDay 1 15:02:49 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down\nDay 1 15:03:39 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up\nDay 2 09:13:57 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down\nDay 2 09:14:49 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up\n(no other ADJCHG, UPDOWN or MACFLAP messages in two days)",
+      },
+      {
+        id: "interface",
+        title: "Branch router interface and optic",
+        kind: "log",
+        body:
+          "Branch# show interfaces GigabitEthernet0/1 | include line protocol|resets|flaps|errors|CRC|drops\nGigabitEthernet0/1 is up, line protocol is up\n  Input queue: 0/75/0/0 (size/max/drops/flushes); Total output drops: 0\n     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored\n     5 interface resets\n\nBranch# show interfaces transceiver detail\nGigabitEthernet0/1   Rx power -26.4 dBm  (low alarm threshold -24.0 dBm)\n                     Tx power  -2.1 dBm  (low alarm threshold  -9.0 dBm)\nThe same check on the head office router's end of the circuit: Rx power -5.3 dBm.",
+      },
+      {
+        id: "lan",
+        title: "Branch LAN switch",
+        kind: "log",
+        body:
+          "Switch# show interfaces status err-disabled\n(no ports)\nSwitch# show interfaces GigabitEthernet1/0/12 | include errors|CRC|drops\n  Total output drops: 0\n  0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored\nSwitch# show logging | include MACFLAP\n(no messages)\nSwitch# show interfaces trunk\nGi1/0/48  allowed vlans 10,20,30  active 10,20,30",
+      },
+      {
+        id: "paths",
+        title: "Path checks while the link was up",
+        kind: "log",
+        body:
+          "Branch# ping 10.10.0.1 size 1500 df-bit\n!!!!!  Success rate is 100 percent\n\nBranch# traceroute 10.10.0.1\n 1 10.1.1.1 4 msec\n 2 10.10.0.1 6 msec\n\nHeadOffice# traceroute 10.20.0.1\n 1 10.1.1.2 5 msec\n 2 10.20.0.1 7 msec\n\nBranch# show ip route 10.10.0.1\nRouting entry for 10.10.0.0/24\n  Known via \"ospf 1\", distance 110, metric 2\n  * 10.1.1.1, via GigabitEthernet0/1",
+      },
+    ],
+    parts: [
+      {
+        id: "routing",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which observations show that routing is not the original cause of the outages? Pick all that apply.",
+        options: [
+          { id: "route", label: "While the link is up the branch has a specific OSPF route to 10.10.0.0/24 and a return route exists on both ends" },
+          { id: "after", label: "Each OSPF neighbour DOWN message says 'Interface down' and follows the link-down message by a moment, so it is a result of the link failing" },
+          { id: "full", label: "The neighbour returns to FULL on its own each time the link comes back, with no timer or area mismatch" },
+          { id: "static", label: "A static route is overriding the OSPF route" },
+          { id: "stuck", label: "The neighbour is stuck in EXSTART between outages" },
+        ],
+        answer: ["route", "after", "full"],
+        explanation:
+          "Lesson 1: look up the route and check both directions, then read why an adjacency drops. Here the route is the OSPF route (distance 110), the neighbour drops with 'Interface down' and recovers to FULL, so the adjacency follows the physical event and is not a mismatch.",
+      },
+      {
+        id: "switching",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which observations show that the branch LAN switch is not the cause? Pick all that apply.",
+        options: [
+          { id: "err", label: "No ports are err-disabled and there are no MAC flapping messages" },
+          { id: "crc", label: "The access port shows zero CRC and input errors, so cabling, duplex and loops on the LAN side are not indicated" },
+          { id: "trunk", label: "The trunk to the router allows and carries VLANs 10, 20 and 30" },
+          { id: "loop", label: "A loop is flooding the switch with traffic" },
+          { id: "duplex", label: "A duplex mismatch is causing late collisions on the uplink" },
+        ],
+        answer: ["err", "crc", "trunk"],
+        explanation:
+          "Lesson 2: the checks for a switching fault are port state, error counters, MAC table behaviour and trunks. All of them are clean, and the outages hit every user at once, which fits a failure upstream of the switch.",
+      },
+      {
+        id: "mtu",
+        kind: "single",
+        lesson: 3,
+        prompt: "A full-size ping with the DF bit set succeeds while the link is up. What does that tell Dana about an MTU or fragmentation problem?",
+        options: [
+          { id: "a", label: "It is not the cause: full-size packets pass, and an MTU fault would drop only large packets while small ones, like the ping replies, kept working during the outages" },
+          { id: "b", label: "It proves MTU is the cause, because the ping needed the DF bit" },
+          { id: "c", label: "It shows ICMP is blocked, so PMTUD is broken" },
+          { id: "d", label: "It shows the tunnel overhead must be clamped with ip tcp adjust-mss" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: an MTU problem has a distinctive pattern, where small packets work and large ones disappear. Here all traffic stops, including small pings, and large packets pass when the link is up, so MTU is ruled out.",
+      },
+      {
+        id: "asym",
+        kind: "single",
+        lesson: 4,
+        prompt: "The two traceroutes use the same two hops in each direction. What does that rule out?",
+        options: [
+          { id: "a", label: "Asymmetric routing through a stateful device: the forward and return paths match, so there is no session being dropped on a different path" },
+          { id: "b", label: "Every fault on the WAN link" },
+          { id: "c", label: "A physical fault on the circuit" },
+          { id: "d", label: "The need to check the route on both ends" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: asymmetric routing is found by tracing both ways and comparing hops. Matching paths rule that out, but they say nothing about the physical circuit, which is where the evidence points.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which conclusion do the timestamped logs, counters and optic readings support, and what is the right first action?",
+        options: [
+          { id: "a", label: "The fibre link itself is flapping: every outage starts with GigabitEthernet0/1 going down, and the received optical power is below its alarm threshold at the branch end only, so clean and test the fibre and connectors and replace the optic if needed, and give the provider the times and readings" },
+          { id: "b", label: "OSPF timers are wrong, so change the hello and dead timers on both routers at once" },
+          { id: "c", label: "The LAN switch is looping, so power-cycle it every morning" },
+          { id: "d", label: "The link is congested, so buy more bandwidth" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: correlate events by time across devices and look for flapping hardware. Link-down messages precede each ping gap by a second, the five resets match, and the transceiver shows Rx power of -26.4 dBm against a -24.0 dBm low alarm, while the head office end reads -5.3 dBm, which points at the receive side of this link.",
+      },
+      {
+        id: "bursts",
+        kind: "single",
+        lesson: 6,
+        prompt: "The interface shows 0 output drops and the outages last about a minute. What does that say about microbursts and buffer drops?",
+        options: [
+          { id: "a", label: "They are not the cause: microbursts show as rising output drops with a low average, and here the counter is zero and the whole link goes down, so QoS or deeper buffers would not help" },
+          { id: "b", label: "They are the cause, because the average utilization graph is flat" },
+          { id: "c", label: "They are the cause, because 5 interface resets means the buffer overflowed" },
+          { id: "d", label: "They cannot be checked on this platform" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: a microburst shows as output drops growing while average use stays low. Zero drops, plus the link going fully down for a minute, point to a physical event, not congestion.",
+      },
+      {
+        id: "plan",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the work in the order Dana should follow so the ticket is closed on proof.",
+        items: [
+          { id: "monitor", label: "Keep the timestamped ping and log capture running for several days and close the ticket only when no outage has happened over an agreed period" },
+          { id: "evidence", label: "Send the provider and the vendor the exact times, the link-down log and the optic readings" },
+          { id: "clean", label: "Clean and reseat the fibre connectors and test the fibre, changing one thing at a time" },
+          { id: "swap", label: "If the readings do not recover, replace the optic, still changing only one thing before checking again" },
+          { id: "capture", label: "Confirm NTP and timestamps on both routers and record the baseline counters" },
+        ],
+        answer: ["capture", "evidence", "clean", "swap", "monitor"],
+        explanation:
+          "Lesson 5: make timestamps trustworthy first, hand over the correlated evidence, then narrow it down by changing one factor at a time and waiting long enough to know if the fault returns. A single quiet day proves nothing.",
+      },
+    ],
+  },
 ];

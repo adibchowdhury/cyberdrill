@@ -3371,7 +3371,7 @@
             "slug": "solve-an-intermittent-outage",
             "title": "Solve an Intermittent Outage",
             "scenario": "A branch loses connectivity a few times a day with no obvious cause. Collect evidence and find it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
