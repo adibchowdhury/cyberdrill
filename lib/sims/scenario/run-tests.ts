@@ -326,4 +326,20 @@ test("EDR lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("release"), ["clean", "av"]), false);
 });
 
+test("VMware lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "vmware-administration", "take-over-a-vmware-environment")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // DHCP management address, deleting delta files by hand and deleting a big snapshot on a full datastore are wrong.
+  assert.equal(isCorrect(part("dhcp"), "c"), false);
+  assert.equal(isCorrect(part("space"), "b"), false);
+  assert.equal(isCorrect(part("space"), "c"), false);
+  // Revert and Delete are different: Revert throws the new work away.
+  assert.equal(isCorrect(part("delete"), "b"), false);
+  // The recent snapshot is not old, and Remove from Inventory does not free space.
+  assert.equal(isCorrect(part("old"), ["sql", "app", "file", "web"]), false);
+  assert.equal(isCorrect(part("retire"), "b"), false);
+
+});
+
 console.log(`scenario: ${passed} tests passed`);

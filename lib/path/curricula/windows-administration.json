@@ -3680,7 +3680,7 @@
             "slug": "take-over-a-vmware-environment",
             "title": "Take Over a VMware Environment",
             "scenario": "Take over day-to-day management of a small VMware environment and fix its storage warnings.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
