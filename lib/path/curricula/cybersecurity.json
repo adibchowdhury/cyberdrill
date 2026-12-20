@@ -6389,7 +6389,7 @@
             "slug": "assess-a-new-vendor",
             "title": "Assess a New Vendor",
             "scenario": "A payroll vendor will hold employee data. Assess its security before the contract is signed.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
