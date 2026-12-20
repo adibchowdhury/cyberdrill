@@ -8122,4 +8122,159 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "quality-of-service",
+    slug: "fix-choppy-voice-calls",
+    ticket: {
+      id: "NET-5401",
+      title: "Fix Choppy Voice Calls",
+      priority: "High",
+      from: "Dana Ortiz, Branch Manager",
+      request:
+        "Calls from our branch break up every afternoon when the nightly-backup upload is started early. Customers hear gaps and robot voices. Our internet is 'up' and the speed test looks fine. Please work out what is wrong and plan a fix that protects calls without buying a bigger line.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the traffic table, the router counters and the provider notes.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Dana",
+        kind: "email",
+        body:
+          "Hi,\nCalls are fine in the morning. Around 2 pm the head office backup starts uploading and calls fall apart until it finishes. IT suggested a faster line, but the quote is double. Can you fix it another way?\nThanks,\nDana",
+      },
+      {
+        id: "traffic",
+        title: "Traffic at the branch",
+        kind: "table",
+        body:
+          "Traffic | Marking seen at the router | Notes\nIP phone voice | DSCP 46 (EF) | Managed phones\nPhone signaling | DSCP 24 (CS3) | Managed phones\nOffice applications | DSCP 0 | Cloud accounting and email\nBackup upload | DSCP 0 | Started from a file server, no marking\nStaff laptops | Various, some set to 46 | Behind the phones' PC ports",
+      },
+      {
+        id: "counters",
+        title: "WAN router counters at 2:20 pm",
+        kind: "log",
+        body:
+          "GigabitEthernet0/0/1 (handoff port, 1 Gbps), service-policy output: none\nOutput queue: 38/40, output drops: 61204\nWAN service contracted by the provider: 100 Mbps\nOutbound rate in the last 5 minutes: 98 Mbps average, bursts to port speed",
+      },
+      {
+        id: "provider",
+        title: "Provider notes",
+        kind: "note",
+        body:
+          "The provider sells three classes on this service: real-time, business and best effort. Real-time takes EF and AF41. Business takes CS3 and AF21. Everything else is best effort. Traffic above the contracted rate is dropped at the provider edge.",
+      },
+    ],
+    parts: [
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 1,
+        prompt: "What is the underlying problem?",
+        options: [
+          { id: "a", label: "Congestion at the WAN edge: the backup fills the link and voice waits in the same queue with no policy" },
+          { id: "b", label: "A faulty cable, because the interface shows output drops" },
+          { id: "c", label: "The speed test is wrong, so the line is slower than the contract" },
+          { id: "d", label: "The IP phones are set to the wrong codec" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: QoS matters only when a queue builds up. Output drops at a busy hour with no policy on the interface are evidence of congestion, not a fault, and voice cannot wait behind a bulk transfer.",
+      },
+      {
+        id: "classes",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the DSCP marking each class should carry in the policy.",
+        columns: ["DSCP"],
+        rows: [
+          { id: "voice", label: "Voice media", cells: [{ id: "voice", column: "DSCP" }] },
+          { id: "signaling", label: "Call signaling", cells: [{ id: "signaling", column: "DSCP" }] },
+          { id: "data", label: "Office applications", cells: [{ id: "data", column: "DSCP" }] },
+          { id: "backup", label: "Backup upload", cells: [{ id: "backup", column: "DSCP" }] },
+        ],
+        options: [
+          { id: "ef", label: "EF (46)" },
+          { id: "cs3", label: "CS3 (24)" },
+          { id: "af21", label: "AF21 (18)" },
+          { id: "cs1", label: "CS1 (8), low priority" },
+          { id: "af41", label: "AF41 (34)" },
+        ],
+        answer: { voice: "ef", signaling: "cs3", data: "af21", backup: "cs1" },
+        explanation:
+          "Lessons 2 and 5: EF for voice media, CS3 for signaling, AF21 for transactional business data, and a low-priority class such as CS1 for backups, so the provider's classes can be matched on it.",
+      },
+      {
+        id: "trust",
+        kind: "single",
+        lesson: 2,
+        prompt: "Some staff laptops mark their own traffic as 46. Where should the trust boundary be, and what should happen?",
+        options: [
+          { id: "a", label: "On the switch port where the phone connects: trust the managed phone's marking and re-mark or ignore what the laptop behind it sends" },
+          { id: "b", label: "Trust every device, because users know their own traffic best" },
+          { id: "c", label: "Only on the provider's router, after the traffic has left the site" },
+          { id: "d", label: "Nowhere; DSCP values are always honoured as sent" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: trust markings only from sources you control, such as managed phones. Without a boundary anyone could promote their own traffic and crowd out the real voice.",
+      },
+      {
+        id: "shape",
+        kind: "single",
+        lesson: 4,
+        prompt: "The handoff port runs at 1 Gbps but the contract is 100 Mbps. How should the queuing policy be applied on the WAN router?",
+        options: [
+          { id: "a", label: "Shape outbound traffic to 100 Mbps and apply the queuing policy beneath the shaper, so the queue builds in your router" },
+          { id: "b", label: "Shape to 1 Gbps, the port speed" },
+          { id: "c", label: "Police voice at 100 Mbps and shape nothing else" },
+          { id: "d", label: "Apply the policy inbound on the handoff interface" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 4 and 6: shaping to the port speed leaves the provider to drop the excess with no regard for your classes. Shape to the contracted rate with the queuing policy as a child, and apply it outbound, since queuing acts on traffic leaving the interface.",
+      },
+      {
+        id: "queue",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the queuing treatment for each class in the child policy.",
+        columns: ["Treatment"],
+        rows: [
+          { id: "voice", label: "Voice (EF)", cells: [{ id: "voice", column: "Treatment" }] },
+          { id: "signaling", label: "Signaling (CS3)", cells: [{ id: "signaling", column: "Treatment" }] },
+          { id: "data", label: "Office applications (AF21)", cells: [{ id: "data", column: "Treatment" }] },
+          { id: "backup", label: "Backup (CS1)", cells: [{ id: "backup", column: "Treatment" }] },
+        ],
+        options: [
+          { id: "priority", label: "Priority queue, limited to a share of the link" },
+          { id: "bw-small", label: "Guaranteed small bandwidth share" },
+          { id: "bw-big", label: "Guaranteed larger bandwidth share" },
+          { id: "low", label: "Low-priority class, capped while others need the link" },
+          { id: "drop", label: "Drop all of it" },
+        ],
+        answer: { voice: "priority", signaling: "bw-small", data: "bw-big", backup: "low" },
+        explanation:
+          "Lesson 3: voice goes in the strict priority queue (LLQ), limited to a share so it cannot starve the rest; other classes get guaranteed shares, and bulk traffic gets what is left. Dropping the backup would solve nothing, since it must still finish.",
+      },
+      {
+        id: "verify",
+        kind: "order",
+        lesson: 6,
+        prompt: "Put these checks in a sensible order to prove the design works end to end.",
+        items: [
+          { id: "call", label: "Run a test call during a large transfer and compare with the baseline" },
+          { id: "baseline", label: "Record baseline delay, jitter, loss and per-class counters before the change" },
+          { id: "capture", label: "Capture packets at the far site and confirm voice still arrives as EF" },
+          { id: "provider", label: "Confirm the provider's class definitions and DSCP mapping in the contract" },
+        ],
+        answer: ["baseline", "provider", "capture", "call"],
+        explanation:
+          "Lessons 5 and 6: measure a baseline first, confirm the provider's mapping, check that markings survive to the far site, and only then judge the result with a test call under load.",
+      },
+    ],
+  },
 ];
