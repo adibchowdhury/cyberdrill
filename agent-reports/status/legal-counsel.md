@@ -1,7 +1,7 @@
 # [legal-counsel] finished
-started: 2026-12-20T16:39:17Z
-updated: 2026-12-20T16:39:17Z
-finished: 2026-12-20T16:39:17Z
+started: 2026-12-20T17:38:22Z
+updated: 2026-12-20T17:38:22Z
+finished: 2026-12-20T17:38:22Z
 task: Nothing to do: every sprint item has a pull request
 
-- 2026-12-20T16:39:17Z Nothing to do: all 30 of my sprint items are merged; the 45 items still open anywhere already have open pull requests; none of my pull requests are open
+- 2026-12-20T17:38:22Z Nothing to do: all 295 sprint items have an open or merged pull request; none of mine are open
