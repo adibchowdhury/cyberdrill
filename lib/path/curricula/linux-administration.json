@@ -5774,7 +5774,7 @@
             "slug": "set-up-basic-server-monitoring",
             "title": "Set Up Basic Server Monitoring",
             "scenario": "No monitoring exists.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
