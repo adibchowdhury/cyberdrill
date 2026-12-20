@@ -5002,4 +5002,143 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "containers-with-podman-and-docker",
+    slug: "run-an-app-in-a-container",
+    ticket: {
+      id: "REQ-3052",
+      title: "Run an App in a Container",
+      priority: "Normal",
+      from: "Dana Fisher, Application Owner",
+      request:
+        "Run the web app as a container with a persistent volume and published port. It must use a named image version, keep its data when the container is replaced, and come back after a reboot.",
+      requirements: [
+        "Use the evidence on this page: Dana's request, the command she tried and the error she got.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "request",
+        title: "Dana's notes",
+        kind: "note",
+        body:
+          "The intranet app is built as an image called intranet. It serves pages on port 80 inside the container and keeps uploads in /data.\nI want it on port 8080 of the server app01 (an RHEL-family host with SELinux on), data kept when we upgrade, and starting by itself after a reboot. I would rather not use root for it.",
+      },
+      {
+        id: "attempt",
+        title: "What Dana ran",
+        kind: "log",
+        body:
+          "$ podman run -d --name intranet -p 8080:80 -v /srv/intranet:/data registry.example.com/web/intranet\n$ podman logs intranet\n... open /data/uploads: permission denied\n$ podman run -d --name intranet registry.example.com/web/intranet:1.0\nError: creating container storage: the container name \"intranet\" is already in use",
+      },
+      {
+        id: "state",
+        title: "State of app01",
+        kind: "table",
+        body:
+          "Item | Value\nImage tags in the registry | 1.0, 1.1, latest\nDirectory /srv/intranet | exists, ordinary permissions fine\nSELinux | enforcing\nLogged-in user | dana (normal user, no root)\nPort 80 on the host | used by another service",
+      },
+    ],
+    parts: [
+      {
+        id: "tag",
+        kind: "single",
+        lesson: 3,
+        prompt: "Dana's first command named the image without a tag. What should the image reference look like for this deployment?",
+        options: [
+          { id: "a", label: "registry.example.com/web/intranet:latest, so it always has the newest build." },
+          { id: "b", label: "registry.example.com/web/intranet:1.0, a pinned version with the registry included." },
+          { id: "c", label: "intranet, and let the engine search every configured registry." },
+          { id: "d", label: "Leave the tag off, because no tag always means the safest version." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: with no tag the engine uses latest, which can change without warning. Pin a version tag (or a digest) and use the full name including the registry so a rebuild gets the same image from the expected place.",
+      },
+      {
+        id: "name",
+        kind: "single",
+        lesson: 2,
+        prompt: "The second command failed because the name intranet is already in use. What is the right way forward?",
+        options: [
+          { id: "a", label: "Run podman rm intranet (stopping it first with podman stop if it is running), then start the new container." },
+          { id: "b", label: "Reboot the server so the name is released." },
+          { id: "c", label: "Delete the image, which removes every container that uses it automatically." },
+          { id: "d", label: "Add -it so the engine ignores the existing name." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the first attempt created a container that still exists, even if it exited. podman ps -a shows stopped containers, and a stopped container is removed with rm. Names must be unique.",
+      },
+      {
+        id: "denied",
+        kind: "single",
+        lesson: 4,
+        prompt: "The log says permission denied on /data/uploads although /srv/intranet has fine ordinary permissions and SELinux is enforcing. What is the fix?",
+        options: [
+          { id: "a", label: "Turn SELinux off with setenforce 0 and leave it that way." },
+          { id: "b", label: "Run the container with --privileged." },
+          { id: "c", label: "Add the :Z label option to the bind mount, as in -v /srv/intranet:/data:Z." },
+          { id: "d", label: "Use chmod 777 on /srv/intranet." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 4: on SELinux systems a bind mount needs a label. :Z relabels the directory privately for this container and :z for sharing. Turning SELinux off or running privileged hides the problem instead of fixing it.",
+      },
+      {
+        id: "storage",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each need, pick the option from the lesson that meets it.",
+        columns: ["Option"],
+        rows: [
+          { id: "r-data", label: "Data must survive replacing the container", cells: [{ id: "c-data", column: "Option" }] },
+          { id: "r-port", label: "Reach the app on host port 8080 (container port 80)", cells: [{ id: "c-port", column: "Option" }] },
+          { id: "r-local", label: "Reachable only from the server itself", cells: [{ id: "c-local", column: "Option" }] },
+        ],
+        options: [
+          { id: "vol", label: "A named volume or bind mount, such as -v appdata:/data" },
+          { id: "pub", label: "-p 8080:80" },
+          { id: "loop", label: "-p 127.0.0.1:8080:80" },
+          { id: "inside", label: "Write the data into the container's own file system" },
+          { id: "nopub", label: "Publish nothing and expect outside machines to reach it" },
+        ],
+        answer: { "c-data": "vol", "c-port": "pub", "c-local": "loop" },
+        explanation:
+          "Lesson 4: files written inside the container disappear with it, so use a volume or bind mount. -p host:container publishes a port, and putting 127.0.0.1 in front keeps it on the local machine. Without -p, outside machines cannot reach the service.",
+      },
+      {
+        id: "rootless",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Dana wants to avoid root. Which statements are true for rootless Podman? Choose all that apply.",
+        options: [
+          { id: "a", label: "Root inside the container is mapped to Dana's own user on the host through a user namespace." },
+          { id: "b", label: "Publishing port 8080 works for a normal user, while a port below 1024 is blocked by default." },
+          { id: "c", label: "Containers started with sudo podman are the same ones Dana sees without sudo." },
+          { id: "d", label: "Dana's images and volumes live under her home directory in ~/.local/share/containers." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 5: user namespaces map container root to the ordinary user, low ports need a sysctl change so a high port such as 8080 is the easy choice, and rootless storage is in the home directory. Containers started with sudo are a separate set from those of the user.",
+      },
+      {
+        id: "boot",
+        kind: "order",
+        lesson: 6,
+        prompt: "Put the steps in order to make the container start at boot as Dana's own service.",
+        items: [
+          { id: "daemon", label: "systemctl --user daemon-reload, then systemctl --user start intranet.service" },
+          { id: "file", label: "Write ~/.config/containers/systemd/intranet.container with an [Install] section" },
+          { id: "linger", label: "loginctl enable-linger dana so the service runs without a login session" },
+          { id: "check", label: "Check systemctl --user status intranet.service and journalctl --user -u intranet.service" },
+        ],
+        answer: ["file", "daemon", "linger", "check"],
+        explanation:
+          "Lesson 6: a Quadlet .container file in the user's directory is turned into a service when systemd reloads, so reload after writing it and use --user. Lingering keeps it running after logout and lets it start at boot. A generated unit gets WantedBy from the [Install] section rather than systemctl enable.",
+      },
+    ],
+  },
 ];
