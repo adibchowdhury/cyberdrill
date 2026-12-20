@@ -9426,4 +9426,190 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "python-for-security-automation",
+    slug: "build-an-alert-enrichment-script",
+    ticket: {
+      id: "REQ-4046",
+      title: "Build an Alert Enrichment Script",
+      priority: "Normal",
+      from: "Priya Nair, SOC Shift Lead",
+      request:
+        "Analysts look up each alert's IP address and user by hand. Review the first draft of our enrichment script and say what has to change before it goes into the SOAR platform.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the draft script, the reputation API's replies and the platform notes.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Enrichment draft\n\nHi,\nA contractor wrote enrich.py last week. It works on his laptop, but I would not put it near the SOAR platform yet. It has a key in it, it stops on some alerts, and nobody has tested it. Please tell us what to fix first. We only want it to look things up for now; no blocking and no disabling accounts.\nThanks, Priya",
+      },
+      {
+        id: "draft",
+        title: "enrich.py (draft, excerpt)",
+        kind: "log",
+        body:
+          "01  import requests\n02  API_KEY = \"k_live_9f2c41d7\"\n03\n04  def enrich(alert):\n05      url = \"https://intel.example.com/api/v1/ip/\" + alert[\"src_ip\"] + \"?key=\" + API_KEY\n06      r = requests.get(url, verify=False)\n07      data = r.json()\n08      alert[\"reputation\"] = data[\"result\"][\"score\"]\n09      return alert\n10\n11  for alert in alerts:\n12      enrich(alert)",
+      },
+      {
+        id: "replies",
+        title: "Replies seen while testing against the vendor's sandbox",
+        kind: "table",
+        body:
+          "Alert | src_ip | HTTP status | Body\nA-1042 | 198.51.100.25 | 200 | {\"result\": {\"score\": 82, \"country\": \"NL\"}}\nA-1043 | 198.51.100.30 | 200 | {\"result\": {\"country\": \"US\"}}\nA-1044 | 10.20.4.17 | 404 | {\"error\": \"not found\"}\nA-1045 | 198.51.100.41 | 429 | {\"error\": \"rate limit\"}  (header Retry-After: 30)\nA-1046 | (missing) | - | -",
+      },
+      {
+        id: "platform",
+        title: "Notes from the SOAR administrator",
+        kind: "note",
+        body:
+          "The platform runs the script as an action on every new alert, retries a failed action once, and keeps a credential store for API keys. The vendor allows 60 lookups a minute per key and the SOC sees about 40 alerts a minute at peak. Many alerts repeat the same few addresses. Playbook steps read the action's JSON output to decide what to do next.",
+      },
+    ],
+    parts: [
+      {
+        id: "problems",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which lines of the draft are problems for a script that calls a REST API? Choose all that apply.",
+        options: [
+          { id: "key", label: "Line 2: the API key is written into the script" },
+          { id: "url", label: "Line 5: the key is sent in the URL" },
+          { id: "verify", label: "Line 6: certificate checking is turned off with verify=False" },
+          { id: "timeout", label: "Line 6: the request has no timeout and the status code is never checked" },
+          { id: "https", label: "Line 5: the URL starts with https" },
+          { id: "import", label: "Line 1: the script uses the requests library" },
+        ],
+        answer: ["key", "url", "verify", "timeout"],
+        explanation:
+          "Lessons 1 and 4: keys do not belong in code or in URLs (URLs end up in logs), certificate checking stays on, and every call needs a timeout and a status check. HTTPS and a well-known library are what you want.",
+      },
+      {
+        id: "fix-call",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which version of the call is closest to what the lesson recommends?",
+        options: [
+          { id: "a", label: "Send the key in an Authorization header, set a connect and read timeout, keep certificate checking on and call raise_for_status()" },
+          { id: "b", label: "Keep the key in the URL but wrap the call in try and except so errors are hidden" },
+          { id: "c", label: "Set verify=False only for the vendor's domain so the certificate warnings stop" },
+          { id: "d", label: "Remove the key and call the API without authentication" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: send credentials in a header, set a timeout, leave certificate checking on, and check the status code so an error page is never parsed as data.",
+      },
+      {
+        id: "replies-table",
+        kind: "table",
+        lesson: 2,
+        prompt: "What should the script do with each reply? Pick an action for every cell.",
+        columns: ["Action"],
+        rows: [
+          { id: "a1043", label: "A-1043: 200, but there is no score", cells: [{ id: "a1043", column: "Action" }] },
+          { id: "a1044", label: "A-1044: 10.20.4.17, a private address", cells: [{ id: "a1044", column: "Action" }] },
+          { id: "a1045", label: "A-1045: 429 with Retry-After: 30", cells: [{ id: "a1045", column: "Action" }] },
+          { id: "a1046", label: "A-1046: the alert has no src_ip", cells: [{ id: "a1046", column: "Action" }] },
+        ],
+        options: [
+          { id: "get", label: "Read the field with .get(), record the reputation as empty and keep the country" },
+          { id: "internal", label: "Never send it to the outside service; look it up in internal sources instead" },
+          { id: "wait", label: "Wait the time the header gives, then retry a limited number of times" },
+          { id: "error", label: "Record an enrichment error on the alert and carry on with the others" },
+          { id: "crash", label: "Let the script stop so someone notices" },
+        ],
+        answer: { a1043: "get", a1044: "internal", a1045: "wait", a1046: "error" },
+        explanation:
+          "Lessons 2 to 4: a missing field is expected, so use .get() instead of data[\"result\"][\"score\"]. Private addresses and internal names stay inside the company. A 429 means slow down and retry with a limit, and one bad alert must not stop the rest.",
+      },
+      {
+        id: "enrichment-shape",
+        kind: "single",
+        lesson: 2,
+        prompt: "Line 8 writes alert[\"reputation\"] onto the alert it was given. What is the better design?",
+        options: [
+          { id: "a", label: "Copy the alert and add the results under an enrichment key, with the source and the time of each lookup" },
+          { id: "b", label: "Overwrite the alert's own fields so analysts see only one value" },
+          { id: "c", label: "Leave the score out unless it is above 80" },
+          { id: "d", label: "Store the score as the alert's severity" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: keep the original alert unchanged, put enrichment under its own key, and record where and when each value came from. A score informs the analyst; it does not decide anything.",
+      },
+      {
+        id: "tests",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which tests belong in the first test file? Choose all that apply.",
+        options: [
+          { id: "private", label: "A private address is never sent to the outside service" },
+          { id: "garbage", label: "A value that is not an IP address is rejected" },
+          { id: "missing", label: "A reply with no score still produces an enriched alert" },
+          { id: "limit", label: "A 429 and a timeout are handled and do not stop the other alerts" },
+          { id: "live", label: "A test that calls the live service with the production key" },
+          { id: "happy", label: "Only the case where everything works" },
+        ],
+        answer: ["private", "garbage", "missing", "limit"],
+        explanation:
+          "Lesson 3: test the normal case and the bad ones (missing field, 404, 429, timeout, invalid address) using saved sample replies or a mock. Tests never call the real service or use a real key.",
+      },
+      {
+        id: "secrets-limits",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The platform allows 60 lookups a minute and the SOC peaks at 40 alerts a minute, but a lot of addresses repeat. Which changes help? Choose all that apply.",
+        options: [
+          { id: "cache", label: "Cache the answer for an address for a few minutes so repeats cost no lookup" },
+          { id: "backoff", label: "Retry on 429 and 5xx with a wait that grows, and stop after a few tries" },
+          { id: "store", label: "Move the key to the platform's credential store and give it read-only access" },
+          { id: "rotate", label: "Revoke the key that is already in the draft, because it has been shared and must be treated as leaked" },
+          { id: "loop", label: "Retry immediately in a tight loop until the call succeeds" },
+          { id: "second", label: "Create a second key with full permissions so one script can use both" },
+        ],
+        answer: ["cache", "backoff", "store", "rotate"],
+        explanation:
+          "Lesson 4: cache what has not changed, retry politely with a limit, keep secrets in a store with least privilege, and revoke and replace a key that has been exposed. A tight retry loop makes the limit worse.",
+      },
+      {
+        id: "packaging",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which are the right packaging choices for the SOAR platform? Choose all that apply.",
+        options: [
+          { id: "function", label: "A function that takes an address and returns a dictionary, so the platform handles the alert" },
+          { id: "json", label: "JSON output with a clear status field, so later playbook steps can decide what to do" },
+          { id: "pin", label: "Pinned versions in requirements.txt, and the tests run before each deployment" },
+          { id: "readme", label: "A README that names the owner and says what the errors mean" },
+          { id: "block", label: "Blocking addresses automatically when the score is high, with no approval step" },
+          { id: "float", label: "Unpinned dependencies so the script always uses the newest libraries" },
+        ],
+        answer: ["function", "json", "pin", "readme"],
+        explanation:
+          "Lesson 5: give the platform clear inputs and outputs, pin dependencies, test before deploying and document an owner. Start read-only and add a human approval step before anything that changes a system.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the work on the draft in a sensible order.",
+        items: [
+          { id: "package", label: "Package it for the platform with pinned dependencies, structured output and a README, then run the tests in the pipeline" },
+          { id: "revoke", label: "Revoke the exposed key and put a new read-only key in the credential store" },
+          { id: "tests", label: "Write tests for the bad cases, using saved replies and no live calls" },
+          { id: "rewrite", label: "Rewrite the call with a header, a timeout, a status check and .get(), and split it into small functions" },
+          { id: "approve", label: "Review the change like any other code, then start read-only and add an approval step before any action that changes something" },
+        ],
+        answer: ["revoke", "rewrite", "tests", "package", "approve"],
+        explanation:
+          "Lessons 1 to 5: a leaked key comes first, then fix and split the code, test it, package it, and review it before it runs with real access.",
+      },
+    ],
+  },
 ];

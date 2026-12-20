@@ -4616,6 +4616,171 @@ export const scenarioProjects: ScenarioProject[] = [
   },
   {
     path: "windows-administration",
+    module: "active-directory-security",
+    slug: "reduce-domain-admin-exposure",
+    ticket: {
+      id: "REQ-2055",
+      title: "Reduce Domain Admin Exposure",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "All four help desk staff are Domain Admins. Give them only what they need, and tidy the rest of the privileged exposure while you are there.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the Domain Admins list and the risky-settings scan.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Who can do what\n\nHi,\nWhen I looked last week all four of the help desk are in Domain Admins, plus the backup service account. They only reset passwords and unlock accounts for staff. I would like admins to stop browsing the web from the same machine they manage the domain from, and I want to know about any change to who is in the privileged groups.\nThanks, Priya",
+      },
+      {
+        id: "da",
+        title: "Domain Admins members",
+        kind: "log",
+        body:
+          "PS> Get-ADGroupMember 'Domain Admins' -Recursive | Select SamAccountName, objectClass\njsmith-t0     user\nakhan         user   (help desk)\ntbrown        user   (help desk)\nlpatel        user   (help desk)\nmgreen        user   (help desk)\nsvc-backup    user   (service account)\n\nPS> Get-ADGroupMember 'Enterprise Admins' | Measure-Object\nCount : 0",
+      },
+      {
+        id: "scan",
+        title: "Risky-settings scan",
+        kind: "table",
+        body:
+          "Account or computer | Finding\nsvc-sql | User account with an SPN, member of Domain Admins\nkiosk-legacy | DoesNotRequirePreAuth = True\nAPP02 | TrustedForDelegation = True (member server)\nDC01 | TrustedForDelegation = True (domain controller)",
+      },
+    ],
+    parts: [
+      {
+        id: "delegate",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which delegation gives the help desk what they need and no more?",
+        options: [
+          { id: "a", label: "Create a HelpDesk group, add the technicians, and delegate Reset Password and write access to lockoutTime for user objects on OU=Staff." },
+          { id: "b", label: "Delegate Full Control of the whole domain to each technician's own account." },
+          { id: "c", label: "Keep them in Domain Admins but ask them to be careful." },
+          { id: "d", label: "Delegate at the domain root so it also covers servers and groups." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: delegate to a group, on the smallest scope that works (OU=Staff), and only the tasks needed: reset password and unlock. Delegating to individuals or at the root scatters permissions and widens the exposure.",
+      },
+      {
+        id: "sequence",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps for taking the help desk out of Domain Admins in a safe order.",
+        items: [
+          { id: "remove", label: "Remove the technicians from Domain Admins" },
+          { id: "test", label: "Test as a technician: a Staff password reset works, a Domain Admin password reset is refused" },
+          { id: "group", label: "Create the HelpDesk group and add the technicians" },
+          { id: "delegate", label: "Delegate password reset and unlock on OU=Staff to HelpDesk" },
+          { id: "review", label: "Review the OU's delegations with dsacls" },
+        ],
+        answer: ["group", "delegate", "test", "remove", "review"],
+        explanation:
+          "Lesson 1: build and test the narrow permission first so the team can keep working, then remove the broad one, and review what is delegated. The refused Domain Admin reset is expected: protected accounts are not delegable.",
+      },
+      {
+        id: "tiers",
+        kind: "table",
+        lesson: 2,
+        prompt: "Place each system in its administrative tier.",
+        columns: ["Tier"],
+        rows: [
+          { id: "dc", label: "DC01 (domain controller)", cells: [{ id: "dc-t", column: "Tier" }] },
+          { id: "sql", label: "SQL01 (database server)", cells: [{ id: "sql-t", column: "Tier" }] },
+          { id: "pc", label: "RECEPTION-PC (user workstation)", cells: [{ id: "pc-t", column: "Tier" }] },
+        ],
+        options: [
+          { id: "t0", label: "Tier 0" },
+          { id: "t1", label: "Tier 1" },
+          { id: "t2", label: "Tier 2" },
+        ],
+        answer: { "dc-t": "t0", "sql-t": "t1", "pc-t": "t2" },
+        explanation:
+          "Lesson 2: Tier 0 is the identity systems such as domain controllers, Tier 1 is servers and applications, and Tier 2 is user workstations. An account signs in only to systems of its own tier.",
+      },
+      {
+        id: "deny",
+        kind: "single",
+        lesson: 2,
+        prompt: "How do you stop Tier 0 and Tier 1 admin accounts leaving credentials on workstations?",
+        options: [
+          { id: "a", label: "In a GPO linked to the workstation OU, add the Tier0-Admins and Tier1-Admins groups to Deny log on locally and Deny log on through Remote Desktop Services." },
+          { id: "b", label: "Write the tier rules in a document and ask admins to follow them." },
+          { id: "c", label: "Make Tier 1 admins members of Domain Admins so they can fix anything quickly." },
+          { id: "d", label: "Use one admin account for everything, to keep passwords simple." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: tiers are enforced with User Rights Assignment deny policies, not with a document. Each administrator also keeps separate accounts for each tier, so a stolen workstation never holds a Tier 0 credential.",
+      },
+      {
+        id: "protected",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Select the right actions for protected accounts and groups.",
+        options: [
+          { id: "a", label: "Add the dedicated admin accounts, such as jsmith-t0, to Protected Users and test their sign-in." },
+          { id: "b", label: "Keep Enterprise Admins and Schema Admins empty until they are needed." },
+          { id: "c", label: "Find orphaned accounts with adminCount = 1 that are no longer in a privileged group, and clean them up." },
+          { id: "d", label: "Add svc-backup to Protected Users to protect it." },
+          { id: "e", label: "Hand-edit the permissions on protected accounts, because SDProp leaves them alone." },
+          { id: "f", label: "Leave former admins in Domain Admins in case they return." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: Protected Users hardens admin accounts, and the empty groups and orphaned adminCount accounts are the clean-up targets. Service accounts do not belong in Protected Users because the restrictions break services, and SDProp resets hand edits about hourly.",
+      },
+      {
+        id: "risks",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each finding in the scan to the risk it represents.",
+        columns: ["Risk"],
+        rows: [
+          { id: "sql", label: "svc-sql: user account with an SPN, in Domain Admins", cells: [{ id: "sql-r", column: "Risk" }] },
+          { id: "kiosk", label: "kiosk-legacy: pre-authentication disabled", cells: [{ id: "kiosk-r", column: "Risk" }] },
+          { id: "app", label: "APP02: member server trusted for delegation", cells: [{ id: "app-r", column: "Risk" }] },
+          { id: "dc", label: "DC01: domain controller trusted for delegation", cells: [{ id: "dc-r", column: "Risk" }] },
+        ],
+        options: [
+          { id: "kerberoast", label: "Kerberoasting" },
+          { id: "asrep", label: "AS-REP roasting" },
+          { id: "unconstrained", label: "Unconstrained delegation that needs a reason" },
+          { id: "expected", label: "Expected by design" },
+          { id: "stale", label: "Stale account" },
+        ],
+        answer: { "sql-r": "kerberoast", "kiosk-r": "asrep", "app-r": "unconstrained", "dc-r": "expected" },
+        explanation:
+          "Lesson 4: an SPN on a privileged user account invites Kerberoasting, no pre-authentication allows AS-REP roasting, and unconstrained delegation is expected only on domain controllers. Record an owner and date for every fix.",
+      },
+      {
+        id: "paw",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Select the right controls for Tier 0 administration and the audit requirement.",
+        options: [
+          { id: "a", label: "Tier 0 admins work from a privileged access workstation used only for administration, with no email or general browsing." },
+          { id: "b", label: "Allow Remote Desktop to servers only from the jump server's address in Windows Firewall." },
+          { id: "c", label: "Use Windows LAPS so each computer has a unique, rotating local administrator password." },
+          { id: "d", label: "Audit sign-ins to PAWs and domain controllers, and changes to privileged groups and Group Policy." },
+          { id: "e", label: "Build the PAW from the everyday PC image so it feels familiar." },
+          { id: "f", label: "Leave the old RDP rule open to the whole network in case someone needs it." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 5: a PAW, a jump server, unique local passwords and auditing together make privileged access hard to steal and easy to watch. A PAW built from the standard image, or an RDP rule open to everyone, undoes the rest.",
+      },
+    ],
+  },
+  {
+    path: "windows-administration",
     module: "windows-event-logs",
     slug: "find-the-cause-in-the-logs",
     ticket: {
