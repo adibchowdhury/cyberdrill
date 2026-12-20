@@ -12453,4 +12453,249 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "devops-git-and-cicd-for-admins",
+    slug: "deploy-from-a-pipeline",
+    ticket: {
+      id: "CHG-3048",
+      title: "Deploy Infrastructure from a Pipeline",
+      priority: "Normal",
+      from: "Jamal Okafor, Developer",
+      request:
+        "Someone changed production in the portal last week and we cannot tell what. Can changes go through Git instead? We already have the Bicep templates; they live on a few laptops.",
+      requirements: [
+        "Templates in a repository, with nothing secret in it",
+        "A pipeline that validates and previews every change",
+        "An approval, from someone other than the author, before production",
+        "No stored credentials: the pipeline signs in without a password",
+        "Complete all parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jamal's note",
+        kind: "email",
+        body:
+          "Subject: Who changed the NSG?\n\nHi,\nLast Tuesday somebody opened port 8080 on the production network security group from the portal. Nobody remembers doing it and the activity log only shows a shared admin account. I would like every change to go through a pull request and a pipeline in repo contoso/infra, with a reviewer, and production to need a sign-off. Mei Lin Chen (platform lead) will approve production deployments. Our current pipeline draft uses a client secret and I am not sure that is right.\nThanks, Jamal",
+      },
+      {
+        id: "repo",
+        title: "Files on Jamal's laptop",
+        kind: "table",
+        body:
+          "File | Notes\nmain.bicep | The templates for the network and web tier\ntest.bicepparam, prod.bicepparam | Parameter files per environment\n.github/workflows/infra.yml | Draft pipeline\nterraform.tfstate | Left over from a trial run\n.env | Holds AZURE_CLIENT_SECRET for the draft pipeline\nnotes.txt | Meeting notes",
+      },
+      {
+        id: "draft",
+        title: "Draft pipeline (excerpt)",
+        kind: "log",
+        body:
+          "on:\n  push:\n    branches: [main]\n\njobs:\n  deploy-prod:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: azure/login@v2\n        with:\n          creds: ${{ secrets.AZURE_CREDENTIALS }}\n      - run: az deployment group create --resource-group rg-prod --template-file main.bicep --parameters prod.bicepparam --mode Complete\n\nNo preview step, no environment, no approval, and the job runs on every push to main.",
+      },
+      {
+        id: "loginerror",
+        title: "Login step after the team switched to federation",
+        kind: "log",
+        body:
+          "Run azure/login@v2\nLogin failed with Error: AADSTS700213: No matching federated identity record found for presented assertion subject 'repo:contoso/infra:environment:production'.\n\nFederated credential on gh-deploy-prod:\n  issuer:   https://token.actions.githubusercontent.com\n  subject:  repo:contoso/infra:ref:refs/heads/main\n  audience: api://AzureADTokenExchange\n\nThe deploy-prod job uses 'environment: production'.",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 2,
+        prompt: "What does the pull request trail give Jamal that the shared admin account in the portal did not?",
+        options: [
+          { id: "a", label: "A record of exactly which lines changed, who proposed and approved them, and why." },
+          { id: "b", label: "A backup of everything running in production." },
+          { id: "c", label: "A guarantee that no change can ever be wrong." },
+          { id: "d", label: "Faster deployments, because reviews are skipped for small changes." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a pull request shows the diff, keeps the review conversation and links the ticket, so it answers who changed production and when. Git records what you meant to deploy; it is not a backup of production.",
+      },
+      {
+        id: "repo",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which files from Jamal's laptop belong in the repository? Choose all that apply.",
+        options: [
+          { id: "bicep", label: "main.bicep" },
+          { id: "params", label: "test.bicepparam and prod.bicepparam" },
+          { id: "workflow", label: ".github/workflows/infra.yml" },
+          { id: "state", label: "terraform.tfstate" },
+          { id: "env", label: ".env" },
+        ],
+        answer: ["bicep", "params", "workflow"],
+        explanation:
+          "Lesson 1: templates, parameter files and pipeline files belong in Git. State files and files holding secrets do not. Add them to .gitignore so they are never committed.",
+      },
+      {
+        id: "leak",
+        kind: "single",
+        lesson: 1,
+        prompt: "Jamal admits the .env file with the client secret was committed and pushed last week, then deleted in a later commit. What should happen?",
+        options: [
+          { id: "a", label: "Nothing: the secret is gone from the latest version of the files." },
+          { id: "b", label: "Treat the secret as leaked: revoke it and create a new one, because Git history is permanent." },
+          { id: "c", label: "Force-push over the shared branch to erase the commit." },
+          { id: "d", label: "Rename the file so scanners do not notice it." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: a committed secret has to be treated as leaked even if a later commit deletes it. Revoke it and make a new one. A force-push on a shared branch can also erase other people's work.",
+      },
+      {
+        id: "flow",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put one change to production in order, from the first step to the last.",
+        items: [
+          { id: "prod", label: "Mei Lin approves the production deployment" },
+          { id: "branch", label: "Create a branch and edit the template" },
+          { id: "merge", label: "Merge the approved pull request into main" },
+          { id: "pr", label: "Push the branch and open a pull request" },
+          { id: "testdeploy", label: "The pipeline deploys to the test environment" },
+          { id: "review", label: "Read the what-if output, then a colleague reviews and approves the pull request" },
+          { id: "check", label: "Check the resource and the run log" },
+        ],
+        answer: ["branch", "pr", "review", "merge", "testdeploy", "prod", "check"],
+        explanation:
+          "Lessons 2, 3 and 5: branch, open a pull request, preview with what-if and review, merge, deploy to test, then wait for the production approval and check the result in the portal and the run log.",
+      },
+      {
+        id: "protect",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which settings should Jamal turn on for the main branch? Choose all that apply.",
+        options: [
+          { id: "pr", label: "Require a pull request before merging" },
+          { id: "approvals", label: "Require at least one approval" },
+          { id: "checks", label: "Require the validation checks to pass" },
+          { id: "push", label: "Let any developer push straight to main for small changes" },
+          { id: "force", label: "Allow force pushes so mistakes can be tidied away" },
+        ],
+        answer: ["pr", "approvals", "checks"],
+        explanation:
+          "Lesson 2: branch protection can require a pull request, a number of approvals and passing checks before a merge. Direct pushes and force pushes defeat the review.",
+      },
+      {
+        id: "jobs",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each job in the pipeline to when it should run.",
+        columns: ["Job", "When it runs"],
+        rows: [
+          { id: "j1", label: "Validate and what-if", cells: [{ id: "j1", column: "When it runs" }] },
+          { id: "j2", label: "Deploy to test", cells: [{ id: "j2", column: "When it runs" }] },
+          { id: "j3", label: "Deploy to production", cells: [{ id: "j3", column: "When it runs" }] },
+        ],
+        options: [
+          { id: "pr", label: "On every pull request" },
+          { id: "merge", label: "When a change merges to main" },
+          { id: "approval", label: "After test succeeds and a reviewer approves" },
+          { id: "push", label: "On every push to any branch, with no checks" },
+        ],
+        answer: { j1: "pr", j2: "merge", j3: "approval" },
+        explanation:
+          "Lesson 3: validate on every pull request, deploy to test when the pull request merges, and let production wait for an approval. The same code goes to each environment with different parameters.",
+      },
+      {
+        id: "draftflaws",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which problems in the draft pipeline must be fixed? Choose all that apply.",
+        options: [
+          { id: "nopreview", label: "There is no preview step, so the first sign of a delete would be the outage." },
+          { id: "complete", label: "--mode Complete deletes resources that are not in the template." },
+          { id: "noenv", label: "It deploys to production on every push to main with no environment or approval." },
+          { id: "creds", label: "It signs in with a stored AZURE_CREDENTIALS secret instead of federation." },
+          { id: "yaml", label: "Pipelines should not be written in YAML." },
+        ],
+        answer: ["nopreview", "complete", "noenv", "creds"],
+        explanation:
+          "Lessons 3 to 5: preview before you deploy, avoid Complete mode without a what-if, put production behind an environment with an approval, and replace the stored secret with federation. YAML pipelines are the normal way to keep a pipeline in the repository.",
+      },
+      {
+        id: "subject",
+        kind: "single",
+        lesson: 6,
+        prompt: "Read the login error. How should the federated credential be fixed?",
+        options: [
+          { id: "a", label: "Add the project's client secret to GitHub as a fallback." },
+          { id: "b", label: "Create a federated credential whose subject is repo:contoso/infra:environment:production." },
+          { id: "c", label: "Give the identity the Owner role on the subscription." },
+          { id: "d", label: "Remove the environment from the job so the branch subject is used." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 6: a job that uses an environment sends the environment subject, not the branch subject, and the subject must match a federated credential exactly. The environment subject also ties sign-in to the approval you protect it with. A secret or Owner role adds risk without fixing the mismatch, and dropping the environment would remove the approval.",
+      },
+      {
+        id: "tokenperm",
+        kind: "single",
+        lesson: 6,
+        prompt: "After the fix, the login step still cannot get a token. The job has no permissions block. What is missing?",
+        options: [
+          { id: "a", label: "permissions: id-token: write (and contents: read so checkout still works)." },
+          { id: "b", label: "A GitHub secret named AZURE_PASSWORD." },
+          { id: "c", label: "A second federated credential for pull requests." },
+          { id: "d", label: "runs-on: windows-latest." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: the job must be allowed to request the identity token. Without id-token: write the request fails. The client, tenant and subscription IDs are identifiers, so they can be variables rather than secrets.",
+      },
+      {
+        id: "environment",
+        kind: "multi",
+        lesson: 5,
+        prompt: "How should the production environment be set up in GitHub? Choose all that apply.",
+        options: [
+          { id: "reviewers", label: "Add Mei Lin's change approvers group as required reviewers." },
+          { id: "self", label: "Turn on Prevent self-review so authors cannot approve their own deployment." },
+          { id: "branch", label: "Limit deployment branches to main." },
+          { id: "sameid", label: "Use the same identity for test and production to keep things simple." },
+          { id: "owner", label: "Give the production identity Owner on the subscription." },
+        ],
+        answer: ["reviewers", "self", "branch"],
+        explanation:
+          "Lesson 5: put the approval before production, keep it separate from the author and limit the branches that may deploy. Lesson 6 adds that each environment gets its own identity with a role on its own resource group only.",
+      },
+      {
+        id: "apikey",
+        kind: "single",
+        lesson: 5,
+        prompt: "The web tier also needs an API key for a third-party payment service. Where should it live?",
+        options: [
+          { id: "a", label: "In a variable in the YAML file, marked as a comment." },
+          { id: "b", label: "In a secret store: GitHub secrets, or Key Vault through a linked variable group. Never in the YAML." },
+          { id: "c", label: "In the pull request description so reviewers can check it." },
+          { id: "d", label: "In prod.bicepparam, in the repository." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: the secrets that remain after federation belong in a secret store, are never echoed or passed on a command line, and are rotated on a schedule and when someone leaves.",
+      },
+      {
+        id: "breakglass",
+        kind: "single",
+        lesson: 3,
+        prompt: "Once deployment goes through the pipeline, what should happen to people's write access to production?",
+        options: [
+          { id: "a", label: "Keep it, so anyone can fix things quickly in the portal." },
+          { id: "b", label: "Give people read access and the pipeline's identity the write access, with a recorded break-glass process for emergencies." },
+          { id: "c", label: "Remove all access, including read." },
+          { id: "d", label: "Share the pipeline's credentials with the team." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: the audit trail is only true if people stop writing to production directly. Keep a break-glass process with its own approval and record, and fix the code afterwards.",
+      },
+    ],
+  },
 ];

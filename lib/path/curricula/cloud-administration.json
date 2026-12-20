@@ -4522,7 +4522,7 @@
             "slug": "deploy-from-a-pipeline",
             "title": "Deploy Infrastructure from a Pipeline",
             "scenario": "Template changes are made by hand in the portal. Put them in Git and deploy through a pipeline with approval.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

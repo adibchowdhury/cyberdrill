@@ -3120,7 +3120,7 @@
             "slug": "consolidate-cloud-networks-behind-a-transit-hub",
             "title": "Consolidate Fifteen Cloud Networks Behind a Transit Hub",
             "scenario": "Teams built separate cloud networks that cannot reach shared services. Design a hub-and-spoke transit layout with controlled egress.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
