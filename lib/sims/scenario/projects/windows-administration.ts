@@ -3946,4 +3946,173 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "application-control",
+    slug: "block-unapproved-software",
+    ticket: {
+      id: "REQ-2051",
+      title: "Block Unapproved Software",
+      priority: "Normal",
+      from: "Priya Raman, IT Director",
+      request:
+        "Staff install whatever they like and last month one download nearly encrypted the finance share. Allow only approved apps on the office PCs without breaking anyone's work, and tell me how you will roll it out safely.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the approved software list and the audit events from the pilot PCs.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: unapproved software\n\nHi,\nThe finance team uses Contoso Payroll, which updates itself every month. The warehouse uses an old label tool that was never signed. Everyone uses the chat app. I want everything else blocked, but I do not want a repeat of last year when a new policy stopped the month-end close. Please plan it so nothing important breaks.\nPriya",
+      },
+      {
+        id: "software",
+        title: "Approved software list",
+        kind: "table",
+        body:
+          "Application | Where it runs from | Signed by | Notes\nContoso Payroll | C:\\Program Files\\Contoso | Contoso Ltd | Updates monthly\nLabel tool | C:\\Program Files\\LabelTool | Unsigned | One executable, never updated\nTeam chat | C:\\Program Files\\Chat | Fabrikam Inc | Updates weekly\nSetup.msi packages | Software share | Contoso Ltd | Installed by IT only\nMonthly reconcile.ps1 | C:\\Scripts | Unsigned | Run by finance on the last working day",
+      },
+      {
+        id: "events",
+        title: "Pilot PC log after the first week",
+        kind: "log",
+        body:
+          "PS> Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppLocker/EXE and DLL'; Id = 8003 } -MaxEvents 3 | Select-Object TimeCreated, Message\nTimeCreated          Message\n12/16/2026 08:41:02  %OSDRIVE%\\USERS\\JOSE\\DOWNLOADS\\FREEZIP.EXE was allowed to run but would have been prevented from running if the AppLocker policy were enforced.\n12/16/2026 09:12:40  %PROGRAMFILES%\\LABELTOOL\\LABELPRINT.EXE was allowed to run but would have been prevented from running if the AppLocker policy were enforced.\n12/15/2026 17:02:11  %PROGRAMFILES%\\CHAT\\CHAT.EXE was allowed to run but would have been prevented from running if the AppLocker policy were enforced.\n\nPS> Get-Service AppIDSvc | Select-Object Status, StartType\nStatus  StartType\nStopped Manual",
+      },
+    ],
+    parts: [
+      {
+        id: "collections",
+        kind: "table",
+        lesson: 1,
+        prompt: "AppLocker groups rules into collections. Choose the collection that controls each file.",
+        columns: ["Collection"],
+        rows: [
+          { id: "exe", label: "LABELPRINT.EXE", cells: [{ id: "exe-c", column: "Collection" }] },
+          { id: "msi", label: "Setup.msi", cells: [{ id: "msi-c", column: "Collection" }] },
+          { id: "ps1", label: "reconcile.ps1", cells: [{ id: "ps1-c", column: "Collection" }] },
+        ],
+        options: [
+          { id: "exe", label: "Executable" },
+          { id: "installer", label: "Windows Installer" },
+          { id: "script", label: "Script" },
+          { id: "dll", label: "DLL" },
+        ],
+        answer: { "exe-c": "exe", "msi-c": "installer", "ps1-c": "script" },
+        explanation:
+          "Lesson 1: Executable covers .exe and .com, Windows Installer covers .msi, .msp and .mst, and Script covers .ps1, .bat, .cmd, .vbs and .js. The DLL collection is off by default because checking every library load costs performance.",
+      },
+      {
+        id: "appid",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The pilot PC log shows events, but the tester says the policy never seems to do anything and Get-Service shows the service state above. What is the first thing to fix?",
+        options: [
+          { id: "a", label: "Delete the policy and rebuild it in the DLL collection." },
+          { id: "b", label: "Set the Application Identity service (AppIDSvc) to start automatically and make sure it is running on the PC." },
+          { id: "c", label: "Add a deny rule for Everyone so something is blocked." },
+          { id: "d", label: "Switch the collections from Audit only to Not configured." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: AppLocker relies on the Application Identity service. Without it running, rules are not evaluated, which is the most common reason a new policy seems to be ignored.",
+      },
+      {
+        id: "feature",
+        kind: "table",
+        lesson: 2,
+        prompt: "Priya asks which feature to use where. Choose the better fit for each need.",
+        columns: ["Better fit"],
+        rows: [
+          { id: "shared", label: "Different rules for Finance and for interns who share one kiosk PC", cells: [{ id: "shared-f", column: "Better fit" }] },
+          { id: "drivers", label: "Device-wide control that also covers drivers on new Windows 11 laptops", cells: [{ id: "drivers-f", column: "Better fit" }] },
+          { id: "fleet", label: "A quick guardrail for standard users on a mixed fleet of Enterprise machines", cells: [{ id: "fleet-f", column: "Better fit" }] },
+        ],
+        options: [
+          { id: "applocker", label: "AppLocker" },
+          { id: "appcontrol", label: "App Control for Business" },
+          { id: "av", label: "Antivirus alone, with no allow list" },
+        ],
+        answer: { "shared-f": "applocker", "drivers-f": "appcontrol", "fleet-f": "applocker" },
+        explanation:
+          "Lesson 2: AppLocker applies rules per user or group and is a quick guardrail. App Control for Business is device-wide, covers drivers and the kernel, and is the one Microsoft recommends for new deployments. The two can run together.",
+      },
+      {
+        id: "rules",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Select every rule or action that belongs in the first version of the policy, based on the approved software list.",
+        options: [
+          { id: "a", label: "Create the default rules for each collection so Windows keeps working." },
+          { id: "b", label: "A publisher rule for Contoso Ltd covering Contoso Payroll and the setup packages." },
+          { id: "c", label: "A file hash rule for the unsigned label tool." },
+          { id: "d", label: "A path rule allowing C:\\Users\\* so staff can run what they download." },
+          { id: "e", label: "A hash rule for each version of Contoso Payroll." },
+          { id: "f", label: "A publisher rule that allows any publisher, because the chat app is signed." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: keep the default rules, use publisher rules for signed software because the signature survives updates, and use a hash rule for the one unsigned leftover. A path to a user-writable folder lets people run anything, a hash rule per version breaks every monthly update, and allowing any publisher trusts every signed program.",
+      },
+      {
+        id: "events",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each AppLocker event ID to what it tells you.",
+        columns: ["Event ID"],
+        rows: [
+          { id: "allowed", label: "The file was allowed to run", cells: [{ id: "allowed-e", column: "Event ID" }] },
+          { id: "audit", label: "Audit mode: the file would have been blocked", cells: [{ id: "audit-e", column: "Event ID" }] },
+          { id: "enforce", label: "Enforce mode: the file was blocked", cells: [{ id: "enforce-e", column: "Event ID" }] },
+        ],
+        options: [
+          { id: "e8002", label: "8002" },
+          { id: "e8003", label: "8003" },
+          { id: "e8004", label: "8004" },
+          { id: "e3076", label: "3076" },
+        ],
+        answer: { "allowed-e": "e8002", "audit-e": "e8003", "enforce-e": "e8004" },
+        explanation:
+          "Lesson 4: AppLocker logs 8002 for allowed, 8003 for would-have-been-blocked in audit mode and 8004 for blocked in enforce mode. 3076 is the App Control for Business audit event, not an AppLocker one.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the safe rollout in order.",
+        items: [
+          { id: "widen", label: "Widen enforcement to the next group and keep watching for 8004 events" },
+          { id: "audit", label: "Set the collections to Audit only and make sure AppIDSvc is running on the pilot PCs" },
+          { id: "build", label: "Create the default rules and the publisher and hash rules for approved apps" },
+          { id: "enforce", label: "Switch the pilot group to Enforce rules" },
+          { id: "review", label: "Run the audit for at least a week, across the month-end, and add rules for legitimate apps in the 8003 events" },
+        ],
+        answer: ["build", "audit", "review", "enforce", "widen"],
+        explanation:
+          "Lesson 4: never enforce on day one. Build the policy, audit long enough to cover the business cycle, fix the policy from the evidence, enforce for a small pilot group and only then widen, with a way back.",
+      },
+      {
+        id: "exception",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Aisha in Finance reports that a signed vendor tool is now blocked and she needs it today. The help desk suggests adding a path rule for C:\\Users\\* to close the ticket. What do you do?",
+        options: [
+          { id: "a", label: "Add the path rule for C:\\Users\\*, which is quickest." },
+          { id: "b", label: "Turn the policy off for Everyone until the end of the month." },
+          { id: "c", label: "Find the 8004 event, have the approver confirm the need, add a publisher rule for that vendor scoped to the Finance group, test with gpupdate /force and record it in the exception register with a review date." },
+          { id: "d", label: "Make Aisha a local administrator so the policy no longer applies to her." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 5: never fix a block by turning the policy off or allowing a user-writable path. Read the event, get an approver, add the narrowest safe rule (a publisher rule for the group that needs it) and record the exception with an owner and a review date.",
+      },
+    ],
+  },
 ];
