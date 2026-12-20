@@ -9793,4 +9793,165 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "wan-technologies",
+    slug: "choose-wan-links-for-new-branches",
+    ticket: {
+      id: "NET-5101",
+      title: "Choose WAN Links for New Branches",
+      priority: "Normal",
+      from: "Helen Park, Operations Director",
+      request:
+        "We are opening three sites this quarter: a clinic, a small shop and a remote depot. The quotes are in, and procurement wants the cheapest option for each. I would like each site to get a link that fits what it does, with a backup where one is needed, and I want to know what to check before we sign. Please review the evidence and recommend.",
+      requirements: [
+        "Use the evidence on this page: Helen's note, the site needs, the provider quotes and the failover test.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Helen",
+        kind: "email",
+        body:
+          "Hi,\nProcurement picked the cheapest quote for all three sites: consumer broadband, one link each. Two quotes come from different providers, ISP A and ISP B, and for the clinic they suggested ordering both to be safe. I also want the main office to stay on MPLS.\nThanks,\nHelen",
+      },
+      {
+        id: "needs",
+        title: "Site needs",
+        kind: "table",
+        body:
+          "Site | Users | Uses | Cost of an hour offline\nClinic | 25 | Voice, video visits, patient system in the cloud | High\nSmall shop | 5 | Card payments, email | Medium\nRemote depot | 3 | Email, no cable available | Low, owner agrees a day offline is acceptable",
+      },
+      {
+        id: "quotes",
+        title: "Provider quotes",
+        kind: "table",
+        body:
+          "Quote | Type | Speed down / up | SLA | Notes\nA1 | Consumer broadband (cable) | 500 / 20 Mbps | None | \"Up to\" speeds, slows in the evening\nA2 | Dedicated internet access on fibre | 200 / 200 Mbps | 99.9% availability, 4-hour repair | Higher monthly price\nB1 | Business fibre broadband | 300 / 100 Mbps | 99.5% availability | Uses the same street cable duct as ISP A fibre\nC1 | LTE with 50 GB data cap | variable | None | Carrier-grade NAT\nD1 | MPLS VPN | 100 / 100 Mbps | 99.95% availability | Quoted for each site, high price",
+      },
+      {
+        id: "test",
+        title: "Failover test (head office, last month)",
+        kind: "log",
+        body:
+          "Primary link unplugged: backup route took over in 8 seconds.\nProvider fault beyond the first router (interface stayed up): no failover, site offline until the engineer disabled the interface by hand.\nBackup LTE link carried voice with heavy delay after the failover.",
+      },
+    ],
+    parts: [
+      {
+        id: "types",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each quote to the kind of WAN service it is.",
+        columns: ["Type"],
+        rows: [
+          { id: "a1", label: "A1: 500 / 20 Mbps cable, \"up to\", no SLA", cells: [{ id: "a1", column: "Type" }] },
+          { id: "a2", label: "A2: 200 / 200 Mbps fibre, 99.9% SLA, 4-hour repair", cells: [{ id: "a2", column: "Type" }] },
+          { id: "d1", label: "D1: provider joins the sites into a private network", cells: [{ id: "d1", column: "Type" }] },
+        ],
+        options: [
+          { id: "broadband", label: "Best-effort internet broadband, asymmetric" },
+          { id: "dia", label: "Dedicated internet access, symmetric with an SLA" },
+          { id: "mpls", label: "MPLS VPN, shared provider service" },
+          { id: "leased", label: "Leased point-to-point line" },
+        ],
+        answer: { a1: "broadband", a2: "dia", d1: "mpls" },
+        explanation:
+          "Lessons 1 to 3: consumer cable is best effort with slow upload and no SLA, dedicated internet access is a business service with an agreed speed and SLA, and an MPLS VPN is a shared provider service that joins your sites into one private network.",
+      },
+      {
+        id: "clinic",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which main link best fits the clinic, with voice, video visits and a high cost of downtime?",
+        options: [
+          { id: "a", label: "A2, dedicated internet access on fibre, because upload, delay and the SLA matter more than the headline speed" },
+          { id: "b", label: "A1, because it has the highest download speed and the lowest price" },
+          { id: "c", label: "C1, cellular, because it needs no cable" },
+          { id: "d", label: "D1, MPLS, because it is encrypted by default" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: voice and video suffer from delay and jitter more than from low bandwidth, and a clinic needs strong reliability. A1 has weak upload and no SLA, cellular varies with signal, and lesson 2 warns that MPLS is not encrypted by default.",
+      },
+      {
+        id: "diverse",
+        kind: "single",
+        lesson: 4,
+        prompt: "For the clinic's backup, procurement suggests quote B1 from ISP B. What should Helen check before ordering?",
+        options: [
+          { id: "a", label: "That B1 reaches the building by a different physical route; it shares a street duct with ISP A, so one dig could break both links" },
+          { id: "b", label: "Nothing, two providers always means two independent paths" },
+          { id: "c", label: "Only that B1 is cheaper than A2" },
+          { id: "d", label: "That both quotes come from the same provider, so one fault call covers both" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: two providers can still share the same cable or upstream equipment, so ask about physically diverse routes. Lesson 5 adds that a backup that is technically up but not usable is no backup.",
+      },
+      {
+        id: "failover",
+        kind: "single",
+        lesson: 4,
+        prompt: "In the test, a fault beyond the first router did not trigger failover because the interface stayed up. What is the fix?",
+        options: [
+          { id: "a", label: "Add an IP SLA probe to a provider address with a tracked primary default route and a floating static backup route" },
+          { id: "b", label: "Shorten the cable to the router" },
+          { id: "c", label: "Raise the administrative distance of the primary route" },
+          { id: "d", label: "Remove the backup route so only one path exists" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a fault further away leaves the interface up, so the router needs a check such as IP SLA tracking. The backup is a floating static route with a higher administrative distance, used only when the tracked route is removed.",
+      },
+      {
+        id: "plan",
+        kind: "table",
+        lesson: 5,
+        prompt: "Pick the right main link and backup for each site, using the site needs.",
+        columns: ["Main link", "Backup"],
+        rows: [
+          { id: "clinic", label: "Clinic (25 users, voice, video)", cells: [{ id: "clinic-main", column: "Main link" }, { id: "clinic-backup", column: "Backup" }] },
+          { id: "shop", label: "Small shop (5 users, card payments)", cells: [{ id: "shop-main", column: "Main link" }, { id: "shop-backup", column: "Backup" }] },
+          { id: "depot", label: "Remote depot (3 users, no cable)", cells: [{ id: "depot-main", column: "Main link" }, { id: "depot-backup", column: "Backup" }] },
+        ],
+        options: [
+          { id: "dia", label: "Dedicated internet access on fibre" },
+          { id: "bb", label: "Business broadband" },
+          { id: "lte", label: "Cellular (LTE or 5G)" },
+          { id: "diverse", label: "Second provider on a diverse route" },
+          { id: "none", label: "None, risk accepted by the owner" },
+          { id: "mpls", label: "MPLS VPN" },
+        ],
+        answer: {
+          "clinic-main": "dia",
+          "clinic-backup": "diverse",
+          "shop-main": "bb",
+          "shop-backup": "lte",
+          "depot-main": "lte",
+          "depot-backup": "none",
+        },
+        explanation:
+          "Lesson 5: critical sites get dedicated or business fibre with a diverse second link, small sites that take payments get broadband with cellular backup, and a remote site with no cable and low need can use cellular alone if the owner accepts the risk.",
+      },
+      {
+        id: "checks",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Before signing the cellular and broadband quotes, which checks does the evidence call for? Pick all that apply.",
+        options: [
+          { id: "cap", label: "Whether the 50 GB data cap on C1 can carry a site's traffic for a month, including backup use" },
+          { id: "cgnat", label: "That carrier-grade NAT on C1 blocks inbound connections, so a service hosted at that site or some VPN types need another plan" },
+          { id: "measure", label: "Measure delay, loss and jitter at different times of day, not a single speed test" },
+          { id: "total", label: "Compare total cost, including installation, equipment and contract length, not the headline price" },
+          { id: "up", label: "Ignore upload speed, because download is what people notice" },
+        ],
+        answer: ["cap", "cgnat", "measure", "total"],
+        explanation:
+          "Lesson 3: check data caps, carrier-grade NAT and measure delay, loss and jitter over the day. Lesson 5: compare total cost of ownership. Lesson 1 warns that upload speed matters for backups and calls leaving the site.",
+      },
+    ],
+  },
 ];

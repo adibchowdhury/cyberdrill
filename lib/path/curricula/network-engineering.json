@@ -2542,7 +2542,7 @@
             "slug": "choose-wan-links-for-new-branches",
             "title": "Choose WAN Links for New Branches",
             "scenario": "Five new branches need connectivity on a budget. Choose links and a backup plan for each.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
