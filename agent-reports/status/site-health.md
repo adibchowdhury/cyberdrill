@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-20T16:56:02Z
-updated: 2026-12-20T17:00:17Z
-finished: 2026-12-20T17:00:17Z
-task: Fixed red main: waf-blocks-injection 375px layout
+# [site-health] working
+started: 2026-12-20T17:56:00Z
+updated: 2026-12-20T17:56:00Z
+task: Checking main CI, then sprint items
 
-- 2026-12-20T17:00:17Z Opened PR #1295; run log written
+- 2026-12-20T17:56:00Z Started the run
