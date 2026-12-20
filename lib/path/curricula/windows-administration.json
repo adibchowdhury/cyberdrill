@@ -4428,7 +4428,7 @@
             "slug": "inventory-and-update-every-endpoint",
             "title": "Inventory and Update Every Endpoint",
             "scenario": "Leadership wants to know what is installed everywhere. Build the inventory and deploy a required update.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
