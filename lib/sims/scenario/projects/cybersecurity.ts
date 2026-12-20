@@ -5267,4 +5267,198 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "writing-detections",
+    slug: "write-a-brute-force-detection",
+    ticket: {
+      id: "REQ-4032",
+      title: "Write a Brute-Force Detection",
+      priority: "Normal",
+      from: "Ben Alvarez, Security Team Lead",
+      request:
+        "We need an alert for repeated failed logons followed by a success, and one for password spraying in our cloud sign-ins. Write the logic, test it on the sample data, tune the threshold and document it.",
+      requirements: [
+        "Use the evidence on this page: Ben's note, the week of baseline counts, the test results and the sign-in sample.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Ben's note",
+        kind: "email",
+        body:
+          "Subject: Password guessing alert\n\nHi,\nManagement wants an alert for password guessing against our Windows servers. We forward Security events 4625 and 4624 to Splunk, and cloud sign-ins to Sentinel. I do not want an alert for every mistyped password, our analysts will stop reading them. The scanner at 198.51.100.50 fails logons on purpose every night. Please write the rule, test it on a week of history and a lab test, tune it and write it up.\nBen",
+      },
+      {
+        id: "baseline",
+        title: "A week of failed logons per source (busiest 5-minute window)",
+        kind: "table",
+        body:
+          "Source            Peak failures in 5 min   Note\n198.51.100.50     180                      Approved vulnerability scanner, runs 01:00 to 01:30\n192.0.2.31          4                      Help desk laptop, expired saved password\n192.0.2.57          3                      Finance workstation\nAll other sources   2 or fewer",
+      },
+      {
+        id: "results",
+        title: "Test results for the draft rule (10 or more failures then a success, per source, 5 minutes)",
+        kind: "log",
+        body:
+          "7-day history replay: 3 alerts. All 3 from 198.51.100.50 (the scanner).\nLab test (test account, authorised): 12 failed logons then 1 success from 192.0.2.200. The rule fired within 4 minutes.\nLab test 2: 1 failure per account against 40 different accounts from 192.0.2.201. No alert.",
+      },
+      {
+        id: "signins",
+        title: "Cloud sign-in sample (Entra ID, one hour)",
+        kind: "log",
+        body:
+          "IPAddress      DistinctUsers  Attempts  ResultType\n203.0.113.9    26             28        50126 (x24), 50034 (x4)\n192.0.2.31      1              3        50126\n198.51.100.80   2              2        50126\n\nLater, same hour: 203.0.113.9 ResultType 0 (success) for user maria.santos@example.com",
+      },
+    ],
+    parts: [
+      {
+        id: "idea",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which is the best starting statement for Ben's detection?",
+        options: [
+          { id: "a", label: "Alert on every 4625 event" },
+          { id: "b", label: "Alert when one source address fails repeatedly and then succeeds within a short window, so analysts can check whether a guess worked" },
+          { id: "c", label: "Alert when 192.0.2.31 fails a logon" },
+          { id: "d", label: "Write the query first and decide what it means once it returns rows" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: a good detection describes one behaviour, is actionable, tested and documented. Alerting on every failure fires all day on mistyped passwords and causes alert fatigue, and a single IP address is an indicator an attacker can change.",
+      },
+      {
+        id: "grouping",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the logic that fits each situation.",
+        columns: ["Situation", "Logic"],
+        rows: [
+          { id: "brute", label: "Many guesses against one account", cells: [{ id: "brute", column: "Logic" }] },
+          { id: "spray", label: "One or two passwords tried against many accounts", cells: [{ id: "spray", column: "Logic" }] },
+          { id: "seq", label: "Repeated failures and then a success from the same source", cells: [{ id: "seq", column: "Logic" }] },
+          { id: "scan", label: "The approved scanner at 198.51.100.50 fails logons every night", cells: [{ id: "scan", column: "Logic" }] },
+        ],
+        options: [
+          { id: "byuser", label: "Count failures per user" },
+          { id: "distinct", label: "Count distinct accounts failed per source address" },
+          { id: "sequence", label: "A sequence rule: failures, then a success, grouped by source" },
+          { id: "allow", label: "A documented allow-list entry for that one host" },
+          { id: "disable", label: "Switch the rule off between 01:00 and 02:00 for everyone" },
+        ],
+        answer: { brute: "byuser", spray: "distinct", seq: "sequence", scan: "allow" },
+        explanation:
+          "Lesson 2: grouping decides what is counted together. A spray keeps each per-user count low, so only the count of accounts per source shows it. A failure then a success is more serious than failures alone. Known noise goes on an allow list with a documented reason, kept to the host that caused it.",
+      },
+      {
+        id: "threshold",
+        kind: "single",
+        lesson: 2,
+        prompt: "Using the baseline for the sources other than the scanner, which threshold for failures in 5 minutes is the best starting point?",
+        options: [
+          { id: "a", label: "3, because the lowest normal peak is 3" },
+          { id: "b", label: "10, clearly above the normal peak of 4" },
+          { id: "c", label: "100, a round number nobody will reach" },
+          { id: "d", label: "1, so nothing is missed" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: choose the window and threshold from real data, clearly above normal. A threshold of 3 or 1 would fire on the help desk laptop and the finance workstation, and a round number picked without looking at the data, such as 100, could miss a real attack.",
+      },
+      {
+        id: "sigma",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which Sigma design counts failed logons per source address over 5 minutes?",
+        options: [
+          { id: "a", label: "A base rule that matches EventID 4625 (named failed_logon), plus a correlation rule of type event_count that refers to it, groups by IpAddress, has timespan 5m and condition gte 10" },
+          { id: "b", label: "A single rule matching EventID 4625 with condition: selection, which fires once per failed logon" },
+          { id: "c", label: "A correlation rule that groups by TargetUserName, because the attack is against accounts" },
+          { id: "d", label: "A rule with an empty falsepositives list, because the rule has been tested" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: counting over time is done with a correlation rule that refers to a base rule and sets a group-by field, a timespan and a count condition. Check that your converter and backend support correlation. Every rule has some false positives, so falsepositives should name the scanner and expired saved passwords.",
+      },
+      {
+        id: "kql",
+        kind: "single",
+        lesson: 6,
+        prompt: "Which KQL finds password spraying in the cloud sign-in logs?",
+        options: [
+          { id: "a", label: "SigninLogs | where TimeGenerated > ago(1h) | where ResultType in (\"50126\", \"50034\") | summarize DistinctUsers = dcount(UserPrincipalName), Attempts = count() by IPAddress | where DistinctUsers >= 10" },
+          { id: "b", label: "SigninLogs | summarize count() by UserPrincipalName | where count_ >= 10" },
+          { id: "c", label: "SigninLogs | where ResultType == \"0\" | take 10" },
+          { id: "d", label: "SigninLogs | where IPAddress == \"203.0.113.9\"" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: a spray stays under any per-user threshold by design, so count the distinct accounts that fail from one source in a window, and filter on the invalid-password and unknown-user result codes. A search on one address is an indicator, not a detection, and the query should have a time window rather than reading everything.",
+      },
+      {
+        id: "sample",
+        kind: "multi",
+        lesson: 6,
+        prompt: "What does the cloud sign-in sample show? Choose all that apply.",
+        options: [
+          { id: "spray", label: "203.0.113.9 failed against 26 different accounts, which fits a spray rather than guessing at one account" },
+          { id: "success", label: "The later success for maria.santos from the same address means an account may now be compromised, so this is the high-priority alert" },
+          { id: "single", label: "192.0.2.31 with 3 attempts against one account does not look like a spray" },
+          { id: "short", label: "A slow spray over days would slip under a one-hour rule, so a second rule over 24 hours with a lower threshold is worth adding" },
+          { id: "fine", label: "All failures are normal, so nothing needs doing until the account is locked" },
+        ],
+        answer: ["spray", "success", "single", "short"],
+        explanation:
+          "Lesson 6: count distinct accounts per source, treat a success after spraying as the real alarm, and add a longer-window rule for slow sprays. An account that is not locked can still have had its password guessed.",
+      },
+      {
+        id: "response",
+        kind: "multi",
+        lesson: 6,
+        prompt: "The rule fires with a success for maria.santos. Which responses are right? Choose all that apply.",
+        options: [
+          { id: "confirm", label: "Confirm with the user whether the sign-in was theirs" },
+          { id: "revoke", label: "Revoke their sessions and reset the password if it was not them" },
+          { id: "check", label: "Check their recent activity and mailbox rules, and make sure multifactor authentication is required" },
+          { id: "country", label: "Allow-list the whole country of the source address to stop the alert returning" },
+          { id: "ignore", label: "Close the alert because only one account succeeded" },
+        ],
+        answer: ["confirm", "revoke", "check"],
+        explanation:
+          "Lesson 6: confirm with the user, revoke sessions, reset the password, check recent activity and mailbox rules and require multifactor authentication. Allow-listing a whole country or provider range hides real attacks. The best long-term defences are multifactor authentication, blocking legacy authentication and smart lockout; the rule tells you when someone is trying.",
+      },
+      {
+        id: "tuning",
+        kind: "single",
+        lesson: 5,
+        prompt: "The history replay produced 3 alerts, all from the scanner, and lab test 2 (a spray) did not fire the logon rule. What is the right tuning?",
+        options: [
+          { id: "a", label: "Raise the threshold to 500 until the scanner stops alerting" },
+          { id: "b", label: "Allow-list the whole 198.51.100.0/24 network" },
+          { id: "c", label: "Allow-list only 198.51.100.50 with a recorded reason and review date, and add the distinct-accounts-per-source rule for spraying, changing one thing at a time" },
+          { id: "d", label: "Switch the rule off, because it has a false positive" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 5: tuning adjusts thresholds, windows and allow lists using what testing shows, one change at a time with a recorded reason. Raising the threshold until alerts stop may stop real detection, and an allow-list entry for a whole subnet hides more than the one host that caused the noise. The failed spray test shows a gap that a second rule closes.",
+      },
+      {
+        id: "process",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the work in order, from idea to a rule the team can rely on.",
+        items: [
+          { id: "doc", label: "Document the rule (purpose, ATT&CK technique, logic, threshold, false positives, owner, response steps) and keep it in version control" },
+          { id: "idea", label: "Write the idea in one sentence and list the log source, event IDs and fields needed" },
+          { id: "test", label: "Replay a week of history and run an authorised lab test, then tune one change at a time" },
+          { id: "draft", label: "Draft the logic and threshold from a week of real counts, then write the Sigma or SPL/KQL version and check the field names" },
+        ],
+        answer: ["idea", "draft", "test", "doc"],
+        explanation:
+          "Lessons 1 to 5: start from the behaviour and check the data exists, choose the threshold from real counts, test it fires on the bad behaviour and stays quiet on normal behaviour (generating failed logons only on systems you are authorised to test), then document it and keep it in version control, as detection as code.",
+      },
+    ],
+  },
 ];
