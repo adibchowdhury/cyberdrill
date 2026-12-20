@@ -7913,7 +7913,7 @@
             "slug": "fix-policies-that-are-not-applying",
             "title": "Fix Policies That Are Not Applying",
             "scenario": "A security policy reaches some machines but not others. Find out why.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -655,4 +655,28 @@ test("Vulnerability management lab: the mistakes the lessons warn about are reje
   assert.equal(isCorrect(part("verify"), "a"), false);
 });
 
+test("Group Policy troubleshooting lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "group-policy-troubleshooting", "fix-policies-that-are-not-applying")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Trusting the link view or editing first is wrong.
+  assert.equal(isCorrect(part("first"), "d"), false);
+  assert.equal(isCorrect(part("first"), "b"), false);
+  // The user half is the wrong scope for a computer setting.
+  assert.equal(isCorrect(part("scope"), "b"), false);
+  // Mixing up the causes is wrong.
+  assert.equal(isCorrect(part("causes"), { "pc014-c": "order", "pc031-c": "filter", "pc040-c": "container" }), false);
+  // Enforced does not fix missing permissions.
+  assert.equal(isCorrect(part("fix"), "b"), false);
+  // A 1058 is not fixed by recreating the GPO.
+  assert.equal(isCorrect(part("sysvol"), "b"), false);
+  // The slow step is the drive map, not the domain controller site.
+  assert.equal(isCorrect(part("slow"), "c"), false);
+  // Fixing before backing up or documenting before verifying is the wrong order.
+  assert.equal(isCorrect(part("order"), ["scope", "compare", "fix", "backup", "verify", "doc"]), false);
+  assert.equal(isCorrect(part("order"), ["scope", "compare", "backup", "fix", "doc", "verify"]), false);
+  // Closing before replication is confirmed is wrong.
+  assert.equal(isCorrect(part("replication"), "c"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
