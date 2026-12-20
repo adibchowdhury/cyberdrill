@@ -9650,4 +9650,172 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "data-protection-and-encryption-in-the-cloud",
+    slug: "protect-customer-data-at-rest",
+    ticket: {
+      id: "REQ-3053",
+      title: "Protect Customer Data at Rest",
+      priority: "High",
+      from: "Priya Nair, Compliance Lead",
+      request:
+        "A customer's contract says we must control our own encryption keys. Can we? Please classify what we hold, work out which controls it needs, set up customer-managed keys with yearly rotation, and write down what happens if a key is lost.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the data inventory, the storage account settings and the draft key plan.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Customer contract: our own keys\n\nHi,\nOur new retail customer's contract says customer records must be encrypted with keys we control, rotated at least yearly, and that we can show how we would recover if a key is lost. Staff rota and the public brochures are not covered. Everything is in Azure, with some log exports copied to an S3 bucket for a partner.\nThanks, Priya",
+      },
+      {
+        id: "inventory",
+        title: "Data inventory",
+        kind: "table",
+        body:
+          "Data | Where | Today\nMarketing brochures | Public blob container | Public, platform-managed key\nStaff rota | SharePoint | Sign-in required\nCustomer records | stcustomerprod storage account and sql-customers database | Platform-managed key, public network access enabled\nCustomer record exports | S3 bucket partner-exports | Default S3 encryption\nTLS certificate for orders.example.com | Installed by hand on a VM | Expires in 11 days",
+      },
+      {
+        id: "account",
+        title: "Storage account settings",
+        kind: "log",
+        body:
+          "$ az storage account show --name stcustomerprod --resource-group rg-customer \\\n    --query \"{keySource:encryption.keySource, httpsOnly:enableHttpsTrafficOnly, minTls:minimumTlsVersion, publicBlob:allowBlobPublicAccess}\"\n\n{\n  \"keySource\": \"Microsoft.Storage\",\n  \"httpsOnly\": true,\n  \"minTls\": \"TLS1_0\",\n  \"publicBlob\": true\n}",
+      },
+      {
+        id: "plan",
+        title: "Draft key plan",
+        kind: "note",
+        body:
+          "Key vault: kv-customer-prod, one region, one subscription, soft delete on, purge protection off.\nKey: stg-cmk, rotation policy: rotate 365 days after creation, notify 30 days before expiry.\nStorage account: no identity assigned yet.\nRecovery plan: none written. Key backup: none taken.\nAlerts: sent to a shared mailbox nobody checks.",
+      },
+    ],
+    parts: [
+      {
+        id: "classify",
+        kind: "table",
+        lesson: 1,
+        prompt: "Classify each item in the inventory.",
+        columns: ["Level"],
+        rows: [
+          { id: "brochures", label: "Marketing brochures", cells: [{ id: "brochures", column: "Level" }] },
+          { id: "rota", label: "Staff rota", cells: [{ id: "rota", column: "Level" }] },
+          { id: "records", label: "Customer records", cells: [{ id: "records", column: "Level" }] },
+          { id: "exports", label: "Customer record exports in S3", cells: [{ id: "exports", column: "Level" }] },
+        ],
+        options: [
+          { id: "public", label: "Public" },
+          { id: "general", label: "General (internal)" },
+          { id: "confidential", label: "Confidential" },
+          { id: "high", label: "Highly Confidential" },
+        ],
+        answer: { brochures: "public", rota: "general", records: "high", exports: "high" },
+        explanation:
+          "Lesson 1: classify by the harm exposure would cause. Copies of customer records in exports and backups carry the same level as the original, which is a common thing to forget.",
+      },
+      {
+        id: "transit",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which changes to the storage account settings improve its protection of customer data? Choose all that apply.",
+        options: [
+          { id: "tls", label: "Require TLS 1.2 or later instead of TLS 1.0" },
+          { id: "blob", label: "Block anonymous blob public access" },
+          { id: "https", label: "Keep HTTPS-only traffic required" },
+          { id: "default", label: "Rely on default encryption, since it makes the other settings unnecessary" },
+          { id: "tls10", label: "Allow TLS 1.0 for compatibility with one old client" },
+        ],
+        answer: ["tls", "blob", "https"],
+        explanation:
+          "Lesson 2: encryption at rest is on by default, but it protects the media, not the application, so a public container still hands out plaintext. Require TLS 1.2 or later and refuse anonymous access.",
+      },
+      {
+        id: "rest",
+        kind: "single",
+        lesson: 4,
+        prompt: "Priya asks why we cannot just rely on the default encryption. What is the correct answer?",
+        options: [
+          { id: "a", label: "The default uses keys the provider manages. The contract needs keys the company controls, so we need a customer-managed key in a vault we control." },
+          { id: "b", label: "Default encryption is off and must be switched on first." },
+          { id: "c", label: "Customer-managed keys encrypt data twice, which is always required." },
+          { id: "d", label: "The contract is satisfied by turning on TLS." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: platform-managed keys are the default. A customer-managed key lets you decide when it is used, rotated, disabled or deleted, which is what the contract asks for.",
+      },
+      {
+        id: "cmkorder",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps to switch the storage account to a customer-managed key in order.",
+        items: [
+          { id: "switch", label: "Switch the account's key source to the Key Vault key" },
+          { id: "role", label: "Grant the account's identity the Key Vault Crypto Service Encryption User role on the vault" },
+          { id: "vault", label: "Create the vault with soft delete and purge protection, then create the key" },
+          { id: "identity", label: "Assign a managed identity to the storage account" },
+        ],
+        answer: ["vault", "identity", "role", "switch"],
+        explanation:
+          "Lesson 4: the vault and key must exist with protection on first, the service then needs an identity, that identity needs permission on the key, and only then can the account switch to it. Doing the switch before the role would leave the account unable to read its own data.",
+      },
+      {
+        id: "keyplan",
+        kind: "table",
+        lesson: 4,
+        prompt: "Review the draft key plan. For each line, say whether it is right as drafted or needs a change.",
+        columns: ["Verdict"],
+        rows: [
+          { id: "purge", label: "Purge protection off", cells: [{ id: "purge", column: "Verdict" }] },
+          { id: "rotation", label: "Rotate 365 days after creation, notify 30 days before expiry", cells: [{ id: "rotation", column: "Verdict" }] },
+          { id: "region", label: "Vault, data and the only admin in one region and one subscription, with no backup", cells: [{ id: "region", column: "Verdict" }] },
+        ],
+        options: [
+          { id: "ok", label: "Right as drafted" },
+          { id: "fix", label: "Needs a change" },
+          { id: "drop", label: "Should be dropped" },
+        ],
+        answer: { purge: "fix", rotation: "ok", region: "fix" },
+        explanation:
+          "Lesson 4: a vault used for customer-managed keys must have purge protection on, or deleting the key makes the data unreadable for good. Yearly rotation with a notice meets the contract. A single region, a single admin and no key backup leave no recovery path.",
+      },
+      {
+        id: "certdlp",
+        kind: "multi",
+        lesson: 3,
+        prompt: "The inventory shows a certificate that expires in 11 days and alerts that go to a shared mailbox nobody checks. Which actions fit the lessons? Choose all that apply.",
+        options: [
+          { id: "auto", label: "Use a certificate that renews automatically, with DNS validation left in place" },
+          { id: "alert", label: "Put an alert on certificate expiry and send it to a named owner" },
+          { id: "list", label: "Keep a list of every certificate and its owner" },
+          { id: "hand", label: "Install renewed certificates by hand and set a calendar reminder" },
+          { id: "disable", label: "Disable certificate checks in the application so the error goes away" },
+        ],
+        answer: ["auto", "alert", "list"],
+        explanation:
+          "Lesson 3: lifetimes are getting shorter, so renewal must be automated, and expiry needs an alert with an owner. Disabling certificate checks hides the problem.",
+      },
+      {
+        id: "recovery",
+        kind: "order",
+        lesson: 5,
+        prompt: "Priya asks for the recovery steps if the key is lost or deleted. Put the plan in order.",
+        items: [
+          { id: "test", label: "Test the plan once and record how long it took" },
+          { id: "owners", label: "Write who is called and who may restore the key" },
+          { id: "backup", label: "Back up the key and store the backup somewhere separate from the vault" },
+          { id: "restore", label: "Write the steps to restore the key or recover the vault, such as from soft delete" },
+        ],
+        answer: ["owners", "backup", "restore", "test"],
+        explanation:
+          "Lesson 5: a recovery plan names who is called, where the key backup is kept, how the vault is restored and how long it takes, and it is tested once so you know it works.",
+      },
+    ],
+  },
 ];

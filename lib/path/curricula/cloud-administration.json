@@ -5075,7 +5075,7 @@
             "slug": "protect-customer-data-at-rest",
             "title": "Protect Customer Data at Rest",
             "scenario": "Customer records must be encrypted with keys the company controls. Plan and apply this.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
