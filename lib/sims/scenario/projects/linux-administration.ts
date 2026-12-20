@@ -5281,4 +5281,143 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "building-images-and-compose",
+    slug: "containerise-a-two-tier-app",
+    ticket: {
+      id: "REQ-3053",
+      title: "Containerise a Two-Tier App",
+      priority: "Normal",
+      from: "Dana Fisher, Application Owner",
+      request:
+        "Package the app and its database so they start with one command. Write the Containerfile, a compose file, and keep secrets out of both the image and the repository.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the first Containerfile draft and the first compose draft.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Containerising the orders app\n\nHi,\nThe orders app is a small Python web service on port 8000 that talks to PostgreSQL. Right now someone installs both by hand on a VM. I want one command that starts both, data that survives a restart, and nothing sensitive stored in the image or committed to Git.\nThanks, Dana",
+      },
+      {
+        id: "containerfile",
+        title: "Containerfile draft",
+        kind: "log",
+        body:
+          "FROM docker.io/library/python:latest\nCOPY . .\nRUN pip install -r requirements.txt\nENV DB_PASSWORD=orders-prod-2026\nEXPOSE 8000\nCMD python3 app.py\n\n(the build context also contains .git and .env)\n(every code change takes 4 minutes because all packages reinstall)",
+      },
+      {
+        id: "compose",
+        title: "compose.yaml draft",
+        kind: "log",
+        body:
+          "services:\n  web:\n    build: .\n    ports:\n      - \"8000:8000\"\n    environment:\n      DB_HOST: localhost\n    depends_on:\n      - db\n  db:\n    image: docker.io/library/postgres:16\n    ports:\n      - \"5432:5432\"\n    environment:\n      POSTGRES_PASSWORD: orders-prod-2026\n\n$ docker compose up -d && docker compose logs web\nweb-1  | could not connect to server: Connection refused (localhost:5432)",
+      },
+    ],
+    parts: [
+      {
+        id: "containerfile",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which changes fix the Containerfile's build recipe? Choose all that apply.",
+        options: [
+          { id: "a", label: "Pin the base image to a version tag such as python:3.12-slim instead of latest." },
+          { id: "b", label: "Use the exec form, CMD [\"python3\", \"app.py\"], so signals such as SIGTERM reach the program." },
+          { id: "c", label: "Add a .containerignore (or .dockerignore) that excludes .git and .env from the build context." },
+          { id: "d", label: "Replace EXPOSE 8000 with nothing, because EXPOSE publishes the port to the host." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 1: pin the base tag so a rebuild next month gives the same result, use the exec form so signals reach your program, and use an ignore file to keep .git and local secrets out of the build context. EXPOSE only documents a port; publishing happens at run time with -p, so it is harmless.",
+      },
+      {
+        id: "cache",
+        kind: "order",
+        lesson: 2,
+        prompt: "Every code change reinstalls all packages. Put the instructions in an order that lets the build cache skip the install when only code changes.",
+        items: [
+          { id: "copyall", label: "COPY . ." },
+          { id: "from", label: "FROM docker.io/library/python:3.12-slim" },
+          { id: "pip", label: "RUN pip install --no-cache-dir -r requirements.txt" },
+          { id: "workdir", label: "WORKDIR /app" },
+          { id: "copyreq", label: "COPY requirements.txt ." },
+        ],
+        answer: ["from", "workdir", "copyreq", "pip", "copyall"],
+        explanation:
+          "Lesson 2: the builder reuses a cached layer while an instruction and everything before it are unchanged. Copy only requirements.txt, install, and then copy the source, so a code edit rebuilds only the last layer.",
+      },
+      {
+        id: "secret",
+        kind: "single",
+        lesson: 5,
+        prompt: "The draft has ENV DB_PASSWORD=orders-prod-2026. What is wrong and what is the fix?",
+        options: [
+          { id: "a", label: "ENV is stored in the image and readable from podman history or inspect, so remove it and supply the password at run time, for example from an .env file kept out of Git." },
+          { id: "b", label: "Nothing is wrong, because a private registry makes image contents safe." },
+          { id: "c", label: "Move it to ARG, because build arguments are not stored in the image." },
+          { id: "d", label: "Delete it in a later RUN step, which removes it from the earlier layer." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: anything in ENV, COPY or a build argument can be read from the image's history, and layers are kept even if a later step deletes the file. Lesson 3: read secrets at run time from an .env file that is not committed, or from secrets support.",
+      },
+      {
+        id: "hostname",
+        kind: "single",
+        lesson: 4,
+        prompt: "The web container logs Connection refused on localhost:5432. Why, and what should DB_HOST be?",
+        options: [
+          { id: "a", label: "Inside a container localhost is the container itself. On the project network compose creates, the database is reached by its service name, so DB_HOST should be db." },
+          { id: "b", label: "PostgreSQL needs port 5432 published to the host, and DB_HOST should be the host's address." },
+          { id: "c", label: "The web service must be given the database's container IP address, which never changes." },
+          { id: "d", label: "Containers cannot talk to each other without --privileged." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: localhost inside a container is itself. Compose creates a network for the project with built-in DNS, so web reaches the database at the host name db. Container IP addresses change when containers are recreated.",
+      },
+      {
+        id: "compose",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes make the compose file correct and safe? Choose all that apply.",
+        options: [
+          { id: "a", label: "Add a healthcheck to db (for example pg_isready) and use depends_on with condition: service_healthy, because depends_on alone only controls start order." },
+          { id: "b", label: "Mount a named volume at /var/lib/postgresql/data so the data survives recreating the containers." },
+          { id: "c", label: "Read the password from ${DB_PASSWORD} in an .env file that is not committed, instead of writing it in the file." },
+          { id: "d", label: "Run docker compose down -v after every change to start clean." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: a database container can be running long before it accepts connections, so use a healthcheck with service_healthy. Named volumes keep database files, and secrets belong in an uncommitted .env file. down -v deletes the data volume, which is a common accident.",
+      },
+      {
+        id: "exposure",
+        kind: "table",
+        lesson: 5,
+        prompt: "Decide for each item whether it should be published to the host, kept internal to the compose network, or hardened for the application container.",
+        columns: ["Decision"],
+        rows: [
+          { id: "r-web", label: "The web service's port 8000, which users reach", cells: [{ id: "c-web", column: "Decision" }] },
+          { id: "r-db", label: "PostgreSQL port 5432, used only by the web container", cells: [{ id: "c-db", column: "Decision" }] },
+          { id: "r-user", label: "The user the web container runs as", cells: [{ id: "c-user", column: "Decision" }] },
+        ],
+        options: [
+          { id: "publish", label: "Publish it with ports: so users can reach it" },
+          { id: "internal", label: "Do not publish it; only containers on the same network can reach it" },
+          { id: "nonroot", label: "A non-root user set with USER, with capabilities dropped where the app allows" },
+          { id: "root", label: "Root, because it is the default" },
+        ],
+        answer: { "c-web": "publish", "c-db": "internal", "c-user": "nonroot" },
+        explanation:
+          "Lessons 4 and 5: publish only what users need. A database reached only by the web container needs no published port. Do not run the application as root; add USER and use options such as --cap-drop=ALL and no-new-privileges where the application allows.",
+      },
+    ],
+  },
 ];
