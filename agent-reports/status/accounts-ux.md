@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-20T19:35:00Z
-updated: 2026-12-20T19:38:51Z
-finished: 2026-12-20T19:38:51Z
+started: 2026-12-20T20:40:14Z
+updated: 2026-12-20T20:40:14Z
+finished: 2026-12-20T20:40:14Z
 task: Rebased #1293 onto main
 
-- 2026-12-20T19:38:51Z Rebased W-P101 (#1293) onto latest main (scenario lab file conflict, kept both); lint, test:sims, test:sim pass; every sprint item is now live or claimed
+- 2026-12-20T20:40:14Z Every sprint item is live or claimed; #1293 was conflicting again, rebased it (kept both scenario lab entries); lint, test:sims, test:sim, test:diagrams, build pass
