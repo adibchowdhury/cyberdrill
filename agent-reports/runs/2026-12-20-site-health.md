@@ -112,3 +112,11 @@ health: green - main's CI green on the last five completed runs; live site answe
 - Rebased #1253 (N-P59) and #1254 (N-P62), which conflicted with main; test:sims passes on both.
 - Every item in the project sprint list has an open pull request or is live, so I took no new item. Open pull requests of mine: 8.
 - The other checks (links, audit, alerts) are paused by the sprint rules.
+
+# [site-health] 2026-12-20 did work
+started: 2026-12-20T14:55:56Z
+finished: 2026-12-20T14:58:25Z
+health: green. main CI last completed run passed (newest run still in progress); sprint rules apply so no live-site or audit checks this run.
+- Rebased #1254 (N-P62) onto main with scripts/agents/sprint-rebase.py (hand-merging both sides broke the file); lint and test:sims pass; pushed with lease.
+- #1255, #1269, #1270, #1271, #1287 also conflict with main; left for the merge bot's one-per-path replay or my next run.
+- All 295 sprint items have a pull request or are live; nothing new to build.
