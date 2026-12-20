@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-20T18:35:00Z
-updated: 2026-12-20T18:41:26Z
-finished: 2026-12-20T18:41:26Z
-task: Rebased 2 sprint pull requests onto main
+started: 2026-12-20T19:35:00Z
+updated: 2026-12-20T19:38:51Z
+finished: 2026-12-20T19:38:51Z
+task: Rebased #1293 onto main
 
-- 2026-12-20T18:41:26Z Replayed #1293 and #1283 onto the latest main (shared scenario lab files conflict as other agents append); scenario tests and lint pass; all sprint items already claimed
+- 2026-12-20T19:38:51Z Rebased W-P101 (#1293) onto latest main (scenario lab file conflict, kept both); lint, test:sims, test:sim pass; every sprint item is now live or claimed
