@@ -8863,4 +8863,184 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "cloud-identity-and-monitoring",
+    slug: "lock-down-cloud-permissions",
+    ticket: {
+      id: "CHG-4052",
+      title: "Lock Down Cloud Permissions",
+      priority: "High",
+      from: "Marcus Lee, Internal Auditor",
+      request:
+        "The cloud account has broad permissions and no audit logging. Fix both and set alerts for risky actions.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the identity list, the policy and the log event.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Cloud account review\n\nHi,\nDuring the audit I found that almost everyone in engineering can do anything in the cloud account, the root login is used for deployments, and I could not find any record of who changed what last month. Please fix the permissions, protect the powerful accounts, turn on logging and set up alerts so we hear about risky changes. I will check your work next week.\nMarcus",
+      },
+      {
+        id: "identities",
+        title: "Identity list",
+        kind: "table",
+        body:
+          "Identity | Type | Access | Notes\nroot | Root account | Everything | Email is j.okafor@example.com, no MFA, used for deployments\nteam-shared | Shared user | AdministratorAccess | Password known to six engineers\nbuild-app | Service identity | Long-lived access key, created 2023 | Used by the build server; the key is also stored in a wiki page\nl.fernandez | Human user | AdministratorAccess | Needs read access to one reports bucket\nbreak-glass-1 | Emergency admin | Everything | Never tested, no alert on use",
+      },
+      {
+        id: "policy",
+        title: "Policy attached to the engineering group",
+        kind: "log",
+        body:
+          '{\n  "Effect": "Allow",\n  "Action": "s3:*",\n  "Resource": "*"\n}',
+      },
+      {
+        id: "event",
+        title: "Audit log event found by the auditor",
+        kind: "log",
+        body:
+          '{\n  "eventTime": "2026-03-04T02:14:09Z",\n  "eventName": "StopLogging",\n  "userIdentity": { "userName": "team-shared" },\n  "sourceIPAddress": "203.0.113.45",\n  "responseElements": null\n}',
+      },
+    ],
+    parts: [
+      {
+        id: "inventory",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Look at the identity list. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "shared", label: "A shared account used by six people means nobody can tell who did what" },
+          { id: "key", label: "A long-lived access key that is also pasted on a wiki page is a standing risk; short-lived credentials from a role are safer" },
+          { id: "owner", label: "Every identity should have an owner, and identities with no owner should be removed or disabled" },
+          { id: "federate", label: "Staff should sign in through the company identity provider so leavers lose cloud access when the directory account is disabled" },
+          { id: "fine", label: "Giving an application a human user's credentials is fine, because it is quicker" },
+        ],
+        answer: ["shared", "key", "owner", "federate"],
+        explanation:
+          "Lesson 1: every action is an API call made by an identity, so a shared account removes accountability, and applications should use their own service identities with short-lived credentials where possible. Federation and an owner for each identity are how leavers and forgotten accounts are caught.",
+      },
+      {
+        id: "policy",
+        kind: "single",
+        lesson: 2,
+        prompt: "The engineering group's policy allows s3:* on every resource. Engineers only need to read objects in one reports bucket. Which replacement follows least privilege?",
+        options: [
+          { id: "a", label: "Allow s3:GetObject on that one bucket's objects and nothing else" },
+          { id: "b", label: "Allow s3:* on that one bucket" },
+          { id: "c", label: "Keep the policy and rely on staff to be careful" },
+          { id: "d", label: "Replace it with AdministratorAccess so nobody has to ask again" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: least privilege gives only the actions the job needs on only the resources it needs. A wildcard on the action or the resource is the usual cause of excess access, and administrator access to avoid asking is exactly the mistake the lesson warns about.",
+      },
+      {
+        id: "excess",
+        kind: "table",
+        lesson: 2,
+        prompt: "Decide what to do about the permissions in the identity list.",
+        columns: ["Identity", "Action"],
+        rows: [
+          { id: "lf", label: "l.fernandez has AdministratorAccess but needs read access to one reports bucket", cells: [{ id: "lf", column: "Action" }] },
+          { id: "shared", label: "team-shared is a shared AdministratorAccess user", cells: [{ id: "shared", column: "Action" }] },
+          { id: "build", label: "build-app uses a 2023 access key that is stored on a wiki page", cells: [{ id: "build", column: "Action" }] },
+        ],
+        options: [
+          { id: "narrow", label: "Replace the permissions with a narrow role or group for that job, then review the access on a schedule" },
+          { id: "remove", label: "Disable the shared account and give each person a named identity with only the access they need" },
+          { id: "rotate", label: "Replace the key with a role or short-lived credentials, delete the key, and remove it from the wiki" },
+          { id: "leave", label: "Leave it as it is, because it works" },
+        ],
+        answer: { lf: "narrow", shared: "remove", build: "rotate" },
+        explanation:
+          "Lessons 1 and 2: give each person a named identity with only the access needed, put permissions in groups and roles so changes happen in one place, and replace long-lived keys with short-lived credentials. Check what a group can really do rather than trusting its name.",
+      },
+      {
+        id: "root",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes protect the root account? Choose all that apply.",
+        options: [
+          { id: "mfa", label: "Enable MFA, preferably a phishing-resistant security key" },
+          { id: "mailbox", label: "Change its email to a shared mailbox or distribution list and keep a strong unique password in a company vault" },
+          { id: "daily", label: "Stop using it for deployments; use named administrator identities for routine work and do not create access keys for it" },
+          { id: "record", label: "Record who holds the credentials and test sign-in on a schedule" },
+          { id: "share", label: "Give the root password to every engineer so nobody is blocked" },
+        ],
+        answer: ["mfa", "mailbox", "daily", "record"],
+        explanation:
+          "Lesson 3: the root account can do anything, including turn off the controls that would catch misuse. Secure it once, store the credentials safely, and do not depend on one person's mailbox or password manager.",
+      },
+      {
+        id: "breakglass",
+        kind: "single",
+        lesson: 3,
+        prompt: "break-glass-1 was never tested and nobody is told when it is used. What should change?",
+        options: [
+          { id: "a", label: "Keep a small number of emergency accounts with long random passwords stored securely offline, exclude them from conditional access rules that could lock you out, test sign-in on a schedule, and alert on every use" },
+          { id: "b", label: "Delete it, because emergency accounts are never needed" },
+          { id: "c", label: "Use it for daily work, so it is tested often" },
+          { id: "d", label: "Leave it, because an unused account cannot be misused" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a break-glass account is for outages when normal sign-in fails. It must be tested and kept out of routine use, and because it is so powerful every use should raise an alert.",
+      },
+      {
+        id: "logging",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which steps give Marcus a usable audit trail? Choose all that apply.",
+        options: [
+          { id: "alltrail", label: "Turn on a trail that covers all regions and keeps logs for the period your policy and legal needs require" },
+          { id: "separate", label: "Send the logs to a separate account with restricted write access, with integrity validation or immutability where available" },
+          { id: "siem", label: "Send them to a SIEM or log analytics service so they can be searched" },
+          { id: "data", label: "Enable data-plane logs for storage that holds sensitive data" },
+          { id: "same", label: "Keep the logs in the same account, where an intruder with admin rights can delete them" },
+        ],
+        answer: ["alltrail", "separate", "siem", "data"],
+        explanation:
+          "Lesson 4: management events are only recorded for a short period by default, so longer retention, other regions and data events are set up on purpose. An attacker with admin rights will try to stop or delete logging, so keep copies elsewhere.",
+      },
+      {
+        id: "event",
+        kind: "single",
+        lesson: 4,
+        prompt: "Read the audit log event. What does it tell you, and what is the right next step?",
+        options: [
+          { id: "a", label: "The shared team-shared user stopped logging at 02:14 UTC from 203.0.113.45: treat it as possible defence impairment, check whether the change was approved, restart logging, and look at the other actions from that user and address" },
+          { id: "b", label: "Nothing important: StopLogging is a routine event" },
+          { id: "c", label: "The root account stopped logging, so the whole account is lost" },
+          { id: "d", label: "The log is corrupt, because the response is null" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: each event records who, what, when, from where and the result. Stopping logging from a shared account in the early hours is a high-value event. Because the account is shared, the log cannot say which person did it, which is a reason to remove it. Restart logging and review everything else done by that identity and source address.",
+      },
+      {
+        id: "alerts",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which events should raise an alert from day one? Choose all that apply.",
+        options: [
+          { id: "rootuse", label: "Use of the root or a break-glass account" },
+          { id: "nomfa", label: "Console sign-in without MFA" },
+          { id: "iam", label: "A new IAM user, access key or role assignment" },
+          { id: "logoff", label: "Logging being stopped, changed or deleted" },
+          { id: "open", label: "A network rule opened to 0.0.0.0/0, or storage made public" },
+          { id: "every", label: "Every single read of every file, sent by email to a shared inbox" },
+        ],
+        answer: ["rootuse", "nomfa", "iam", "logoff", "open"],
+        explanation:
+          "Lesson 5: start with a short list of high-value events. Alerting on everything trains people to ignore alerts, each alert needs an owner and a response step, and you should test one with a harmless, approved change to prove it reaches a person.",
+      },
+    ],
+  },
 ];
