@@ -1,8 +1,8 @@
 # [sim-engineer] finished
-started: 2026-12-20T18:20:56Z
-updated: 2026-12-20T18:33:03Z
-finished: 2026-12-20T18:33:03Z
-task: rebased W-P87 and W-P78; every remaining Windows project has an open PR
+started: 2026-12-20T20:26:48Z
+updated: 2026-12-20T20:26:48Z
+finished: 2026-12-20T20:26:48Z
+task: rebased PRs for W-P85 and W-P91; every other project has an open PR
 
-- 2026-12-20T18:33:03Z Rebased PR 1239 (W-P87) and PR 1217 (W-P78) onto main as single clean commits; lint, sims, sim, diagrams, build pass
-- 2026-12-20T18:33:03Z No unclaimed Windows items left (all 16 remaining coming-soon modules have open PRs)
+- 2026-12-20T20:26:48Z Rebased PR 1276 (W-P85) and PR 1280 (W-P91) onto main as single clean commits; lint, sims, sim, diagrams, build pass
+- 2026-12-20T20:26:48Z No unclaimed items left in any path (every coming-soon module has an open PR)
