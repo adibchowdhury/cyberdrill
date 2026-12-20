@@ -10163,4 +10163,476 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    "path": "cloud-administration",
+    "module": "cost-optimization-and-rightsizing",
+    "slug": "cut-the-compute-bill-by-a-fifth",
+    "ticket": {
+      "id": "REQ-3056",
+      "title": "Cut the Compute Bill",
+      "priority": "Normal",
+      "from": "Sofia Patel, Cloud Finance Lead",
+      "request": "Please find ways to cut our compute cost by 20% without hurting anything important. I need a short proposal I can take to the budget review: what to change, in what order, and what each change risks.",
+      "requirements": [
+        "Use the evidence on this page: Sofia's note, the VM utilization table, the orphaned resource list and the hourly spend figures.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like."
+      ]
+    },
+    "evidence": [
+      {
+        "id": "note",
+        "title": "Sofia's note",
+        "kind": "email",
+        "body": "Subject: Compute bill review\n\nHi,\nCompute is our biggest line and finance wants it down by a fifth before the next budget review. Production must not be put at risk. Two of our apps have a heavy month-end run, the dev team only works weekdays 09:00 to 18:00, and the old reporting server is being retired in six months. Please give me a proposal I can defend, with the lowest-risk savings first.\nThanks, Sofia"
+      },
+      {
+        "id": "vms",
+        "title": "VM utilization (30 days)",
+        "kind": "table",
+        "body": "VM | Environment | Size | Avg CPU | P95 CPU | Memory (agent) | Notes\nvm-dev-01 | dev | D4s_v5 | 3% | 11% | 22% | Running 24 hours a day\nvm-test-04 | test | D2s_v5 | 0% | 0% | 0% | Shut down from inside the guest OS, state: Stopped (not deallocated)\nvm-app-02 | prod | D8s_v5 | 6% | 18% | 30% | Month-end batch reaches 85% CPU for 6 hours\nvm-erp-01 | prod | D4s_v5 | 55% | 78% | 62% | Runs all hours, same size for 2 years, no plans to change\nvm-web-03 | prod | D4s_v5 | 20% | 35% | not collected | No monitoring agent installed\nvm-report-01 | prod | D4s_v5 | 40% | 60% | 50% | Retiring in six months"
+      },
+      {
+        "id": "orphans",
+        "title": "Orphaned resources found",
+        "kind": "table",
+        "body": "Resource | Type | Size | Tag owner\ndisk-old-sql-01 | Managed disk, Unattached | 512 GB | data-team\nip-legacy-lb | Public IP, not associated | Standard | none\nsnap-2023-migration | Snapshot | 256 GB | platform-team"
+      },
+      {
+        "id": "hourly",
+        "title": "Hourly compute spend (4 weeks)",
+        "kind": "table",
+        "body": "Measure | Spend per hour\nLowest steady level | 9\nAverage | 14\nBusiest hour (month-end) | 22"
+      },
+      {
+        "id": "logs",
+        "title": "Billable log ingestion this month",
+        "kind": "table",
+        "body": "Source | Volume | Notes\nDebug-level app logs, dev workspace | 2.4 TB | Nobody queries them\nFirewall allow rules, security workspace | 0.8 TB | Used in incident investigations\nCross-region traffic, app in West Europe calling a database in North Europe | 6 TB | Billed as egress per GB"
+      }
+    ],
+    "parts": [
+      {
+        "id": "period",
+        "kind": "single",
+        "lesson": 1,
+        "prompt": "How much utilization data is enough to decide on vm-app-02, which has a heavy month-end run?",
+        "options": [
+          {
+            "id": "a",
+            "label": "The last afternoon, because it is the most recent"
+          },
+          {
+            "id": "b",
+            "label": "One week, which is enough for any workload"
+          },
+          {
+            "id": "c",
+            "label": "A full month, so the month-end peak is included"
+          },
+          {
+            "id": "d",
+            "label": "The Advisor recommendation alone, with no data review"
+          }
+        ],
+        "answer": "c",
+        "explanation": "Lesson 1: decisions need measured utilization over a representative period, at least two weeks and a full month when the workload has monthly peaks. One quiet afternoon would hide the month-end load."
+      },
+      {
+        "id": "waste",
+        "kind": "table",
+        "lesson": 1,
+        "prompt": "Match each finding to the right first action.",
+        "columns": [
+          "Action"
+        ],
+        "rows": [
+          {
+            "id": "dev",
+            "label": "vm-dev-01: dev VM running 24 hours a day, used 09:00 to 18:00 on weekdays",
+            "cells": [
+              {
+                "id": "dev",
+                "column": "Action"
+              }
+            ]
+          },
+          {
+            "id": "test",
+            "label": "vm-test-04: shut down from inside the guest OS, state Stopped",
+            "cells": [
+              {
+                "id": "test",
+                "column": "Action"
+              }
+            ]
+          },
+          {
+            "id": "disk",
+            "label": "disk-old-sql-01: unattached 512 GB disk tagged data-team",
+            "cells": [
+              {
+                "id": "disk",
+                "column": "Action"
+              }
+            ]
+          },
+          {
+            "id": "ip",
+            "label": "ip-legacy-lb: unassociated public IP with no owner tag",
+            "cells": [
+              {
+                "id": "ip",
+                "column": "Action"
+              }
+            ]
+          }
+        ],
+        "options": [
+          {
+            "id": "auto",
+            "label": "Set an auto-shutdown schedule for the evening"
+          },
+          {
+            "id": "dealloc",
+            "label": "Deallocate it so compute billing stops"
+          },
+          {
+            "id": "ask",
+            "label": "Ask the owner, snapshot it, then delete after a wait"
+          },
+          {
+            "id": "find",
+            "label": "Find the owner, tag it for deletion, then remove it"
+          },
+          {
+            "id": "resize",
+            "label": "Resize it to a smaller VM family"
+          }
+        ],
+        "answer": {
+          "dev": "auto",
+          "test": "dealloc",
+          "disk": "ask",
+          "ip": "find"
+        },
+        "explanation": "Lesson 1 and 5: auto-shutdown handles dev VMs, a guest shutdown still bills compute until it is deallocated, and orphaned items are removed only after the owner agrees. Deleting a disk cannot be undone, so snapshot first."
+      },
+      {
+        "id": "rightsize",
+        "kind": "multi",
+        "lesson": 2,
+        "prompt": "vm-app-02 averages 6% CPU on a D8s_v5, and Advisor suggests a smaller size. What should you do before changing it? Choose all that apply.",
+        "options": [
+          {
+            "id": "peak",
+            "label": "Check the P95 and the month-end batch, which reaches 85% CPU"
+          },
+          {
+            "id": "mem",
+            "label": "Check memory from the guest agent, not CPU alone"
+          },
+          {
+            "id": "window",
+            "label": "Resize in a maintenance window with a rollback step, tested outside production first"
+          },
+          {
+            "id": "record",
+            "label": "Record the old size, the new size, the metrics used and the rollback in the change record"
+          },
+          {
+            "id": "now",
+            "label": "Resize it now during business hours because the average is low"
+          },
+          {
+            "id": "avg",
+            "label": "Base the decision on average CPU only"
+          }
+        ],
+        "answer": [
+          "peak",
+          "mem",
+          "window",
+          "record"
+        ],
+        "explanation": "Lesson 2: look at average and peak, check memory, schedule the restart in a window with a tested rollback, and keep the evidence in the change record. The average alone hides the month-end load."
+      },
+      {
+        "id": "noagent",
+        "kind": "single",
+        "lesson": 2,
+        "prompt": "vm-web-03 shows 20% CPU but no memory figure. What is the right next step?",
+        "options": [
+          {
+            "id": "a",
+            "label": "Downsize it, because CPU is low"
+          },
+          {
+            "id": "b",
+            "label": "Install the monitoring agent and collect memory data before deciding"
+          },
+          {
+            "id": "c",
+            "label": "Reserve it for three years"
+          },
+          {
+            "id": "d",
+            "label": "Delete it, because no memory data means it is idle"
+          }
+        ],
+        "answer": "b",
+        "explanation": "Lesson 2: memory and disk-space metrics come from an agent in the guest. Without them you cannot judge a memory-bound application, so collect the data first."
+      },
+      {
+        "id": "sequence",
+        "kind": "order",
+        "lesson": 5,
+        "prompt": "Put the optimization work in the order the lessons recommend.",
+        "items": [
+          {
+            "id": "shrink",
+            "label": "Rightsize what is oversized"
+          },
+          {
+            "id": "commit",
+            "label": "Commit to a reservation or savings plan for the steady baseline"
+          },
+          {
+            "id": "remove",
+            "label": "Remove or deallocate what is not needed"
+          },
+          {
+            "id": "schedule",
+            "label": "Schedule what is not needed all day"
+          },
+          {
+            "id": "verify",
+            "label": "Check the next bill and report the realized saving"
+          }
+        ],
+        "answer": [
+          "remove",
+          "shrink",
+          "schedule",
+          "commit",
+          "verify"
+        ],
+        "explanation": "Lesson 1, 3 and 5: remove, shrink, schedule, then commit, because committing first locks in waste. Realized savings are confirmed on the actual bill afterwards."
+      },
+      {
+        "id": "commit",
+        "kind": "table",
+        "lesson": 3,
+        "prompt": "Choose the best pricing option for each workload.",
+        "columns": [
+          "Option"
+        ],
+        "rows": [
+          {
+            "id": "erp",
+            "label": "vm-erp-01: runs all hours, same size for two years, no change planned",
+            "cells": [
+              {
+                "id": "erp",
+                "column": "Option"
+              }
+            ]
+          },
+          {
+            "id": "web",
+            "label": "The web tier: steady load, but sizes and regions may change next year",
+            "cells": [
+              {
+                "id": "web",
+                "column": "Option"
+              }
+            ]
+          },
+          {
+            "id": "report",
+            "label": "vm-report-01: retiring in six months",
+            "cells": [
+              {
+                "id": "report",
+                "column": "Option"
+              }
+            ]
+          },
+          {
+            "id": "batch",
+            "label": "A nightly batch that resumes from checkpoints after a stop",
+            "cells": [
+              {
+                "id": "batch",
+                "column": "Option"
+              }
+            ]
+          }
+        ],
+        "options": [
+          {
+            "id": "res",
+            "label": "Reservation"
+          },
+          {
+            "id": "plan",
+            "label": "Savings plan"
+          },
+          {
+            "id": "payg",
+            "label": "Pay-as-you-go, with no commitment"
+          },
+          {
+            "id": "spot",
+            "label": "Spot capacity"
+          },
+          {
+            "id": "hybrid",
+            "label": "A three-year reservation on a different VM family"
+          }
+        ],
+        "answer": {
+          "erp": "res",
+          "web": "plan",
+          "report": "payg",
+          "batch": "spot"
+        },
+        "explanation": "Lessons 3, 4 and 6: a reservation suits steady, well-known VMs, a savings plan survives size and region changes, a system about to be retired should not be committed, and interruptible work that checkpoints fits Spot."
+      },
+      {
+        "id": "plansize",
+        "kind": "single",
+        "lesson": 6,
+        "prompt": "A savings plan is sized in spend per hour. Using the hourly figures, what should the commitment be?",
+        "options": [
+          {
+            "id": "a",
+            "label": "22 per hour, the busiest hour"
+          },
+          {
+            "id": "b",
+            "label": "14 per hour, the average"
+          },
+          {
+            "id": "c",
+            "label": "9 per hour, the lowest steady level"
+          },
+          {
+            "id": "d",
+            "label": "The sum of all three figures"
+          }
+        ],
+        "answer": "c",
+        "explanation": "Lesson 6: size a savings plan to the floor of steady usage, not the average and never the peak, or quiet hours waste the commitment."
+      },
+      {
+        "id": "hidden",
+        "kind": "table",
+        "lesson": 7,
+        "prompt": "Match each hidden cost in the log table to the right response.",
+        "columns": [
+          "Response"
+        ],
+        "rows": [
+          {
+            "id": "debug",
+            "label": "Debug-level app logs in the dev workspace",
+            "cells": [
+              {
+                "id": "debug",
+                "column": "Response"
+              }
+            ]
+          },
+          {
+            "id": "sec",
+            "label": "Firewall allow rules in the security workspace",
+            "cells": [
+              {
+                "id": "sec",
+                "column": "Response"
+              }
+            ]
+          },
+          {
+            "id": "egress",
+            "label": "App in West Europe calling a database in North Europe",
+            "cells": [
+              {
+                "id": "egress",
+                "column": "Response"
+              }
+            ]
+          }
+        ],
+        "options": [
+          {
+            "id": "lower",
+            "label": "Lower the log level and set a daily cap or alert"
+          },
+          {
+            "id": "keep",
+            "label": "Keep ingesting it; do not cap a security workspace"
+          },
+          {
+            "id": "same",
+            "label": "Move the app and database to the same region"
+          },
+          {
+            "id": "retain",
+            "label": "Buy a longer log retention"
+          }
+        ],
+        "answer": {
+          "debug": "lower",
+          "sec": "keep",
+          "egress": "same"
+        },
+        "explanation": "Lesson 7: control log volume at the source, never cap a workspace used for investigations, and architecture decides egress. Chatty services in different regions create per-gigabyte charges."
+      },
+      {
+        "id": "proposal",
+        "kind": "multi",
+        "lesson": 5,
+        "prompt": "What belongs in the one-page proposal for Sofia? Choose all that apply.",
+        "options": [
+          {
+            "id": "cost",
+            "label": "The current monthly compute cost"
+          },
+          {
+            "id": "each",
+            "label": "Each saving with its estimate, risk, owner and rollback"
+          },
+          {
+            "id": "rank",
+            "label": "The order of work, lowest risk first"
+          },
+          {
+            "id": "measured",
+            "label": "What was measured and over what period"
+          },
+          {
+            "id": "notchanged",
+            "label": "What is not being changed and why"
+          },
+          {
+            "id": "real",
+            "label": "The estimates presented as realized savings"
+          },
+          {
+            "id": "prod",
+            "label": "Production downsizing first because it saves the most"
+          }
+        ],
+        "answer": [
+          "cost",
+          "each",
+          "rank",
+          "measured",
+          "notchanged"
+        ],
+        "explanation": "Lesson 5: a proposal states the baseline, each saving with estimate, risk and rollback, the order, the evidence and what is left alone. Report realized savings only after they show on the bill, and start with low-risk changes."
+      }
+    ]
+  },
 ];
