@@ -5766,7 +5766,7 @@
             "slug": "plan-the-first-migration-wave",
             "title": "Plan the First Migration Wave",
             "scenario": "Choose which five servers move first and plan the cutover and rollback.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
