@@ -3933,7 +3933,7 @@
             "slug": "automate-a-server-health-check",
             "title": "Automate a Server Health Check",
             "scenario": "The team runs the same checks by hand every morning.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
