@@ -4066,7 +4066,7 @@
             "slug": "find-who-restarted-the-server",
             "title": "Find Who Restarted the Server",
             "scenario": "A production VM restarted at 2am. Use the logs to find out who or what did it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

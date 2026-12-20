@@ -12259,4 +12259,198 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "log-analytics-and-querying",
+    slug: "find-who-restarted-the-server",
+    ticket: {
+      id: "INC-3044",
+      title: "Find Who Restarted the Server",
+      priority: "High",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "The ERP server went down at 2am. Was it us, Windows updates, or the platform? I need the exact time and cause, the query you used, and what we should change.",
+      requirements: [
+        "Use the activity log and the operating system logs together.",
+        "Give the exact time and cause, backed by evidence.",
+        "Include the query used.",
+        "Recommend a fix.",
+      ],
+    },
+    evidence: [
+      {
+        id: "ticket",
+        title: "Marcus's message",
+        kind: "email",
+        body:
+          "Subject: ERP down at 2am\n\nvm-erp01 (Windows Server, resource group rg-erp, workspace law-prod-uks) dropped off monitoring around 02:00 UTC and was back by 02:08. Finance lost a batch run. Nobody on the team says they restarted it. Board wants to know if it was a person, Windows updates or Azure.\nMarcus",
+      },
+      {
+        id: "activity",
+        title: "AzureActivity for rg-erp, 01:30 to 02:30 UTC",
+        kind: "log",
+        body:
+          "TimeGenerated  Caller                 OperationNameValue                                  Status\n01:41          ana.admin@example.com  MICROSOFT.COMPUTE/VIRTUALMACHINES/WRITE             Succeeded (tag change on vm-erp02)\n01:58          (none in this window)  MICROSOFT.COMPUTE/VIRTUALMACHINES/RESTART/ACTION    -\n02:12          raj.admin@example.com  MICROSOFT.COMPUTE/VIRTUALMACHINES/READ              Succeeded\n\nNo restart, power off or deallocate operation was recorded against vm-erp01 in this window.\nResource Health for vm-erp01: Available all night. No platform or maintenance event.",
+      },
+      {
+        id: "guest",
+        title: "Event table for vm-erp01 (System log), last 24 hours",
+        kind: "log",
+        body:
+          "TimeGenerated  EventID  Description\n02:01:12       1074     The process C:\\Windows\\System32\\svchost.exe has initiated the restart of computer vm-erp01 on behalf of user NT AUTHORITY\\SYSTEM for the following reason: Operating System: Recovery (Planned)\n02:01:14       19       Windows Update client: Installation Successful: Windows successfully installed the following update: 2026-11 Cumulative Update\n02:05:40       6005     The Event log service was started.\n\nNo events 41 or 6008 in this window.",
+      },
+      {
+        id: "setup",
+        title: "Current logging setup",
+        kind: "table",
+        body:
+          "Item | Setting\nSubscription diagnostic setting for the activity log | None. Portal keeps 90 days.\nGuest OS logs | Azure Monitor Agent with a data collection rule, System log sent to law-prod-uks\nlaw-prod-uks retention | 30 days\nAWS test account | CloudWatch log group /app/erp-test is on never expire",
+      },
+    ],
+    parts: [
+      {
+        id: "where",
+        kind: "single",
+        lesson: 1,
+        prompt: "Marcus asks whether a person restarted the VM from the portal, CLI or a script. Which log answers that?",
+        options: [
+          { id: "a", label: "The activity log (AzureActivity), which records control-plane operations such as restart and who called them." },
+          { id: "b", label: "The Windows Application log inside the VM." },
+          { id: "c", label: "The SigninLogs table." },
+          { id: "d", label: "Resource logs of the storage account." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the activity log records who created, restarted or deleted what at the control plane. Guest logs cover what happens inside the VM and sign-in logs cover sign-ins, so neither shows a portal restart on its own.",
+      },
+      {
+        id: "diag",
+        kind: "single",
+        lesson: 1,
+        prompt: "You want to search the activity log with KQL and keep it longer than 90 days. What is needed?",
+        options: [
+          { id: "a", label: "A diagnostic setting on the subscription that sends the activity log to a Log Analytics workspace." },
+          { id: "b", label: "Nothing: AzureActivity fills automatically in every workspace." },
+          { id: "c", label: "A larger daily cap on the workspace." },
+          { id: "d", label: "A diagnostic setting on vm-erp01 only." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the portal keeps the activity log for 90 days. To query it with KQL or keep it longer, add a diagnostic setting on the subscription. Logs from before the setting existed cannot be recovered.",
+      },
+      {
+        id: "kql",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which query lists who restarted VMs in the last day, newest first?",
+        options: [
+          {
+            id: "a",
+            label:
+              "AzureActivity | where TimeGenerated > ago(1d) | where OperationNameValue =~ \"MICROSOFT.COMPUTE/VIRTUALMACHINES/RESTART/ACTION\" | project TimeGenerated, Caller, Resource, ActivityStatusValue | sort by TimeGenerated desc",
+          },
+          { id: "b", label: "SELECT Caller FROM AzureActivity WHERE OperationNameValue = 'restart'" },
+          {
+            id: "c",
+            label:
+              "AzureActivity | project Resource | where OperationNameValue =~ \"MICROSOFT.COMPUTE/VIRTUALMACHINES/RESTART/ACTION\" | where TimeGenerated > ago(1d)",
+          },
+          {
+            id: "d",
+            label: "AzureActivity | where OperationNameValue == \"microsoft.compute/virtualmachines/restart/action\" | take 5",
+          },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: KQL starts with the table, filters on time, uses =~ for case-insensitive text and projects the columns you need. SQL syntax is not KQL, dropping a column with project before a later step needs it loses it, and == on text is case-sensitive so a different case returns no rows.",
+      },
+      {
+        id: "events",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each Windows event ID from the guest log to what it means.",
+        columns: ["Meaning"],
+        rows: [
+          { id: "e1074", label: "Event 1074", cells: [{ id: "e1074c", column: "Meaning" }] },
+          { id: "e6008", label: "Event 6008", cells: [{ id: "e6008c", column: "Meaning" }] },
+          { id: "e4625", label: "Event 4625", cells: [{ id: "e4625c", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "start", label: "A shutdown or restart was started by a process or user, with the account named" },
+          { id: "unexpected", label: "The previous shutdown was unexpected" },
+          { id: "failed", label: "A failed sign-in" },
+          { id: "update", label: "A VM extension was installed" },
+        ],
+        answer: { e1074c: "start", e6008c: "unexpected", e4625c: "failed" },
+        explanation:
+          "Lesson 4: 1074 names the process or account that started a restart, 6008 means the last shutdown was unexpected (and 41 is a reboot without a clean shutdown), and 4625 is a failed sign-in.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 4,
+        prompt: "Read the activity log, Resource Health and the guest events together. What can you say, with evidence?",
+        options: [
+          {
+            id: "a",
+            label:
+              "At 02:01:12 UTC the guest OS restarted vm-erp01 itself, started by svchost.exe as NT AUTHORITY\\SYSTEM, right after a cumulative update installed. No person or Azure operation did it.",
+          },
+          { id: "b", label: "Raj restarted it, because his account appears at 02:12." },
+          { id: "c", label: "Azure maintenance restarted it; Resource Health just did not notice." },
+          { id: "d", label: "It was probably Ana, since she was working in the subscription at 01:41." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a reboot needs the control-plane log and the guest log together. The activity log has no restart on vm-erp01, Resource Health shows no platform event, and event 1074 plus the update install point to Windows Update. State what the evidence shows, not a guess. Raj's 02:12 entry is a read after the restart, and Ana's 01:41 entry is a tag change on another VM.",
+      },
+      {
+        id: "aws",
+        kind: "single",
+        lesson: 3,
+        prompt: "The test copy of ERP runs on an EC2 instance in AWS. Which is the way to find who rebooted it in the last 90 days?",
+        options: [
+          { id: "a", label: "Search CloudTrail events for the RebootInstances event name, in the right region." },
+          { id: "b", label: "Run a Logs Insights query over the application log group for the word reboot." },
+          { id: "c", label: "Check the Windows event log; CloudTrail shows what happened inside the instance." },
+          { id: "d", label: "Look in any region; CloudTrail event history is global." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: CloudTrail records API calls, so it answers who did something. Event history is per region and it does not show what happened inside the instance, which is why the guest log is a separate source.",
+      },
+      {
+        id: "report",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which items belong in the root-cause report?",
+        options: [
+          { id: "a", label: "The exact time (02:01:12 UTC) and the actor (the guest OS update process)." },
+          { id: "b", label: "The queries used for the activity log and the Event table." },
+          { id: "c", label: "The evidence that rules out a person and a platform event (no AzureActivity restart, Resource Health Available)." },
+          { id: "d", label: "A fix: schedule update restarts in a maintenance window and alert on event 1074." },
+          { id: "e", label: "A name to blame, to make the report conclusive." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 4: a good answer gives time, actor, action and evidence, and says how sure you are. Naming someone with no evidence is a guess presented as a cause.",
+      },
+      {
+        id: "retention",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which changes to the logging setup are right for cost and for the next investigation?",
+        options: [
+          { id: "a", label: "Send the subscription activity log to law-prod-uks and keep it for as long as the audit rules require." },
+          { id: "b", label: "Set a retention period such as 30 days on the CloudWatch log group /app/erp-test." },
+          { id: "c", label: "Find which tables cost the most with the Usage table before cutting anything." },
+          { id: "d", label: "Set a daily cap on the workspace with no alert, to be safe." },
+          { id: "e", label: "Cut law-prod-uks retention to 1 day." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: keep what you need and nothing more. CloudWatch log groups keep events forever by default, so set retention on each. A daily cap with no alert can switch logging off during an incident, and cutting retention below what compliance and incidents need removes the evidence.",
+      },
+    ],
+  },
 ];
