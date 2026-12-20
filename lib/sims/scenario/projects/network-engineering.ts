@@ -8277,4 +8277,189 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "infrastructure-as-code-and-apis",
+    slug: "manage-switch-configs-as-code",
+    ticket: {
+      id: "NET-7301",
+      title: "Manage Switch Configs as Code",
+      priority: "High",
+      from: "Dana Whitfield, Infrastructure Manager",
+      request:
+        "Last Friday's outage came from one access switch with a different NTP setting from its neighbours. Somebody fixed it by hand at 2 a.m. and nobody wrote it down. I want switch configuration kept in Git and pushed with Ansible, with checks before and after every change. Please review the evidence, then show you can run the process safely.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the Ansible dry run, the RESTCONF request and the repository file list.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Friday's outage\n\nHi,\nSW-A2 had been given a different NTP server by hand during the outage, and the standard in our repository still says 192.0.2.124 for every access switch. Nobody reviewed the manual change. I would like a process where the repository is the truth, changes are reviewed, and a failed change is easy to undo.\n\nWe use Cisco IOS XE access switches (sw-a1, sw-a2) with SSH, plus RESTCONF on a few of them. Dana",
+      },
+      {
+        id: "dryrun",
+        title: "Ansible dry run: ansible-playbook -i inventory.yml ntp.yml --check --diff",
+        kind: "log",
+        body:
+          "PLAY [Standard NTP settings] ***\n\nTASK [Configure NTP servers] ***\nok: [sw-a1]\nchanged: [sw-a2]\n--- before\n+++ after\n@@ -1,2 +1,2 @@\n ntp server 192.0.2.123\n-ntp server 192.0.2.77\n+ntp server 192.0.2.124\n\nPLAY RECAP ***\nsw-a1 : ok=1 changed=0\nsw-a2 : ok=1 changed=1",
+      },
+      {
+        id: "restconf",
+        title: "RESTCONF request drafted by a colleague",
+        kind: "log",
+        body:
+          "curl -s -X PUT -u \"$USER:$PASS\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"interface\": {\"name\": \"GigabitEthernet1\", \"description\": \"Uplink to CORE-1\"}}' \\\n  https://192.0.2.10/restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet1\n\nGoal: change only the description of GigabitEthernet1.",
+      },
+      {
+        id: "files",
+        title: "Files in the proposed repository",
+        kind: "table",
+        body:
+          "File | Contents\ninventory.yml | Hostnames and 192.0.2.x management addresses of the switches\nntp.yml | The playbook shown above\ngroup_vars/switches.yml | The standard NTP servers\nvault-password.txt | The Ansible Vault password in plain text\nbackups/sw-a1.cfg | A saved running configuration including enable secret and SNMP community",
+      },
+    ],
+    parts: [
+      {
+        id: "drift",
+        kind: "single",
+        lesson: 5,
+        prompt: "What does the dry run show about sw-a2?",
+        options: [
+          { id: "a", label: "Configuration drift: sw-a2 has an NTP server that is not in the intended state, and Ansible would correct it." },
+          { id: "b", label: "A syntax error in the playbook, because the task shows a change" },
+          { id: "c", label: "Nothing at all, because --check never reports differences" },
+          { id: "d", label: "That the switch is down and unreachable" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: drift is the difference between the intended state in the repository and the actual state read from the device. Check mode with --diff shows it without changing anything: sw-a1 matches, sw-a2 does not.",
+      },
+      {
+        id: "idempotent",
+        kind: "single",
+        lesson: 3,
+        prompt: "After the real run corrects sw-a2, the playbook is run a second time. What should a well-behaved module report?",
+        options: [
+          { id: "a", label: "changed on both switches, because the task always rewrites the lines" },
+          { id: "b", label: "ok with no change on both switches, because the result is already what the task describes" },
+          { id: "c", label: "A failure, because the configuration already exists" },
+          { id: "d", label: "changed on sw-a1 only" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: modules aim to be idempotent, so the same task run twice leaves the same result and the second run reports no change. Raw command modules are not always idempotent, so check what each module does.",
+      },
+      {
+        id: "secrets",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which files in the proposed repository must not be committed as they are? Choose all that apply.",
+        options: [
+          { id: "vault", label: "vault-password.txt, the Ansible Vault password in plain text" },
+          { id: "backup", label: "backups/sw-a1.cfg, with the enable secret and SNMP community still in it" },
+          { id: "inventory", label: "inventory.yml, which lists hostnames and management addresses" },
+          { id: "playbook", label: "ntp.yml, the playbook of tasks" },
+        ],
+        answer: ["vault", "backup"],
+        explanation:
+          "Lesson 4: keep playbooks, templates and inventory in the repository, and keep configuration backups only with secrets removed. A secret that is committed stays in the history, so it would have to be changed. Lesson 3: use Ansible Vault or a secrets store, never a plain-text password.",
+      },
+      {
+        id: "method",
+        kind: "table",
+        lesson: 6,
+        prompt: "Match each RESTCONF method to what it does to the target resource.",
+        columns: ["What it does"],
+        rows: [
+          { id: "get", label: "GET", cells: [{ id: "get", column: "What it does" }] },
+          { id: "put", label: "PUT", cells: [{ id: "put", column: "What it does" }] },
+          { id: "patch", label: "PATCH", cells: [{ id: "patch", column: "What it does" }] },
+          { id: "delete", label: "DELETE", cells: [{ id: "delete", column: "What it does" }] },
+        ],
+        options: [
+          { id: "read", label: "Reads the data without changing it" },
+          { id: "replace", label: "Replaces the target resource, so fields left out can be removed" },
+          { id: "merge", label: "Merges the supplied fields into the resource" },
+          { id: "remove", label: "Removes the resource" },
+        ],
+        answer: { get: "read", put: "replace", patch: "merge", delete: "remove" },
+        explanation:
+          "Lesson 6: GET reads, PUT replaces, PATCH merges only what you send, and DELETE removes. Choosing between replace and merge is how a change either touches one field or wipes the others.",
+      },
+      {
+        id: "request",
+        kind: "single",
+        lesson: 6,
+        prompt:
+          "The drafted request should change only the description of GigabitEthernet1. What is wrong with it, and what is the right fix?",
+        options: [
+          { id: "a", label: "It uses PUT and plain application/json with no module prefix. Use PATCH, application/yang-data+json and the body key ietf-interfaces:interface." },
+          { id: "b", label: "Nothing is wrong, because PUT is the safe way to change one field" },
+          { id: "c", label: "It should use DELETE first and then POST, because the description cannot be changed in place" },
+          { id: "d", label: "It should be sent over plain HTTP so the content type is not checked" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: PUT replaces the target and can remove settings that were left out, PATCH merges only the fields you send. RESTCONF needs the application/yang-data+json content type (plain application/json can give a 415 error) and the module prefix in the body, such as ietf-interfaces:interface.",
+      },
+      {
+        id: "codes",
+        kind: "table",
+        lesson: 6,
+        prompt: "Match each RESTCONF reply to what it tells you.",
+        columns: ["Meaning"],
+        rows: [
+          { id: "r204", label: "204 No Content", cells: [{ id: "r204", column: "Meaning" }] },
+          { id: "r401", label: "401", cells: [{ id: "r401", column: "Meaning" }] },
+          { id: "r404", label: "404", cells: [{ id: "r404", column: "Meaning" }] },
+          { id: "r409", label: "409", cells: [{ id: "r409", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "ok", label: "The change was accepted and there is nothing to send back" },
+          { id: "auth", label: "Authentication failed" },
+          { id: "path", label: "The path does not exist on the device" },
+          { id: "conflict", label: "The request conflicts with the current state" },
+        ],
+        answer: { r204: "ok", r401: "auth", r404: "path", r409: "conflict" },
+        explanation:
+          "Lesson 6: 200 and 204 mean success, 401 means authentication failed, 404 means the path does not exist and 409 means a conflict with current state. Lesson 1: never ignore the status code and assume the change worked.",
+      },
+      {
+        id: "flow",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps for changing the NTP standard on all access switches in a sensible order.",
+        items: [
+          { id: "deploy", label: "Deploy to one or two switches first, then the rest, with a person approving the production step" },
+          { id: "branch", label: "Create a branch and edit group_vars/switches.yml with a clear commit message" },
+          { id: "verify", label: "Run the post-change check, such as show ntp status, and compare with what you expected" },
+          { id: "review", label: "Open a pull request so a colleague reviews it and the automatic checks run" },
+          { id: "dryrun", label: "Run the playbook in check mode with --diff and read what would change" },
+        ],
+        answer: ["branch", "review", "dryrun", "deploy", "verify"],
+        explanation:
+          "Lessons 3 to 5: make the change on a branch, have it reviewed with automatic checks, preview it with --check --diff, deploy to a few devices with a way back, and then validate the result on the devices. The repository stays the source of truth.",
+      },
+      {
+        id: "after",
+        kind: "single",
+        lesson: 5,
+        prompt: "Three weeks later the scheduled drift check reports that sw-a3 differs from the repository. What is the right response?",
+        options: [
+          { id: "a", label: "Decide which side is wrong: correct the device, or, if the manual change was right, update the code through a reviewed change. Never ignore the difference." },
+          { id: "b", label: "Turn the scheduled check off, because it is noisy" },
+          { id: "c", label: "Always overwrite the device without asking, because the repository is never wrong" },
+          { id: "d", label: "Always copy the device's configuration over the repository, because the device is the live truth" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: alert on drift, then decide. Either the device is wrong and gets corrected, or the code is wrong and gets updated. Engineers who keep changing devices by hand make the repository wrong, so the check has to keep running.",
+      },
+    ],
+  },
 ];

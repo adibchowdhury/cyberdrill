@@ -3617,7 +3617,7 @@
             "slug": "manage-switch-configs-as-code",
             "title": "Manage Switch Configs as Code",
             "scenario": "Configuration drift keeps causing outages. Manage device configurations from version-controlled code.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
