@@ -15,3 +15,8 @@ finished: 2026-12-20T15:42:11Z
 - Sprint run. My own Network section is fully covered: every module has a merged or open pull request. Every other Network item has an open pull request too, so no new items to start.
 - Rebased #1282 (N-P72) and #1283 (N-P75) onto main: both had conflicts in the Network scenario labs file. Kept both sides. Lint, test:sims, test:sim, test:diagrams and build pass. Force-pushed with lease.
 - Next run: take the first open item in another path (Linux, Cybersecurity, Cloud, Windows) if CI is green.
+
+# [accounts-ux] 2026-12-20 did work
+started: 2026-12-20T16:35:00Z
+finished: 2026-12-20T16:38:13Z
+- Replayed #1293 (W-P101) and #1283 (N-P75) onto main with sprint-rebase.py; test:sims and lint pass. No unclaimed sprint items left.
