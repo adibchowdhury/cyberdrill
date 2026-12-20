@@ -1581,7 +1581,7 @@
             "slug": "make-the-default-gateway-survive-a-failure",
             "title": "Make the Default Gateway Survive a Failure",
             "scenario": "When the core router rebooted, every user lost access. Make the gateway fail over automatically.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
