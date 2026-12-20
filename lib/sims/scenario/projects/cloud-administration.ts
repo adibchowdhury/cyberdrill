@@ -5984,4 +5984,185 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "load-balancers-and-application-gateways",
+    slug: "balance-traffic-with-a-cloud-load-balancer",
+    ticket: {
+      id: "REQ-3031",
+      title: "Balance Traffic Across Two Web Servers",
+      priority: "Normal",
+      from: "Olivia Grant, Head of E-commerce",
+      request:
+        "The shop runs on two VMs, vm-web01 and vm-web02, but customers connect to vm-web01 only, so when it was patched last week the site went down. Put a load balancer in front, with health checks, and show me what happens when one server stops.",
+      requirements: [
+        "One public address",
+        "Health probe on the site",
+        "Both servers in the pool",
+        "Test failover",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Olivia's note",
+        kind: "email",
+        body:
+          "Subject: Shop outage\n\nHi,\nLast Tuesday the site was down for 40 minutes while vm-web01 was patched. Both servers have the same site and both are in rg-shop. Customers also tell us that sometimes their basket empties. Later this year we may want /api traffic on its own servers, and I have been told the site needs protection from attacks. Please keep it simple for now.\nThanks, Olivia",
+      },
+      {
+        id: "app",
+        title: "What the developers say about the site",
+        kind: "note",
+        body:
+          "Plain HTTP on port 80 for now (TLS is planned). The site has a /health page that checks the database and returns 200 only if it can answer. Basket contents are kept in memory on whichever server handled the request. Product images are served from the same servers.",
+      },
+      {
+        id: "nsg",
+        title: "Rules on nsg-web (after the load balancer was created)",
+        kind: "table",
+        body:
+          "Priority | Name | Source | Port | Action\n100 | AllowHttpInbound | Internet | 80 | Allow\n200 | DenyAllInbound-Custom | Any | Any | Deny\n65001 | AllowAzureLoadBalancerInBound | AzureLoadBalancer | Any | Allow (default)",
+      },
+      {
+        id: "probes",
+        title: "Backend health after the first test",
+        kind: "log",
+        body:
+          "Probe: probe-http (HTTP, port 80, path /health) from 168.63.129.16\nvm-web01  Unhealthy  (no response)\nvm-web02  Unhealthy  (no response)\nSite request to the public address: timed out",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why does the basket sometimes empty, and what should the design do about it?",
+        options: [
+          { id: "a", label: "The basket lives in one server's memory. Customers sent to the other server lose it, so keep the basket in a shared store and keep the servers stateless." },
+          { id: "b", label: "The load balancer is too slow, so choose a larger SKU." },
+          { id: "c", label: "Health probes delete session data, so turn them off." },
+          { id: "d", label: "Two servers is too many, so remove one." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: servers in a pool should be identical and stateless. Keeping state in one server's memory means a user sent elsewhere loses it. Sticky sessions (lesson 2) only hide the problem.",
+      },
+      {
+        id: "layer",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each need to the service that provides it. Pick one for each need.",
+        columns: ["Need", "Service"],
+        rows: [
+          { id: "spread", label: "Spread TCP connections on port 80 across two servers (today's ticket)", cells: [{ id: "spread", column: "Service" }] },
+          { id: "paths", label: "Send /api to one pool and everything else to another (later this year)", cells: [{ id: "paths", column: "Service" }] },
+          { id: "attacks", label: "Block SQL injection and cross-site scripting requests", cells: [{ id: "attacks", column: "Service" }] },
+          { id: "images", label: "Serve product images from a location close to customers worldwide", cells: [{ id: "images", column: "Service" }] },
+        ],
+        options: [
+          { id: "lb", label: "Azure Load Balancer (layer 4)" },
+          { id: "agw", label: "Application Gateway (layer 7)" },
+          { id: "waf", label: "Web application firewall on Application Gateway or Front Door" },
+          { id: "cdn", label: "Front Door or a CDN" },
+          { id: "tm", label: "A bigger VM size" },
+        ],
+        answer: { spread: "lb", paths: "agw", attacks: "waf", images: "cdn" },
+        explanation:
+          "Lessons 2, 4 and 5: layer 4 spreads connections by address and port, layer 7 routes by hostname or path, a WAF filters HTTP requests for common attacks, and a CDN caches content at edge locations. Start with the simplest service that meets the requirement.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the build in order.",
+        items: [
+          { id: "test", label: "Stop the web service on one server and request the site several times" },
+          { id: "rule", label: "Add the load balancing rule for port 80, using the probe" },
+          { id: "pool", label: "Add both network interfaces to the backend pool" },
+          { id: "nsg", label: "Allow the traffic and the probe in the network security group" },
+          { id: "probe", label: "Create the HTTP health probe on /health" },
+          { id: "lb", label: "Create a Standard static public IP and the load balancer with a frontend and empty pool" },
+        ],
+        answer: ["lb", "probe", "rule", "pool", "nsg", "test"],
+        explanation:
+          "Lessons 1 to 3: create the public address and load balancer, create the probe the rule refers to, add the rule, put the servers in the pool, open the security rules (the Standard load balancer is closed by default), and only then test failover.",
+      },
+      {
+        id: "probe",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which health probe should the load balancer use for the shop?",
+        options: [
+          { id: "a", label: "HTTP on port 80, path /health" },
+          { id: "b", label: "TCP on port 80" },
+          { id: "c", label: "HTTP on port 80, path /admin/login" },
+          { id: "d", label: "HTTP on port 80, path /images/logo.png" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: an HTTP probe to a cheap, honest health endpoint proves the application and its database work. A TCP probe only proves something is listening, a login path fails every probe, and a static file stays healthy even when the app is broken.",
+      },
+      {
+        id: "unhealthy",
+        kind: "single",
+        lesson: 3,
+        prompt: "Both servers show Unhealthy although both are running the site. Read the rules on nsg-web. What fixes it?",
+        options: [
+          { id: "a", label: "Add an allow rule for the AzureLoadBalancer source (168.63.129.16) on port 80 with a priority lower than 200, so the custom deny no longer blocks the probe." },
+          { id: "b", label: "Change the probe to TCP so the NSG is not involved." },
+          { id: "c", label: "Delete the allow rule for the Internet." },
+          { id: "d", label: "Add a second public IP to the load balancer." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: probe requests come from the platform address 168.63.129.16, and if a security rule blocks it every server looks unhealthy. The default allow rule at 65001 loses to the custom deny at priority 200, so the probe needs its own allow rule with a lower number.",
+      },
+      {
+        id: "failover",
+        kind: "single",
+        lesson: 3,
+        prompt: "You stop the web service on vm-web01 and wait for the probe's failure threshold. What should the test show?",
+        options: [
+          { id: "a", label: "vm-web01 is marked unhealthy and receives no new traffic, and every request still succeeds from vm-web02. Start the service again and check vm-web01 returns to the pool." },
+          { id: "b", label: "Half of the requests fail until someone removes vm-web01 from the pool by hand." },
+          { id: "c", label: "The load balancer stops sending traffic to both servers." },
+          { id: "d", label: "The site works only after the public IP address changes." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a server that fails the probe enough times in a row is taken out of rotation and returns when it passes again. Record this result in the ticket, and alert on unhealthy servers, not only on the site being down.",
+      },
+      {
+        id: "waf",
+        kind: "single",
+        lesson: 4,
+        prompt: "Later, Olivia asks for a web application firewall. How should it be introduced?",
+        options: [
+          { id: "a", label: "Start in detection mode, review what it would block, add exclusions for false positives, then switch to prevention. Keep the servers reachable only through the gateway." },
+          { id: "b", label: "Switch straight to prevention mode, since it is a managed rule set." },
+          { id: "c", label: "Use the WAF instead of patching the application." },
+          { id: "d", label: "Put the Application Gateway in the same subnet as the web servers." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: testing in detection mode avoids blocking real customers, a WAF reduces exposure but does not fix a vulnerable application, and the gateway needs its own dedicated subnet.",
+      },
+      {
+        id: "cache",
+        kind: "single",
+        lesson: 5,
+        prompt: "After a CDN is added, marketing replaces logo.png but customers still see the old one. What is the cause and the fix?",
+        options: [
+          { id: "a", label: "Edge locations keep the cached copy until its TTL expires. Purge the file, for example with az afd endpoint purge or a CloudFront invalidation, and use shorter TTLs on files that change." },
+          { id: "b", label: "The health probe is failing, so restart the load balancer." },
+          { id: "c", label: "The origin has been deleted, so rebuild the origin." },
+          { id: "d", label: "Turn off the CDN for everything permanently." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a change to a file can take as long as the TTL to appear unless you purge it. Never cache pages that contain personal data, and keep the origin closed so the CDN cannot be bypassed.",
+      },
+    ],
+  },
 ];
