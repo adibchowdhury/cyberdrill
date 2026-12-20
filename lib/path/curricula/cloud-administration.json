@@ -4659,7 +4659,7 @@
             "slug": "enforce-required-tags-and-regions",
             "title": "Enforce Required Tags and Regions",
             "scenario": "Teams keep creating untagged resources in the wrong regions. Enforce the rules with policy.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
