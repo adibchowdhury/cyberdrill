@@ -6685,4 +6685,182 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "enterprise-network-architecture",
+    slug: "resolve-private-names-from-the-office",
+    ticket: {
+      id: "INC-3039",
+      title: "Resolve Private Names From the Office",
+      priority: "High",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "Since the shop's storage account got a private endpoint, office PCs on the VPN cannot open it: the name still resolves to a public address and the connection is refused. Fix the name resolution from the office, and tell me how the same design should look in AWS.",
+      requirements: [
+        "Office PCs get the private address",
+        "Azure VMs can still find office servers",
+        "No DNS servers on VMs",
+        "Explain the AWS equivalent",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Storage account unreachable from the office\n\nHi,\nThe Azure VMs reach the storage account fine since Priya added the private endpoint. From my desk on the VPN the connection is refused. The office DNS servers are 192.168.10.10 and 192.168.10.11 and the domain is corp.example.com. Azure VMs also need to find the office file servers by name.\nThanks, Marcus",
+      },
+      {
+        id: "lookup",
+        title: "Name lookups from an office PC and an Azure VM",
+        kind: "log",
+        body:
+          "PS C:\\> Resolve-DnsName shopdata01.blob.core.windows.net\nName                          Type  Data\n----                          ----  ----\nshopdata01.blob.core.windows.net  A     203.0.113.25\n\nazureuser@vm-web01:~$ nslookup shopdata01.blob.core.windows.net\nServer:   168.63.129.16\nName:     shopdata01.privatelink.blob.core.windows.net\nAddress:  10.10.4.5\nAliases:  shopdata01.blob.core.windows.net\n\nazureuser@vm-web01:~$ nslookup fs01.corp.example.com\n** server can't find fs01.corp.example.com: NXDOMAIN",
+      },
+      {
+        id: "layout",
+        title: "What exists today",
+        kind: "table",
+        body:
+          "Item                              Value\nHub virtual network               vnet-hub 10.10.0.0/16 (UK South)\nPrivate DNS zone                  privatelink.blob.core.windows.net, linked to vnet-spoke-shop only\nSubnet for DNS endpoints          snet-dns-in 10.10.5.0/28 (empty, in vnet-hub)\nSubnet for DNS outbound           snet-dns-out 10.10.5.16/28 (empty, in vnet-hub)\nOffice DNS servers                192.168.10.10, 192.168.10.11\nVPN                               Site-to-site, office to vnet-hub",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 3,
+        prompt: "Why does the office PC get a public address while the Azure VM gets the private one?",
+        options: [
+          { id: "a", label: "The VM asks Azure-provided DNS, which can answer from the linked private DNS zone. The office DNS servers cannot reach that service, so they resolve the public name." },
+          { id: "b", label: "The private endpoint only works for machines inside one subnet." },
+          { id: "c", label: "The VPN blocks DNS traffic, so every office name fails." },
+          { id: "d", label: "The storage account has two names, and Windows picks the wrong one." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the Azure-provided resolver at 168.63.129.16 answers from private DNS zones linked to the network, but it cannot be reached from outside Azure. The office needs a forwarding path into Azure.",
+      },
+      {
+        id: "forwarder",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which conditional forwarder should the office DNS servers get?",
+        options: [
+          { id: "a", label: "Forward blob.core.windows.net to the private IP of an Azure DNS Private Resolver inbound endpoint in the hub." },
+          { id: "b", label: "Forward blob.core.windows.net to 168.63.129.16." },
+          { id: "c", label: "Forward privatelink.blob.core.windows.net to the public address 203.0.113.25." },
+          { id: "d", label: "Forward corp.example.com to the inbound endpoint." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the office forwards the public zone name to the inbound endpoint, which resolves it through the privatelink alias. 168.63.129.16 is reachable only from inside Azure, and corp.example.com is the office's own name, not Azure's.",
+      },
+      {
+        id: "link",
+        kind: "single",
+        lesson: 3,
+        prompt: "The private DNS zone is linked only to vnet-spoke-shop. What else is needed for the inbound endpoint to return the private address?",
+        options: [
+          { id: "a", label: "Link the zone to vnet-hub, the network that holds the resolver." },
+          { id: "b", label: "Delete the zone and use a hosts file on every office PC." },
+          { id: "c", label: "Link the zone to the office's address range." },
+          { id: "d", label: "Nothing, the inbound endpoint reads any zone in the subscription." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the inbound endpoint answers using the private DNS zones linked to its own virtual network. Without the link to the hub, it returns the public answer.",
+      },
+      {
+        id: "placement",
+        kind: "table",
+        lesson: 3,
+        prompt: "Place each part of the design. Pick the right home for each item.",
+        columns: ["Item", "Where it goes"],
+        rows: [
+          { id: "inbound", label: "Inbound endpoint", cells: [{ id: "inbound", column: "Where it goes" }] },
+          { id: "outbound", label: "Outbound endpoint", cells: [{ id: "outbound", column: "Where it goes" }] },
+          { id: "ruleset", label: "Forwarding rule for corp.example.com", cells: [{ id: "ruleset", column: "Where it goes" }] },
+        ],
+        options: [
+          { id: "in", label: "A dedicated subnet, with its private IP given to the office DNS servers" },
+          { id: "out", label: "A different dedicated subnet, used to send Azure queries out" },
+          { id: "rs", label: "A DNS forwarding ruleset, pointing to 192.168.10.10 and linked to the networks that need it" },
+          { id: "vm", label: "A hosts file on each Azure VM" },
+        ],
+        answer: { inbound: "in", outbound: "out", ruleset: "rs" },
+        explanation:
+          "Lesson 3: each endpoint needs its own dedicated subnet. The inbound endpoint receives office queries, the outbound endpoint sends Azure queries to the office, and the ruleset records which names go where and is linked to the networks that use it.",
+      },
+      {
+        id: "loop",
+        kind: "single",
+        lesson: 3,
+        prompt: "Priya proposes forwarding every name from Azure to the office, and every name from the office to Azure. What goes wrong?",
+        options: [
+          { id: "a", label: "A forwarding loop: a name nobody owns bounces between the two sides. Forward only the specific zones each side owns." },
+          { id: "b", label: "Nothing, forwarding everything is the recommended design." },
+          { id: "c", label: "The resolver refuses the second rule, so only one direction works." },
+          { id: "d", label: "The inbound endpoint stops answering after midnight." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: loops happen when each side forwards a name straight back to the other. Keep specific rules: corp.example.com to the office, and the privatelink-backed zones such as blob.core.windows.net to Azure.",
+      },
+      {
+        id: "egress",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Marcus also wants all internet-bound traffic from the spokes inspected. Which setup sends it through the hub firewall?",
+        options: [
+          { id: "a", label: "A route table on each spoke subnet with 0.0.0.0/0, next hop type Virtual appliance and the firewall's private IP, plus firewall rules that allow what is needed." },
+          { id: "b", label: "A route with next hop type Internet on the hub only." },
+          { id: "c", label: "Rename the spoke subnets to AzureFirewallSubnet." },
+          { id: "d", label: "Peer each spoke directly to the internet." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a user-defined default route to the firewall's private IP sends the traffic through it, and the firewall policy must allow what the workloads need or outbound traffic stops. Only the hub's own subnet is named AzureFirewallSubnet.",
+      },
+      {
+        id: "aws",
+        kind: "table",
+        lesson: 5,
+        prompt: "Marcus asks how the same ideas look in AWS. Match each Azure item to its closest AWS equivalent.",
+        columns: ["Azure", "AWS"],
+        rows: [
+          { id: "vwan", label: "Virtual WAN hub", cells: [{ id: "vwan", column: "AWS" }] },
+          { id: "peer", label: "Virtual network peering (not transitive)", cells: [{ id: "peer", column: "AWS" }] },
+          { id: "rt", label: "Associating a spoke with a routing table", cells: [{ id: "rt", column: "AWS" }] },
+        ],
+        options: [
+          { id: "tgw", label: "Transit Gateway" },
+          { id: "vpc", label: "VPC peering (not transitive)" },
+          { id: "assoc", label: "Transit Gateway route table association" },
+          { id: "ig", label: "Internet gateway" },
+        ],
+        answer: { vwan: "tgw", peer: "vpc", rt: "assoc" },
+        explanation:
+          "Lesson 5: a Transit Gateway is close to a Virtual WAN hub, VPC peering is close to virtual network peering, and each attachment is associated with a Transit Gateway route table. The VPC's own route table still needs a route pointing to the gateway.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the fix in order.",
+        items: [
+          { id: "test", label: "From an office PC, run Resolve-DnsName and confirm a private 10.10 address comes back" },
+          { id: "forward", label: "Add the conditional forwarder on the office DNS servers" },
+          { id: "link", label: "Link the private DNS zone to vnet-hub" },
+          { id: "resolver", label: "Create the resolver and its inbound endpoint in the dedicated subnet" },
+          { id: "ruleset", label: "Create the outbound endpoint and a ruleset for corp.example.com, then link it to the spokes" },
+        ],
+        answer: ["link", "resolver", "ruleset", "forward", "test"],
+        explanation:
+          "Lesson 3: the zone link and the resolver have to exist before anything can forward to them, the ruleset gives Azure the way back to office names, and the office forwarder is the last change. Testing from a real office PC proves the whole path.",
+      },
+    ],
+  },
 ];
