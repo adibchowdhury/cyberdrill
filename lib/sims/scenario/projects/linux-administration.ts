@@ -5141,4 +5141,144 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "centralised-authentication",
+    slug: "join-servers-to-the-company-directory",
+    ticket: {
+      id: "CHG-3051",
+      title: "Join Servers to the Company Directory",
+      priority: "High",
+      from: "Rosa Delgado, Security Analyst",
+      request:
+        "Join server app02 to the directory so staff log in with company credentials. Keep one local break-glass account, only let the linux-admins group in, and work out why a new hire cannot log in yet.",
+      requirements: [
+        "Use the evidence on this page: Rosa's note, the failed join output and the SSSD configuration draft.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Rosa's note",
+        kind: "email",
+        body:
+          "Subject: app02 and the directory\n\nHi,\nEvery server keeps its own local accounts and I found three leavers still active on app01. The domain is example.com and its Kerberos realm is EXAMPLE.COM. Please join app02 using SSSD so staff use their company password. Keep one local administrator in case the directory is down, and make sure only the linux-admins group can log in to app02, not all 400 staff.\nThanks, Rosa",
+      },
+      {
+        id: "join",
+        title: "First attempt on app02",
+        kind: "log",
+        body:
+          "$ realm discover example.com\n * Couldn't find domain example.com\n\n$ cat /etc/resolv.conf\nnameserver 8.8.8.8\n\n$ chronyc tracking | grep 'System time'\nSystem time     : 412.870011 seconds slow of NTP time",
+      },
+      {
+        id: "sssd",
+        title: "Draft /etc/sssd/sssd.conf on app02",
+        kind: "log",
+        body:
+          "[sssd]\nservices = nss, pam\ndomains = example.com\n\n[domain/example.com]\nid_provider = ldap\nauth_provider = ldap\nldap_uri = ldap://ldap.example.com\nldap_search_base = dc=example,dc=com\ncache_credentials = True\n\n$ ls -l /etc/sssd/sssd.conf\n-rw-r--r-- 1 root root 241 Dec 18 09:12 /etc/sssd/sssd.conf\n$ systemctl status sssd\n sssd.service - System Security Services Daemon\n   Active: failed (Result: exit-code)\n sssd[612]: Config file is world readable.",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which are real problems with local accounts on every server that a central directory solves? Choose all that apply.",
+        options: [
+          { id: "a", label: "Leavers must be removed on every server, and one forgotten account stays a way in." },
+          { id: "b", label: "The same person can have different UIDs on different servers, which breaks file ownership on shared storage." },
+          { id: "c", label: "Passwords change in one place and apply everywhere, so there is one account to disable." },
+          { id: "d", label: "Local accounts cannot have passwords." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 1: with local accounts each server has its own /etc/passwd, so removing a user means touching every server and UIDs can disagree. A directory gives one account, one password and one place to disable access. Local accounts can of course have passwords.",
+      },
+      {
+        id: "first",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps to get app02 ready to join and then join it in a sensible order.",
+        items: [
+          { id: "join", label: "sudo realm join --user=administrator example.com" },
+          { id: "dns", label: "Point the server at the domain's DNS servers so realm discover can find the domain" },
+          { id: "time", label: "Fix the clock with chrony so it is within five minutes of the domain controller" },
+          { id: "discover", label: "realm discover example.com" },
+          { id: "verify", label: "realm list, then id alice@example.com" },
+        ],
+        answer: ["dns", "time", "discover", "join", "verify"],
+        explanation:
+          "Lesson 4: realm discover finds the domain through DNS SRV records, so DNS comes first. Kerberos fails when the clock is more than five minutes out (app02 is about 413 seconds slow, over the limit). Then discover, join, and verify with realm list and id.",
+      },
+      {
+        id: "dnsfault",
+        kind: "single",
+        lesson: 5,
+        prompt: "Why did realm discover example.com fail with \"Couldn't find domain\"?",
+        options: [
+          { id: "a", label: "The server resolves through 8.8.8.8, a public resolver that cannot answer the domain's internal SRV records such as _ldap._tcp.example.com." },
+          { id: "b", label: "The realm name must be typed in lower case in Kerberos commands." },
+          { id: "c", label: "sssd is stopped, so realm cannot run." },
+          { id: "d", label: "LDAP uses port 636 so port 389 is closed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 4 and 5: realm discover looks up SRV records in DNS, so the server must use the domain's DNS servers. Check with dig +short SRV _ldap._tcp.example.com before blaming anything else.",
+      },
+      {
+        id: "sssdfix",
+        kind: "multi",
+        lesson: 3,
+        prompt: "SSSD will not start and the draft sends passwords in clear text. Which fixes are needed in the draft? Choose all that apply.",
+        options: [
+          { id: "a", label: "chmod 600 /etc/sssd/sssd.conf, owned by root, because SSSD refuses a world-readable file." },
+          { id: "b", label: "Change ldap_uri to ldaps://ldap.example.com (or use StartTLS) so the password is encrypted." },
+          { id: "c", label: "Restart sssd after the change, for example with systemctl restart sssd." },
+          { id: "d", label: "Delete cache_credentials so users can never log in offline." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: sssd.conf must be root-owned with mode 600, which is what the log says. Lesson 2: a plain ldap:// bind exposes the password, so use LDAPS or StartTLS. Edits only take effect after restarting sssd. cache_credentials is what lets people who logged in before still authenticate offline.",
+      },
+      {
+        id: "access",
+        kind: "single",
+        lesson: 4,
+        prompt: "After the join, all 400 staff can log in to app02. How do you allow only linux-admins?",
+        options: [
+          { id: "a", label: "sudo realm deny --all, then sudo realm permit --groups 'linux-admins@example.com'." },
+          { id: "b", label: "Delete /etc/krb5.keytab so other users cannot use Kerberos." },
+          { id: "c", label: "Edit /etc/passwd by hand and remove the other users." },
+          { id: "d", label: "Do nothing, because a join already limits logins to administrators." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: by default any domain user may log in after a join. realm deny --all followed by realm permit --groups limits it. Deleting the keytab would break the machine's own trust in the domain, and directory users are not in /etc/passwd anyway.",
+      },
+      {
+        id: "newhire",
+        kind: "table",
+        lesson: 5,
+        prompt: "A new hire, Sam, cannot log in. Match each check result to the layer it points at.",
+        columns: ["Layer"],
+        rows: [
+          { id: "r-id", label: "getent passwd sam@example.com returns nothing", cells: [{ id: "c-id", column: "Layer" }] },
+          { id: "r-auth", label: "id sam works but the password is rejected after a password reset today", cells: [{ id: "c-auth", column: "Layer" }] },
+          { id: "r-acc", label: "Sam is not in linux-admins and the log says access denied by realm permit", cells: [{ id: "c-acc", column: "Layer" }] },
+          { id: "r-cache", label: "Sam was added to linux-admins 10 minutes ago but id sam still shows the old groups", cells: [{ id: "c-cache", column: "Layer" }] },
+        ],
+        options: [
+          { id: "identity", label: "Identity: SSSD cannot find the user (check DNS, the domain status and the search base)" },
+          { id: "authn", label: "Authentication: the credential or Kerberos ticket is wrong or expired" },
+          { id: "access", label: "Access: a permit or access rule refuses a valid user" },
+          { id: "cache", label: "Stale SSSD cache: run sss_cache -E" },
+        ],
+        answer: { "c-id": "identity", "c-auth": "authn", "c-acc": "access", "c-cache": "cache" },
+        explanation:
+          "Lesson 5: work from the bottom up. No result from getent means identity, not authentication. A user that exists but fails is authentication. A valid user refused by a permit rule is access. SSSD returns cached data until it expires, so sss_cache -E clears it after a server-side group change.",
+      },
+    ],
+  },
 ];
