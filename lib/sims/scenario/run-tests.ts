@@ -1364,6 +1364,25 @@ test("migration wave lab: the mistakes the lessons warn about are rejected", () 
   assert.equal(isCorrect(part("data"), { orders: "online", reporting: "offline", archive: "network" }), false);
 });
 
+test("Server build automation lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "infrastructure-automation", "automate-server-builds")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Automating everything at once and automating what nobody understands are rejected.
+  assert.equal(isCorrect(part("strategy"), ["a", "b", "c", "d", "e"]), false);
+  assert.equal(isCorrect(part("draftfix"), ["a", "b", "c", "d"]), false);
+  // Silent failures and untested bulk changes are not "at scale".
+  assert.equal(isCorrect(part("scale"), "c"), false);
+  assert.equal(isCorrect(part("scale"), "d"), false);
+  assert.equal(isCorrect(part("pwsh"), { "keep-u": "session", "preview-u": "whatif", "stop-u": "silent" }), false);
+  // Plain-text passwords and win_shell everywhere are rejected.
+  assert.equal(isCorrect(part("ansible"), ["a", "b", "c", "d", "e"]), false);
+  // Merging before review is the wrong order.
+  assert.equal(isCorrect(part("git"), ["branch", "edit", "commit", "merge", "pr"]), false);
+  assert.equal(isCorrect(part("drift"), "b"), false);
+});
+
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
