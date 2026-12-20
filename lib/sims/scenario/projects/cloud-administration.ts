@@ -12980,4 +12980,267 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "patching-and-update-management",
+    slug: "patch-the-servers-monthly",
+    ticket: {
+      id: "REQ-3050",
+      title: "Patch the Servers Monthly",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "Three servers are four months behind on patches and one of them faces the internet. Please fix that, and make patching routine so it does not happen again.",
+      requirements: [
+        "A monthly maintenance window, agreed with the owners",
+        "A test group patched first, then production",
+        "A way to report servers that are not compliant",
+        "Clear reboot rules, so the shop never loses both web servers at once",
+        "Complete all parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Nina's note",
+        kind: "email",
+        body:
+          "Subject: Patching\n\nHi,\nThe vulnerability scan flagged three servers. vm-web01 faces the internet and is missing a security update for a flaw that is known to be exploited. Last time someone patched by hand, both web servers rebooted together and the shop was down for ten minutes. I would like the work to be repeatable, with a quiet slot agreed with the shop team. Nobody has told me whether the cloud provider patches our virtual machines, so I assumed it did.\nThanks, Nina",
+      },
+      {
+        id: "inventory",
+        title: "Server inventory",
+        kind: "table",
+        body:
+          "Server | OS | Environment | Exposure | Last patched | Tags\nvm-web01 | Windows Server | prod | internet-facing | 4 months ago | patch-ring=2, owner=shop\nvm-web02 | Windows Server | prod | internet-facing | 4 months ago | patch-ring=2, owner=shop\nvm-app01 | Ubuntu | prod | internal | 4 months ago | patch-ring=2, owner=shop\nvm-test01 | Windows Server | test | internal | 3 weeks ago | patch-ring=1, owner=shop\nvm-dev01 | Ubuntu | dev | internal | 2 weeks ago | patch-ring=1, owner=shop\nvm-batch01 | Windows Server | prod | internal | not assessed | (no patch-ring tag)\nsqldb-orders | Azure SQL Database | prod | private endpoint | managed by the provider | owner=shop",
+      },
+      {
+        id: "assess",
+        title: "Assessment of vm-web01",
+        kind: "log",
+        body:
+          "$ az vm assess-patches --resource-group rg-shop-prod --name vm-web01\n\nstatus: Succeeded\ncriticalAndSecurityPatchCount: 4\notherPatchCount: 11\nrebootPending: false\n\nThe VM's patch mode is Manual, so Update Manager scheduled runs have skipped it for three months.",
+      },
+      {
+        id: "shop",
+        title: "Shop team's constraints",
+        kind: "note",
+        body:
+          "Traffic is lowest on Saturday from 02:00 to 05:00 UK time. The shop runs on vm-web01 and vm-web02 behind a load balancer: one of them must always be serving. An update plus a reboot takes about 40 minutes per server. The company is in the UK, so the clocks change in spring and autumn.",
+      },
+    ],
+    parts: [
+      {
+        id: "responsibility",
+        kind: "table",
+        lesson: 1,
+        prompt: "Nina assumed the provider patches everything. Who patches each of these?",
+        columns: ["Resource", "Who patches it"],
+        rows: [
+          { id: "r1", label: "vm-web01 guest operating system", cells: [{ id: "r1", column: "Who patches it" }] },
+          { id: "r3", label: "The system underneath sqldb-orders (Azure SQL Database)", cells: [{ id: "r3", column: "Who patches it" }] },
+          { id: "r2", label: "Software installed on vm-app01", cells: [{ id: "r2", column: "Who patches it" }] },
+        ],
+        options: [
+          { id: "us", label: "The customer (us)" },
+          { id: "provider", label: "The cloud provider" },
+          { id: "nobody", label: "Nobody: it never needs patching" },
+        ],
+        answer: { r1: "us", r3: "provider", r2: "us" },
+        explanation:
+          "Lesson 1: for virtual machines you patch the guest operating system and the software on it. For platform services such as Azure SQL Database the provider patches the underlying system, though you may still choose maintenance timing or engine versions.",
+      },
+      {
+        id: "priority",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which server should be patched first, if everything cannot happen at once?",
+        options: [
+          { id: "a", label: "vm-dev01, because it is the safest to test on." },
+          { id: "b", label: "vm-web01 and vm-web02: internet-facing and missing a security update for a known-exploited flaw. They still go through the test ring first, then in turn." },
+          { id: "c", label: "sqldb-orders, because databases matter most." },
+          { id: "d", label: "Whichever server is alphabetically first." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: priority comes from the severity, whether the machine is exposed to the internet and whether the flaw is known to be exploited. Urgency does not remove the process: lesson 5 still tests first and does not patch both web servers at once.",
+      },
+      {
+        id: "inventorygap",
+        kind: "single",
+        lesson: 1,
+        prompt: "vm-batch01 has never been assessed and has no patch-ring tag. What does that tell you?",
+        options: [
+          { id: "a", label: "It is fine, because it appears in no report." },
+          { id: "b", label: "It is a forgotten machine: tag it, assess it and bring it into a ring, or it will quietly fall out of the reports." },
+          { id: "c", label: "It is patched by the provider." },
+          { id: "d", label: "It should be deleted without asking its owner." },
+        ],
+        answer: "b",
+        explanation:
+          "Lessons 1 and 4: without an inventory, forgotten machines never get updates, and machines that are unassessed or unreachable fall out of compliance reports. Consistent tagging also makes patching manageable.",
+      },
+      {
+        id: "commands",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each command to what it does.",
+        columns: ["Command", "What it does"],
+        rows: [
+          { id: "c1", label: "az vm assess-patches", cells: [{ id: "c1", column: "What it does" }] },
+          { id: "c2", label: "az vm install-patches", cells: [{ id: "c2", column: "What it does" }] },
+          { id: "c3", label: "az maintenance configuration create (scope InGuestPatch)", cells: [{ id: "c3", column: "What it does" }] },
+          { id: "c4", label: "az snapshot create", cells: [{ id: "c4", column: "What it does" }] },
+        ],
+        options: [
+          { id: "scan", label: "Scans for missing updates without installing them" },
+          { id: "install", label: "Installs updates now, with a time limit and a reboot setting" },
+          { id: "schedule", label: "Defines a recurring patching schedule and its scope" },
+          { id: "recovery", label: "Takes a recovery point of a disk before the change" },
+          { id: "delete", label: "Removes the update source from the VM" },
+        ],
+        answer: { c1: "scan", c2: "install", c3: "schedule", c4: "recovery" },
+        explanation:
+          "Lessons 2, 3 and 5: assessment checks, installation applies, a maintenance configuration is the schedule, and a snapshot is the recovery point you take before patching.",
+      },
+      {
+        id: "mode",
+        kind: "single",
+        lesson: 6,
+        prompt: "The assessment of vm-web01 says its patch mode is Manual and scheduled runs skip it. What should be changed?",
+        options: [
+          { id: "a", label: "Set the patch orchestration mode to Azure-orchestrated (AutomaticByPlatform) so Update Manager can act, and turn on periodic assessment." },
+          { id: "b", label: "Leave it on Manual and patch by hand when someone remembers." },
+          { id: "c", label: "Rename the VM so the schedule picks it up." },
+          { id: "d", label: "Open port 3389 to the internet so updates can be pushed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: for scheduled patching with Update Manager the mode must allow Azure to act. Leaving it on a mode that blocks installation is the reason scheduled runs skip a machine. Periodic assessment then keeps compliance data current about every 24 hours.",
+      },
+      {
+        id: "scope",
+        kind: "single",
+        lesson: 6,
+        prompt: "How should the schedule select the machines in each ring, so new servers are picked up automatically?",
+        options: [
+          { id: "a", label: "Name each VM in the schedule by hand." },
+          { id: "b", label: "Use a dynamic scope that selects by the patch-ring tag." },
+          { id: "c", label: "Create one schedule per VM." },
+          { id: "d", label: "Select every subscription with no filter, including dev." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 6: dynamic scopes select machines by subscription, resource group, location or tag when the schedule runs, so a new machine tagged patch-ring=2 joins the right schedule. Selecting by name means new servers are never patched.",
+      },
+      {
+        id: "window",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which choices make a good production window for the shop? Choose all that apply.",
+        options: [
+          { id: "slot", label: "Saturday 02:00 to 05:00 UK time, agreed with the shop team, with the time zone stated" },
+          { id: "stagger", label: "vm-web01 and vm-web02 in different windows, or patched one at a time, so one always serves" },
+          { id: "length", label: "A window long enough for the update and a reboot (about 40 minutes per server) and short enough not to overrun" },
+          { id: "same", label: "Every server in the same window, so everything is finished at once" },
+          { id: "silent", label: "No notice to the service desk, to avoid worrying anyone" },
+        ],
+        answer: ["slot", "stagger", "length"],
+        explanation:
+          "Lesson 3: choose low-traffic hours with the application owner, state the time zone, stagger a pair so the service stays up, and size the window for the update and the reboot. One window for everyone puts every service down at the same moment, and the people who will see the outage should be told.",
+      },
+      {
+        id: "reboot",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which reboot rule fits the shop?",
+        options: [
+          { id: "a", label: "Reboot setting IfRequired, with the two web servers in separate runs so only one restarts at a time." },
+          { id: "b", label: "Never reboot, so there is no downtime." },
+          { id: "c", label: "Always reboot every server together at the end of the window." },
+          { id: "d", label: "Reboot only when a user complains." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 2 and 3: reboot when an update needs it and stagger machines so a service with two web servers always has one running. Updates that need a restart do not take effect until it happens.",
+      },
+      {
+        id: "baseline",
+        kind: "single",
+        lesson: 4,
+        prompt: "The security team wants Critical and Security updates approved, but not on the day they are released. What should the baseline include?",
+        options: [
+          { id: "a", label: "An approval rule for those classifications with an approval delay of several days, such as 7." },
+          { id: "b", label: "Instant approval of every update, so no machine falls behind." },
+          { id: "c", label: "A permanent rejection of every update that ever caused a problem." },
+          { id: "d", label: "The same baseline for dev and production, with no differences." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a delay gives early problems with an update time to appear before it reaches your machines. Approving everything instantly gives no testing time, a permanent rejection is never revisited, and development and production deserve separate baselines.",
+      },
+      {
+        id: "compliance",
+        kind: "multi",
+        lesson: 4,
+        prompt: "What should Nina's compliance report include? Choose all that apply.",
+        options: [
+          { id: "per", label: "Compliance per environment and owner, not only one overall figure" },
+          { id: "exposed", label: "The internet-facing servers called out, so one server far behind is not hidden in the average" },
+          { id: "unreach", label: "Machines that are off, unassessed or unreachable, with an owner and a fix date" },
+          { id: "avg", label: "Only the overall percentage, to keep it short" },
+        ],
+        answer: ["per", "exposed", "unreach"],
+        explanation:
+          "Lessons 4 and 5: report compliance per environment and owner, watch the one exposed server that is far behind, and give machines that cannot patch a ticket, an owner and a date rather than silence. A single overall score hides all of that.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the monthly patching cycle in order for the production web servers.",
+        items: [
+          { id: "pilot", label: "Patch vm-web01, check its health, then patch vm-web02" },
+          { id: "snapshot", label: "Take a recovery point of each machine and write the rollback step into the change ticket" },
+          { id: "test", label: "Patch the test ring (patch-ring=1) and check the application, not just the boot" },
+          { id: "record", label: "Read the run history, review compliance and record what was installed and when" },
+          { id: "assess", label: "Assess every machine for missing updates" },
+        ],
+        answer: ["assess", "test", "snapshot", "pilot", "record"],
+        explanation:
+          "Lessons 5 and 6: assess, patch the test ring first, take recovery points before production, roll out in stages and check health between them, then read the history and record the result.",
+      },
+      {
+        id: "rollback",
+        kind: "single",
+        lesson: 5,
+        prompt: "An update breaks the application on vm-app01 (Ubuntu). What is the reliable rollback?",
+        options: [
+          { id: "a", label: "Uninstall the package updates one by one, because every Linux update can be cleanly reversed." },
+          { id: "b", label: "Restore the disk snapshot or redeploy from the recovery point taken before patching." },
+          { id: "c", label: "Wait to see whether the problem goes away." },
+          { id: "d", label: "Patch it again with the same update." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: Windows updates can often be uninstalled, but many Linux package updates cannot be cleanly reversed, so restoring a snapshot or redeploying is the reliable rollback. That is why the recovery point comes before the window starts.",
+      },
+      {
+        id: "hotpatch",
+        kind: "multi",
+        lesson: 6,
+        prompt: "The team asks whether hotpatching would end reboots. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "baseline", label: "In baseline months (four a year) a cumulative update is installed and the machine must reboot." },
+          { id: "between", label: "In the months between, supported Windows Server machines install security updates without a restart." },
+          { id: "prereq", label: "It needs supported machines and prerequisites, and the current Microsoft documentation should be checked." },
+          { id: "skip", label: "It removes the need for assessment, a test ring and a rollback plan." },
+          { id: "linux", label: "It also applies to Ubuntu servers such as vm-app01." },
+        ],
+        answer: ["baseline", "between", "prereq"],
+        explanation:
+          "Lesson 6: hotpatching installs some Windows security updates without a reboot in the months between baseline months, on supported Windows Server only. It is not a way to skip planning, and Linux machines continue to use ordinary package updates.",
+      },
+    ],
+  },
 ];
