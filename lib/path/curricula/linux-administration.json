@@ -4101,7 +4101,7 @@
             "slug": "make-a-backup-script-safe-to-run-unattended",
             "title": "Make a Backup Script Safe to Run Unattended",
             "scenario": "The backup script fails silently.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
