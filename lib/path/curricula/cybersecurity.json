@@ -6123,7 +6123,7 @@
             "slug": "build-a-risk-register",
             "title": "Build a Risk Register",
             "scenario": "The board asks for the top ten security risks. Score them and recommend how to treat each.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

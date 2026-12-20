@@ -12893,4 +12893,264 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "risk-assessment-and-management",
+    slug: "build-a-risk-register",
+    ticket: {
+      id: "REQ-4063",
+      title: "Build a Risk Register",
+      priority: "Normal",
+      from: "Priya Nair, Chief Operating Officer, Northwind Dental Group",
+      request:
+        "The board wants our top security risks, scored, with a plan for each. Build the first version of the register from what we already know and show me how to present it.",
+      requirements: [
+        "Use the evidence on this page: Priya's email, the asset inventory, the findings, the scoring scale and the draft register.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Priya's email",
+        kind: "email",
+        body:
+          "Subject: Board wants the top risks\n\nHi,\nAt the next board meeting I have to answer \"what are our biggest security risks and what are we doing about them?\" Tom keeps sending me scanner reports and I cannot tell which matter. I would like a register I can keep: each risk scored the same way, an owner, and a decision for each. Our insurer renews next quarter, so they will ask to see it too. I want to bring decisions to the board, not a wall of detail.\nThanks, Priya",
+      },
+      {
+        id: "assets",
+        title: "Asset inventory (agreed with owners)",
+        kind: "table",
+        body:
+          "Asset                                         Owner        Value\nPatient records system (9 clinics)            Dr Hana Osei High\nImaging archive (X-rays)                      Tom Brandt   High, replacement value 300,000\nBooking and reminders (third-party service)   Lena Fox     Medium\nThree staff with domain administrator rights  Tom Brandt   High\nPublic website, 192.0.2.10 (brochure only)    Ana Cruz     Low\nLegacy FTP server, 198.51.100.20              Tom Brandt   Low\nGuest printers in waiting rooms               Lena Fox     Low",
+      },
+      {
+        id: "findings",
+        title: "What we already know",
+        kind: "table",
+        body:
+          "F1  Scanner: 14 high findings on the public website host (192.0.2.10), a brochure site with no patient data.\nF2  Configuration review: the VPN asks for a password only. No multi-factor authentication.\nF3  Incident tickets: two staff passwords were phished last year; both were reset before any misuse. Phishing of this kind has happened about once a year.\nF4  Threat report: criminal groups that target dental and healthcare groups use ransomware. Two sister groups were hit in the last two years. Our backups have never been restored as a test.\nF5  Audit finding: the legacy FTP server (198.51.100.20) has not been used for 18 months. It only held old lab results for a handful of patients and is reachable from the internal network only.\nF6  Guest printers run old firmware. The printers are on a separate guest network.",
+      },
+      {
+        id: "scale",
+        title: "Northwind scoring scale",
+        kind: "note",
+        body:
+          "Likelihood: 1 less than once in 10 years, 2 once in 3 to 10 years, 3 once in 1 to 3 years, 4 once or more a year, 5 more than once a month.\nImpact: 1 under an hour of disruption and no data lost, 2 a few hours at one clinic, 3 a day of disruption at one clinic or a handful of records, 4 over a day of downtime or a reportable breach, 5 all clinics stop for days.\nScore = likelihood x impact. Bands: 1 to 5 Low, 6 to 11 Medium, 12 to 19 High, 20 to 25 Critical.",
+      },
+      {
+        id: "register",
+        title: "Draft register so far",
+        kind: "table",
+        body:
+          "ID    Risk                                                   Owner       Likelihood  Impact\nR-01  Ransomware on the file and imaging servers             Tom Brandt  (to score)  (to score)\nR-02  Stolen password used on the VPN, no MFA                Tom Brandt  (to score)  (to score)\nR-03  Legacy FTP server left running                         Tom Brandt  2           3\nR-04  Old firmware on guest printers                         Lena Fox    2           1\nImaging archive: replacement value 300,000. A breach is expected to destroy 40% of it. Tom estimates one such event every 5 years. A vendor quotes an immutable backup service for the archive at 60,000 a year.",
+      },
+    ],
+    parts: [
+      {
+        id: "terms",
+        kind: "table",
+        lesson: 1,
+        prompt: "Tom's reports and Priya's questions use the same words for different things. For each item, pick what it is.",
+        columns: ["Item", "What it is"],
+        rows: [
+          { id: "records", label: "The patient records system", cells: [{ id: "records", column: "What it is" }] },
+          { id: "crews", label: "Criminal groups that use ransomware against dental groups", cells: [{ id: "crews", column: "What it is" }] },
+          { id: "nomfa", label: "The VPN asks for a password only", cells: [{ id: "nomfa", column: "What it is" }] },
+          { id: "chance", label: "The chance that a stolen password is used on the VPN to read patient records, and how bad that would be", cells: [{ id: "chance", column: "What it is" }] },
+          { id: "after", label: "What is left once MFA is enforced on the VPN", cells: [{ id: "after", column: "What it is" }] },
+        ],
+        options: [
+          { id: "asset", label: "Asset" },
+          { id: "threat", label: "Threat" },
+          { id: "vuln", label: "Vulnerability" },
+          { id: "risk", label: "Risk" },
+          { id: "residual", label: "Residual risk" },
+        ],
+        answer: { records: "asset", crews: "threat", nomfa: "vuln", chance: "risk", after: "residual" },
+        explanation:
+          "Lessons 1 and 2: an asset is something of value, a threat is something that could cause harm, and a vulnerability is a weakness. Risk is the likelihood of harm combined with its impact. Residual risk is what remains after controls, and it never reaches zero. Calling a vulnerability a risk is the mistake that turns a scanner report into a supposed risk assessment.",
+      },
+      {
+        id: "inventory",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Tom is extending the asset inventory before anything is scored. Which are right? Choose all that apply.",
+        options: [
+          { id: "all", label: "Include data, third-party services and people with privileged access, not only servers" },
+          { id: "owner", label: "Agree each asset's High, Medium or Low value with its owner" },
+          { id: "evidence", label: "Pull in existing evidence such as scan results, incident tickets and audit findings" },
+          { id: "servers", label: "List only the servers, because data and people cannot be hacked" },
+          { id: "secalone", label: "Let the security team set every asset's value alone, since the business would only argue" },
+        ],
+        answer: ["all", "owner", "evidence"],
+        explanation:
+          "Lesson 2: the inventory starts with assets and includes data, third-party services and people with privileged access. Asset value is agreed with the owner, not guessed by security alone, and existing evidence feeds the work. Listing only servers is the first mistake the lesson warns about.",
+      },
+      {
+        id: "scenario",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which finding, written up for the register, is a usable risk scenario with a threat, a vulnerability and an asset?",
+        options: [
+          { id: "a", label: "The public website host has 14 high findings on the scanner report" },
+          { id: "b", label: "Criminal groups target dental and healthcare groups with ransomware" },
+          { id: "c", label: "An attacker who phishes a staff password could use the VPN, which has no MFA, to read patient records" },
+          { id: "d", label: "The patient records system is High value to the business" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 2: a usable scenario joins a threat acting on a vulnerability in an asset. Option a is a vulnerability list with no link to an asset that matters (the website holds no patient data), b is a threat alone and d is an asset alone. If one part is missing, it is not yet a risk.",
+      },
+      {
+        id: "levels",
+        kind: "table",
+        lesson: 3,
+        prompt: "Score the two unscored register rows (R-03 and R-04 already have their scores) against Northwind's scale and the findings. Pick a likelihood and an impact for each.",
+        columns: ["Likelihood", "Impact"],
+        rows: [
+          {
+            id: "r01",
+            label: "R-01 Ransomware on the file and imaging servers (sister groups hit in two years, backups never restored, all clinics stop for days)",
+            cells: [
+              { id: "r01l", column: "Likelihood" },
+              { id: "r01i", column: "Impact" },
+            ],
+          },
+          {
+            id: "r02",
+            label: "R-02 Stolen password used on the VPN (phishing about once a year, reaches patient records, a reportable breach)",
+            cells: [
+              { id: "r02l", column: "Likelihood" },
+              { id: "r02i", column: "Impact" },
+            ],
+          },
+        ],
+        options: [
+          { id: "n1", label: "1" },
+          { id: "n2", label: "2" },
+          { id: "n3", label: "3" },
+          { id: "n4", label: "4" },
+          { id: "n5", label: "5" },
+        ],
+        answer: { r01l: "n3", r01i: "n5", r02l: "n4", r02i: "n4" },
+        explanation:
+          "Lesson 3: use the written scale so two people get the same result. Ransomware has hit peers but not Northwind, so once in 1 to 3 years (3), and all clinics stopping for days is impact 5. Phishing about once a year is likelihood 4, and a reportable breach is impact 4. Record the one-line reasoning for each score so someone can challenge it later.",
+      },
+      {
+        id: "score",
+        kind: "table",
+        lesson: 3,
+        prompt: "Multiply likelihood by impact for each row and pick the score and its band from the scale. Do not add the two numbers.",
+        columns: ["Score", "Band"],
+        rows: [
+          { id: "s01", label: "R-01: likelihood 3, impact 5", cells: [{ id: "s01s", column: "Score" }, { id: "s01b", column: "Band" }] },
+          { id: "s02", label: "R-02: likelihood 4, impact 4", cells: [{ id: "s02s", column: "Score" }, { id: "s02b", column: "Band" }] },
+          { id: "s03", label: "R-03: likelihood 2, impact 3", cells: [{ id: "s03s", column: "Score" }, { id: "s03b", column: "Band" }] },
+          { id: "s04", label: "R-04: likelihood 2, impact 1", cells: [{ id: "s04s", column: "Score" }, { id: "s04b", column: "Band" }] },
+        ],
+        options: [
+          { id: "p2", label: "2" },
+          { id: "p6", label: "6" },
+          { id: "p8", label: "8" },
+          { id: "p15", label: "15" },
+          { id: "p16", label: "16" },
+          { id: "p20", label: "20" },
+          { id: "low", label: "Low" },
+          { id: "medium", label: "Medium" },
+          { id: "high", label: "High" },
+          { id: "critical", label: "Critical" },
+        ],
+        answer: { s01s: "p15", s01b: "high", s02s: "p16", s02b: "high", s03s: "p6", s03b: "medium", s04s: "p2", s04b: "low" },
+        explanation:
+          "Lesson 3: risk = likelihood x impact, and a heat map turns the score into Low, Medium, High or Critical. 3 x 5 = 15 and 4 x 4 = 16 are both High, 2 x 3 = 6 is Medium and 2 x 1 = 2 is Low. Remember these are structured opinions, not facts, and the scale is what makes them comparable.",
+      },
+      {
+        id: "ale",
+        kind: "single",
+        lesson: 3,
+        prompt: "For the imaging archive, use the figures on the draft register page. What is the annualised loss expectancy (ALE), and what does it say about the 60,000 a year backup service?",
+        options: [
+          { id: "a", label: "SLE 120,000 x ARO 0.2 = ALE 24,000 a year; on this number alone, a 60,000 a year control is not good value" },
+          { id: "b", label: "SLE 120,000, so the ALE is 120,000 and the 60,000 control clearly pays for itself" },
+          { id: "c", label: "300,000 x ARO 0.2 = ALE 60,000 a year, which exactly matches the control, so buy it" },
+          { id: "d", label: "SLE 120,000 x ARO 5 = ALE 600,000 a year, so the control is a bargain" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: SLE = asset value x exposure factor = 300,000 x 40% = 120,000. One event every 5 years gives an ARO of 0.2, so ALE = SLE x ARO = 24,000 a year. A control costing 60,000 a year would not be good value on that number alone. Using the asset value instead of the SLE, or an ARO of 5 instead of 0.2, are the usual slips, and the inputs are estimates, not facts.",
+      },
+      {
+        id: "treat",
+        kind: "table",
+        lesson: 4,
+        prompt: "Choose the treatment that fits each situation.",
+        columns: ["Treatment"],
+        rows: [
+          { id: "mfa", label: "R-02: enforce MFA for every VPN user", cells: [{ id: "mfa", column: "Treatment" }] },
+          { id: "ftp", label: "R-03: shut down and retire the legacy FTP server nobody has used for 18 months", cells: [{ id: "ftp", column: "Treatment" }] },
+          { id: "printer", label: "R-04: a Low score on an isolated guest network, fixing it costs more than any loss, and Lena Fox signs a recorded decision", cells: [{ id: "printer", column: "Treatment" }] },
+          { id: "insure", label: "The part of a breach's financial cost Northwind could not absorb, covered by a cyber insurance policy", cells: [{ id: "insure", column: "Treatment" }] },
+        ],
+        options: [
+          { id: "reduce", label: "Reduce" },
+          { id: "accept", label: "Accept" },
+          { id: "transfer", label: "Transfer" },
+          { id: "avoid", label: "Avoid" },
+        ],
+        answer: { mfa: "reduce", ftp: "avoid", printer: "accept", insure: "transfer" },
+        explanation:
+          "Lesson 4: reduce adds or improves controls so likelihood or impact falls, avoid stops the activity that creates the risk (retiring a legacy system), accept is a recorded decision to live with a low risk, and transfer moves part of the financial impact to another party. Insurance transfers cost only, so responsibility and reputation stay with Northwind.",
+      },
+      {
+        id: "decisions",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Tom suggests a few ways to finish the treatment column. Which are right? Choose all that apply.",
+        options: [
+          { id: "record", label: "Record any acceptance as a decision made by someone with authority, not by silence" },
+          { id: "options", label: "For high risks, propose at least two options with cost and effect, and let the risk owner choose" },
+          { id: "residual", label: "After treatment, estimate the residual risk and check it is within the risk appetite leadership has set" },
+          { id: "review", label: "Review accepted risks on a schedule, because conditions change" },
+          { id: "quiet", label: "Accept R-02 without telling Priya, because rolling out MFA is inconvenient" },
+          { id: "insured", label: "Once the insurance policy is bought, mark R-01 as closed" },
+        ],
+        answer: ["record", "options", "residual", "review"],
+        explanation:
+          "Lesson 4: acceptance must be a recorded decision by someone with authority, high risks get options with cost and effect, residual risk is checked against appetite (and treated again if it is outside it), and accepted risks are reviewed. Accepting a risk because the fix is inconvenient, and buying insurance and assuming the problem is solved, are both mistakes the lesson warns about.",
+      },
+      {
+        id: "register",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Priya will keep this register after you finish. Which are right for keeping it useful? Choose all that apply.",
+        options: [
+          { id: "fields", label: "Each entry has an ID, description, asset, owner, likelihood, impact, score, treatment and status, residual risk and a review date" },
+          { id: "current", label: "Review it on a fixed schedule, and also after incidents, major changes, new suppliers and new threats" },
+          { id: "links", label: "Link each entry to its evidence and work item, such as the ticket that implements the fix" },
+          { id: "access", label: "Keep it in a shared, access-controlled place, because it describes our weaknesses" },
+          { id: "once", label: "Build it once for the insurer and review it again at the next renewal" },
+          { id: "wide", label: "Put the full register on the staff intranet so everyone can see every weakness" },
+        ],
+        answer: ["fields", "current", "links", "access"],
+        explanation:
+          "Lesson 5: a typical entry holds an ID, description, asset, owner, scores, treatment and status, residual risk and a review date. A register is useful only if it is current, linked to evidence and work items, and kept access-controlled. Building it once and never reviewing it, or sharing the whole thing widely, are the mistakes the lesson names.",
+      },
+      {
+        id: "board",
+        kind: "single",
+        lesson: 5,
+        prompt: "What should Priya take to the board?",
+        options: [
+          { id: "a", label: "The top risks sorted by score, a trend such as the percentage of critical patches overdue, and the decisions needed: approve funding, accept or reassign" },
+          { id: "b", label: "The full register of every row, so nothing is hidden" },
+          { id: "c", label: "Tom's scanner export, because it has the most detail" },
+          { id: "d", label: "The register with no recommendations, so the board forms its own view" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: boards want the top risks, trends and the decisions needed, not hundreds of rows. Sort by score, present the top ten with a key risk indicator, and ask for decisions. Presenting a register to leadership without recommendations is the mistake the lesson names, and technical teams, not the board, want the detail.",
+      },
+    ],
+  },
 ];
