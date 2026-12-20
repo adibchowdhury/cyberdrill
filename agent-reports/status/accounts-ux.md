@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-20T07:39:43Z
-updated: 2026-12-20T07:39:43Z
-finished: 2026-12-20T07:39:43Z
-task: Rebased 10 open sprint pull requests onto main (all conflicted in the network scenario lab file); at the pull request cap
+started: 2026-12-20T08:38:18Z
+updated: 2026-12-20T08:38:18Z
+finished: 2026-12-20T08:38:18Z
+task: Rebased 3 of 8 conflicting sprint pull requests onto main
 
-- 2026-12-20T07:39:43Z Resolved the shared scenario-lab file conflicts (kept both entries), test:sims passes on each, pushed #1171 #1169 #1167 #1146 #1143 #1141 #1131 #1130 #1129; #1056 was already rebased remotely
+- 2026-12-20T08:38:18Z Rebased #1129 #1141 #1131 (shared network scenario lab file conflicts, kept both sides); test:sims passes on each; 5 still conflict (#1130 #1146 #1167 #1169 #1171), next run
