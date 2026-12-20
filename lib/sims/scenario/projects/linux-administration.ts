@@ -4574,4 +4574,147 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "ansible-basics",
+    slug: "configure-three-servers-with-one-playbook",
+    ticket: {
+      id: "CHG-3049",
+      title: "Configure Three Servers With One Playbook",
+      priority: "Normal",
+      from: "Sam Okafor, Senior Sysadmin",
+      request:
+        "Use Ansible to install and enable chrony and a standard motd on three servers. Run it in check mode first, and the second real run should change nothing.",
+      requirements: [
+        "Use the evidence on this page: the change request, the inventory and the first run's output.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "request",
+        title: "Change request",
+        kind: "note",
+        body:
+          "Servers: web01 (192.0.2.11), web02 (192.0.2.12) and db01 (192.0.2.21). web01 and web02 run Ubuntu; db01 runs a RHEL-family system.\nEach needs chrony installed, started and enabled, and /etc/motd set to the standard message, owned by root with mode 0644.\nConfiguration must be repeatable and reviewable, not typed by hand on each server.",
+      },
+      {
+        id: "inventory",
+        title: "Draft inventory.ini and playbook",
+        kind: "log",
+        body:
+          "[web]\nweb01 ansible_host=192.0.2.11\nweb02 ansible_host=192.0.2.12\n\n[db]\ndb01 ansible_host=192.0.2.21\n\n---\n- name: Baseline\n  hosts: all\n  tasks:\n    - ansible.builtin.package:\n        name: chrony\n        state: present\n    - ansible.builtin.service:\n        name: chrony\n        state: started\n        enabled: true\n    - ansible.builtin.copy:\n        content: \"Authorised use only.\\n\"\n        dest: /etc/motd\n        mode: 0644\n    - ansible.builtin.shell: echo done >> /var/log/baseline.log",
+      },
+      {
+        id: "run",
+        title: "What happened on the first real run",
+        kind: "log",
+        body:
+          "TASK [ansible.builtin.package] ****\nfatal: [web01]: FAILED! => {\"msg\": \"This command has to be run under the root user.\"}\nfatal: [db01]: FAILED! => {\"msg\": \"This command has to be run under the root user.\"}\n\n(after fixing that) TASK [ansible.builtin.service] ****\nok: [web01]\nok: [web02]\nfatal: [db01]: FAILED! => {\"msg\": \"Could not find the requested service chrony: host\"}\n\nSecond run recap:\nweb01 : ok=4 changed=1 unreachable=0 failed=0\nweb02 : ok=4 changed=1 unreachable=0 failed=0",
+      },
+    ],
+    parts: [
+      {
+        id: "concepts",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "A colleague suggests installing Ansible on all three servers so each can configure itself. What is the correct setup?",
+        options: [
+          { id: "a", label: "Install Ansible on the control node only. It connects to the managed nodes over SSH and they need Python." },
+          { id: "b", label: "Install an Ansible agent on every server, because Ansible pulls its configuration from them." },
+          { id: "c", label: "Install Ansible on the managed nodes only and run it from the router." },
+          { id: "d", label: "Ansible needs no SSH and no Python on managed Linux nodes." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: Ansible is agentless and push-based. It is installed on the control node only, and managed Linux nodes need an SSH login and Python.",
+      },
+      {
+        id: "inventory",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps in order to get the control node ready to reach the three servers.",
+        items: [
+          { id: "ping", label: "ansible all -m ping" },
+          { id: "keygen", label: "ssh-keygen -t ed25519" },
+          { id: "inv", label: "Write inventory.ini with the web and db groups and ansible.cfg pointing at it" },
+          { id: "copy", label: "ssh-copy-id ansible@192.0.2.11 (and the other two hosts)" },
+        ],
+        answer: ["keygen", "copy", "inv", "ping"],
+        explanation:
+          "Lesson 2: create a key, copy it to each server, record the hosts in the inventory, and then ping to check Ansible can log in and find Python. The ping module is not an ICMP ping. Do not disable host key checking to silence a warning.",
+      },
+      {
+        id: "become",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The first run failed with 'This command has to be run under the root user' on package tasks. What fixes it?",
+        options: [
+          { id: "a", label: "Add become: true to the play (or -b on an ad-hoc command) so tasks run with sudo, and make sure the ansible user has sudo rights." },
+          { id: "b", label: "Put the root password in the inventory." },
+          { id: "c", label: "Replace the package task with shell: apt install chrony." },
+          { id: "d", label: "Set host_key_checking = False." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3 and 4: --become (or become: true) runs the task with elevated privileges. Passwords do not belong in an inventory, and shell tasks lose the module's idempotency.",
+      },
+      {
+        id: "service",
+        kind: "table",
+        lesson: 3,
+        prompt:
+          "db01 failed with 'Could not find the requested service chrony'. Match each host to the service name and the condition that fits it.",
+        columns: ["Service name", "Condition"],
+        rows: [
+          { id: "r-web", label: "web01 and web02 (Ubuntu)", cells: [{ id: "c-web-n", column: "Service name" }, { id: "c-web-w", column: "Condition" }] },
+          { id: "r-db", label: "db01 (RHEL-family)", cells: [{ id: "c-db-n", column: "Service name" }, { id: "c-db-w", column: "Condition" }] },
+        ],
+        options: [
+          { id: "chrony", label: "chrony" },
+          { id: "chronyd", label: "chronyd" },
+          { id: "deb", label: "when: ansible_facts['os_family'] == \"Debian\"" },
+          { id: "rh", label: "when: ansible_facts['os_family'] == \"RedHat\"" },
+          { id: "ntp", label: "ntpdate" },
+        ],
+        answer: { "c-web-n": "chrony", "c-web-w": "deb", "c-db-n": "chronyd", "c-db-w": "rh" },
+        explanation:
+          "Lessons 3 and 4: the chrony service is chrony on Debian and Ubuntu and chronyd on RHEL-family systems, so use one task for each family with a when condition on the fact.",
+      },
+      {
+        id: "playbook",
+        kind: "multi",
+        lesson: 4,
+        prompt:
+          "Which changes make the draft playbook correct and readable? Choose all that apply.",
+        options: [
+          { id: "a", label: "Add become: true to the play." },
+          { id: "b", label: "Quote the file mode as \"0644\" so YAML does not read it as an octal number." },
+          { id: "c", label: "Give every task a name." },
+          { id: "d", label: "Remove the module arguments and rely on shell for everything." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 4: become runs tasks with sudo, an unquoted mode can be read as an octal number, and named tasks make the output readable. Use a module where one exists rather than command or shell.",
+      },
+      {
+        id: "idempotent",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "The second run still shows changed=1 on web01 and web02. Which task is the likely cause, and what is the fix?",
+        options: [
+          { id: "a", label: "The shell task that appends to a log file changes something every run. Remove it, or use creates: or changed_when: so it only reports a change when it really changed something." },
+          { id: "b", label: "The package task, because state: present reinstalls chrony every run." },
+          { id: "c", label: "check mode, which makes tasks change every time." },
+          { id: "d", label: "The inventory groups, which cause tasks to run twice." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: modules with state are idempotent, so a task that reports changed on every run is usually a command or shell task. Use creates:, removes: or changed_when:. Then run --check --diff first, apply, and run again to see changed=0.",
+      },
+    ],
+  },
 ];
