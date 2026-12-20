@@ -3447,7 +3447,7 @@
             "slug": "enforce-a-password-and-lockout-policy",
             "title": "Enforce a Password and Lockout Policy",
             "scenario": "Audit demands stronger password rules.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
