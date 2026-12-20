@@ -1283,7 +1283,7 @@
             "slug": "scale-ospf-for-a-larger-company",
             "title": "Scale OSPF for a Larger Company",
             "scenario": "One big OSPF area is becoming unstable. Redesign it into areas and summarize routes.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
