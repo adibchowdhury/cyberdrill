@@ -1,8 +1,8 @@
 # [lesson-writer] finished
-started: 2026-12-20T09:04:38Z
-updated: 2026-12-20T09:04:38Z
-finished: 2026-12-20T09:04:38Z
-task: Project sprint: replayed 4 own conflicting pull requests onto main
+started: 2026-12-20T10:03:41Z
+updated: 2026-12-20T10:03:41Z
+finished: 2026-12-20T10:03:41Z
+task: Project sprint: replayed own conflicting pull request onto main
 
-- 2026-12-20T09:04:38Z Replayed #1155 #1156 #1157 #1191 (W-P70, W-P73, W-P76, W-P82) onto main with the sprint replay script; test:sims passes
-- 2026-12-20T09:04:38Z No new item taken: rebases used the run
+- 2026-12-20T10:03:41Z Replayed #1191 (W-P82) onto main with the sprint replay script; lint and test:sims pass
+- 2026-12-20T10:03:41Z No new item taken: the rebase used the run
