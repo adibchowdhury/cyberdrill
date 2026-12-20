@@ -3592,7 +3592,7 @@
             "slug": "build-an-alert-enrichment-script",
             "title": "Build an Alert Enrichment Script",
             "scenario": "Analysts waste time looking up each alert's IP and user by hand. Write a tested script that enriches alerts from a reputation API and the directory, without leaking keys.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
