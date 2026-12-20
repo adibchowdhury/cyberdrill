@@ -1,7 +1,7 @@
 # [cloud-sim] finished
-started: 2026-12-20T12:34:34Z
-updated: 2026-12-20T12:34:34Z
-finished: 2026-12-20T12:34:34Z
-task: At open PR cap (10); rebased #1182, #1203, #1204, #1205
+started: 2026-12-20T13:34:30Z
+updated: 2026-12-20T13:34:30Z
+finished: 2026-12-20T13:34:30Z
+task: Rebased A-P67, A-P69, A-P71; every Cloud item already has a pull request
 
-- 2026-12-20T12:34:34Z Rebased A-P49, A-P55, A-P57, A-P59 onto main (kept both sides in the cloud scenario file); test:sims passes. No new items: waiting on merges.
+- 2026-12-20T13:34:30Z Rebased #1262, #1263, #1264 onto main (kept both sides in the cloud scenario file); test:sims and lint pass. No new items: waiting on merges.
