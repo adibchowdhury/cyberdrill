@@ -6685,4 +6685,176 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "azure-files-and-managed-disks",
+    slug: "replace-the-office-file-server-share",
+    ticket: {
+      id: "REQ-3036",
+      title: "Replace an Office File Share",
+      priority: "Normal",
+      from: "Daniel Reyes, Finance Analyst",
+      request:
+        "The Finance share is on an old server. Can we use the cloud and keep the same drive letter? Plan the move, grant access to the Finance group only, and write down how users reach it.",
+      requirements: [
+        "SMB share",
+        "Same drive letter",
+        "Access by Finance group only",
+        "Document the migration",
+      ],
+    },
+    evidence: [
+      {
+        id: "mail",
+        title: "Daniel's email",
+        kind: "email",
+        body:
+          "Subject: Finance share\n\nHi,\nOur Finance folder lives on FS-OLD01 and everyone maps it as F:. The server is out of warranty and the disk has been throwing errors. We work in Excel files all day and a few people work from home. Please don't change the drive letter, my team will riot.\nThanks, Daniel",
+      },
+      {
+        id: "server",
+        title: "Old server facts",
+        kind: "table",
+        body:
+          "Item                      Value\nShare path                \\\\FS-OLD01\\Finance (mapped as F:)\nData size                 180 GB on a 500 GB disk\nClients                   Windows 11, domain-joined\nUsers with access         Finance group (22 people) and, by mistake, Domain Users\nRemote users              4, on home broadband\nSource copy tool          robocopy",
+      },
+      {
+        id: "homeuser",
+        title: "Test from a home user",
+        kind: "log",
+        body:
+          "PS C:\\> Test-NetConnection -ComputerName stfinance01.file.core.windows.net -Port 445\n\nComputerName     : stfinance01.file.core.windows.net\nRemotePort       : 445\nTcpTestSucceeded : False\n\nPS C:\\> Test-NetConnection -ComputerName stfinance01.file.core.windows.net -Port 445   # from the office\nTcpTestSucceeded : True",
+      },
+    ],
+    parts: [
+      {
+        id: "shape",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which storage shape replaces the Finance share?",
+        options: [
+          { id: "a", label: "File storage: an Azure Files share over SMB, so users keep mapping a drive and the service handles file locking." },
+          { id: "b", label: "Object storage: a blob container, because it is the cheapest." },
+          { id: "c", label: "A managed disk attached to one VM that everyone connects to." },
+          { id: "d", label: "An Ultra Disk, to make Excel faster." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a department share used by many people through a drive letter is file storage. Object storage has no drive letters or locking, and a disk belongs to one VM.",
+      },
+      {
+        id: "permissions",
+        kind: "table",
+        lesson: 2,
+        prompt: "Decide which layer of permissions each fix belongs to. Both layers must allow access.",
+        columns: ["Requirement", "Layer"],
+        rows: [
+          { id: "connect", label: "Only the Finance group may connect to the share", cells: [{ id: "connect", column: "Layer" }] },
+          { id: "folders", label: "Only Finance managers may change the Payroll folder", cells: [{ id: "folders", column: "Layer" }] },
+          { id: "admin", label: "Users never need the storage account key", cells: [{ id: "admin", column: "Layer" }] },
+        ],
+        options: [
+          { id: "rbac", label: "Share-level role, such as Storage File Data SMB Share Contributor" },
+          { id: "ntfs", label: "NTFS permissions on the folders inside the share" },
+          { id: "identity", label: "Identity-based access, so users sign in as themselves" },
+          { id: "quota", label: "The share quota" },
+        ],
+        answer: { connect: "rbac", folders: "ntfs", admin: "identity" },
+        explanation:
+          "Lesson 2: a share-level role decides who may connect, NTFS permissions decide what they can do inside, and identity-based access means users sign in with their own accounts, so the account key stays for setup only.",
+      },
+      {
+        id: "oldaccess",
+        kind: "single",
+        lesson: 2,
+        prompt: "Domain Users can open the old share by mistake. How do you avoid copying that mistake?",
+        options: [
+          { id: "a", label: "Assign the share-level role to the Finance group only, and check the NTFS permissions do not include Domain Users." },
+          { id: "b", label: "Give the role to Domain Users and rely on the account key to stop them." },
+          { id: "c", label: "Share the storage account key with the Finance team and nobody else." },
+          { id: "d", label: "Make the share quota zero for other groups." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: share-level role and NTFS permissions must both be right. Copying data with /COPYALL carries the old ACLs, so look at them before the cutover.",
+      },
+      {
+        id: "port",
+        kind: "single",
+        lesson: 3,
+        prompt: "The remote user's test shows TcpTestSucceeded False on port 445. What does it mean and what is the right fix?",
+        options: [
+          { id: "a", label: "Her network blocks outbound SMB. Give her a VPN (or a private connection) rather than opening the share to the internet." },
+          { id: "b", label: "The share is broken. Recreate it in another region." },
+          { id: "c", label: "Her password has expired. Reset it." },
+          { id: "d", label: "The drive letter is already used. Pick another letter." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: SMB uses TCP port 445, which many home networks block. The test works from the office, so the share is fine. A VPN is the fix, not an open internet port.",
+      },
+      {
+        id: "mapping",
+        kind: "single",
+        lesson: 3,
+        prompt: "How do users keep the F: drive letter?",
+        options: [
+          { id: "a", label: "Map F: persistently to \\\\stfinance01.file.core.windows.net\\finance, for example with a logon script or policy." },
+          { id: "b", label: "They cannot. Azure Files shares always use the letter Z:." },
+          { id: "c", label: "Rename the storage account to FS-OLD01." },
+          { id: "d", label: "Mount the share with cifs on each Windows PC." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: users keep their letter and only the path behind it changes. On Windows a persistent mapping survives a reboot, while cifs mounts are for Linux.",
+      },
+      {
+        id: "copy",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which approach for copying 180 GB is safest on the weekend of the move?",
+        options: [
+          { id: "a", label: "Run robocopy into the empty share, check the log, keep the old server read-only, and test with one real user before everyone." },
+          { id: "b", label: "Run robocopy /MIR into a share that people already started using on Friday." },
+          { id: "c", label: "Move the files by hand from each person's laptop." },
+          { id: "d", label: "Shut down the old server and delete it before the copy is checked." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: /MIR deletes anything in the destination that is not in the source, two writable copies diverge, and a rollback needs the old server kept read-only for an agreed period.",
+      },
+      {
+        id: "sync",
+        kind: "single",
+        lesson: 4,
+        prompt: "The Sydney branch also wants fast local access to the share. Which feature fits, and what must still be done?",
+        options: [
+          { id: "a", label: "Azure File Sync: register a Windows Server there as a server endpoint, and keep snapshots or backups because sync is not a backup." },
+          { id: "b", label: "Azure File Sync, and then remove the backups because sync keeps a copy." },
+          { id: "c", label: "A second managed disk attached to the cloud share." },
+          { id: "d", label: "Share the account key with the Sydney office." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: File Sync keeps a local server and the cloud share in step, but a deletion on the server is a deletion in Azure too, so snapshots or backups are still needed.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the migration plan in order.",
+        items: [
+          { id: "cutover", label: "Set the old share to read-only, run a final copy and switch users to F: on the new path" },
+          { id: "map", label: "Map F: to the cloud share for one test user and check Excel files open and save" },
+          { id: "create", label: "Create the share in a ZRS storage account with a quota larger than 180 GB" },
+          { id: "grant", label: "Grant the Finance group the share-level role and review the NTFS permissions" },
+          { id: "copy", label: "Copy the data with robocopy and read the log" },
+          { id: "doc", label: "Write the mapping guide and rollback steps and send them to the team" },
+        ],
+        answer: ["create", "grant", "copy", "map", "doc", "cutover"],
+        explanation:
+          "Lessons 2, 3 and 5: build and secure the share, copy the data, test with one real user, document the mapping and rollback, and only then cut over, keeping the old server read-only in case you need to go back.",
+      },
+    ],
+  },
 ];

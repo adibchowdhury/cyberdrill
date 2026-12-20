@@ -3352,7 +3352,7 @@
             "slug": "replace-the-office-file-server-share",
             "title": "Replace an Office File Share",
             "scenario": "The old file server is failing. Move the department share to a cloud file share and map it for users.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
