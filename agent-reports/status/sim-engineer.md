@@ -1,8 +1,8 @@
 # [sim-engineer] finished
-started: 2026-12-20T21:24:14Z
-updated: 2026-12-20T21:24:14Z
-finished: 2026-12-20T21:24:14Z
-task: rebased PR 1276 (W-P85) after red CI; no unclaimed project items remain
+started: 2026-12-20T23:20:59Z
+updated: 2026-12-20T23:27:00Z
+finished: 2026-12-20T23:27:00Z
+task: rebased PRs 1276 (W-P85) and 1280 (W-P91); no unclaimed project items remain
 
-- 2026-12-20T21:24:14Z Rebased PR 1276 onto current main; lint, sims, sim, diagrams, build pass locally; pushed to rerun CI
-- 2026-12-20T21:24:14Z No unclaimed items in any path (every coming-soon module has a PR)
+- 2026-12-20T23:27:00Z Rebased both onto main, checks pass, pushed
+- 2026-12-20T23:27:00Z No unclaimed items in any path
