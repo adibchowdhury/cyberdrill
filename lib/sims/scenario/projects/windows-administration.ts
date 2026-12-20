@@ -9206,4 +9206,161 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "change-management",
+    slug: "plan-a-risky-server-upgrade",
+    ticket: {
+      id: "CHG-2085",
+      title: "Plan a Risky Server Upgrade",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "HQ-FS01 must be upgraded this weekend without an outage. Plan the change: the request, the risk, the approval, the maintenance window and the rollback.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the server facts and the draft timeline.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: HQ-FS01\n\nHi,\nHQ-FS01 is the file server for head office and I want it on Windows Server 2025 by Monday. I can only give you Saturday night. Finance closes the quarter on Friday, so please keep that in mind. The change board meets on Thursday at 10:00 and wants requests by Wednesday at noon. I do not want to hear about it on Monday morning.\nThanks, Priya",
+      },
+      {
+        id: "facts",
+        title: "What we know about HQ-FS01",
+        kind: "table",
+        body:
+          "Item | Detail\nUsers | About 400, every department maps its shares\nOperating system | Windows Server 2016, a virtual machine on Hyper-V\nBackup | Nightly backup, last restore test eight months ago\nSoftware | A third-party scanner agent with an old driver\nRollback time | Restoring the checkpoint takes about 90 minutes\nPast incidents | The 2023 in-place upgrade of a print server failed and needed a restore",
+      },
+      {
+        id: "timeline",
+        title: "Draft timeline, Saturday",
+        kind: "log",
+        body:
+          "22:00  Window opens\n22:15  Stop dependent services, final backup\n22:45  In-place upgrade\n00:15  Patch and reboot\n01:00  Verify shares, permissions, backups, event logs\n01:30  Complete\n02:00  Window closes",
+      },
+    ],
+    parts: [
+      {
+        id: "request",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Select what the change request must contain.",
+        options: [
+          { id: "a", label: "The identifier CHG-2085 and HQ-FS01 named as the configuration item." },
+          { id: "b", label: "What changes and why, who is affected, and when." },
+          { id: "c", label: "The steps, how it will be tested and how it will be undone." },
+          { id: "d", label: "The requester, so the record shows who asked and who approved." },
+          { id: "e", label: "A request raised after the work is finished, to record what happened." },
+          { id: "f", label: "Only the title \"Upgrade server\"." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 1: a request lets others understand the change before it happens. It carries an identifier, names the configuration item, and answers what, why, who, when, how, test and undo. Raising it afterwards or leaving out the detail defeats its purpose.",
+      },
+      {
+        id: "type",
+        kind: "single",
+        lesson: 1,
+        prompt: "What type of change is the HQ-FS01 upgrade?",
+        options: [
+          { id: "a", label: "A normal change: it needs assessment and approval." },
+          { id: "b", label: "A standard change: it is low risk and pre-approved." },
+          { id: "c", label: "An emergency change, because Priya wants it by Monday." },
+          { id: "d", label: "Not a change, because it is only an upgrade." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: standard changes are low risk, pre-approved and repeatable, such as creating a user account. A server upgrade needs review and approval. A date the requester likes is not an emergency.",
+      },
+      {
+        id: "risk",
+        kind: "table",
+        lesson: 2,
+        prompt: "Assess the change: pick a level for each factor, using the facts on this page.",
+        columns: ["Level"],
+        rows: [
+          { id: "impact", label: "Impact if it fails (400 users, every shared folder)", cells: [{ id: "impact-l", column: "Level" }] },
+          { id: "like", label: "Likelihood of a problem (old driver, a failed upgrade in 2023, no recent restore test)", cells: [{ id: "like-l", column: "Level" }] },
+          { id: "overall", label: "Overall risk before any mitigation", cells: [{ id: "overall-l", column: "Level" }] },
+        ],
+        options: [
+          { id: "low", label: "Low" },
+          { id: "medium", label: "Medium" },
+          { id: "high", label: "High" },
+        ],
+        answer: { "impact-l": "high", "like-l": "medium", "overall-l": "high" },
+        explanation:
+          "Lesson 2: impact is high because every user depends on the shares, and likelihood is medium: in-place upgrades usually succeed, but old drivers and past failures raise it. Risk combines the two. Mark it honestly: low risk chosen to avoid review is a risk to the organisation.",
+      },
+      {
+        id: "reduce",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Select the steps that reduce the risk before the window.",
+        options: [
+          { id: "a", label: "Rehearse the upgrade on a clone of the VM." },
+          { id: "b", label: "Test that last night's backup restores." },
+          { id: "c", label: "List the applications that use the server's shares, including the scanner agent." },
+          { id: "d", label: "Keep people on call during the window." },
+          { id: "e", label: "Skip testing because upgrades usually work." },
+          { id: "f", label: "Schedule it for Friday afternoon, when the quarter closes, so finance notices quickly." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 2: test first on a clone or pilot, check backups restore, find dependencies before the outage does, and have people available. Timing matters too: a change during quarter close has higher impact than the same change in a quiet week.",
+      },
+      {
+        id: "board",
+        kind: "single",
+        lesson: 3,
+        prompt: "What is the right way to get approval?",
+        options: [
+          { id: "a", label: "Submit by Wednesday at noon for Thursday's board with the risk assessment, test results, rollback plan and go/no-go point, and have the approval recorded in the ticket." },
+          { id: "b", label: "Ask Priya for a verbal go-ahead in the corridor and start on Saturday." },
+          { id: "c", label: "Submit on Thursday morning and ask the board to decide in the meeting." },
+          { id: "d", label: "Approve it yourself, because you are the implementer and you know the server best." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: meet the cut-off, bring the risk, tests and rollback, and record approval with a name and date. Separation of duties means the person who implements a change should not be its only approver, and a corridor agreement protects nobody.",
+      },
+      {
+        id: "window",
+        kind: "single",
+        lesson: 4,
+        prompt: "The draft timeline has a problem. Which fix is right?",
+        options: [
+          { id: "a", label: "Add a go/no-go point no later than 00:30, so a 90-minute rollback still finishes before the 02:00 hard stop." },
+          { id: "b", label: "Keep the plan: finishing at 02:00 leaves nothing to spare, but that is fine." },
+          { id: "c", label: "Move the window to Friday afternoon so finance can test the shares." },
+          { id: "d", label: "Remove verification, to save time for the upgrade itself." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 4 and 5: the plan must leave time for verification and rollback inside the window. If rollback takes 90 minutes the decision point is at least 90 minutes before the hard stop, with the criteria written in advance.",
+      },
+      {
+        id: "rollback",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the rollback steps in order, as they would run if the go/no-go criteria fail.",
+        items: [
+          { id: "verify", label: "Start the system and run the same verification checks" },
+          { id: "announce", label: "The change owner announces the decision to roll back" },
+          { id: "update", label: "Tell users and update the change record with the outcome" },
+          { id: "restore", label: "Restore the checkpoint (or the backup)" },
+          { id: "stop", label: "Stop the services and shut down the VM" },
+        ],
+        answer: ["announce", "stop", "restore", "verify", "update"],
+        explanation:
+          "Lesson 5: one named person calls the rollback, then you stop, restore and run the same checks you would after the upgrade. Rolling back halfway leaves a mixed state, and the record shows what really happened.",
+      },
+    ],
+  },
 ];
