@@ -297,4 +297,17 @@ test("SIEM onboarding lab: the mistakes the lessons warn about are rejected", ()
   assert.equal(isCorrect(part("fields"), { user: "source.ip", ip: "user.name", result: "event.outcome", act: "event.action" }), false);
 });
 
+test("Sigma lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "detection-engineering-as-code", "convert-a-sigma-rule-and-prove-it-fires")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // contains instead of endswith, a missing pipeline blamed on the tags, and tests run on production are rejected.
+  assert.equal(isCorrect(part("logic"), "contains"), false);
+  assert.equal(isCorrect(part("pipeline"), "tags"), false);
+  assert.equal(isCorrect(part("lab"), ["vm", "cleanup", "chain", "prod"]), false);
+  assert.equal(isCorrect(part("precision"), "p80"), false);
+  assert.equal(isCorrect(part("verdict"), "off"), false);
+  assert.equal(isCorrect(part("results"), { r1: "tp", r2: "tp", r3: "tn", r4: "miss" }), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
