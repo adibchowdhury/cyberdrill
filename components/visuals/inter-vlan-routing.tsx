@@ -36,7 +36,7 @@ const flows: MapFlow[] = [
 ];
 
 const tags: MapTag[] = [
-  { node: "rtr", text: "Up and back on one cable", place: "below", color: COLORS.amber, from: 2.4, to: 6.4 },
+  { node: "rtr", text: "Up and back on one cable", place: "below", color: COLORS.amber, from: 2.4, to: 6.4, narrowShift: { x: -50, y: 0 } },
   { node: "l3", text: "Never leaves the switch", place: "below", color: COLORS.green, from: 8.6, to: 12.8 },
 ];
 
