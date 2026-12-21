@@ -19,6 +19,7 @@ export function createContosoCloud(): CloudState {
       { id: DEV_ID, name: "Contoso-Dev", tenantId: TENANT_ID, state: "Enabled" },
       { id: PROD_ID, name: "Contoso-Prod", tenantId: TENANT_ID, state: "Enabled" },
     ],
+    managementGroups: [{ name: TENANT_ID, displayName: "Tenant Root Group", parent: null, subscriptions: [DEV_ID, PROD_ID] }],
     resourceGroups: [
       { name: "rg-web", location: "westeurope", subscriptionId: PROD_ID, tags: { environment: "prod" } },
       { name: "rg-data", location: "uksouth", subscriptionId: PROD_ID, tags: null },

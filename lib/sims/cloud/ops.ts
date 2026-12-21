@@ -12,7 +12,7 @@ export const ZONED_LOCATIONS = ["westeurope", "northeurope", "uksouth", "eastus"
 export const LOCATIONS = ["westeurope", "northeurope", "uksouth", "ukwest", "eastus", "eastus2", "westus2", "centralus", "swedencentral", "francecentral"];
 export const VM_SIZES: Record<string, number> = { Standard_B1s: 8, Standard_B2s: 30, Standard_D2s_v5: 70, Standard_D4s_v5: 140 };
 export const ROLES = ["Owner", "Contributor", "Reader", "Virtual Machine Contributor", "Network Contributor", "Storage Account Contributor", "Storage Blob Data Reader"];
-export const KNOWN_PRINCIPALS = ["alex.morgan@contoso.example", "priya.shah@contoso.example", "sam.okafor@contoso.example", "intern.group@contoso.example", "jordan.lee@contoso.example"];
+export const KNOWN_PRINCIPALS = ["alex.morgan@contoso.example", "priya.shah@contoso.example", "sam.okafor@contoso.example", "intern.group@contoso.example", "jordan.lee@contoso.example", "dev-team@contoso.example", "jordan.blake@contoso.example"];
 export const METRICS = ["Percentage CPU", "Network In Total", "Disk Read Bytes"];
 
 export function rid(subscriptionId: string, resourceGroup: string, type: string, name: string) {
@@ -482,7 +482,7 @@ const handlers: Record<string, Handler> = {
     if (!role) return fail(state, `(RoleDefinitionDoesNotExist) The role definition '${p.role}' could not be found. Known roles in this sim: ${ROLES.join(", ")}.`);
     if (!KNOWN_PRINCIPALS.some((item) => lower(item) === lower(p.assignee))) return fail(state, `Cannot find user or service principal in graph database for '${p.assignee}'.`);
     const scope = roleScope(p, sub);
-    const scopeOk = lower(scope) === lower(`/subscriptions/${sub}`) || state.resourceGroups.some((group) => lower(`/subscriptions/${group.subscriptionId}/resourceGroups/${group.name}`) === lower(scope)) || state.resources.some((item) => lower(rid(item.subscriptionId, item.resourceGroup, item.type, item.name)) === lower(scope));
+    const scopeOk = state.subscriptions.some((item) => lower(`/subscriptions/${item.id}`) === lower(scope)) || state.resourceGroups.some((group) => lower(`/subscriptions/${group.subscriptionId}/resourceGroups/${group.name}`) === lower(scope)) || state.resources.some((item) => lower(rid(item.subscriptionId, item.resourceGroup, item.type, item.name)) === lower(scope));
     if (!scopeOk) return fail(state, `(MissingSubscription) The scope '${scope}' is not valid. Use a subscription, resource group or resource ID.`);
     if (!canDo(state, USER_NAME, "Microsoft.Authorization/roleAssignments/write", scope)) return fail(state, `(AuthorizationFailed) The client '${USER_NAME}' does not have authorization to perform action 'Microsoft.Authorization/roleAssignments/write' over scope '${scope}'.`);
     const assignee = KNOWN_PRINCIPALS.find((item) => lower(item) === lower(p.assignee))!;
@@ -501,6 +501,36 @@ const handlers: Record<string, Handler> = {
     if (!found) return fail(state, "No matched assignments were found to delete.");
     if (!canDo(state, USER_NAME, "Microsoft.Authorization/roleAssignments/delete", scope)) return fail(state, `(AuthorizationFailed) The client '${USER_NAME}' does not have authorization to delete role assignments over scope '${scope}'.`);
     return ok(log({ ...state, roleAssignments: state.roleAssignments.filter((item) => item !== found) }, sub, "Delete role assignment", found.id), found.id);
+  },
+
+  "mg.create": (state, sub, p) => {
+    const missing = need(state, p, "name");
+    if (missing) return missing;
+    if (!/^[A-Za-z0-9._()-]{1,90}$/.test(p.name) || p.name.endsWith(".")) return fail(state, `(InvalidManagementGroupName) The management group name '${p.name}' is not valid. Use letters, digits, hyphens, underscores, periods and parentheses.`);
+    if (state.managementGroups.some((item) => lower(item.name) === lower(p.name))) return fail(state, `(ManagementGroupAlreadyExists) The management group '${p.name}' already exists.`);
+    const root = state.managementGroups.find((item) => item.parent === null);
+    const parentName = p.parent?.trim() ? p.parent.trim() : root?.name;
+    const parent = state.managementGroups.find((item) => lower(item.name) === lower(parentName ?? ""));
+    if (!parent) return fail(state, `(ParentManagementGroupNotFound) The parent management group '${parentName}' could not be found.`);
+    const group = { name: p.name, displayName: p["display-name"]?.trim() || p.name, parent: parent.name, subscriptions: [] };
+    const id = `/providers/Microsoft.Management/managementGroups/${p.name}`;
+    return ok(log({ ...state, managementGroups: [...state.managementGroups, group] }, sub, "Create management group", id), id, { group });
+  },
+
+  "mg.add-subscription": (state, sub, p) => {
+    const missing = need(state, p, "name", "target");
+    if (missing) return missing;
+    const group = state.managementGroups.find((item) => lower(item.name) === lower(p.name));
+    if (!group) return fail(state, `(ManagementGroupNotFound) The management group '${p.name}' could not be found.`);
+    const wanted = lower(p.target);
+    const target = state.subscriptions.find((item) => lower(item.id) === wanted || lower(item.name) === wanted);
+    if (!target) return fail(state, `(SubscriptionNotFound) The subscription '${p.target}' could not be found.`);
+    const managementGroups = state.managementGroups.map((item) => {
+      const rest = item.subscriptions.filter((id) => id !== target.id);
+      return item === group ? { ...item, subscriptions: [...rest, target.id] } : { ...item, subscriptions: rest };
+    });
+    const id = `/providers/Microsoft.Management/managementGroups/${group.name}/subscriptions/${target.id}`;
+    return ok(log({ ...state, managementGroups }, sub, "Move subscription to management group", id), id, { group: group.name, subscription: target.id });
   },
 
   "policy.create": (state, sub, p) => {

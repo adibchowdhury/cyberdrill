@@ -15,6 +15,9 @@ export function acceptSavedCloud(value: unknown): CloudState | null {
   if (!state.cli || !state.powershell || !state.files || !Array.isArray(state.history) || !Array.isArray(state.exports)) return null;
   if (!Array.isArray(state.notifications)) state.notifications = [];
   if (!Array.isArray(state.locks)) state.locks = [];
+  if (!Array.isArray(state.managementGroups)) {
+    state.managementGroups = [{ name: state.subscriptions[0]?.tenantId ?? "", displayName: "Tenant Root Group", parent: null, subscriptions: state.subscriptions.map((sub) => sub.id) }];
+  }
   for (const key of ["vnets", "nsgs", "vms", "storage", "roleAssignments", "policies", "alerts", "activity"] as const) {
     if (!Array.isArray(state[key])) (state as unknown as Record<string, unknown[]>)[key] = [];
   }

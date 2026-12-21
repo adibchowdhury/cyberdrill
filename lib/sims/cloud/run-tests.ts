@@ -904,4 +904,106 @@ test("module 9 mistakes do not pass", () => {
   assert.equal(accessDone(bad)[4], false);
 });
 
+const first = findCloudProject("cloud-administration", "cloud-foundations", "cloud-accounts-tenants-and-subscriptions", "set-up-the-first-subscriptions");
+assert.ok(first, "module 3 project registered");
+const firstDone = (state: CloudState) => first!.tasks.map((task) => task.check(state));
+const PROD = "5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10";
+const DEV = "a84e0b93-61d7-4c2f-8e15-92f0d6b7c3e8";
+const GROUPS = ["az account management-group create --name mg-prod --display-name Production", "az account management-group create --name mg-nonprod --display-name \"Non-production\""];
+const PLACE = ["az account management-group subscription add --name mg-prod --subscription Contoso-Prod", "az account management-group subscription add --name mg-nonprod --subscription Contoso-Dev"];
+const ACCESS = [
+  "az role assignment delete --assignee dev-team@contoso.example --role Contributor --scope /subscriptions/" + PROD,
+  "az role assignment create --assignee dev-team@contoso.example --role Reader --scope /subscriptions/" + PROD,
+  "az role assignment create --assignee dev-team@contoso.example --role Contributor --scope /subscriptions/" + DEV,
+  "az role assignment delete --assignee jordan.blake@contoso.example --role Contributor --scope /subscriptions/" + PROD,
+  "az role assignment list --scope /subscriptions/" + PROD + " --output table",
+];
+const PLAN = "Plan\nmg-prod holds Contoso-Prod and mg-nonprod holds Contoso-Dev. Separate subscriptions limit the blast radius of a developer mistake and give each environment its own cost and bill.\nSecurity: require MFA for every administrator and keep two emergency access (break-glass) accounts.\n";
+const firstRun = (...lines: string[]) => run(first!.create(), "bash", "az login", "az account set -s Contoso-Prod", ...lines);
+
+test("A-H3 starts with nothing done, both subscriptions under the root, and a contractor on production", () => {
+  const state = first!.create();
+  assert.deepEqual(firstDone(state), [false, false, false, false, false, false, false, false]);
+  assert.equal(state.managementGroups.length, 1);
+  assert.equal(state.managementGroups[0].subscriptions.length, 2);
+  assert.ok(state.roleAssignments.some((item) => item.principal === "jordan.blake@contoso.example"));
+  assert.match(state.files["access-review.txt"], /contractor/);
+});
+
+test("A-H3 management group commands behave like az", () => {
+  let state = firstRun("az account management-group create --name mg-prod --display-name Production");
+  assert.equal(last(state).ok, true);
+  assert.match(last(state).output, /"displayName": "Production"/);
+  state = run(state, "bash", "az account management-group create --name mg-prod");
+  assert.equal(last(state).ok, false);
+  assert.match(last(state).output, /already exists/);
+  state = run(state, "bash", "az account management-group create --name mg-x --parent nope");
+  assert.match(last(state).output, /ParentManagementGroupNotFound/);
+  state = run(state, "bash", "az account management-group subscription add --name mg-prod --subscription Contoso-Prod", "az account management-group list --output table");
+  assert.match(last(state).output, /mg-prod/);
+  assert.deepEqual(state.managementGroups.find((group) => group.name === "mg-prod")!.subscriptions, [PROD]);
+  assert.ok(!state.managementGroups.find((group) => group.parent === null)!.subscriptions.includes(PROD), "moving takes it out of the root group");
+  state = run(state, "bash", "az account management-group delete --name mg-prod");
+  assert.match(last(state).output, /not empty/);
+  state = run(state, "bash", "az account management-group subscription add --name mg-missing --subscription Contoso-Prod");
+  assert.match(last(state).output, /ManagementGroupNotFound/);
+  state = run(state, "bash", "az account management-group subscription remove --name mg-prod --subscription Contoso-Prod");
+  assert.equal(state.managementGroups.find((group) => group.parent === null)!.subscriptions.includes(PROD), true);
+});
+
+test("A-H3 a learner doing the whole project passes every task", () => {
+  let state = firstRun("az account list --output table", ...GROUPS, ...PLACE, ...ACCESS);
+  state = applyAction(state, { type: "file.save", name: "subscription-plan.txt", content: PLAN });
+  assert.deepEqual(firstDone(state), [true, true, true, true, true, true, true, true]);
+});
+
+test("A-H3 the portal forms make the same changes as the shell", () => {
+  let state = first!.create();
+  state = applyAction(state, { type: "portal.op", op: "mg.create", params: { name: "mg-prod", "display-name": "Production" } });
+  state = applyAction(state, { type: "portal.op", op: "mg.create", params: { name: "mg-nonprod" } });
+  state = applyAction(state, { type: "portal.op", op: "mg.add-subscription", params: { name: "mg-prod", target: "Contoso-Prod" } });
+  state = applyAction(state, { type: "portal.op", op: "mg.add-subscription", params: { name: "mg-nonprod", target: "Contoso-Dev" } });
+  assert.deepEqual(firstDone(state).slice(1, 3), [true, true]);
+  state = applyAction(state, { type: "portal.op", op: "mg.create", params: { name: "mg-prod" } });
+  assert.match(state.notifications.at(-1)!, /already exists/);
+});
+
+test("A-H3 mistakes do not pass: nesting, one group, wrong access, removing your own access", () => {
+  const nested = firstRun("az account management-group create --name mg-prod", "az account management-group create --name mg-nonprod --parent mg-prod");
+  assert.equal(firstDone(nested)[1], false);
+  const oneGroup = firstRun(...GROUPS, "az account management-group subscription add --name mg-prod --subscription Contoso-Prod", "az account management-group subscription add --name mg-prod --subscription Contoso-Dev");
+  assert.equal(firstDone(oneGroup)[2], false);
+  const swapped = firstRun(...GROUPS, "az account management-group subscription add --name mg-nonprod --subscription Contoso-Prod", "az account management-group subscription add --name mg-prod --subscription Contoso-Dev");
+  assert.equal(firstDone(swapped)[2], false);
+  // Developers still Contributor on production, or Reader plus Contributor, fails; Contributor on dev alone is not enough.
+  const kept = firstRun("az role assignment create --assignee dev-team@contoso.example --role Reader --scope /subscriptions/" + PROD);
+  assert.equal(firstDone(kept)[3], false);
+  const noDev = firstRun(ACCESS[0], ACCESS[1]);
+  assert.equal(firstDone(noDev)[3], true);
+  assert.equal(firstDone(noDev)[4], false);
+  // Removing the contractor by deleting your own Owner role must not pass.
+  const owner = firstRun(ACCESS[3], "az role assignment delete --assignee alex.morgan@contoso.example --role Owner --scope /subscriptions/" + DEV);
+  assert.equal(firstDone(owner)[5], false);
+  // The contractor's role listed before any change does not verify the change.
+  const early = firstRun(ACCESS[4], ACCESS[3]);
+  assert.equal(firstDone(early)[6], false);
+  // A plan without the security steps does not pass.
+  const thin = applyAction(first!.create(), { type: "file.save", name: "subscription-plan.txt", content: "mg-prod and mg-nonprod split the blast radius and the cost." });
+  assert.equal(firstDone(thin)[7], false);
+  // Signed out, nothing changes.
+  const signedOut = run(first!.create(), "bash", GROUPS[0]);
+  assert.match(last(signedOut).output, /az login/);
+});
+
+test("A-H3 state survives a reload, and old saved states get a root group", () => {
+  const state = applyAction(firstRun(...GROUPS, ...PLACE, ...ACCESS), { type: "file.save", name: "subscription-plan.txt", content: PLAN });
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(firstDone(reloaded!), firstDone(state));
+  const old = JSON.parse(JSON.stringify(first!.create())) as Record<string, unknown>;
+  delete old.managementGroups;
+  const accepted = acceptSavedCloud(old);
+  assert.equal(accepted!.managementGroups.length, 1);
+  assert.equal(accepted!.managementGroups[0].subscriptions.length, 2);
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);

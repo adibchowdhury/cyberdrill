@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Activity, Bell, Boxes, Download, FileText, FolderOpen, HardDrive, Home, KeyRound, List, Network, Receipt, Search, Server, ShieldAlert, ShieldCheck, Users, X } from "lucide-react";
 import type { CloudAction, CloudResource, CloudState } from "@/lib/sims/cloud/types";
-import { CostView, IamView, MonitorView, NsgBlade, NsgsView, PolicyView, StorageBlade, StorageView, VmBlade, VmsView, VnetBlade, VnetsView } from "./cloud-services";
+import { CostView, IamView, MonitorView, NsgBlade, NsgsView, OpForm, PolicyView, StorageBlade, StorageView, VmBlade, VmsView, VnetBlade, VnetsView } from "./cloud-services";
 import type { OpenBlade } from "./cloud-services";
 
 export type PortalView = "home" | "groups" | "resources" | "subscriptions" | "vms" | "vnets" | "nsgs" | "storage" | "iam" | "policy" | "monitor" | "cost" | "notes";
@@ -296,6 +296,37 @@ export function CloudPortal({
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <h3 className="mt-6 text-base font-semibold">Management groups</h3>
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full min-w-[32rem] border-collapse bg-white">
+                  <thead>
+                    <tr>
+                      <th className={th}>Name</th>
+                      <th className={th}>Parent</th>
+                      <th className={th}>Subscriptions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {state.managementGroups.map((group) => (
+                      <tr key={group.name}>
+                        <td className={td}>{group.parent === null ? `${group.displayName} (${group.name})` : group.name}</td>
+                        <td className={td}>{group.parent ?? "None"}</td>
+                        <td className={td}>{group.subscriptions.map((id) => subName(state, id)).join(", ") || "None"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                <div>
+                  <h4 className="text-sm font-semibold">Create management group</h4>
+                  <OpForm op="mg.create" sub={state.cli.subscriptionId} state={state} dispatch={dispatch} submit="Submit" fields={[{ name: "name", label: "Management group ID", placeholder: "mg-prod" }, { name: "display-name", label: "Display name", optional: true }, { name: "parent", label: "Parent management group", options: state.managementGroups.map((group) => group.name), optional: true }]} />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold">Add subscription to a management group</h4>
+                  <OpForm op="mg.add-subscription" sub={state.cli.subscriptionId} state={state} dispatch={dispatch} submit="Save" fields={[{ name: "name", label: "Management group", options: state.managementGroups.map((group) => group.name) }, { name: "target", label: "Subscription", options: state.subscriptions.map((item) => item.name) }]} />
+                </div>
               </div>
             </section>
           ) : null}
