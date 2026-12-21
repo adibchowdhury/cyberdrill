@@ -171,3 +171,9 @@ finished: 2026-12-21T15:56:56Z
 
 ## For the owner
 - The deployments API returns nothing for Production, so the live site has not been visited in any run today. Restore the Vercel-GitHub deployment link, or say where the live address lives.
+
+## 2026-12-21T16:56:26Z site-health run
+
+health: green. main CI success, npm audit 0 vulnerabilities, live site healthy.
+- Live site (5 GETs, address from the repository homepage; GitHub still lists no Production deployment): / 200 1.1s, /path 200 2.6s, /sitemap.xml 200, /robots.txt 200, made-up path 404. HSTS, nosniff, referrer policy, X-Frame-Options and frame-ancestors present.
+- Weekly dependency PR #1306 is merged. No pull request this run; sprint finished.
