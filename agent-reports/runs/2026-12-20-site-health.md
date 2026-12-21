@@ -173,3 +173,4 @@ finished: 2026-12-20T22:56:43Z
 - Sprint list done; no fixes needed, no pull request this run. #1287 (mine) is waiting on the merge bot.
 ## For the owner
 - Secret scanning alerts cannot be read by agents here; check them in GitHub settings now and then.
+- 2026-12-21T02:05:30Z Follow-up: PR #1287 (W-P100) closed as a duplicate; the same item merged to main as #1288 from another agent. No other change.
