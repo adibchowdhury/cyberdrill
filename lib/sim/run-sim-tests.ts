@@ -20,6 +20,7 @@ import { createPrintServer } from "./machines/print-server";
 import { createCertificateServer } from "./machines/certificate-server";
 import { createHvHost } from "./machines/hv-host";
 import { createClusterNode } from "./machines/cluster-node";
+import { createIscsiFileServer } from "./machines/iscsi-file-server";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
@@ -6514,4 +6515,190 @@ test("failover: a move needs a node that is Up, a drain moves the roles, and a p
   assert.equal(haTasks(noCheck).failover, false);
   const noFailback = runLines(drained, ["Resume-ClusterNode -Name HQ-FS01"]);
   assert.match(run(noFailback, "ps", "Get-ClusterGroup -Name FS-CL").text, /FS-CL\s+HQ-FS02\s+Online/);
+});
+
+// ---- Connect Servers to Shared Storage (iSCSI and Multipath I/O on HQ-FS01) ----
+
+const IS_PROJECT = ["windows-administration", "enterprise-infrastructure", "enterprise-storage", "connect-servers-to-shared-storage"] as const;
+
+function isTasks(state: MachineState) {
+  return taskStates(findSimProject(...IS_PROJECT)!, state);
+}
+
+const IS_SERVICE = ["Set-Service -Name MSiSCSI -StartupType Automatic", "Start-Service -Name MSiSCSI"];
+const IS_PORTAL = "New-IscsiTargetPortal -TargetPortalAddress 10.20.50.10";
+const IS_MPIO = ["Install-WindowsFeature -Name Multipath-IO", "Enable-MSDSMAutomaticClaim -BusType iSCSI", "Restart-Computer"];
+const IS_POLICY = "Set-MSDSMGlobalDefaultLoadBalancePolicy -Policy RR";
+const IS_TARGET = "iqn.2008-05.com.stormline:hq-san01.fileservers";
+const isConnect = (initiator: string, target: string, extra = "-IsMultipathEnabled $true") =>
+  `Connect-IscsiTarget -NodeAddress ${IS_TARGET} -IsPersistent $true ${extra} -InitiatorPortalAddress ${initiator} -TargetPortalAddress ${target}`;
+const IS_PATHS = [isConnect("10.20.50.21", "10.20.50.10"), isConnect("10.20.51.21", "10.20.51.10")];
+const IS_VOLUME = ["Set-Disk -Number 2 -IsOffline $false", "Set-Disk -Number 2 -IsReadOnly $false", "Initialize-Disk -Number 2 -PartitionStyle GPT", "New-Partition -DiskNumber 2 -UseMaximumSize -DriveLetter F", "Format-Volume -DriveLetter F -FileSystem NTFS -NewFileSystemLabel SharedData -Confirm:$false"];
+const IS_FAILOVER = ['Disable-NetAdapter -Name "Storage1" -Confirm:$false', 'Enable-NetAdapter -Name "Storage1"', 'Disable-NetAdapter -Name "Storage2" -Confirm:$false', 'Enable-NetAdapter -Name "Storage2"'];
+const IS_ALL = [...IS_SERVICE, IS_PORTAL, ...IS_MPIO, IS_POLICY, ...IS_PATHS, ...IS_VOLUME, ...IS_FAILOVER];
+const isStart = () => createIscsiFileServer();
+
+test("the shared storage project starts with nothing connected and the iSCSI cmdlets waiting for the service", () => {
+  const state = isStart();
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.equal(findSimProject(...IS_PROJECT)?.machine.id, "iscsi-file-server");
+  assert.deepEqual(isTasks(state), { service: false, portal: false, mpio: false, policy: false, paths: false, volume: false, failover: false, restored: false });
+  assert.match(run(state, "ps", "Get-IscsiTarget").text, /service has not been started/);
+  assert.match(run(state, "ps", "(Get-InitiatorPort).NodeAddress").text, /service has not been started/);
+  assert.doesNotMatch(run(state, "ps", "Get-Disk").text, /LUN/);
+  assert.match(run(state, "ps", "Get-NetAdapter").text, /Storage1[\s\S]*Up[\s\S]*Storage2/);
+  assert.match(run(state, "ps", "Get-MSDSMGlobalDefaultLoadBalancePolicy").text, /not recognized/);
+  assert.match(run(state, "ps", "mpclaim -s -d").text, /not recognized/);
+});
+
+test("a learner who finishes the shared storage project passes every task, and F: shows as one iSCSI disk", () => {
+  const done = runLines(isStart(), IS_ALL);
+  assert.deepEqual(Object.values(isTasks(done)).every(Boolean), true, JSON.stringify(isTasks(done)));
+  assert.match(run(done, "ps", "Get-IscsiSession").text, /IsConnected\s+: True/);
+  assert.equal(run(done, "ps", "Get-IscsiSession").text.match(/IsPersistent\s+: True/g)?.length, 2);
+  assert.match(run(done, "ps", "Get-Disk | Where-Object BusType -eq 'iSCSI'").text, /2\s+STORMLINE HQ-SAN01 LUN 0.*Online.*GPT\s+iSCSI/);
+  assert.doesNotMatch(run(done, "ps", "Get-Disk").text, /\n3\s+STORMLINE/);
+  assert.match(run(done, "ps", "Get-Volume -DriveLetter F").text, /F\s+SharedData\s+NTFS/);
+  assert.match(run(done, "ps", "mpclaim -s -d").text, /MPIO Disk0\s+Disk 2\s+RR\s+Microsoft DSM/);
+  assert.match(run(done, "ps", "mpclaim -s -d 0").text, /02 Paths, Round Robin/);
+  assert.match(run(done, "ps", "Get-MSDSMGlobalDefaultLoadBalancePolicy").text, /RR/);
+  assert.match(run(done, "ps", "Get-IscsiSession | Format-Table TargetNodeAddress, InitiatorPortalAddress, IsConnected").text, /10\.20\.51\.21/);
+});
+
+test("the iSCSI service, the portal and the target each have to be dealt with in order", () => {
+  const started = runLines(isStart(), IS_SERVICE);
+  assert.equal(isTasks(started).service, true);
+  assert.match(run(started, "ps", "(Get-InitiatorPort).NodeAddress").text, /iqn\.1991-05\.com\.microsoft:hq-fs01\.corp\.example/);
+  assert.equal(run(started, "ps", "Get-IscsiTarget").text.trim(), "");
+  assert.match(run(started, "ps", IS_PATHS[0]).text, /Add the target portal/);
+  assert.match(run(started, "ps", "New-IscsiTargetPortal -TargetPortalAddress 10.20.99.10").text, /connection to the specified target has failed/);
+  const manual = runLines(isStart(), ["Start-Service -Name MSiSCSI"]);
+  assert.equal(isTasks(manual).service, false);
+  const portal = runLines(started, [IS_PORTAL]);
+  assert.equal(isTasks(portal).portal, true);
+  assert.match(run(portal, "ps", "Get-IscsiTarget").text, /iqn\.2008-05\.com\.stormline:hq-san01\.fileservers/);
+  assert.match(run(portal, "ps", "Get-IscsiTargetPortal").text, /TargetPortalAddress\s+: 10\.20\.50\.10/);
+  const piped = run(portal, "ps", "Get-IscsiTarget | Connect-IscsiTarget -IsPersistent $true");
+  assert.match(piped.text, /IsConnected\s+: True/);
+  assert.match(run(piped.state, "ps", "Get-IscsiSession").text, /InitiatorNodeAddress/);
+});
+
+test("a second path needs multipath enabled on every session and its own storage card", () => {
+  const base = runLines(isStart(), [...IS_SERVICE, IS_PORTAL]);
+  const first = runLines(base, [IS_PATHS[0]]);
+  assert.match(run(first, "ps", IS_PATHS[0]).text, /already been logged in/);
+  assert.match(run(first, "ps", isConnect("10.20.51.21", "10.20.51.10", "")).text, /already been logged in.*IsMultipathEnabled/);
+  assert.match(run(first, "ps", isConnect("10.20.51.21", "10.20.50.10")).text, /no route to 10\.20\.50\.10/);
+  assert.match(run(first, "ps", isConnect("10.20.99.9", "10.20.50.10")).text, /does not belong to a network card/);
+  const plain = runLines(base, [isConnect("10.20.50.21", "10.20.50.10", "")]);
+  assert.match(run(plain, "ps", IS_PATHS[1]).text, /every session to the target must use -IsMultipathEnabled/);
+  const sameCard = run(first, "ps", isConnect("10.20.50.21", "10.20.50.10"));
+  assert.match(sameCard.text, /already been logged in/);
+  const tasks = isTasks(runLines(first, [IS_PATHS[1]]));
+  assert.equal(tasks.paths, false, "no MPIO yet");
+});
+
+test("two paths without MPIO show the LUN twice and do not pass; MPIO after a restart makes it one disk", () => {
+  const twice = runLines(isStart(), [...IS_SERVICE, IS_PORTAL, ...IS_PATHS]);
+  const disks = run(twice, "ps", "Get-Disk").text;
+  assert.match(disks, /\n2\s+STORMLINE/);
+  assert.match(disks, /\n3\s+STORMLINE/);
+  assert.equal(isTasks(twice).paths, false);
+  assert.equal(isTasks(twice).volume, false);
+  const installed = runLines(twice, ["Install-WindowsFeature -Name Multipath-IO", "Enable-MSDSMAutomaticClaim -BusType iSCSI"]);
+  assert.match(run(installed, "ps", "Get-Disk").text, /\n3\s+STORMLINE/);
+  assert.equal(isTasks(installed).mpio, false, "needs a restart");
+  const restarted = runLines(installed, ["Restart-Computer"]);
+  assert.doesNotMatch(run(restarted, "ps", "Get-Disk").text, /\n3\s+STORMLINE/);
+  assert.equal(isTasks(restarted).mpio, true);
+  assert.equal(isTasks(restarted).paths, true, "persistent sessions come back after the restart");
+  assert.equal(isTasks(restarted).volume, false);
+});
+
+test("MPIO needs the feature, claiming and a restart, and only accepts real policies", () => {
+  const feature = runLines(isStart(), ["Install-WindowsFeature -Name Multipath-IO"]);
+  assert.match(run(feature, "ps", "Get-MSDSMAutomaticClaimSettings").text, /iSCSI\s+False/);
+  assert.match(run(feature, "ps", "Enable-MSDSMAutomaticClaim -BusType SAS").text, /only claims iSCSI/);
+  assert.match(run(feature, "ps", "Set-MSDSMGlobalDefaultLoadBalancePolicy -Policy Fast").text, /does not belong to the set/);
+  assert.equal(isTasks(runLines(feature, ["Restart-Computer"])).mpio, false, "claiming was never turned on");
+  const claimed = runLines(feature, ["Enable-MSDSMAutomaticClaim -BusType iSCSI"]);
+  assert.match(run(claimed, "ps", "Get-MSDSMAutomaticClaimSettings").text, /iSCSI\s+True/);
+  assert.equal(isTasks(claimed).mpio, false);
+  assert.equal(isTasks(runLines(claimed, ["Restart-Computer"])).mpio, true);
+  assert.equal(isTasks(runLines(feature, ["Set-MSDSMGlobalDefaultLoadBalancePolicy -Policy FOO"])).policy, false);
+  assert.equal(isTasks(runLines(feature, [IS_POLICY])).policy, true);
+});
+
+test("the new LUN is offline and read-only, and formatting the wrong disk or the local D: does not pass", () => {
+  const paths = runLines(isStart(), [...IS_SERVICE, IS_PORTAL, ...IS_MPIO, IS_POLICY, ...IS_PATHS]);
+  assert.equal(isTasks(paths).paths, true);
+  assert.match(run(paths, "ps", "Get-Disk").text, /2\s+STORMLINE HQ-SAN01 LUN 0.*Offline.*RAW\s+iSCSI/);
+  assert.match(run(paths, "ps", "Initialize-Disk -Number 2 -PartitionStyle GPT").text, /offline/);
+  assert.match(run(paths, "ps", "Initialize-Disk -Number 1 -PartitionStyle GPT").text, /already been initialized/);
+  const online = runLines(paths, ["Set-Disk -Number 2 -IsOffline $false"]);
+  assert.match(run(online, "ps", "Initialize-Disk -Number 2 -PartitionStyle GPT").text, /write protected/);
+  const wrong = runLines(paths, [...IS_VOLUME, "Format-Volume -DriveLetter D -FileSystem NTFS -Confirm:$false"]);
+  assert.equal(isTasks(wrong).volume, false, "D: was formatted");
+  assert.equal(isTasks(runLines(paths, IS_VOLUME)).volume, true);
+  const mbr = runLines(paths, ["Set-Disk -Number 2 -IsOffline $false", "Set-Disk -Number 2 -IsReadOnly $false", "Initialize-Disk -Number 2 -PartitionStyle MBR", "New-Partition -DiskNumber 2 -UseMaximumSize -DriveLetter F", "Format-Volume -DriveLetter F -FileSystem NTFS -Confirm:$false"]);
+  assert.equal(isTasks(mbr).volume, false, "the LUN must be GPT");
+});
+
+test("failover only counts for a card taken down while F: is in use and the other path keeps it online", () => {
+  const ready = runLines(isStart(), [...IS_SERVICE, IS_PORTAL, ...IS_MPIO, IS_POLICY, ...IS_PATHS]);
+  const early = runLines(ready, ['Disable-NetAdapter -Name "Storage1" -Confirm:$false', 'Enable-NetAdapter -Name "Storage1"']);
+  assert.equal(isTasks(early).failover, false, "no volume yet");
+  const built = runLines(ready, IS_VOLUME);
+  const down = runLines(built, ['Disable-NetAdapter -Name "Storage1" -Confirm:$false']);
+  assert.match(run(down, "ps", "Get-NetAdapter").text, /Storage1\s.*Disabled/);
+  assert.match(run(down, "ps", "Get-IscsiSession").text, /IsConnected\s+: False/);
+  assert.match(run(down, "ps", "Get-Volume -DriveLetter F").text, /F\s+SharedData\s+NTFS/);
+  assert.equal(isTasks(down).failover, false, "only one card tested so far");
+  assert.equal(isTasks(down).restored, false);
+  assert.match(run(down, "ps", "mpclaim -s -d 0").text, /01 Paths/);
+  const both = runLines(down, ['Enable-NetAdapter -Name "Storage1"', 'Disable-NetAdapter -Name "Storage2" -Confirm:$false']);
+  assert.equal(isTasks(both).failover, true);
+  assert.equal(isTasks(both).restored, false, "Storage2 is still down");
+  assert.equal(isTasks(runLines(both, ['Enable-NetAdapter -Name "Storage2"'])).restored, true);
+  assert.match(run(built, "ps", "Disable-NetAdapter -Name Ethernet").text, /keeps its office network connection/);
+  assert.match(run(built, "ps", "Disable-NetAdapter -Name Nope").text, /No MSFT_NetAdapter objects/);
+});
+
+test("with both cards down the volume disappears, and bringing a card back restores it", () => {
+  const built = runLines(isStart(), [...IS_SERVICE, IS_PORTAL, ...IS_MPIO, IS_POLICY, ...IS_PATHS, ...IS_VOLUME]);
+  const none = runLines(built, ['Disable-NetAdapter -Name "Storage1" -Confirm:$false', 'Disable-NetAdapter -Name "Storage2" -Confirm:$false']);
+  assert.match(run(none, "ps", "Get-Volume -DriveLetter F").text, /No MSFT_Volume objects found/);
+  assert.doesNotMatch(run(none, "ps", "Get-Disk").text, /LUN/);
+  assert.match(run(none, "ps", "mpclaim -s -d").text, /No MPIO disks/);
+  const back = runLines(none, ['Enable-NetAdapter -Name "Storage2"']);
+  assert.match(run(back, "ps", "Get-Volume -DriveLetter F").text, /SharedData/);
+  assert.match(run(back, "ps", "Get-Disk").text, /LUN/);
+});
+
+test("sessions that are not persistent are lost at a restart, and a manual iSCSI service leaves the volume offline", () => {
+  const plainPaths = [isConnect("10.20.50.21", "10.20.50.10").replace("-IsPersistent $true", "-IsPersistent $false"), isConnect("10.20.51.21", "10.20.51.10").replace("-IsPersistent $true", "-IsPersistent $false")];
+  const temporary = runLines(isStart(), [...IS_SERVICE, IS_PORTAL, ...IS_MPIO, IS_POLICY, ...plainPaths, ...IS_VOLUME]);
+  assert.equal(isTasks(temporary).paths, false, "not persistent");
+  const lost = runLines(temporary, ["Restart-Computer"]);
+  assert.equal(run(lost, "ps", "Get-IscsiSession").text.trim(), "");
+  assert.doesNotMatch(run(lost, "ps", "Get-Disk").text, /LUN/);
+  const full = runLines(isStart(), IS_ALL);
+  const again = runLines(full, ["Restart-Computer"]);
+  assert.equal(Object.values(isTasks(again)).every(Boolean), true, JSON.stringify(isTasks(again)));
+  const manual = runLines(isStart(), ["Start-Service -Name MSiSCSI", IS_PORTAL, ...IS_MPIO.slice(0, 2), IS_POLICY, ...IS_PATHS]);
+  const rebooted = runLines(manual, ["Restart-Computer"]);
+  assert.equal(findService(rebooted, "MSiSCSI")?.status, "Stopped");
+  assert.doesNotMatch(run(rebooted, "ps", "Get-Disk").text, /LUN/);
+  assert.match(run(rebooted, "ps", "Get-IscsiSession").text, /service has not been started/);
+  const resumed = runLines(rebooted, ["Start-Service -Name MSiSCSI"]);
+  assert.match(run(resumed, "ps", "Get-Disk").text, /LUN/);
+});
+
+test("the shared storage state survives being saved and loaded", () => {
+  const done = runLines(isStart(), IS_ALL);
+  const again = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.equal(Object.values(isTasks(again)).every(Boolean), true, JSON.stringify(isTasks(again)));
+  assert.match(run(again, "ps", "Get-IscsiSession").text, /IsPersistent\s+: True/);
+  const mid = JSON.parse(JSON.stringify(runLines(isStart(), [...IS_SERVICE, IS_PORTAL]))) as MachineState;
+  assert.match(run(mid, "ps", "Get-IscsiTargetPortal").text, /10\.20\.50\.10/);
 });

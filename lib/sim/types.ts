@@ -132,6 +132,8 @@ export type Adapter = {
   lease: AdapterLease;
   // The IPv6 binding (ms_tcpip6). Missing means enabled, as on a fresh install.
   ipv6?: boolean;
+  // True after Disable-NetAdapter.
+  disabled?: boolean;
 };
 
 export type Feature = {
@@ -370,6 +372,10 @@ export type SimDisk = {
   pool?: string;
   // Virtual disks made by a storage space.
   virtualOf?: string;
+  // Disks that arrive over iSCSI report this bus type; every other disk reports SAS.
+  bus?: "iSCSI";
+  // A disk the machine cannot see right now (an iSCSI LUN with every path down); it keeps its partitions.
+  hidden?: boolean;
 };
 
 export type StoragePool = { name: string; diskNumbers: number[] };
@@ -808,6 +814,27 @@ export type HyperVState = {
   disks: HyperVDisk[];
 };
 
+// iSCSI shared storage on one server: the initiator service, the target portals the learner added, the sessions (one
+// per storage network card), Multipath I/O and the failover tests. Whether a session is connected is worked out from the
+// service and the network card, so it is not stored. Only machines with state.iscsi use it.
+export type IscsiSession = { id: string; initiatorPortal: string; targetPortal: string; persistent: boolean; multipath: boolean };
+export type IscsiState = {
+  initiatorIqn: string;
+  targetIqn: string;
+  // The addresses the array answers on (one per storage network).
+  arrayPortals: string[];
+  portals: string[];
+  sessions: IscsiSession[];
+  // Variables that hold the result of Get-IscsiTarget.
+  targetVars: string[];
+  mpio: { claimIscsi: boolean; active: boolean; policy: "None" | "FOO" | "RR" | "LQD" | "LB" };
+  // The storage network cards the learner took down while the volume stayed online.
+  failedOver: string[];
+  // Disk numbers of the LUN and of the second copy of it that appears when two paths are connected without MPIO.
+  lunDisk: number;
+  duplicateDisk: number;
+};
+
 // Windows deployment on one server: Windows Deployment Services (image store, PXE answer policy, boot and install
 // images), the WIM files DISM can read, images mounted for servicing, the reference computer's disk and the test laptop.
 export type WimImage = {
@@ -969,6 +996,7 @@ export type MachineState = {
   rds?: RdsState;
   hyperv?: HyperVState;
   cluster?: ClusterState;
+  iscsi?: IscsiState;
   iis?: IisState;
 
   deploy?: DeployState;

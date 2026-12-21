@@ -36,6 +36,7 @@ import { publishAJeaEndpointForTheHelpDesk } from "./publish-a-jea-endpoint-for-
 
 import { makeACriticalServiceHighlyAvailable } from "./make-a-critical-service-highly-available";
 import { planAMoveToVirtualServers } from "./plan-a-move-to-virtual-servers";
+import { connectServersToSharedStorage } from "./connect-servers-to-shared-storage";
 import { imageTwentyNewLaptops } from "./image-twenty-new-laptops";
 import { upgradeTheDomainToWindowsServer2025 } from "./upgrade-the-domain-to-windows-server-2025";
 import type { SimProject } from "./types";
@@ -81,6 +82,7 @@ const projects: SimProject[] = [
   imageTwentyNewLaptops,
   upgradeTheDomainToWindowsServer2025,
   planAMoveToVirtualServers,
+  connectServersToSharedStorage,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

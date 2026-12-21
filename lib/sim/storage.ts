@@ -60,7 +60,7 @@ function ensure(state: MachineState): StorageState {
 }
 
 export function visibleDisks(storage: StorageState) {
-  return storage.disks.filter((disk) => !disk.pool);
+  return storage.disks.filter((disk) => !disk.pool && !disk.hidden);
 }
 
 function diskStatus(disk: SimDisk) {
@@ -111,6 +111,7 @@ function whereFilter(segment: string): ((disk: SimDisk) => boolean) | null {
   if (property === "partitionstyle") return (disk) => disk.style.toLowerCase() === wanted;
   if (property === "number") return (disk) => String(disk.number) === wanted;
   if (property === "isoffline") return (disk) => (!disk.online) === (wanted === "true");
+  if (property === "bustype") return (disk) => (disk.bus ?? "SAS").toLowerCase() === wanted;
   if (property === "canpool") return (disk) => canPool(disk) === (wanted === "true");
   return null;
 }
@@ -124,7 +125,7 @@ export function storageCommand(state: MachineState, statement: string): StorageR
   const storage = state.storage;
   if (!storage) return null;
   const parsed = parseCommand(segments[0]);
-  let selected = first === "get-disk" ? visibleDisks(storage) : storage.disks.filter((disk) => !disk.virtualOf);
+  let selected = first === "get-disk" ? visibleDisks(storage) : storage.disks.filter((disk) => !disk.virtualOf && !disk.hidden);
   const number = parsed ? takeOne(parsed, ["number"], 0) : undefined;
   if (number !== undefined) selected = selected.filter((disk) => String(disk.number) === number);
   if (parsed && takeOne(parsed, ["canpool"])) selected = selected.filter((disk) => canPool(disk) === truthy(takeOne(parsed, ["canpool"])));
@@ -139,6 +140,20 @@ export function storageCommand(state: MachineState, statement: string): StorageR
     const filter = whereFilter(last);
     if (!filter) return { state, lines: failLine("Where-Object", "Only simple filters such as PartitionStyle -eq 'RAW' are supported in the simulator.") };
     return runOne(state, first === "get-disk" ? "Get-Disk" : "Get-PhysicalDisk", selected.filter(filter).map((disk) => disk.number));
+  }
+  if (lastName === "format-table" || lastName === "ft") {
+    const asked = tokenize(last).slice(1).filter((part) => part !== "," && !part.startsWith("-")).join(",").split(",").map((item) => item.trim()).filter(Boolean);
+    const columns: Record<string, (disk: SimDisk) => string> = {
+      number: (disk) => String(disk.number),
+      friendlyname: (disk) => disk.friendlyName,
+      bustype: (disk) => disk.bus ?? "SAS",
+      size: (disk) => sizeText(disk.size),
+      operationalstatus: (disk) => diskStatus(disk),
+      partitionstyle: (disk) => disk.style,
+      healthstatus: () => "Healthy",
+    };
+    const names = (asked.length ? asked : ["Number", "FriendlyName", "OperationalStatus", "Size"]).filter((name) => columns[name.toLowerCase()]);
+    return { state, lines: table(names, selected.map((disk) => names.map((name) => columns[name.toLowerCase()](disk)))) };
   }
   if (selected.length === 0) return { state, lines: [] };
   if (lastName === "new-storagepool") return runOne(state, last, selected.map((disk) => disk.number));
@@ -165,7 +180,7 @@ function runOne(state: MachineState, statement: string, piped: number[] | null):
   const storage = ensure(next);
   const get = (names: string[], index?: number) => takeOne(parsed, names, index);
   const fail = (message: string): StorageResult => ({ state, lines: failLine(label, message) });
-  const diskByNumber = (text: string | undefined) => (text === undefined || !/^\d+$/.test(text) ? undefined : storage.disks.find((disk) => disk.number === Number(text) && !disk.pool));
+  const diskByNumber = (text: string | undefined) => (text === undefined || !/^\d+$/.test(text) ? undefined : storage.disks.find((disk) => disk.number === Number(text) && !disk.pool && !disk.hidden));
 
   switch (name) {
     case "get-disk": {
@@ -175,6 +190,15 @@ function runOne(state: MachineState, statement: string, piped: number[] | null):
       if (wanted !== undefined) {
         disks = disks.filter((disk) => String(disk.number) === wanted);
         if (disks.length === 0) return fail(`No MSFT_Disk objects found with property 'Number' equal to '${wanted}'.  Verify the value of the property and retry.`);
+      }
+      if (storage.disks.some((disk) => disk.bus)) {
+        return {
+          state,
+          lines: table(
+            ["Number", "Friendly Name", "Serial Number", "HealthStatus", "OperationalStatus", "Total Size", "Partition Style", "BusType"],
+            disks.map((disk) => [String(disk.number), disk.friendlyName, serialOf(disk), "Healthy", diskStatus(disk), sizeText(disk.size), disk.style, disk.bus ?? "SAS"]),
+          ),
+        };
       }
       return {
         state,
@@ -208,7 +232,7 @@ function runOne(state: MachineState, statement: string, piped: number[] | null):
     }
     case "get-physicaldisk": {
       const wanted = get(["canpool"]);
-      let disks = storage.disks.filter((disk) => !disk.virtualOf);
+      let disks = storage.disks.filter((disk) => !disk.virtualOf && !disk.hidden);
       if (piped) disks = disks.filter((disk) => piped.includes(disk.number));
       if (wanted !== undefined) disks = disks.filter((disk) => canPool(disk) === truthy(wanted));
       return {

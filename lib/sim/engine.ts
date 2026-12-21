@@ -1,5 +1,6 @@
 import { applyFs } from "./fs";
 import { bootServices } from "./services";
+import { restartIscsi } from "./iscsi";
 import { normalizeKey } from "./registry";
 import { applyFirmware } from "./fleet";
 import { applyInstall } from "./setup";
@@ -67,6 +68,7 @@ export function reduce(state: MachineState, action: Action, now = "2026-12-05T12
       next.desktop.windows = [];
       next.desktop.cascade = 0;
       bootServices(next);
+      restartIscsi(next);
       return next;
     case "feature.install": {
       const installed = installFeature(next.features, action.name, action.tools);

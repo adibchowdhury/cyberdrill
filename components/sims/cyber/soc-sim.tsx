@@ -8,8 +8,9 @@ import { applyAction, probeResults } from "@/lib/sims/cyber/soc/engine";
 import { followStream, filterPackets } from "@/lib/sims/cyber/soc/packets";
 import { createBrowserStore } from "@/lib/sims/cyber/soc/persistence";
 import { FIELDS, runQuery } from "@/lib/sims/cyber/soc/query";
+import { Mascot } from "@/components/brand/mascot";
 import { VERDICTS } from "@/lib/sims/cyber/soc/types";
-import type { SocAction, SocProject, SocState, SocTab, Verdict } from "@/lib/sims/cyber/soc/types";
+import type { FindingsForm, SocAction, SocProject, SocState, SocTab, Verdict } from "@/lib/sims/cyber/soc/types";
 import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
@@ -159,8 +160,9 @@ function Ticket({ definition, state, dispatch }: { definition: SocProject; state
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-xs text-muted" role="status">
-        {state.completedAt ? "Ticket submitted. Every task passed." : ready ? "All tasks are done. Submit the ticket." : `${results.filter(Boolean).length} of ${results.length} tasks done. Progress is saved in this browser.`}
+      <p className={state.completedAt ? "mt-4 flex items-center gap-3 rounded bg-success/15 px-3 py-2 text-sm font-semibold" : "mt-4 text-xs text-muted"} role="status">
+        {state.completedAt ? <Mascot mood="celebrate" size={40} /> : null}
+        <span>{state.completedAt ? "Ticket submitted. Every task passed." : ready ? "All tasks are done. Submit the ticket." : `${results.filter(Boolean).length} of ${results.length} tasks done. Progress is saved in this browser.`}</span>
       </p>
       <button type="button" className={`${primary} mt-2`} disabled={!ready || state.completedAt !== null} onClick={() => dispatch({ type: "ticket.submit", at: new Date().toISOString() })}>
         {state.completedAt ? "Submitted" : "Submit ticket"}
@@ -181,10 +183,10 @@ function Siem({ definition, state, dispatch }: { definition: SocProject; state: 
         }}
       >
         <label htmlFor="soc-query" className="text-sm font-medium">
-          Search logs on {definition.scenario.host}
+          {definition.siem?.label ?? `Search logs on ${definition.scenario.host}`}
         </label>
         <div className="mt-1 flex gap-2">
-          <input id="soc-query" className={`${field} font-mono`} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="source=linux_auth action=failed | stats count by src_ip" spellCheck={false} autoComplete="off" />
+          <input id="soc-query" className={`${field} font-mono`} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={definition.siem?.placeholder ?? "source=linux_auth action=failed | stats count by src_ip"} spellCheck={false} autoComplete="off" />
           <button type="submit" className={primary}>
             Search
           </button>
@@ -562,25 +564,46 @@ function Firewall({ definition, state, dispatch }: { definition: SocProject; sta
   );
 }
 
+const SSH_FORM: FindingsForm = {
+  intro: "Record what the logs show. Read the values from your searches.",
+  ip: "Source address that logged in successfully after repeated failures",
+  account: "Account it logged in as",
+  failures: "Failed attempts from that address before the success",
+  controlLegend: "Which control do you recommend?",
+};
+
 function Findings({ definition, state, dispatch }: { definition: SocProject; state: SocState; dispatch: Dispatch }) {
   const set = (key: keyof SocState["findings"], value: string) => dispatch({ type: "finding.set", field: key, value });
+  const form = definition.findingsForm ?? SSH_FORM;
   return (
     <div className="max-w-xl space-y-3">
-      <p className="text-sm">Record what the logs show. Read the values from your searches.</p>
-      <label className="block text-sm">
-        Source address that logged in successfully after repeated failures
-        <input className={`${field} mt-1 font-mono`} value={state.findings.ip} onChange={(event) => set("ip", event.target.value)} spellCheck={false} />
-      </label>
-      <label className="block text-sm">
-        Account it logged in as
-        <input className={`${field} mt-1 font-mono`} value={state.findings.account} onChange={(event) => set("account", event.target.value)} spellCheck={false} />
-      </label>
-      <label className="block text-sm">
-        Failed attempts from that address before the success
-        <input inputMode="numeric" className={`${field} mt-1 w-32 font-mono`} value={state.findings.failures} onChange={(event) => set("failures", event.target.value)} />
-      </label>
+      <p className="text-sm">{form.intro}</p>
+      {form.zero ? (
+        <label className="block text-sm">
+          {form.zero}
+          <input className={`${field} mt-1 font-mono`} value={state.findings.zero ?? ""} onChange={(event) => set("zero", event.target.value)} spellCheck={false} />
+        </label>
+      ) : null}
+      {form.ip ? (
+        <label className="block text-sm">
+          {form.ip}
+          <input className={`${field} mt-1 font-mono`} value={state.findings.ip} onChange={(event) => set("ip", event.target.value)} spellCheck={false} />
+        </label>
+      ) : null}
+      {form.account ? (
+        <label className="block text-sm">
+          {form.account}
+          <input className={`${field} mt-1 font-mono`} value={state.findings.account} onChange={(event) => set("account", event.target.value)} spellCheck={false} />
+        </label>
+      ) : null}
+      {form.failures ? (
+        <label className="block text-sm">
+          {form.failures}
+          <input inputMode="numeric" className={`${field} mt-1 w-32 font-mono`} value={state.findings.failures} onChange={(event) => set("failures", event.target.value)} />
+        </label>
+      ) : null}
       <fieldset>
-        <legend className="text-sm">Which control do you recommend?</legend>
+        <legend className="text-sm">{form.controlLegend}</legend>
         {definition.controls.map((control) => (
           <label key={control.id} className="mt-1 flex items-start gap-2 text-sm">
             <input type="radio" name="control" className="mt-1" checked={state.findings.control === control.id} onChange={() => set("control", control.id)} />
