@@ -77,3 +77,15 @@ health: amber - main's CI is red (e2e: asymmetric-firewall 375px layout); fix in
 - Main (fef77852) failed "Lint, test and build" at End-to-end tests: "No session: drop" outside the drawing at 375px. aitm-token-replay was flaky (passed on retry).
 - Opened https://github.com/adibchowdhury/cyberdrill/pull/1303: taller narrow drawing for asymmetric-firewall. Local e2e for it passes at 1280 and 375; lint, test:sim, test:sims, test:diagrams, build pass.
 - No sprint item started: the red main came first.
+
+# [site-health] 2026-12-21 08:55 did work
+started: 2026-12-21T08:55:50Z
+finished: 2026-12-21T09:05:00Z
+health: green - main (d16e6ac) CI success; build passes with no warnings; npm audit 0 vulnerabilities; Dependabot 0 open. Live site not visited (no deployment listed on GitHub).
+- Project sprint finished: every module in all five paths has `project.status` "available" on main, so I returned to normal duties. None of my N items remained.
+- PR #1303 (my asymmetric-firewall fix) is now redundant: main was already fixed by #1304, and #1302 (accounts-ux) did the same. Suggest the manager closes #1303 and #1302.
+- Weekly dependency PR #1301 is still open from this morning.
+- Code and secret scanning alerts not readable with this access.
+
+## For the owner
+- The deployments API returns nothing, so the live site (headers, certificate, response times) cannot be checked. Link a Production deployment to GitHub or tell me the address to use.
