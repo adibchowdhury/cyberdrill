@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-21T22:14:00Z
-updated: 2026-12-21T22:28:43Z
-finished: 2026-12-21T22:28:43Z
-task: L-H27 Set Up and Prove a Nightly Backup
+# [linux-sim] working
+started: 2026-12-21T23:15:12Z
+updated: 2026-12-21T23:15:12Z
+task: L-H29 Give a Server a Static Address
 
-- 2026-12-21T22:28:43Z L-H27 built and pushed: https://github.com/adibchowdhury/cyberdrill/pull/1333
+- 2026-12-21T23:15:12Z Read the playbook; building L-H29 (netplan, ip, ping) in the Linux simulator
