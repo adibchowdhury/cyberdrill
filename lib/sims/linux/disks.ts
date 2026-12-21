@@ -1,3 +1,4 @@
+import { runHwDmesg } from "./hardware";
 import { fail, ok } from "./commands";
 import type { Result } from "./commands";
 import { CLOCK } from "./fs";
@@ -409,8 +410,9 @@ export function runUdevadm(state: MachineState, args: string[]): Result {
   return fail(`udevadm: unsupported command '${args[0]}' in this simulator\n`, 1);
 }
 
-export function runDmesg(state: MachineState): Result {
+export function runDmesg(state: MachineState, args: string[] = []): Result {
   if (!isRoot(state)) return fail("dmesg: read kernel buffer failed: Operation not permitted\n", 1);
+  if (state.hw) return runHwDmesg(state, args);
   const lines: string[] = [];
   let t = 1.2;
   const stamp = () => `[${(t += 0.0421).toFixed(6).padStart(11)}]`;

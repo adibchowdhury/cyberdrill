@@ -9,6 +9,7 @@ import { openEditor } from "./editor";
 import { runSystemctl, runSystemdAnalyze } from "./systemd";
 import { runApropos, runMan, runWhatis } from "./manual";
 import { LVM_COMMANDS, runLvmCommand } from "./lvm";
+import { HW_COMMANDS, hwJournal, runHardwareCommand } from "./hardware";
 import { NFS_COMMANDS, nfsMountLines, runNfsCommand } from "./nfs";
 import { MOUNT_COMMANDS, runMountCommand } from "./mounts";
 import { LAB_COMMANDS, runLabCommand, runSetHostname } from "./lab";
@@ -41,9 +42,10 @@ export const PROGRAMS = [
   "lsblk", "udevadm", "dmesg", "umount", "mount", "findmnt", "fuser",
   "ping", "awk", "nfsstat", "rpcinfo", "showmount",
   "sha256sum", "ip",
+  "lspci", "lsusb", "lscpu", "lsmod", "modinfo",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut"];
 
 export function findProgram(state: MachineState, name: string) {
   // With no PATH set, programs are found in the places cron looks.
@@ -1012,8 +1014,9 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "udevadm":
       return runUdevadm(state, args);
     case "dmesg":
-      return runDmesg(state);
+      return runDmesg(state, args);
     case "journalctl":
+      if (state.hw && args.some((a) => a === "-k" || a === "--dmesg")) return hwJournal(state);
       return runJournalctl(state, args);
     case "logger":
       return runLogger(state, args);
@@ -1241,6 +1244,10 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return ctx.runChild(child, args[at + 1]);
     }
     default:
+      if (HW_COMMANDS.includes(name)) {
+        const hw = runHardwareCommand(state, name, args);
+        if (hw) return hw;
+      }
       if (NFS_COMMANDS.includes(name)) {
         const nfs = runNfsCommand(ctx, name, args);
         if (nfs) return nfs;
