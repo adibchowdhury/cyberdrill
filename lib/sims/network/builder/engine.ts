@@ -29,6 +29,8 @@ export type StartDevice = {
   spoofs?: string;
   services?: BDevice["services"];
   rules?: BDevice["rules"];
+  /** Switches: `ip routing` is already on (a Layer 3 switch). */
+  ipRouting?: boolean;
 };
 
 export type StartCable = { type: CableType; a: [string, string]; b: [string, string] };
@@ -60,6 +62,7 @@ export function makeDevice(spec: StartDevice, fixed: boolean): BDevice {
     ...(spec.dhcpClient ? { dhcpClient: true } : {}),
     ...(spec.dhcpServer ? { dhcpServer: structuredClone(spec.dhcpServer) } : {}),
     ...(spec.spoofs ? { spoofs: spec.spoofs } : {}),
+    ...(spec.ipRouting ? { ipRouting: true } : {}),
     fixed,
     ...(spec.app ? { app: structuredClone(spec.app) } : {}),
   };
