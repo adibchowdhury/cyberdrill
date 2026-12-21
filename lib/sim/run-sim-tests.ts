@@ -6191,6 +6191,8 @@ test("JEA: testing only as the administrator does not complete the project", () 
   const state = jeaRunAll(readyJea(), ["Restart-Service -Name Spooler", "Unlock-ADAccount -Identity lchen"]);
   assert.equal(jeaTasks(state).works, false);
   assert.equal(jeaTasks(state).proof, false);
+});
+
 const HV_PROJECT = ["windows-administration", "enterprise-infrastructure", "virtualization-fundamentals", "plan-a-move-to-virtual-servers"] as const;
 
 function hvTasks(state: MachineState) {
