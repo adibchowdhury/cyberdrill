@@ -46,6 +46,27 @@ Get-VirtualDisk
 Get-PhysicalDisk
 ```
 
+- Check whether the cluster has quorum and which witness it uses. When the Cluster service has stopped, these cmdlets report that the service is not running:
+
+```powershell
+Get-ClusterNode
+Get-ClusterQuorum
+```
+
+- Bring back a cluster that lost quorum. Once the network is healthy, start the nodes. Use `-FixQuorum` on one node only when the other node really is gone, because it forces the cluster up without a majority:
+
+```powershell
+Start-ClusterNode -Name HQ-HV01
+Start-ClusterNode -Name HQ-HV02
+```
+
+- After a restart, the storage repairs its mirror copies in the background. Wait for it to finish before taking another node out of service:
+
+```powershell
+Get-StorageJob
+Get-VirtualDisk
+```
+
 - Give a two-node cluster a cloud witness:
 
 ```powershell
