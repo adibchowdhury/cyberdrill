@@ -1,8 +1,7 @@
 # [security] finished
-started: 2026-12-21T22:47:56Z
-updated: 2026-12-21T22:57:19Z
-finished: 2026-12-21T22:57:19Z
-task: Rebuilt Cybersecurity module 9 project (C-H9) as hands-on
+started: 2026-12-21T23:46:00Z
+updated: 2026-12-21T23:51:59Z
+finished: 2026-12-21T23:51:59Z
+task: Rebuilt Cybersecurity module 14 project (C-H14) as hands-on
 
-- 2026-12-21T22:57:19Z Main CI red from region-failover diagram; fix already open (#1328), not duplicated
-- 2026-12-21T22:57:19Z Opened PR #1339 (C-H9, hands-on). Lint, test:sims, test:sim, test:diagrams and build pass
+- 2026-12-21T23:51:59Z Opened PR #1352 (C-H14, hands-on). Lint, test:sims, test:sim, test:diagrams and build pass
