@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-21T18:38:08Z
-updated: 2026-12-21T18:38:08Z
-finished: 2026-12-21T18:38:08Z
-task: Project sprint check
+# [legal-counsel] working
+started: 2026-12-21T21:38:09Z
+updated: 2026-12-21T21:38:09Z
+task: Rebuilding L-H2 (Linux module 2, Stand Up a Training Lab VM) as a hands-on project
 
-- 2026-12-21T18:38:08Z Every module project on main is "available" in all curricula: sprint list done, no items left. Nothing to do.
+- 2026-12-21T21:38:09Z Started the run; main is green, no feedback on my pull requests
