@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { PlanCard } from "@/components/billing/plan-card";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { PasswordUpdatedNotice } from "@/components/home/password-updated-notice";
-import { getViewer } from "@/lib/access";
+import { getViewer, redirectToLogin } from "@/lib/access";
 import { getOwnSubscription, type AccountSubscription } from "@/lib/billing/subscription";
 import { pathHref } from "@/lib/path/data";
 import { learningPaths } from "@/lib/path/paths";
@@ -33,6 +33,7 @@ export default async function DashboardPage() {
   }
 
   const viewer = await getViewer();
+  if (!viewer.signedIn) redirectToLogin("/dashboard", "/dashboard");
 
   return (
     <>

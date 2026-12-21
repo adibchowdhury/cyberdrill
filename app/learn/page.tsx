@@ -1,23 +1,9 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { LessonCatalog } from "@/components/learn/lesson-catalog";
-import { pageMeta } from "@/lib/site";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  ...pageMeta("Learn", "Free interactive lessons on cybersecurity, networking and system administration."),
-  alternates: { canonical: "/learn" },
-};
-
+/**
+ * /learn was an early sample catalog (25 lessons, most marked "Coming soon"). The learning paths
+ * replaced it, so it sends visitors there.
+ */
 export default function LearnPage() {
-  return (
-    <div>
-      <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Learn</h1>
-      <p className="mt-3 max-w-3xl text-base leading-7 text-muted">
-        Free interactive lessons on cybersecurity, networking and system administration.
-      </p>
-      <Suspense fallback={null}>
-        <LessonCatalog />
-      </Suspense>
-    </div>
-  );
+  permanentRedirect("/path");
 }

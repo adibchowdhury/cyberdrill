@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { WorkplaceLoading } from "@/components/workplace/loading";
 import { WorkplaceShell } from "@/components/workplace/workplace-shell";
@@ -8,7 +9,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/**
+ * The Virtual Workplace is experimental: hidden on the live site (not found, and not in any menu)
+ * until it is ready. Previews and local runs still show it, so it can be worked on and tested.
+ */
 export default function WorkplacePage() {
+  if (process.env.VERCEL_ENV === "production") notFound();
   return (
     <Suspense
       fallback={

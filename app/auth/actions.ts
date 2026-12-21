@@ -49,16 +49,14 @@ export async function signup(_state: AuthState, formData: FormData): Promise<Aut
     return { error: PASSWORD_LENGTH_ERROR, message: null };
   }
 
-  const headerStore = await headers();
-  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  const proto = headerStore.get("x-forwarded-proto") ?? "http";
+  const origin = await absoluteSiteUrl();
   const next = safeNext(String(formData.get("next") ?? ""), "");
   const confirmPath = next ? `/auth/confirm?next=${encodeURIComponent(next)}` : "/auth/confirm";
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: host ? { emailRedirectTo: `${proto}://${host}${confirmPath}` } : undefined,
+    options: origin ? { emailRedirectTo: `${origin}${confirmPath}` } : undefined,
   });
 
   if (error) {
