@@ -1609,3 +1609,22 @@ test("Network documentation lab: the mistakes the lessons warn about are rejecte
   assert.equal(isCorrect(part("current"), ["checklist", "owner", "audit", "offline", "later"]), false);
 });
 
+
+test("Asset inventory lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "asset-management", "build-an-asset-inventory")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // One source, a one-off collection and hostname-only identity are rejected.
+  assert.equal(isCorrect(part("hardware"), ["a", "b", "c", "d", "e"]), false);
+  // Deleting stale devices before asking is rejected.
+  assert.equal(isCorrect(part("differences"), { "lt377-a": "delete", "old2-a": "find", "vm9-a": "record" }), false);
+  // Win32_Product is not the answer.
+  assert.equal(isCorrect(part("software"), "b"), false);
+  // Spare licences and shortfalls are not the same finding.
+  assert.equal(isCorrect(part("licenses"), { "visio-f": "shelf", "acro-f": "short", "win-f": "check", "m365-f": "reclaim" }), false);
+  assert.equal(isCorrect(part("cmdb"), ["a", "b", "c", "d", "f"]), false);
+  // Disposing before wiping is rejected.
+  assert.equal(isCorrect(part("retire"), ["confirm", "remove", "dispose", "wipe", "status"]), false);
+});
+
+

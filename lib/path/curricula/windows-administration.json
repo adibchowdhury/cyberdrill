@@ -8523,7 +8523,7 @@
             "slug": "build-an-asset-inventory",
             "title": "Build an Asset Inventory",
             "scenario": "Nobody knows exactly what the company owns. Build the inventory and find licensing gaps.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

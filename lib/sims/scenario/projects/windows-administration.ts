@@ -10567,4 +10567,155 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "asset-management",
+    slug: "build-an-asset-inventory",
+    ticket: {
+      id: "REQ-2086",
+      title: "Build an Asset Inventory",
+      priority: "Normal",
+      from: "Priya Raman, IT Director",
+      request:
+        "Nobody knows exactly what we own. Build the inventory from what is really on the network, check what we have installed against what we have paid for, record the key systems with their owners and dependencies, and tell finance what is due for replacement.",
+      requirements: [
+        "Use the evidence on this page: the purchase list against discovery, the license position and the replacement query.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "hw",
+        title: "Purchase list against discovery",
+        kind: "table",
+        body:
+          "Device | In purchase records | Seen on the network\nLT-0412 | Yes | Yes\nLT-0377 | Yes | No (not seen for 4 months, user on long leave)\nSRV-OLD2 | No | Yes (computer account in AD, answers ping)\nPRN-FLOOR2 | Yes | Yes (not in the AD list; found through DHCP leases)\nVM-TEST9 | No | Yes (virtual machine on HV02)",
+      },
+      {
+        id: "lic",
+        title: "License position (from invoices and discovery)",
+        kind: "table",
+        body:
+          "Product | Owned | Installed or assigned\nVisio Plan 2 | 25 | 31\nAdobe Acrobat | 100 | 72\nWindows Server (cores) | 16 | 24\nMicrosoft 365 E3 | 120 | 131 (9 assigned to disabled accounts)",
+      },
+      {
+        id: "cmdb",
+        title: "Draft CMDB record and software query",
+        kind: "log",
+        body:
+          "CI:        SQL01\nType:      Server (virtual machine)\nOwner:     (blank)\nRuns on:   (blank)\nSupports:  (blank)\nStatus:    In use\n\nPS> Get-CimInstance Win32_Product | Select Name, Version\n(takes 11 minutes on one laptop; the event log shows Windows Installer consistency checks starting for several installed programs)",
+      },
+    ],
+    parts: [
+      {
+        id: "hardware",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Select the right way to build the hardware inventory.",
+        options: [
+          { id: "a", label: "Combine sources: AD computer accounts, DHCP leases and the purchase records, then investigate the differences." },
+          { id: "b", label: "Record a stable unique identifier such as the asset tag or serial number for each device, not just the hostname." },
+          { id: "c", label: "Include virtual machines, printers and network devices in scope." },
+          { id: "d", label: "Schedule the collection and compare each run with the previous one." },
+          { id: "e", label: "Use the AD computer list alone, since it is the one source everyone trusts." },
+          { id: "f", label: "Collect once for the project and file the spreadsheet." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 1: use several sources because each misses things (the printer was only found through DHCP), identify devices by something that does not change, bring virtual and network devices into scope and keep collecting. A single source or a one-off project goes stale quickly.",
+      },
+      {
+        id: "differences",
+        kind: "table",
+        lesson: 1,
+        prompt: "Decide what to do about each difference between the purchase list and discovery.",
+        columns: ["Action"],
+        rows: [
+          { id: "lt377", label: "LT-0377: bought, not seen for 4 months", cells: [{ id: "lt377-a", column: "Action" }] },
+          { id: "old2", label: "SRV-OLD2: not bought, answers on the network", cells: [{ id: "old2-a", column: "Action" }] },
+          { id: "vm9", label: "VM-TEST9: not bought, virtual machine on HV02", cells: [{ id: "vm9-a", column: "Action" }] },
+        ],
+        options: [
+          { id: "ask", label: "Ask the owner or user, and record the status; remove nothing yet" },
+          { id: "find", label: "Find who owns it and whether it is authorised; add it to the inventory either way" },
+          { id: "record", label: "Add it as a virtual asset with an owner, since virtual machines are assets too" },
+          { id: "delete", label: "Delete the record and the AD account today, since it is probably gone" },
+        ],
+        answer: { "lt377-a": "ask", "old2-a": "find", "vm9-a": "record" },
+        explanation:
+          "Lesson 1: differences between purchase records and discovery are the interesting part. Check with owners before removing anything stale, track unknown devices to an owner whether they are authorised or not, and treat virtual machines as assets.",
+      },
+      {
+        id: "software",
+        kind: "single",
+        lesson: 2,
+        prompt: "Why did the software query take 11 minutes, and what should the inventory use instead?",
+        options: [
+          { id: "a", label: "Win32_Product is slow and can trigger Windows Installer consistency checks that repair or reconfigure applications; read the 64-bit and 32-bit Uninstall registry keys instead." },
+          { id: "b", label: "The laptop is old; Win32_Product is the supported way, so leave it running on every machine." },
+          { id: "c", label: "Only the 64-bit Uninstall key is needed, because 32-bit programs are always listed there too." },
+          { id: "d", label: "Browser extensions and portable apps are always included, so no further checks are needed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: avoid Win32_Product because querying it can start consistency checks that repair applications. Read both Uninstall keys (including WOW6432Node) and note the gaps, such as portable apps, instead of claiming they are covered.",
+      },
+      {
+        id: "licenses",
+        kind: "table",
+        lesson: 3,
+        prompt: "Read the license position and decide what each line needs.",
+        columns: ["Finding"],
+        rows: [
+          { id: "visio", label: "Visio Plan 2: owned 25, installed 31", cells: [{ id: "visio-f", column: "Finding" }] },
+          { id: "acro", label: "Adobe Acrobat: owned 100, installed 72", cells: [{ id: "acro-f", column: "Finding" }] },
+          { id: "win", label: "Windows Server: owned 16 cores, 24 cores in use", cells: [{ id: "win-f", column: "Finding" }] },
+          { id: "m365", label: "Microsoft 365 E3: 9 licenses assigned to disabled accounts", cells: [{ id: "m365-f", column: "Finding" }] },
+        ],
+        options: [
+          { id: "short", label: "Shortfall: report to the budget owner, then buy more, remove installs or switch product" },
+          { id: "shelf", label: "Unused licenses (shelfware): review and reduce at renewal" },
+          { id: "check", label: "Shortfall to confirm: licensing rules for cores and CALs change, so check with the vendor or a specialist" },
+          { id: "reclaim", label: "Waste: reclaim the licenses from leavers" },
+          { id: "fine", label: "No action: spare licenses are never worth looking at" },
+        ],
+        answer: { "visio-f": "short", "acro-f": "shelf", "win-f": "check", "m365-f": "reclaim" },
+        explanation:
+          "Lesson 3: compare entitlements to consumption in both directions. A shortfall is a compliance risk that goes to the budget owner, spare licenses are wasted money, server core and CAL rules should be confirmed rather than guessed, and subscription licenses on disabled accounts should be reclaimed.",
+      },
+      {
+        id: "cmdb",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The SQL01 record is incomplete. Select what a useful CMDB record and process needs.",
+        options: [
+          { id: "a", label: "An owner, a status, a location and a criticality on every configuration item." },
+          { id: "b", label: "Relationships, such as SQL01 runs on HV02 and supports the payroll application, so the impact of taking HV02 down can be seen." },
+          { id: "c", label: "Automatic discovery for the technical fields and people for ownership and business context." },
+          { id: "d", label: "Regular reconciliation of the CMDB against discovery, and one source of truth for each field." },
+          { id: "e", label: "Record every item in the company before saving the first record, so nothing is missed." },
+          { id: "f", label: "Update the CMDB at project launch and leave it until the next project." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 4: a CMDB records items and their relationships, with owners, and stays accurate through discovery and reconciliation. Start with the services that matter most and widen; never leave items ownerless or the records frozen at launch.",
+      },
+      {
+        id: "retire",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the retirement of a replaced laptop in order.",
+        items: [
+          { id: "dispose", label: "Dispose through an approved vendor and file the certificate" },
+          { id: "wipe", label: "Wipe or destroy the storage and record the method and date" },
+          { id: "confirm", label: "Confirm the replacement is deployed and the user's data is migrated" },
+          { id: "status", label: "Set the CMDB status to Retired and keep the record for audit" },
+          { id: "remove", label: "Remove it from AD, monitoring, backup and patching tools" },
+        ],
+        answer: ["confirm", "remove", "wipe", "status", "dispose"],
+        explanation:
+          "Lesson 5: confirm the replacement first, remove the device from management tools so retired machines do not linger, sanitise the data before it leaves, update the status without deleting the record and dispose through an approved vendor with proof.",
+      },
+    ],
+  },
 ];
