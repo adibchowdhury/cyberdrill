@@ -8,6 +8,7 @@ import { pressKey, prompt, runCommand } from "@/lib/sims/linux/engine";
 import { linuxOwnerId, linuxStorageKey, parseLinux, serializeLinux } from "@/lib/sims/linux/persistence";
 import { findLinuxProject, startingMachine } from "@/lib/sims/linux/projects";
 import type { MachineState } from "@/lib/sims/linux/types";
+import { Mascot } from "@/components/brand/mascot";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
 import { EditorScreen } from "./editor-screen";
@@ -213,9 +214,10 @@ export function LinuxServer({ path, module, project: projectSlug, title, eyebrow
                 Submit project
               </button>
               {submitted && complete ? (
-                <p role="status" className="mt-2 text-sm font-semibold text-[#0b6a0b]">
-                  All tasks are complete. Nice work.
-                </p>
+                <div role="status" className="mt-2 text-sm font-semibold text-[#0b6a0b]">
+                  <Mascot mood="celebrate" size={64} />
+                  <p className="mt-1">All tasks are complete. Nice work.</p>
+                </div>
               ) : null}
             </div>
           ) : null}
