@@ -17,6 +17,10 @@ export type Iface = {
   /** Switch ports only. */
   mode: PortMode;
   vlan: number;
+  /** Routers and firewalls: global IPv6 addresses with their prefix length, such as `2001:db8:4a10::1/64`. */
+  ip6?: string[];
+  /** Routers and firewalls: Router Advertisements are not sent on this interface. */
+  raSuppress?: boolean;
   /** Switch access ports: the voice VLAN an attached IP phone tags its traffic with. */
   voiceVlan?: number;
 };
@@ -42,6 +46,8 @@ export type BDevice = {
   vlans: Record<string, string>;
   /** Routers, firewalls and switches: the command-line session. */
   session: { mode: CliMode; iface: string | null };
+  /** Routers and firewalls: `ipv6 unicast-routing` is on, so they forward IPv6 and send Router Advertisements. */
+  ipv6Routing?: boolean;
   /** True for devices the scenario places that the learner cannot remove. */
   fixed: boolean;
 };
