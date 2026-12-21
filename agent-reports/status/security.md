@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-21T00:46:00Z
-updated: 2026-12-21T00:58:00Z
-finished: 2026-12-21T00:58:00Z
-task: Rebased #1288 onto main
+# [security] working
+started: 2026-12-21T01:47:09Z
+updated: 2026-12-21T01:47:09Z
+task: sprint items C-P32, C-P35, C-P38
 
-- 2026-12-21T00:58:00Z Re-applied the W-P100 scenario lab block on current main; all checks pass; pushed.
+- 2026-12-21T01:47:09Z Main CI green; starting C-P32
