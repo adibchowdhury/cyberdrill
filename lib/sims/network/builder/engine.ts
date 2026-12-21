@@ -15,6 +15,7 @@ export type StartDevice = {
   ifaces?: Record<string, Partial<Iface>>;
   gateway?: string;
   routes?: BDevice["routes"];
+  ipv6Routing?: boolean;
 };
 
 export type StartCable = { type: CableType; a: [string, string]; b: [string, string] };
@@ -33,6 +34,7 @@ export function makeDevice(spec: StartDevice, fixed: boolean): BDevice {
     routes: spec.routes ?? [],
     vlans: spec.kind === "switch" ? { "1": "default" } : {},
     session: { mode: "user", iface: null },
+    ...(spec.ipv6Routing ? { ipv6Routing: true } : {}),
     fixed,
   };
 }

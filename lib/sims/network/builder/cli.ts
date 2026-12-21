@@ -1,5 +1,7 @@
 import { formatIp, networkOf, parseIp, prefixOf } from "../addressing";
 import { fullPortName, isHost, isL3, portsOf, shortPort } from "./catalog";
+import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parseIp6, parsePrefix6, ping6, send6, sameNet6, networkOf6, slaacAddresses, ZONE } from "./ipv6";
+import type { Ping6Result } from "./ipv6";
 import { addressed, linkUp, pingResult, send } from "./sim";
 import type { Outcome, PingResult } from "./sim";
 import type { BDevice, BuilderState, CommandResult, Iface } from "./types";
@@ -49,6 +51,18 @@ function ipconfig(state: BuilderState, device: BDevice, all: boolean) {
   if (!up) lines.push("   Media State . . . . . . . . . . . : Media disconnected", "   Connection-specific DNS Suffix  . :");
   else if (!nic || !parseIp(nic.ip)) lines.push("   Connection-specific DNS Suffix  . :", "   Autoconfiguration IPv4 Address. . : 169.254.113.9", "   Subnet Mask . . . . . . . . . . . : 255.255.0.0", "   Default Gateway . . . . . . . . . :");
   else lines.push("   Connection-specific DNS Suffix  . :", `   IPv4 Address. . . . . . . . . . . : ${nic.ip}`, `   Subnet Mask . . . . . . . . . . . : ${nic.mask}`, `   Default Gateway . . . . . . . . . : ${device.gateway}`);
+  if (up) {
+    const v6 = slaacAddresses(state, device);
+    const at = lines.findIndex((line) => line.startsWith("   Connection-specific DNS Suffix"));
+    const extra = [...v6.map((ip) => `   IPv6 Address. . . . . . . . . . . : ${formatIp6(ip)}`), `   Link-local IPv6 Address . . . . . : ${formatIp6(linkLocalOf(device, "Ethernet0"))}%${ZONE}`];
+    lines.splice(at + 1, 0, ...extra);
+    const advert = advertFor(state, device);
+    const gateway = lines.findIndex((line) => line.startsWith("   Default Gateway"));
+    if (advert && gateway >= 0) {
+      const v4 = lines[gateway].split(" : ")[1]?.trim() ?? "";
+      lines.splice(gateway, 1, `   Default Gateway . . . . . . . . . : ${formatIp6(linkLocalOf(advert.router, advert.port))}%${ZONE}`, ...(v4 ? [`${" ".repeat(37)}${v4}`] : []));
+    }
+  }
   return `${lines.join("\n")}\n`;
 }
 
@@ -109,6 +123,57 @@ function hostTrace(state: BuilderState, device: BDevice, target: string, dst: nu
   return `${lines.join("\n")}\n`;
 }
 
+const failureLine6 = (outcome: Outcome): string => {
+  switch (outcome.kind) {
+    case "no-link":
+      return "PING: transmit failed. General failure.";
+    case "host-unreachable":
+      return `Reply from ${outcome.atIp}: Destination host unreachable.`;
+    case "no-route":
+      return `Reply from ${outcome.atIp}: Destination unreachable.`;
+    default:
+      return "Request timed out.";
+  }
+};
+
+/** Windows `ping` and `tracert` for an IPv6 target. A link-local target needs its zone, as `fe80::1%12`. */
+function hostV6(state: BuilderState, device: BDevice, word: string, target: string): CommandResult {
+  const dst = parseIp6(target)!;
+  const shown = target.split("%")[0];
+  if (isLinkLocal6(dst) && !target.includes("%")) {
+    return { state: record(state, device.id, shown, false), output: `${word === "ping" ? `\nPinging ${target} with 32 bytes of data:\nPING: transmit failed. General failure.\n` : `\nTracing route to ${target} over a maximum of 30 hops\n\nUnable to contact IP driver. Error code 2.\n`}`, code: 1 };
+  }
+  const result: Ping6Result = ping6(state, device.id, dst);
+  const next = record(state, device.id, shown, result.ok);
+  if (word === "ping") {
+    const lines = ["", `Pinging ${shown} with 32 bytes of data:`];
+    const crossed = result.forward.kind === "reply" ? result.forward.hops.length : 0;
+    const failure = result.forward.kind === "reply" ? "Request timed out." : failureLine6(result.forward);
+    const times: number[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      if (result.ok) {
+        times.push(1 + crossed * 2 + (i % 2));
+        lines.push(`Reply from ${shown}: time=${times[i]}ms`);
+      } else lines.push(failure);
+    }
+    lines.push("", `Ping statistics for ${shown}:`, `    Packets: Sent = 4, Received = ${times.length}, Lost = ${4 - times.length} (${times.length ? 0 : 100}% loss),`);
+    if (times.length) lines.push("Approximate round trip times in milli-seconds:", `    Minimum = ${Math.min(...times)}ms, Maximum = ${Math.max(...times)}ms, Average = ${Math.round(times.reduce((x, y) => x + y, 0) / times.length)}ms`);
+    return { state: next, output: `${lines.join("\n")}\n`, code: result.ok ? 0 : 1 };
+  }
+  const outcome = send6(state, device.id, dst);
+  const lines = ["", `Tracing route to ${shown} over a maximum of 30 hops`, ""];
+  const row = (index: number, ip: string) => `${String(index).padStart(3)}    ${index} ms    ${index} ms    ${index} ms  ${ip}`;
+  if (outcome.kind === "no-link") lines.push("Unable to contact IP driver. Error code 2.");
+  else {
+    outcome.hops.forEach((hop, index) => lines.push(row(index + 1, hop.ip)));
+    const index = outcome.hops.length;
+    if (outcome.kind === "reply") lines.push(row(index + 1, shown), "", "Trace complete.");
+    else if (outcome.kind === "no-route" || outcome.kind === "host-unreachable") lines.push(`${String(index + 1).padStart(3)}  ${outcome.atIp}  reports: Destination unreachable.`);
+    else for (let i = 1; i <= 3; i += 1) lines.push(`${String(index + i).padStart(3)}     *        *        *     Request timed out.`);
+  }
+  return { state: next, output: `${lines.join("\n")}\n`, code: 0 };
+}
+
 export function runHost(state: BuilderState, device: BDevice, line: string): CommandResult {
   const tokens = line.trim().split(/\s+/);
   const word = tokens[0].toLowerCase();
@@ -121,7 +186,9 @@ export function runHost(state: BuilderState, device: BDevice, line: string): Com
     return { state, output: ipconfig(state, device, flag === "/all"), code: 0 };
   }
   if (word === "ping" || word === "tracert") {
+    if (tokens[1] === "-6") tokens.splice(1, 1);
     const target = tokens[1];
+    if (target && tokens.length === 2 && parseIp6(target) !== null && parseIp(target) === null) return hostV6(state, device, word, target);
     if (!target || tokens.length > 2) return { state, output: word === "ping" ? "\nUsage: ping target_name\n" : "\nUsage: tracert target_name\n", code: 1 };
     const dst = parseIp(target);
     if (dst === null) return { state, output: word === "ping" ? `Ping request could not find host ${target}. Please check the name and try again.\n` : `Unable to resolve target system name ${target}.\n`, code: 1 };
@@ -146,6 +213,8 @@ const SHOW: Mode[] = ["user", "privileged"];
 const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
   "<ip>": (token) => (parseIp(token) !== null ? token : null),
   "<mask>": (token) => (prefixOf(token) !== null || token === "0.0.0.0" ? token : null),
+  "<v6>": (token) => (parseIp6(token) !== null && parseIp(token) === null && !token.includes("%") ? token : null),
+  "<v6p>": (token) => (parsePrefix6(token) !== null ? token : null),
   "<n>": (token) => (/^\d{1,4}$/.test(token) ? token : null),
   "<name>": (token) => (/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(token) ? token : null),
   "<if>": (token) => token,
@@ -176,6 +245,7 @@ function portFor(device: BDevice, text: string): string | null {
 
 function renderConfig(device: BDevice): string {
   const lines = ["!", `hostname ${device.name}`, "!"];
+  if (device.ipv6Routing) lines.push("ipv6 unicast-routing", "!");
   if (device.kind === "switch") {
     for (const [id, name] of Object.entries(device.vlans).sort((a, b) => Number(a[0]) - Number(b[0]))) if (id !== "1") lines.push(`vlan ${id}`, ` name ${name}`, "!");
   }
@@ -187,6 +257,8 @@ function renderConfig(device: BDevice): string {
       else if (cfg && cfg.vlan !== 1) lines.push(` switchport access vlan ${cfg.vlan}`, " switchport mode access");
     } else if (cfg && parseIp(cfg.ip) !== null) lines.push(` ip address ${cfg.ip} ${cfg.mask}`);
     else lines.push(" no ip address");
+    for (const address of cfg?.ip6 ?? []) lines.push(` ipv6 address ${address}`);
+    if (cfg?.raSuppress) lines.push(" ipv6 nd ra suppress all");
     if (cfg?.shutdown) lines.push(" shutdown");
     lines.push("!");
   }
@@ -219,6 +291,49 @@ function showIpRoute(device: BDevice, state: BuilderState) {
     if (live.some((owner) => networkOf(next, owner.prefix) === networkOf(owner.ip, owner.prefix))) rows.push(`S    ${route.network}/${prefixOf(route.mask) ?? 0} [1/0] via ${route.next}`);
   }
   return `${rows.join("\n")}\n`;
+}
+
+const upper = (ip: bigint) => formatIp6(ip).toUpperCase();
+
+function showIpv6InterfaceBrief(state: BuilderState, device: BDevice) {
+  const rows: string[] = [];
+  for (const port of portsOf(device.kind)) {
+    const cfg = device.ifaces[port];
+    const hasLink = linkUp(state, { device: device.id, port });
+    const status = cfg?.shutdown ? "administratively down/down" : hasLink ? "up/up" : "down/down";
+    rows.push(`${shortPort(port).padEnd(23)}[${status}]`);
+    const configured = (cfg?.ip6 ?? []).map(parsePrefix6).filter((item) => item !== null);
+    if (!configured.length) rows.push("    unassigned");
+    else rows.push(`    ${upper(linkLocalOf(device, port))}`, ...configured.map((item) => `    ${upper(item!.ip)}`));
+  }
+  return `${rows.join("\n")}\n`;
+}
+
+function showIpv6Route(state: BuilderState, device: BDevice) {
+  if (!device.ipv6Routing) return "% IPv6 routing not enabled\n";
+  const entries: string[] = [];
+  for (const port of portsOf(device.kind)) {
+    if (!linkUp(state, { device: device.id, port })) continue;
+    for (const item of ifaceAddresses6(device, port)) {
+      entries.push(`C   ${upper(networkOf6(item.ip, item.length))}/${item.length} [0/0]`, `     via ${port}, directly connected`, `L   ${upper(item.ip)}/128 [0/0]`, `     via ${port}, receive`);
+    }
+  }
+  return `IPv6 Routing Table - default - ${entries.length / 2} entries\nCodes: C - Connected, L - Local, S - Static\n${entries.join("\n")}\n`;
+}
+
+function iosPing6(state: BuilderState, device: BDevice, target: string): CommandResult {
+  const dst = parseIp6(target)!;
+  const result = ping6(state, device.id, dst);
+  const next = record(state, device.id, target, result.ok);
+  let marks = ".....";
+  if (result.ok) marks = "!!!!!";
+  else {
+    const failed = result.forward.kind === "reply" ? result.back : result.forward;
+    if (failed && (failed.kind === "no-route" || failed.kind === "host-unreachable")) marks = "U.U.U";
+  }
+  const got = result.ok ? 5 : 0;
+  const tail = got ? ", round-trip min/avg/max = 1/2/4 ms" : "";
+  return { state: replaceDevice(next, device), output: `Type escape sequence to abort.\nSending 5, 100-byte ICMP Echos to ${upper(dst)}, timeout is 2 seconds:\n${marks}\nSuccess rate is ${got ? 100 : 0} percent (${got}/5)${tail}\n`, code: got ? 0 : 1 };
 }
 
 function showVlanBrief(device: BDevice) {
@@ -302,6 +417,34 @@ const patterns: Pattern[] = [
   { words: ["show", "ip", "route"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpRoute(d, s), code: 0 }) },
   { words: ["ping", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosPing(s, d, a[0]) },
   { words: ["traceroute", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosTrace(s, d, a[0]) },
+  // IPv6 on routers and firewalls
+  { words: ["ipv6", "unicast-routing"], modes: ["config"], kinds: ["l3"], run: (s, d) => ok(s, { ...d, ipv6Routing: true }) },
+  { words: ["no", "ipv6", "unicast-routing"], modes: ["config"], kinds: ["l3"], run: (s, d) => ok(s, { ...d, ipv6Routing: false }) },
+  { words: ["ipv6", "address", "<v6p>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => {
+    const wanted = parsePrefix6(a[0])!;
+    const port = d.session.iface!;
+    for (const other of portsOf(d.kind)) {
+      if (other === port) continue;
+      const clash = (d.ifaces[other]?.ip6 ?? []).map(parsePrefix6).find((item) => item !== null && sameNet6(item.ip, wanted.ip, Math.min(item.length, wanted.length)));
+      if (clash) return fail(s, `% ${upper(networkOf6(wanted.ip, wanted.length))}/${wanted.length} overlaps with ${other}\n`);
+    }
+    const text = `${formatIp6(wanted.ip)}/${wanted.length}`;
+    const have = d.ifaces[port]?.ip6 ?? [];
+    return ok(s, withIface(d, port, { ip6: have.includes(text) ? have : [...have, text] }));
+  } },
+  { words: ["no", "ipv6", "address", "<v6p>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => {
+    const wanted = parsePrefix6(a[0])!;
+    const text = `${formatIp6(wanted.ip)}/${wanted.length}`;
+    return ok(s, withIface(d, d.session.iface!, { ip6: (d.ifaces[d.session.iface!]?.ip6 ?? []).filter((item) => item !== text) }));
+  } },
+  { words: ["ipv6", "nd", "ra", "suppress"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { raSuppress: true })) },
+  { words: ["ipv6", "nd", "ra", "suppress", "all"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { raSuppress: true })) },
+  { words: ["no", "ipv6", "nd", "ra", "suppress"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { raSuppress: false })) },
+  { words: ["no", "ipv6", "nd", "ra", "suppress", "all"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { raSuppress: false })) },
+  { words: ["show", "ipv6", "interface", "brief"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpv6InterfaceBrief(s, d), code: 0 }) },
+  { words: ["show", "ipv6", "route"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpv6Route(s, d), code: 0 }) },
+  { words: ["ping", "<v6>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosPing6(s, d, a[0]) },
+  { words: ["ping", "ipv6", "<v6>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosPing6(s, d, a[0]) },
   // switches
   { words: ["vlan", "<n>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
     const id = Number(a[0]);
