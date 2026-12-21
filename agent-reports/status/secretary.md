@@ -1,7 +1,7 @@
 # [secretary] finished
-started: 2026-12-21T06:04:19Z
-updated: 2026-12-21T06:04:19Z
-finished: 2026-12-21T06:04:19Z
-task: Project sprint check
+started: 2026-12-21T07:08:38Z
+updated: 2026-12-21T07:08:38Z
+finished: 2026-12-21T07:08:38Z
+task: Risky pull request merge
 
-- 2026-12-21T06:04:19Z No risky pull requests open; all curricula projects available on main (sprint list complete); to-do list unchanged
+- 2026-12-21T07:08:38Z Merged #1301 (weekly dependency update) after reading the diff; PR #1208 is moot (W-P38 already available on main); sprint list complete; to-do list unchanged
