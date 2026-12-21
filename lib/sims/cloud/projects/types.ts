@@ -17,4 +17,6 @@ export type CloudProject = {
   tasks: CloudProjectTask[];
   /** Name of the notes file the learner documents the commands in. */
   notesFile: string;
+  /** What the notes page asks for. A default runbook prompt is shown when absent. */
+  notesHint?: string;
 };

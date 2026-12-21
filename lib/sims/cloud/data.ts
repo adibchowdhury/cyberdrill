@@ -41,6 +41,36 @@ export function createContosoCloud(): CloudState {
       res(DEV_ID, "rg-dev-sandbox", "northeurope", "Microsoft.Network/virtualNetworks", "vnet-sandbox"),
     ],
     locks: [],
+    vnets: [
+      {
+        name: "vnet-prod", resourceGroup: "rg-network", subscriptionId: PROD_ID, location: "westeurope", addressSpace: ["10.10.0.0/16"], peerings: [],
+        subnets: [{ name: "snet-web", prefix: "10.10.1.0/24", nsg: "nsg-prod" }, { name: "snet-data", prefix: "10.10.2.0/24", nsg: null }],
+      },
+      { name: "vnet-sandbox", resourceGroup: "rg-dev-sandbox", subscriptionId: DEV_ID, location: "northeurope", addressSpace: ["10.20.0.0/16"], peerings: [], subnets: [{ name: "snet-test", prefix: "10.20.1.0/24", nsg: null }] },
+    ],
+    nsgs: [
+      {
+        name: "nsg-prod", resourceGroup: "rg-network", subscriptionId: PROD_ID, location: "westeurope",
+        rules: [{ name: "allow-https", priority: 100, direction: "Inbound", access: "Allow", protocol: "Tcp", source: "*", destinationPort: "443", destination: "*" }],
+      },
+    ],
+    vms: [
+      { name: "vm-web-01", resourceGroup: "rg-web", subscriptionId: PROD_ID, location: "westeurope", size: "Standard_B2s", os: "Linux", adminUser: "azureuser", vnet: "vnet-prod", subnet: "snet-web", powerState: "running" },
+      { name: "vm-web-02", resourceGroup: "rg-web", subscriptionId: PROD_ID, location: "westeurope", size: "Standard_B2s", os: "Linux", adminUser: "azureuser", vnet: "vnet-prod", subnet: "snet-web", powerState: "running" },
+      { name: "vm-test-01", resourceGroup: "rg-dev-sandbox", subscriptionId: DEV_ID, location: "northeurope", size: "Standard_D4s_v5", os: "Windows", adminUser: "azureadmin", vnet: "vnet-sandbox", subnet: "snet-test", powerState: "running" },
+    ],
+    storage: [
+      { name: "stwebprod01", resourceGroup: "rg-web", subscriptionId: PROD_ID, location: "westeurope", sku: "Standard_LRS", accessTier: "Hot", containers: [{ name: "site-assets", publicAccess: "blob" }] },
+      { name: "stbackupprod01", resourceGroup: "rg-data", subscriptionId: PROD_ID, location: "uksouth", sku: "Standard_GRS", accessTier: "Hot", containers: [{ name: "nightly", publicAccess: "none" }] },
+    ],
+    roleAssignments: [
+      { id: `/subscriptions/${PROD_ID}/providers/Microsoft.Authorization/roleAssignments/00000001-0000-4000-8000-000000000001`, principal: USER_NAME, role: "Owner", scope: `/subscriptions/${PROD_ID}` },
+      { id: `/subscriptions/${DEV_ID}/providers/Microsoft.Authorization/roleAssignments/00000002-0000-4000-8000-000000000002`, principal: USER_NAME, role: "Owner", scope: `/subscriptions/${DEV_ID}` },
+      { id: `/subscriptions/${PROD_ID}/resourceGroups/rg-web/providers/Microsoft.Authorization/roleAssignments/00000003-0000-4000-8000-000000000003`, principal: "priya.shah@contoso.example", role: "Reader", scope: `/subscriptions/${PROD_ID}/resourceGroups/rg-web` },
+    ],
+    policies: [],
+    alerts: [],
+    activity: [],
     cli: { signedIn: false, subscriptionId: DEV_ID },
     powershell: { signedIn: false, subscriptionId: DEV_ID },
     files: {},
