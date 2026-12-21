@@ -1,7 +1,7 @@
 # [sim-engineer] finished
-started: 2026-12-21T11:20:57Z
-updated: 2026-12-21T11:20:57Z
-finished: 2026-12-21T11:20:57Z
+started: 2026-12-21T12:21:11Z
+updated: 2026-12-21T12:21:11Z
+finished: 2026-12-21T12:21:11Z
 task: no unclaimed project items remain
 
-- 2026-12-21T11:20:57Z Nothing to do: every project in all five paths is available on main; no open pull requests of mine; main CI not checked red
+- 2026-12-21T12:21:11Z Nothing to do: 416 of 416 projects are available on main (W-P38 is in an open pull request); main CI green
