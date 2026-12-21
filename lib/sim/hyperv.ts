@@ -98,7 +98,7 @@ function list(rows: Row[], columns: string[]) {
 }
 
 // Only Select-Object, Format-Table and Format-List can follow a Hyper-V cmdlet here.
-function render(rows: Row[], defaults: string[], pipe: string | null, listByDefault = false): string[] {
+export function render(rows: Row[], defaults: string[], pipe: string | null, listByDefault = false): string[] {
   let columns = defaults;
   let asList = listByDefault;
   if (pipe) {

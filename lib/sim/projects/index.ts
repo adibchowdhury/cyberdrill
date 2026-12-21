@@ -34,6 +34,7 @@ import { giveRemoteStaffADesktop } from "./give-remote-staff-a-desktop";
 import { hostTheCompanyIntranet } from "./host-the-company-intranet";
 import { publishAJeaEndpointForTheHelpDesk } from "./publish-a-jea-endpoint-for-the-help-desk";
 
+import { makeACriticalServiceHighlyAvailable } from "./make-a-critical-service-highly-available";
 import { planAMoveToVirtualServers } from "./plan-a-move-to-virtual-servers";
 import { connectServersToSharedStorage } from "./connect-servers-to-shared-storage";
 import { imageTwentyNewLaptops } from "./image-twenty-new-laptops";
@@ -75,6 +76,7 @@ const projects: SimProject[] = [
   prepareAServerForItsNewRoles,
   giveRemoteStaffADesktop,
   hostTheCompanyIntranet,
+  makeACriticalServiceHighlyAvailable,
   publishAJeaEndpointForTheHelpDesk,
 
   imageTwentyNewLaptops,
