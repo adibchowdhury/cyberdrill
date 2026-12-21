@@ -1,7 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { completeLesson, readLessonStore, subscribeLessons, undoLesson } from "@/lib/progress/lessons";
+import { Mascot } from "@/components/brand/mascot";
 
 const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -12,6 +13,8 @@ export function LessonComplete({ lessonKey, legacyKey }: { lessonKey: string; le
     () => readLessonStore().lessons[lessonKey]?.completedAt ?? null,
     () => undefined,
   );
+  // Celebrate only right after the learner marks the lesson complete, not on every visit.
+  const [justCompleted, setJustCompleted] = useState(false);
 
   if (completedAt === undefined) {
     return (
@@ -25,10 +28,12 @@ export function LessonComplete({ lessonKey, legacyKey }: { lessonKey: string; le
   if (completedAt) {
     return (
       <div className="mt-8 flex flex-wrap items-center gap-3">
+        <Mascot mood={justCompleted ? "celebrate" : "idle"} size={40} />
         <p className="text-sm font-semibold text-success-text">Completed ✓</p>
         <button
           type="button"
           onClick={() => {
+            setJustCompleted(false);
             undoLesson(lessonKey);
             if (legacyKey) undoLesson(legacyKey);
           }}
@@ -44,7 +49,10 @@ export function LessonComplete({ lessonKey, legacyKey }: { lessonKey: string; le
     <div className="mt-8">
       <button
         type="button"
-        onClick={() => completeLesson(lessonKey)}
+        onClick={() => {
+          setJustCompleted(true);
+          completeLesson(lessonKey);
+        }}
         className={`inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent hover:bg-primary-hover ${focusRing}`}
       >
         Mark as complete

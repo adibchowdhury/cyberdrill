@@ -8,6 +8,7 @@ import { lessonHref } from "@/lib/path/data";
 import type { SimProject } from "@/lib/sim/projects/types";
 import { Dialog, dialogButton, dialogFooter, dialogPrimary } from "./dialog";
 import { useSim } from "./sim-context";
+import { Mascot } from "@/components/brand/mascot";
 
 const WIDTH = 320;
 
@@ -154,6 +155,7 @@ export function TicketPanel({ project, backHref }: { project: SimProject; backHr
       </aside>
       {completeOpen ? (
         <Dialog title="Project complete" onClose={() => setCompleteOpen(false)}>
+          <Mascot mood="celebrate" size={72} className="mt-2" />
           <ul className="mt-3 space-y-1 text-sm">
             {project.tasks.map((task) => (
               <li key={task.id}>{task.title}</li>
