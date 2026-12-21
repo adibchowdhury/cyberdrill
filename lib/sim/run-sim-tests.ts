@@ -9,6 +9,7 @@ import { findSimProject } from "./projects";
 import { createFileServer } from "./machines/file-server";
 import { createDomainController } from "./machines/domain-controller";
 import { createBranchOfficeServer } from "./machines/branch-office-server";
+import { createDomainUpgradeServer } from "./machines/domain-upgrade-server";
 import { createStaffDomainController } from "./machines/staff-domain-controller";
 import { createDhcpServer } from "./machines/dhcp-server";
 import { createDepartmentFileServer } from "./machines/department-file-server";
@@ -5906,4 +5907,90 @@ test("Test-NetConnection to other targets is left to the rest of the shell", () 
   const state = runLines(createRdsServer(), [RD_DEPLOY, RD_GATEWAY]);
   assert.doesNotMatch(run(state, "ps", "Test-NetConnection rds.harborline.com -Port 80").text, /TcpTestSucceeded/);
   assert.equal(rdTasks(run(state, "ps", "Test-NetConnection somewhere.example.com -Port 443").state).test, false);
+});
+
+function runLinesPs(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => run(current, "ps", line).state, state);
+}
+
+const UPGRADE_PROJECT = ["windows-administration", "windows-server-infrastructure", "windows-server-2025-and-modern-features", "upgrade-the-domain-to-windows-server-2025"] as const;
+const UPGRADE_PROMOTE = 'Install-ADDSDomainController -DomainName harborline.local -InstallDns -SafeModeAdministratorPassword (ConvertTo-SecureString "Dsrm#2026Pass" -AsPlainText -Force) -Force';
+const UPGRADE_ROLE = "Install-WindowsFeature AD-Domain-Services -IncludeManagementTools";
+const UPGRADE_MOVE = "Move-ADDirectoryServerOperationMasterRole -Identity DC03 -OperationMasterRole SchemaMaster,DomainNamingMaster,PDCEmulator,RIDMaster,InfrastructureMaster -Force";
+const demoteCommand = (name: string) => `Invoke-Command -ComputerName ${name} -ScriptBlock { Uninstall-ADDSDomainController -LocalAdministratorPassword (ConvertTo-SecureString "Local#2026Pass" -AsPlainText -Force) -Force }`;
+
+function upgradeTasks(state: MachineState) {
+  const project = findSimProject(...UPGRADE_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+test("domain upgrade project starts with two 2016 domain controllers and 2016 functional levels", () => {
+  const state = createDomainUpgradeServer();
+  assert.equal(findSimProject(...UPGRADE_PROJECT)?.machine.id, "domain-upgrade-server");
+  assert.deepEqual(upgradeTasks(state), { promote: false, fsmo: false, retire: false, "domain-level": false, "forest-level": false, dcdiag: false });
+  assert.match(run(state, "ps", "Get-ADDomain").text, /DomainMode\s+: Windows2016Domain/);
+  assert.match(run(state, "ps", "Get-ADForest").text, /ForestMode\s+: Windows2016Forest/);
+  assert.match(run(state, "ps", "Get-ADDomainController -Filter * | Select-Object Name,OperatingSystem").text, /DC01\s+Windows Server 2016 Standard/);
+  assert.match(run(state, "cmd", "netdom query fsmo").text, /Schema master\s+dc01\.harborline\.local/);
+});
+
+test("domain upgrade: a learner replaces the 2016 domain controllers and raises the levels", () => {
+  let state = runLinesPs(createDomainUpgradeServer(), [UPGRADE_ROLE, UPGRADE_PROMOTE]);
+  assert.deepEqual(upgradeTasks(state), { promote: true, fsmo: false, retire: false, "domain-level": false, "forest-level": false, dcdiag: false });
+  assert.match(run(state, "ps", "Get-ADDomainController -Filter * | Select-Object Name,OperatingSystem").text, /DC03\s+Windows Server 2025 Standard/);
+  assert.match(run(state, "cmd", "repadmin /replsummary").text, /DC03/);
+  state = run(state, "ps", UPGRADE_MOVE).state;
+  assert.equal(upgradeTasks(state).fsmo, true);
+  assert.match(run(state, "cmd", "netdom query fsmo").text, /PDC\s+dc03\.harborline\.local/);
+  for (const name of ["DC01", "DC02"]) {
+    const demoted = run(state, "ps", demoteCommand(name));
+    assert.match(demoted.text, /demoted/);
+    state = demoted.state;
+  }
+  assert.equal(upgradeTasks(state).retire, true);
+  assert.equal(upgradeTasks(state)["domain-level"], false);
+  state = run(state, "ps", "Set-ADDomainMode -Identity harborline.local -DomainMode Windows2025Domain -Confirm:$false").state;
+  assert.match(run(state, "ps", "Get-ADDomain").text, /DomainMode\s+: Windows2025Domain/);
+  assert.equal(upgradeTasks(state)["forest-level"], false);
+  state = run(state, "ps", "Set-ADForestMode -Identity harborline.local -ForestMode Windows2025Forest -Confirm:$false").state;
+  assert.match(run(state, "ps", "Get-ADForest").text, /ForestMode\s+: Windows2025Forest/);
+  assert.match(run(state, "cmd", "dcdiag").text, /DC03 passed test Replications/);
+  assert.deepEqual(upgradeTasks(state), { promote: true, fsmo: true, retire: true, "domain-level": true, "forest-level": true, dcdiag: true });
+  // The state survives a reload (it is saved as JSON).
+  const reloaded = acceptSaved(JSON.parse(JSON.stringify(state)));
+  assert.ok(reloaded);
+  assert.deepEqual(upgradeTasks(reloaded), { promote: true, fsmo: true, retire: true, "domain-level": true, "forest-level": true, dcdiag: true });
+});
+
+test("domain upgrade: raising the levels or demoting too early is refused", () => {
+  const base = runLinesPs(createDomainUpgradeServer(), [UPGRADE_ROLE, UPGRADE_PROMOTE]);
+  // Raising the level while 2016 domain controllers remain.
+  const early = run(base, "ps", "Set-ADDomainMode -Identity harborline.local -DomainMode Windows2025Domain -Confirm:$false");
+  assert.match(early.text, /older release/);
+  assert.equal(upgradeTasks(early.state)["domain-level"], false);
+  assert.match(run(base, "ps", "Set-ADForestMode -Identity harborline.local -ForestMode Windows2025Forest -Confirm:$false").text, /older release/);
+  // Demoting the FSMO holder before the roles are moved.
+  const holder = run(base, "ps", demoteCommand("DC01"));
+  assert.match(holder.text, /holds the operations master roles/);
+  assert.equal(upgradeTasks(holder.state).retire, false);
+  // Demoting every other domain controller leaves the last one, which cannot be demoted.
+  const moved = run(base, "ps", UPGRADE_MOVE).state;
+  const afterTwo = runLinesPs(moved, [demoteCommand("DC01"), demoteCommand("DC02")]);
+  assert.match(run(afterTwo, "ps", demoteCommand("DC03")).text, /last domain controller/);
+  // A weak local password, a missing password and an unknown server are refused.
+  assert.match(run(moved, "ps", demoteCommand("DC01").replace("Local#2026Pass", "password")).text, /complexity requirements/);
+  assert.match(run(moved, "ps", "Invoke-Command -ComputerName DC01 -ScriptBlock { Uninstall-ADDSDomainController -Force }").text, /LocalAdministratorPassword/);
+  assert.match(run(moved, "ps", demoteCommand("DC99")).text, /Connecting to remote server DC99 failed/);
+  // The level cannot be set to a name that does not exist or lowered.
+  assert.match(run(base, "ps", "Set-ADDomainMode -Identity harborline.local -DomainMode Windows2030Domain").text, /Cannot convert value/);
+  assert.match(run(base, "ps", "Set-ADDomainMode -Identity harborline.local -DomainMode Windows2012R2Domain").text, /cannot be lowered/);
+});
+
+test("domain upgrade: promotion keeps its safeguards and demoting needs a Global Catalog elsewhere", () => {
+  const noGc = runLinesPs(createDomainUpgradeServer(), [UPGRADE_ROLE, UPGRADE_PROMOTE.replace("-Force", "-NoGlobalCatalog -Force")]);
+  assert.equal(upgradeTasks(noGc).promote, false);
+  assert.match(run(runLinesPs(noGc, [UPGRADE_MOVE, demoteCommand("DC01")]), "ps", demoteCommand("DC02")).text, /only Global Catalog/);
+  assert.match(run(createDomainUpgradeServer(), "ps", UPGRADE_PROMOTE).text, /not recognized/);
+  assert.match(run(runLinesPs(createDomainUpgradeServer(), [UPGRADE_ROLE]), "ps", UPGRADE_PROMOTE.replace("Dsrm#2026Pass", "weak")).text, /complexity requirements/);
 });
