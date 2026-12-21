@@ -3626,6 +3626,157 @@ test("lab project: work survives a reload", () => {
   assert.deepEqual(labStatus(restored), [true, true, true, true, true, true, true, true]);
 });
 
+const netProject = findLinuxProject("linux-administration", "network-configuration", "give-a-server-a-static-address");
+const netStart = () => startingMachine(netProject);
+const netStatus = (state: MachineState) => netProject!.tasks.map((task) => task.check(state));
+const NET_YAML = "network:\n  version: 2\n  ethernets:\n    ens33:\n      dhcp4: false\n      addresses:\n        - 192.168.10.20/24\n      routes:\n        - to: default\n          via: 192.168.10.1\n      nameservers:\n        addresses: [192.168.10.2]\n";
+const NET_REVIEW = ["ip -br address", "ip route", "ls /etc/netplan"];
+const NET_NOTES = "echo 'old: 192.168.10.57/24 gw 192.168.10.1 dns 192.168.10.2 (DHCP); new: 192.168.10.20/24 gw 192.168.10.1 dns 192.168.10.2' > app01-change.txt";
+const NET_TEST = ["ip -br address", "ping -c 2 192.168.10.1", "ping -c 2 1.1.1.1", "ping -c 2 example.com"];
+
+/** Writes a netplan file the way a learner does: open it with sudo nano, type, save. */
+function netWrite(state: MachineState, yaml = NET_YAML, name = "01-static.yaml"): MachineState {
+  return typeInEditor(run([`sudo nano /etc/netplan/${name}`], state).state, yaml);
+}
+
+function netDone() {
+  let state = run([...NET_REVIEW, NET_NOTES], netStart()).state;
+  state = netWrite(state);
+  return run(["sudo chmod 600 /etc/netplan/01-static.yaml", "sudo netplan try", ...NET_TEST, "sudo reboot", "ip -br address", "ip route"], state).state;
+}
+
+test("network: a fresh server is on DHCP and nothing is done", () => {
+  assert.ok(netProject);
+  assert.deepEqual(netStatus(netStart()), [false, false, false, false, false, false, false]);
+  assert.equal(netStart().hostname, "app01");
+  const addr = out("ip -br address", netStart());
+  assert.match(addr, /^lo +UNKNOWN +127\.0\.0\.1\/8 ::1\/128 \nens33 +UP +192\.168\.10\.57\/24 fe80::/);
+  const route = out("ip route", netStart());
+  assert.match(route, /^default via 192\.168\.10\.1 dev ens33 proto dhcp src 192\.168\.10\.57 metric 100 \n192\.168\.10\.0\/24 dev ens33 proto kernel scope link src 192\.168\.10\.57 metric 100 \n/);
+  assert.match(out("ip address show dev ens33", netStart()), /inet 192\.168\.10\.57\/24 metric 100 brd 192\.168\.10\.255 scope global dynamic ens33/);
+  assert.match(out("ip link", netStart()), /2: ens33: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500/);
+  assert.match(out("ip route get 8.8.8.8", netStart()), /^8\.8\.8\.8 via 192\.168\.10\.1 dev ens33 src 192\.168\.10\.57/);
+  assert.match(out("sudo cat /etc/netplan/00-installer-config.yaml", netStart()), /dhcp4: true/);
+  assert.match(out("ip address show dev eth0", netStart()), /Device "eth0" does not exist/);
+  assert.match(out("resolvectl status ens33", netStart()), /Current DNS Server: 192\.168\.10\.2/);
+});
+
+test("network: ip changes are live only, need root, and report errors like iproute2", () => {
+  assert.match(out("ip address add 192.168.10.99/24 dev ens33", netStart()), /RTNETLINK answers: Operation not permitted/);
+  const added = run(["sudo ip address add 192.168.10.99/24 dev ens33"], netStart());
+  assert.equal(added.code, 0);
+  assert.match(out("ip -br address", added.state), /192\.168\.10\.57\/24 192\.168\.10\.99\/24 fe80/);
+  assert.match(out("sudo ip address add 192.168.10.99/24 dev ens33", added.state), /RTNETLINK answers: File exists/);
+  assert.match(out("sudo ip address del 192.168.10.98/24 dev ens33", added.state), /Cannot assign requested address/);
+  assert.doesNotMatch(out("ip -br address", run(["sudo ip address del 192.168.10.99/24 dev ens33"], added.state).state), /\.99/);
+  assert.match(out("sudo ip route add 10.50.0.0/16 via 192.168.20.254", netStart()), /RTNETLINK answers: Nexthop has invalid gateway/);
+  const routed = run(["sudo ip route add 10.50.0.0/16 via 192.168.10.254", "sudo ip route add 10.50.0.0/16 via 192.168.10.254"], netStart());
+  assert.match(routed.out, /File exists/);
+  assert.match(out("ip route", routed.state), /10\.50\.0\.0\/16 via 192\.168\.10\.254 dev ens33 proto boot/);
+  assert.match(out("ip route get 10.50.1.10", routed.state), /^10\.50\.1\.10 via 192\.168\.10\.254 dev ens33 src 192\.168\.10\.57/);
+  // After a reboot, hand-made changes are gone.
+  const rebooted = run(["sudo ip address add 192.168.10.99/24 dev ens33", "sudo ip route add 10.50.0.0/16 via 192.168.10.254", "sudo reboot"], netStart()).state;
+  assert.doesNotMatch(out("ip -br address", rebooted), /\.99/);
+  assert.doesNotMatch(out("ip route", rebooted), /10\.50/);
+  assert.match(out("ip -br address", rebooted), /192\.168\.10\.57\/24/);
+  assert.match(out("ip foo", netStart()), /Object "foo" is unknown/);
+});
+
+test("network: ping follows the routes and the DNS server", () => {
+  assert.match(out("ping -c 2 192.168.10.1", netStart()), /2 packets transmitted, 2 received, 0% packet loss/);
+  assert.match(out("ping -c 1 1.1.1.1", netStart()), /1 received/);
+  assert.match(out("ping -c 1 example.com", netStart()), /PING example\.com \(192\.0\.2\.80\)/);
+  assert.match(out("ping -c 1 nonexistent.example", netStart()), /Temporary failure in name resolution/);
+  const dead = run(["ping -c 2 192.168.10.77"], netStart());
+  assert.equal(dead.code, 1);
+  assert.match(dead.out, /Destination Host Unreachable/);
+  assert.match(dead.out, /0 received, \+2 errors, 100% packet loss/);
+  assert.match(out("ping", netStart()), /Destination address required/);
+  assert.match(out("ping -c x 1.1.1.1", netStart()), /invalid argument/);
+});
+
+test("network: netplan reads files in order, warns about mode and the old gateway key, and rejects bad files", () => {
+  assert.match(out("netplan try", netStart()), /must be run as root/);
+  // A file with no prefix length is refused and changes nothing.
+  const noPrefix = netWrite(netStart(), NET_YAML.replace("192.168.10.20/24", "192.168.10.20"));
+  const refused = run(["sudo netplan apply", "ip -br address"], noPrefix);
+  assert.match(run(["sudo netplan apply"], noPrefix).out, /address '192\.168\.10\.20' is missing \/prefixlength/);
+  assert.match(refused.out, /192\.168\.10\.57\/24/);
+  // Tabs are not valid YAML.
+  const tabs = netWrite(netStart(), NET_YAML.replace("      dhcp4: false", "\tdhcp4: false"));
+  assert.match(run(["sudo netplan try"], tabs).out, /Invalid YAML at \/etc\/netplan\/01-static\.yaml/);
+  // gateway4 is deprecated; a gateway outside the subnet is not installed, so the default route is lost.
+  const old = netWrite(netStart(), "network:\n  version: 2\n  ethernets:\n    ens33:\n      dhcp4: false\n      addresses:\n        - 192.168.10.20/24\n      gateway4: 192.168.20.1\n      nameservers:\n        addresses: [192.168.10.2]\n");
+  const applied = run(["sudo netplan apply"], old);
+  assert.match(applied.out, /`gateway4` has been deprecated, use default routes instead\./);
+  assert.match(applied.out, /Permissions for \/etc\/netplan\/01-static\.yaml are too open/);
+  assert.doesNotMatch(out("ip route", applied.state), /^default/);
+  assert.match(out("ping -c 1 1.1.1.1", applied.state), /Network is unreachable/);
+  assert.match(out("ip route get 1.1.1.1", applied.state), /Network is unreachable/);
+  // Leaving dhcp4 on in a later file keeps the leased address as well.
+  const both = run(["sudo netplan apply", "ip -br address"], netWrite(netStart(), NET_YAML.replace("dhcp4: false", "dhcp4: true")));
+  assert.match(both.out, /192\.168\.10\.57\/24 192\.168\.10\.20\/24/);
+  // A later file overrides dhcp4 from the installer file.
+  const fixed = run(["sudo netplan generate", "sudo netplan apply", "ip -br address", "ip route"], netWrite(netStart()));
+  assert.doesNotMatch(fixed.out, /192\.168\.10\.57/);
+  assert.match(out("ip route", fixed.state), /^default via 192\.168\.10\.1 dev ens33 proto static \n192\.168\.10\.0\/24 dev ens33 proto kernel scope link src 192\.168\.10\.20 \n$/);
+  assert.match(out("resolvectl status ens33", fixed.state), /DNS Servers: 192\.168\.10\.2/);
+  assert.match(out("sudo netplan frobnicate", netStart()), /invalid choice/);
+});
+
+test("network: a learner completing the project", () => {
+  const done = netDone();
+  assert.deepEqual(netStatus(done), [true, true, true, true, true, true, true]);
+  assert.match(out("ip -br address", done), /ens33 +UP +192\.168\.10\.20\/24 fe80/);
+});
+
+test("network: the common mistakes do not pass", () => {
+  // Changing things before looking.
+  const blind = netWrite(run(["sudo ip address add 192.168.10.20/24 dev ens33", ...NET_REVIEW], netStart()).state);
+  assert.equal(netStatus(blind)[0], false);
+  // Only ip address add: live and gone at reboot, and no file.
+  const live = run([...NET_REVIEW, "sudo ip address add 192.168.10.20/24 dev ens33", "sudo ip address del 192.168.10.57/24 dev ens33", "sudo ip route add default via 192.168.10.1", "sudo reboot", "ip -br address", "ip route"], netStart()).state;
+  assert.deepEqual(netStatus(live).slice(2), [false, false, false, false, false]);
+  // File written but world-readable: the config is right, the protect task is not.
+  const open = run([...NET_REVIEW, NET_NOTES, "sudo netplan try"], netWrite(netStart())).state;
+  assert.deepEqual(netStatus(open).slice(2, 5), [true, false, true]);
+  // netplan apply straight away skips the safety net.
+  const direct = run([...NET_REVIEW, "sudo chmod 600 /etc/netplan/01-static.yaml", "sudo netplan apply"], netWrite(netStart())).state;
+  assert.deepEqual(netStatus(direct).slice(2, 5), [true, true, false]);
+  // Old DHCP on in the file: not right.
+  const dhcp = netWrite(run(NET_REVIEW, netStart()).state, NET_YAML.replace("dhcp4: false", "dhcp4: true"));
+  assert.equal(netStatus(dhcp)[2], false);
+  // gateway4 instead of a route is not what the lessons teach.
+  const gw = netWrite(run(NET_REVIEW, netStart()).state, NET_YAML.replace("      routes:\n        - to: default\n          via: 192.168.10.1\n", "      gateway4: 192.168.10.1\n"));
+  assert.equal(netStatus(gw)[2], false);
+  // Testing only with a name, or in the wrong order, does not prove the layers.
+  const named = run([...NET_REVIEW, "sudo chmod 600 /etc/netplan/01-static.yaml", "sudo netplan try", "ping -c 2 example.com"], netWrite(netStart())).state;
+  assert.equal(netStatus(named)[5], false);
+  const backwards = run([...NET_REVIEW, "sudo chmod 600 /etc/netplan/01-static.yaml", "sudo netplan try", "ping -c 2 example.com", "ping -c 2 1.1.1.1", "ping -c 2 192.168.10.1", "ip -br address"], netWrite(netStart())).state;
+  assert.equal(netStatus(backwards)[5], false);
+  // Notes that leave out the old address.
+  const thin = run([...NET_REVIEW, "echo 'new 192.168.10.20' > app01-change.txt"], netStart()).state;
+  assert.equal(netStatus(thin)[1], false);
+  // A reboot before the change, or no reboot at all, does not count.
+  const noReboot = run([...NET_REVIEW, "sudo chmod 600 /etc/netplan/01-static.yaml", "sudo netplan try", ...NET_TEST], netWrite(netStart())).state;
+  assert.equal(netStatus(noReboot)[6], false);
+  const earlyReboot = run([...NET_REVIEW, "sudo reboot", "sudo chmod 600 /etc/netplan/01-static.yaml", "sudo netplan try", "ip -br address", "ip route"], netWrite(netStart())).state;
+  assert.equal(netStatus(earlyReboot)[6], false);
+  // A reboot with the right file but nothing checked afterwards.
+  const unchecked = run([...NET_REVIEW, "sudo chmod 600 /etc/netplan/01-static.yaml", "sudo netplan try", "sudo reboot"], netWrite(netStart())).state;
+  assert.equal(netStatus(unchecked)[6], false);
+});
+
+test("network: state survives a reload", () => {
+  const done = netDone();
+  const reloaded = parseLinux(serializeLinux(done));
+  assert.ok(reloaded);
+  assert.deepEqual(netStatus(reloaded!), [true, true, true, true, true, true, true]);
+  assert.match(out("ip -br address", reloaded!), /192\.168\.10\.20\/24/);
+  const after = run(["sudo reboot", "ip route"], reloaded!);
+  assert.match(after.out, /^default via 192\.168\.10\.1 dev ens33 proto static/);
+});
+
 const backupP = findLinuxProject("linux-administration", "backups-and-archives", "set-up-and-prove-a-nightly-backup");
 const backupStart = () => startingMachine(backupP);
 const backupStatus = (state: MachineState) => backupP!.tasks.map((task) => task.check(state));
@@ -3816,7 +3967,6 @@ test("backup project: the common mistakes are not accepted", () => {
   assert.equal(backupStatus(run(BK_ETC, backupStart()).state)[10], true);
 });
 
-console.log(`linux simulator: ${passed} tests passed`);
 
 
 const nfsProject = findLinuxProject("linux-administration", "network-storage-iscsi-multipath-nfs", "recover-nfs-clients-that-hang-on-ls");
