@@ -18,7 +18,7 @@ import { createWorkstationPolicyServer } from "./machines/workstation-policy-ser
 import { createPrintFileServer } from "./machines/print-file-server";
 import { createPrintServer } from "./machines/print-server";
 import { createCertificateServer } from "./machines/certificate-server";
-import { createHvHost } from "./machines/hv-host";
+import { createHvHost, createHvHost01 } from "./machines/hv-host";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
@@ -6394,4 +6394,107 @@ test("a Hyper-V host's state survives being saved and loaded", () => {
   const again = JSON.parse(JSON.stringify(done)) as MachineState;
   assert.deepEqual(Object.values(hvTasks(again)).every(Boolean), true);
   assert.match(run(again, "ps", "Get-VMCheckpoint -VMName HQ-APP02").text, /Before Friday update/);
+});
+
+// ---- Build a Hyper-V Host (module 39) ----
+
+const HVH_PROJECT = ["windows-administration", "enterprise-infrastructure", "microsoft-hyper-v", "build-a-hyper-v-host"] as const;
+const hvhTasks = (state: MachineState) => taskStates(findSimProject(...HVH_PROJECT)!, state);
+const HVH_BUILD = [
+  HV_ROLE,
+  HV_PATHS,
+  HV_LAN,
+  HV_MGMT,
+  "New-VM -Name HQ-APP02 -Generation 2 -MemoryStartupBytes 4GB -SwitchName LAN -NewVHDPath D:\\VMs\\HQ-APP02\\HQ-APP02.vhdx -NewVHDSizeBytes 80GB",
+  "Set-VM -Name HQ-APP02 -ProcessorCount 2",
+  "New-VM -Name HQ-TEST01 -Generation 2 -MemoryStartupBytes 2GB -NewVHDPath D:\\VMs\\HQ-TEST01\\HQ-TEST01.vhdx -NewVHDSizeBytes 40GB",
+  "Set-VM -Name HQ-APP02 -CheckpointType Production",
+];
+const HVH_RECEIVER = [
+  "Set-VMReplicationServer -ComputerName HV-HOST02 -ReplicationEnabled $true -AllowedAuthenticationType Kerberos",
+  'Enable-NetFirewallRule -CimSession HV-HOST02 -DisplayName "Hyper-V Replica HTTP Listener (TCP-In)"',
+];
+const HVH_REPLICATE = [
+  "Enable-VMReplication -VMName HQ-APP02 -ReplicaServerName HV-HOST02 -ReplicaServerPort 80 -AuthenticationType Kerberos -ReplicationFrequencySec 300",
+  "Start-VMInitialReplication -VMName HQ-APP02",
+];
+const HVH_TEST = ["Start-VMFailover -VMName HQ-APP02 -AsTest", "Stop-VMFailover -VMName HQ-APP02"];
+
+test("the HV-HOST01 project starts with nothing done and HV-HOST02 not receiving", () => {
+  const state = createHvHost01();
+  assert.equal(state.hostname, "HV-HOST01");
+  assert.equal(findSimProject(...HVH_PROJECT)?.machine.id, "hv-host01");
+  assert.deepEqual(hvhTasks(state), { role: false, "host-paths": false, switches: false, vms: false, checkpoints: false, receiver: false, replication: false, "failover-test": false });
+  assert.match(run(state, "ps", "Get-VMReplication").text, /not recognized/);
+});
+
+test("a learner who builds the Hyper-V host and tests the failover passes every task", () => {
+  const done = runLines(createHvHost01(), [...HVH_BUILD, ...HVH_RECEIVER, ...HVH_REPLICATE, ...HVH_TEST]);
+  assert.equal(Object.values(hvhTasks(done)).every(Boolean), true, JSON.stringify(hvhTasks(done)));
+  const replication = run(done, "ps", "Get-VMReplication -VMName HQ-APP02").text;
+  assert.match(replication, /HQ-APP02\s+Replicating\s+Normal\s+Primary\s+300\s+HV-HOST01\s+HV-HOST02\s+80\s+Kerberos/);
+  assert.match(run(done, "ps", "Get-VHD -Path D:\\VMs\\HQ-APP02\\HQ-APP02.vhdx").text, /ComputerName\s+: HV-HOST01/);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.equal(Object.values(hvhTasks(reloaded)).every(Boolean), true);
+});
+
+test("the draft's mistakes do not pass: a Generation 1 VM, a switch the host cannot share, Standard checkpoints", () => {
+  const draft = runLines(createHvHost01(), [
+    HV_ROLE,
+    HV_PATHS,
+    "New-VMSwitch -Name LAN -NetAdapterName Ethernet -AllowManagementOS $false",
+    HV_MGMT,
+    "New-VM -Name HQ-APP02 -Generation 1 -MemoryStartupBytes 4GB -SwitchName LAN -NewVHDPath D:\\VMs\\HQ-APP02\\HQ-APP02.vhdx -NewVHDSizeBytes 80GB",
+    "Set-VM -Name HQ-APP02 -ProcessorCount 2 -CheckpointType Standard",
+    "New-VM -Name HQ-TEST01 -Generation 2 -NewVHDPath D:\\VMs\\HQ-TEST01\\HQ-TEST01.vhdx -NewVHDSizeBytes 40GB",
+  ]);
+  const tasks = hvhTasks(draft);
+  assert.equal(tasks.switches, false);
+  assert.equal(tasks.vms, false);
+  assert.equal(tasks.checkpoints, false);
+  // The switch cannot be re-bound while LAN holds the adapter; the learner removes it and builds it again.
+  assert.match(run(draft, "ps", "New-VMSwitch -Name LAN2 -NetAdapterName Ethernet -AllowManagementOS $true").text, /already bound/);
+  const fixed = runLines(draft, ["Remove-VMSwitch -Name LAN", HV_LAN, "Connect-VMNetworkAdapter -VMName HQ-APP02 -SwitchName LAN", "Remove-VM -Name HQ-APP02", "New-VM -Name HQ-APP02 -Generation 2 -MemoryStartupBytes 4GB -SwitchName LAN -NewVHDPath D:\\VMs\\HQ-APP02\\HQ-APP02v2.vhdx -NewVHDSizeBytes 80GB", "Set-VM -Name HQ-APP02 -ProcessorCount 2", "Set-VM -Name HQ-APP02 -CheckpointType ProductionOnly", "Set-VM -Name HQ-TEST01 -CheckpointType Production"]);
+  const after = hvhTasks(fixed);
+  assert.equal(after.switches && after.vms && after.checkpoints, true, JSON.stringify(after));
+});
+
+test("enabling replication before HV-HOST02 can receive fails with the lesson's two causes", () => {
+  const built = runLines(createHvHost01(), HVH_BUILD);
+  const enable = HVH_REPLICATE[0];
+  assert.match(run(built, "ps", enable).text, /not configured to receive replication/);
+  const listening = runLines(built, [HVH_RECEIVER[0]]);
+  assert.match(run(listening, "ps", enable).text, /connection was refused.*Hyper-V Replica HTTP Listener/);
+  assert.equal(hvhTasks(listening).receiver, false);
+  const ready = runLines(listening, [HVH_RECEIVER[1]]);
+  assert.equal(hvhTasks(ready).receiver, true);
+  assert.match(run(ready, "ps", "Enable-VMReplication -VMName HQ-APP02 -ReplicaServerName HV-HOST02 -ReplicaServerPort 443 -AuthenticationType Kerberos").text, /port must be 80/);
+  assert.match(run(ready, "ps", "Enable-VMReplication -VMName HQ-APP02 -ReplicaServerName HV-HOST09 -ReplicaServerPort 80 -AuthenticationType Kerberos").text, /cannot reach the replica server/);
+  assert.match(run(ready, "ps", 'Enable-NetFirewallRule -CimSession HV-HOST02 -DisplayName "Remote Desktop"').text, /No MSFT_NetFirewallRule objects/);
+});
+
+test("replication is only done at 300 seconds with the first copy sent, and the test failover must be cleaned up", () => {
+  const ready = runLines(createHvHost01(), [...HVH_BUILD, ...HVH_RECEIVER]);
+  const fast = runLines(ready, ["Enable-VMReplication -VMName HQ-APP02 -ReplicaServerName HV-HOST02 -ReplicaServerPort 80 -AuthenticationType Kerberos -ReplicationFrequencySec 30", HVH_REPLICATE[1]]);
+  assert.equal(hvhTasks(fast).replication, false);
+  assert.match(run(ready, "ps", "Enable-VMReplication -VMName HQ-APP02 -ReplicaServerName HV-HOST02 -ReplicaServerPort 80 -AuthenticationType Kerberos -ReplicationFrequencySec 60").text, /30, 300 or 900/);
+  const enabled = runLines(ready, [HVH_REPLICATE[0]]);
+  assert.equal(hvhTasks(enabled).replication, false);
+  assert.match(run(enabled, "ps", "Get-VMReplication").text, /ReadyForInitialReplication/);
+  assert.match(run(enabled, "ps", "Start-VMFailover -VMName HQ-APP02 -AsTest").text, /initial replication/);
+  const sent = runLines(enabled, [HVH_REPLICATE[1]]);
+  assert.equal(hvhTasks(sent).replication, true);
+  assert.match(run(sent, "ps", "Stop-VMFailover -VMName HQ-APP02").text, /no test failover running/);
+  assert.match(run(sent, "ps", "Start-VMFailover -VMName HQ-APP02").text, /-AsTest/);
+  const running = runLines(sent, [HVH_TEST[0]]);
+  assert.equal(hvhTasks(running)["failover-test"], false);
+  assert.match(run(running, "ps", HVH_TEST[0]).text, /already running/);
+  assert.equal(hvhTasks(runLines(running, [HVH_TEST[1]]))["failover-test"], true);
+});
+
+test("Certificate replication and a missing VM are refused with the right message", () => {
+  const ready = runLines(createHvHost01(), [...HVH_BUILD, ...HVH_RECEIVER]);
+  assert.match(run(ready, "ps", "Enable-VMReplication -VMName HQ-APP02 -ReplicaServerName HV-HOST02 -ReplicaServerPort 443 -AuthenticationType Certificate").text, /needs a trusted certificate/);
+  assert.match(run(ready, "ps", "Enable-VMReplication -VMName Nope -ReplicaServerName HV-HOST02 -ReplicaServerPort 80 -AuthenticationType Kerberos").text, /unable to find a virtual machine/);
+  assert.match(run(ready, "ps", "Set-VMReplicationServer -ReplicationEnabled $true").text, /-ComputerName HV-HOST02/);
 });

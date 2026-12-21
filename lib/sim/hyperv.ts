@@ -41,7 +41,18 @@ const LABELS: Record<string, string> = {
   "get-vmcheckpoint": "Get-VMCheckpoint",
   "restore-vmcheckpoint": "Restore-VMCheckpoint",
   "remove-vmcheckpoint": "Remove-VMCheckpoint",
+  "set-vmreplicationserver": "Set-VMReplicationServer",
+  "enable-vmreplication": "Enable-VMReplication",
+  "start-vminitialreplication": "Start-VMInitialReplication",
+  "get-vmreplication": "Get-VMReplication",
+  "start-vmfailover": "Start-VMFailover",
+  "stop-vmfailover": "Stop-VMFailover",
+  "enable-netfirewallrule": "Enable-NetFirewallRule",
 };
+
+const REPLICA_RULE = "Hyper-V Replica HTTP Listener (TCP-In)";
+const REPLICA_RULE_ALIAS = "VIRT-HVRHTTPL-In-TCP-NoScope";
+const eqName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export function hyperVInstalled(state: MachineState) {
   return ["Hyper-V", "Hyper-V-PowerShell"].every((name) => state.features.some((feature) => eq(feature.name, name) && feature.installed));
@@ -154,9 +165,9 @@ function switchRow(item: HyperVSwitch): Row {
   };
 }
 
-function diskRow(disk: HyperVDisk): Row {
+function diskRow(disk: HyperVDisk, host: string): Row {
   return {
-    ComputerName: "HQ-HV01",
+    ComputerName: host,
     Path: disk.path,
     VhdFormat: /\.vhdx$/i.test(disk.path) ? "VHDX" : "VHD",
     VhdType: disk.type,
@@ -172,6 +183,8 @@ export function hyperVStatement(state: MachineState, statement: string, now: str
   if (!parsed) return null;
   const command = parsed.command;
   const label = LABELS[command];
+  // Enable-NetFirewallRule is the normal cmdlet; only its -CimSession form (the replica host) is handled here.
+  if (command === "enable-netfirewallrule" && !(parsed.named["cimsession"]?.length && state.hyperv?.replicaHost)) return null;
   if (!hyperVInstalled(state)) {
     return { state, lines: [`${label} : The term '${label}' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again. (Install the Hyper-V role with its management tools: Install-WindowsFeature Hyper-V -IncludeManagementTools.)`] };
   }
@@ -464,7 +477,7 @@ export function hyperVStatement(state: MachineState, statement: string, now: str
       if (bad) return fail(bad);
       const disk: HyperVDisk = { path, type, size: size ?? 0, fileSize: type === "Fixed" ? size ?? 0 : type === "Dynamic" ? 4 * MIB : MIB };
       nhv.disks.push(disk);
-      return done(list([diskRow(disk)], ["ComputerName", "Path", "VhdFormat", "VhdType", "FileSize", "Size"]));
+      return done(list([diskRow(disk, state.hostname)], ["ComputerName", "Path", "VhdFormat", "VhdType", "FileSize", "Size"]));
     }
 
     case "get-vhd": {
@@ -472,7 +485,7 @@ export function hyperVStatement(state: MachineState, statement: string, now: str
       if (!path) return missing("Path");
       const disk = hv.disks.find((item) => eq(item.path, path));
       if (!disk) return fail(`Cannot get the virtual hard disk: the system cannot find the file specified: '${path}'.`);
-      return { state, lines: render([diskRow(disk)], ["ComputerName", "Path", "VhdFormat", "VhdType", "FileSize", "Size"], pipe, true) };
+      return { state, lines: render([diskRow(disk, state.hostname)], ["ComputerName", "Path", "VhdFormat", "VhdType", "FileSize", "Size"], pipe, true) };
     }
 
     case "add-vmharddiskdrive": {
@@ -516,6 +529,113 @@ export function hyperVStatement(state: MachineState, statement: string, now: str
       if (!vm) return noVm(wanted);
       const rows = vm.checkpoints.map((item, index) => ({ VMName: vm.name, Name: item.name, SnapshotType: vm.checkpointType === "Standard" ? "Standard" : "Production", CreationTime: item.created, ParentSnapshotName: index ? vm.checkpoints[index - 1].name : "" }));
       return { state, lines: render(rows, ["VMName", "Name", "SnapshotType", "CreationTime", "ParentSnapshotName"], pipe) };
+    }
+
+    case "enable-netfirewallrule": {
+      const session = parsed.named["cimsession"]?.[0] ?? "";
+      const partner = nhv.replicaHost;
+      if (!partner || !eqName(partner.name, session)) return fail(`The WinRM client cannot process the request: no computer named '${session}' answered. Use the name of the replica host.`);
+      const name = one(["displayname", "name"]) ?? "";
+      if (!eqName(name, REPLICA_RULE) && !eqName(name, REPLICA_RULE_ALIAS)) return fail(`No MSFT_NetFirewallRule objects found with property 'DisplayName' equal to '${name}' on ${partner.name}. Verify the value of the property and retry.`);
+      partner.firewallRuleEnabled = true;
+      return done();
+    }
+
+    case "set-vmreplicationserver": {
+      const computer = one(["computername"]);
+      const partner = nhv.replicaHost;
+      if (!computer || !partner || !eqName(partner.name, computer)) {
+        if (!computer) return fail("This host is the primary. Run it against the replica host with -ComputerName HV-HOST02 so that host accepts replication.");
+        return fail(`The WinRM client cannot process the request: no computer named '${computer}' answered.`);
+      }
+      const enabled = one(["replicationenabled"]);
+      if (enabled !== undefined) {
+        if (!isTrue(enabled) && !isFalse(enabled)) return fail("Cannot process argument transformation on parameter 'ReplicationEnabled'. Use $true or $false.");
+        partner.receiving = isTrue(enabled);
+      }
+      const auth = one(["allowedauthenticationtype"]);
+      if (auth !== undefined) {
+        const picked = (["Kerberos", "Certificate"] as const).find((item) => eq(item, auth));
+        if (!picked) return fail(`Cannot validate argument on parameter 'AllowedAuthenticationType'. The argument "${auth}" does not belong to the set "Kerberos,Certificate,CertificateAndKerberos".`);
+        partner.auth = picked;
+      }
+      return done();
+    }
+
+    case "enable-vmreplication": {
+      const found = target(["vmname"], 0);
+      if ("error" in found) return found.error;
+      const vm = found.vm;
+      const serverName = one(["replicaservername"], 1);
+      if (!serverName) return missing("ReplicaServerName");
+      const partner = hv.replicaHost;
+      if (!partner || !eqName(partner.name, serverName)) return fail(`Hyper-V cannot reach the replica server '${serverName}'. Check the name and that the server is in the same domain.`);
+      if (vm.replication) return fail(`Replication is already enabled for the virtual machine '${vm.name}'.`);
+      const port = Number(one(["replicaserverport"]) ?? "");
+      if (!Number.isInteger(port)) return missing("ReplicaServerPort");
+      const authText = one(["authenticationtype"]);
+      if (!authText) return missing("AuthenticationType");
+      const auth = (["Kerberos", "Certificate"] as const).find((item) => eq(item, authText));
+      if (!auth) return fail(`Cannot validate argument on parameter 'AuthenticationType'. The argument "${authText}" does not belong to the set "Kerberos,Certificate".`);
+      if (auth === "Kerberos" && port !== 80) return fail("Kerberos authentication uses HTTP, so the replica server port must be 80.");
+      if (auth === "Certificate") return fail("Certificate-based authentication needs a trusted certificate on both hosts (-CertificateThumbprint). This simulation has none; use Kerberos, as both hosts are in the same domain.");
+      if (!partner.receiving) return fail(`Hyper-V cannot connect to the replica server '${partner.name}'. The server is not configured to receive replication. Run Set-VMReplicationServer -ComputerName ${partner.name} -ReplicationEnabled $true first.`);
+      if (!partner.firewallRuleEnabled) return fail(`Hyper-V cannot connect to the replica server '${partner.name}' on port ${port}: the connection was refused. Enable the '${REPLICA_RULE}' firewall rule on ${partner.name}.`);
+      if (partner.auth !== auth) return fail(`The replica server '${partner.name}' does not accept ${auth} authentication.`);
+      const frequency = Number(one(["replicationfrequencysec"]) ?? "300");
+      if (frequency !== 30 && frequency !== 300 && frequency !== 900) return fail(`Cannot validate argument on parameter 'ReplicationFrequencySec'. The value must be 30, 300 or 900 seconds.`);
+      vm.replication = { replicaServer: partner.name, port, auth, frequencySec: frequency, state: "ReadyForInitialReplication", testActive: false, testsCompleted: 0 };
+      return done();
+    }
+
+    case "start-vminitialreplication": {
+      const found = target(["vmname"], 0);
+      if ("error" in found) return found.error;
+      const replication = found.vm.replication;
+      if (!replication) return fail(`Replication is not enabled for the virtual machine '${found.vm.name}'. Run Enable-VMReplication first.`);
+      if (replication.state === "Replicating") return fail(`The initial replication of '${found.vm.name}' has already been sent.`);
+      replication.state = "Replicating";
+      return done();
+    }
+
+    case "get-vmreplication": {
+      const wanted = one(["vmname"], 0);
+      if (wanted && !hv.vms.some((vm) => eq(vm.name, wanted))) return noVm(wanted);
+      const rows = hv.vms.filter((vm) => vm.replication && (!wanted || eq(vm.name, wanted))).map((vm) => ({
+        VMName: vm.name,
+        State: vm.replication!.state,
+        Health: "Normal",
+        Mode: "Primary",
+        FrequencySec: String(vm.replication!.frequencySec),
+        PrimaryServer: state.hostname,
+        ReplicaServer: vm.replication!.replicaServer,
+        ReplicaPort: String(vm.replication!.port),
+        AuthType: vm.replication!.auth,
+      }));
+      if (wanted && rows.length === 0) return fail(`Replication is not enabled for the virtual machine '${wanted}'.`);
+      return { state, lines: render(rows, ["VMName", "State", "Health", "Mode", "FrequencySec", "PrimaryServer", "ReplicaServer", "ReplicaPort", "AuthType"], pipe) };
+    }
+
+    case "start-vmfailover": {
+      const found = target(["vmname"], 0);
+      if ("error" in found) return found.error;
+      const replication = found.vm.replication;
+      if (!replication) return fail(`Replication is not enabled for the virtual machine '${found.vm.name}'.`);
+      if (!parsed.switches.has("astest")) return fail("This simulation runs test failovers only: add -AsTest. A planned or unplanned failover would move the live service.");
+      if (replication.state !== "Replicating") return fail(`A test failover needs the initial replication of '${found.vm.name}' to be finished. Run Start-VMInitialReplication.`);
+      if (replication.testActive) return fail(`A test failover for '${found.vm.name}' is already running. Remove it with Stop-VMFailover.`);
+      replication.testActive = true;
+      return done();
+    }
+
+    case "stop-vmfailover": {
+      const found = target(["vmname"], 0);
+      if ("error" in found) return found.error;
+      const replication = found.vm.replication;
+      if (!replication?.testActive) return fail(`There is no test failover running for '${found.vm.name}'.`);
+      replication.testActive = false;
+      replication.testsCompleted += 1;
+      return done();
     }
 
     case "restore-vmcheckpoint":
