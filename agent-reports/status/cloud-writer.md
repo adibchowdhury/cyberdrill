@@ -1,8 +1,8 @@
 # [cloud-writer] finished
-started: 2026-12-21T21:34:29Z
-updated: 2026-12-21T21:34:29Z
-finished: 2026-12-21T21:34:29Z
+started: 2026-12-21T22:31:31Z
+updated: 2026-12-21T22:31:31Z
+finished: 2026-12-21T22:31:31Z
 
-task: Rebuild L-H23 (helping in Linux: Cloud foundation A-F1 not merged)
+task: A-H2 rebuild
 
-- 2026-12-21T21:34:29Z Opened #1320: L-H23 NFS Clients Hang on ls, hands-on in the Linux simulator.
+- 2026-12-21T22:31:31Z Opened #1334: A-H2 Map Who Secures What (hands-on).
