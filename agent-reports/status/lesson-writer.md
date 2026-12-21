@@ -1,7 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-21T21:03:00Z
-updated: 2026-12-21T21:50:00Z
-finished: 2026-12-21T21:50:00Z
-task: Project rebuild W-H24
+# [lesson-writer] working
+started: 2026-12-21T22:04:19Z
+updated: 2026-12-21T22:04:19Z
+task: Rebuilding W-H40 VMware Administration project as a hands-on PowerCLI simulation
 
-- 2026-12-21T21:50:00Z Opened PR #1314 for W-H24. Next: W-H40.
+- 2026-12-21T22:04:19Z Started the run; W-H24 already merged, picked W-H40
