@@ -146,3 +146,15 @@ finished: 2026-12-21T13:56:45Z
 
 ## For the owner
 - Same as earlier: restore the Production deployment record so the live site can be checked.
+
+# [site-health] 2026-12-21 did work
+started: 2026-12-21T14:56:08Z
+finished: 2026-12-21T14:59:25Z
+health: amber - main CI green, audit clean, live site healthy; /path took 3.07s (just over the 3s target, once)
+- Sprint list is complete (416 of 416 projects available), so normal duties resumed.
+- Live site (6 GETs): / 200 1.2s, /path 200 3.07s, /sitemap.xml 200, /robots.txt 200, made-up path 404, HTTP redirects to HTTPS (308). HSTS, nosniff, referrer policy, X-Frame-Options and frame-ancestors all present. Certificate expires 2027-01-29. No lesson page fetched (sitemap lists none; lessons need sign-in). No Production deployment is listed in GitHub deployments; used the repository homepage address.
+- npm audit: 0 vulnerabilities. Dependabot: no open alerts. Code and secret scanning alerts: not readable with this access.
+- Monday dependency update: https://github.com/adibchowdhury/cyberdrill/pull/1306 (supabase-js 2.121.0). Lint, test:sim, test:sims, test:diagrams and build pass.
+- Not done this run: link/route/sitemap and lesson-vs-curriculum checks beyond the passing build and diagram tests.
+## For the owner
+- Majors left alone: eslint 10, typescript 7, @types/node 26; three 0.188.0 (0.x minor, left for a deliberate update).
