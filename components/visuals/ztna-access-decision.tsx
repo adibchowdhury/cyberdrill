@@ -24,7 +24,7 @@ const links: MapLink[] = [
 
 const zones: MapZone[] = [
   { label: "Decision: who and what device", tone: "internet", wide: { x: 210, y: 10, w: 440, h: 110 }, narrow: { x: 100, y: 10, w: 232, h: 120 } },
-  { label: "Private application network", tone: "lan", wide: { x: 440, y: 230, w: 266, h: 120 }, narrow: { x: 130, y: 280, w: 202, h: 120 } },
+  { label: "Private application network", tone: "lan", wide: { x: 440, y: 230, w: 266, h: 120 }, narrow: { x: 100, y: 280, w: 232, h: 120 } },
 ];
 
 const request = { color: COLORS.blue, label: "Access request" };

@@ -9,7 +9,7 @@ const nodes: MapNode[] = [
   { id: "proxy", glyph: "server", label: "Look-alike proxy", detail: "login.example.net", mono: true, wide: { x: 270, y: 100 }, narrow: { x: 170, y: 62 } },
   { id: "site", glyph: "cloud", label: "Real sign-in service", detail: "login.example.com", mono: true, wide: { x: 560, y: 100 }, narrow: { x: 170, y: 190 } },
   { id: "attacker", glyph: "laptop", label: "Attacker", detail: "203.0.113.77", mono: true, wide: { x: 270, y: 280 }, narrow: { x: 270, y: 62 } },
-  { id: "log", glyph: "controller", label: "Sign-in log", wide: { x: 560, y: 280 }, narrow: { x: 90, y: 190 } },
+  { id: "log", glyph: "controller", label: "Sign-in log", wide: { x: 560, y: 280 }, narrow: { x: 64, y: 190 } },
 ];
 
 const links: MapLink[] = [
@@ -40,11 +40,11 @@ const rows = [
 
 const tables: MapTable[] = [
   { node: "log", title: "Sign-in log", place: "left", width: 190, shift: { x: -6, y: 0 }, only: "wide", rows },
-  { node: "log", title: "Sign-in log", place: "below", width: 200, narrowShift: { x: 70, y: 10 }, only: "narrow", rows },
+  { node: "log", title: "Sign-in log", place: "below", width: 200, narrowShift: { x: 96, y: 10 }, only: "narrow", rows },
 ];
 
 const tags: MapTag[] = [
-  { node: "log", text: "One session, two addresses", color: COLORS.red, place: "above", from: 10.5, to: 15, shift: { x: 0, y: -4 }, narrowShift: { x: 70, y: 0 } },
+  { node: "log", text: "One session, two addresses", color: COLORS.red, place: "above", from: 10.5, to: 15, shift: { x: 0, y: -4 }, narrowShift: { x: 96, y: 0 } },
 ];
 
 export function AitmTokenReplay() {

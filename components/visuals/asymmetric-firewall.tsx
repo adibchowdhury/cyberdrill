@@ -47,7 +47,7 @@ export function AsymmetricFirewall() {
       flows={flows}
       tags={tags}
       loop={9.5}
-      size={{ wide: [750, 320], narrow: [340, 310] }}
+      size={{ wide: [750, 320], narrow: [340, 345] }}
     />
   );
 }

@@ -21,7 +21,7 @@ const links: MapLink[] = [
 const zones: MapZone[] = [
   { label: "Site A", tone: "lan", wide: { x: 12, y: 8, w: 250, h: 304 }, narrow: { x: 8, y: 6, w: 324, h: 200 } },
   { label: "Internet", tone: "internet", wide: { x: 290, y: 8, w: 170, h: 304 }, narrow: { x: 8, y: 214, w: 324, h: 104 } },
-  { label: "Site B", tone: "lan2", wide: { x: 488, y: 8, w: 250, h: 304 }, narrow: { x: 8, y: 326, w: 324, h: 198 } },
+  { label: "Site B", tone: "lan2", wide: { x: 488, y: 8, w: 250, h: 304 }, narrow: { x: 8, y: 326, w: 324, h: 272 } },
 ];
 
 const flows: MapFlow[] = [
@@ -50,7 +50,7 @@ export function IpsecIkeEsp() {
       flows={flows}
       tags={tags}
       loop={12}
-      size={{ wide: [750, 320], narrow: [340, 530] }}
+      size={{ wide: [750, 320], narrow: [340, 606] }}
     />
   );
 }
