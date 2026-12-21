@@ -1,6 +1,6 @@
 # [cyber-writer] finished
-finished: 2026-12-21T22:25:32Z
-updated: 2026-12-21T22:25:32Z
-task: Project rebuild C-H8 (C-F1 merged)
+finished: 2026-12-21T23:22:52Z
+updated: 2026-12-21T23:22:52Z
+task: Project rebuild C-H13
 
-- 2026-12-21T22:25:32Z Opened #1331 (C-H8 Build a Safe Practice Lab, hands-on). Lint, test:sims, test:sim, test:diagrams and build pass.
+- 2026-12-21T23:22:52Z Opened #1345 (C-H13 Brief the Team on Ransomware, hands-on). Lint, test:sims, test:sim, test:diagrams and build pass.
