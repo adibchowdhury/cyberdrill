@@ -83,7 +83,7 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
     },
     {
       question: "What if a module is not written yet?",
-      answer: `New modules are published every week. Today ${publishedModules} of the ${totalModules} planned modules have lessons; the rest are marked Coming Soon, and Pro includes each one as soon as it is published.`,
+      answer: `Today ${publishedModules} of the ${totalModules} modules have lessons. Any module still marked Coming Soon is included in Pro as soon as it is published.`,
     },
   ];
 
@@ -109,7 +109,7 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
               Phase 1 of all {offers.length} learning paths: {freeModules} modules
             </Feature>
             <Feature>Their lessons, diagrams and IT-ticket projects</Feature>
-            {sims.free ? <Feature>The {sims.free} working Windows Server simulations in those modules</Feature> : null}
+            {sims.free ? <Feature>The {sims.free} hands-on projects in those modules</Feature> : null}
             <Feature>Your progress tracked as you learn</Feature>
           </ul>
           <Link
@@ -135,10 +135,10 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
           <ul className="mt-6 flex-1 space-y-2.5">
             <Feature>Everything in Free</Feature>
             <Feature>
-              Every module of every path: {totalModules} planned, {publishedModules} published so far, with more every week
+              Every module of every path: {publishedModules} of {totalModules} published so far, and new ones included as they appear
             </Feature>
             <Feature>
-              {sims.total > sims.free ? `All ${sims.total} working Windows Server simulations, and new ones as they are built` : "Every Windows Server simulation as it is built"}
+              {sims.total > sims.free ? `All ${sims.total} hands-on projects (simulations and scenario labs with automatic checks)` : "Every hands-on project (simulations and scenario labs)"}
             </Feature>
             <Feature>The Interview Academy</Feature>
             <Feature>Cancel anytime</Feature>
