@@ -1,7 +1,7 @@
 # [legal-counsel] finished
-started: 2026-12-21T16:38:14Z
-updated: 2026-12-21T16:38:14Z
-finished: 2026-12-21T16:38:14Z
-task: Normal duties (project sprint list done: every module project is available on main)
+started: 2026-12-21T17:37:00Z
+updated: 2026-12-21T17:45:00Z
+finished: 2026-12-21T17:45:00Z
+task: Normal duties (sprint list done): privacy page audit
 
-- 2026-12-21T16:38:14Z Nothing to do: no open request, no feedback, no open pull request needing legal review, legal backlog all ticked
+- 2026-12-21T17:45:00Z Audited privacy page against code: matches. No PR needed.
