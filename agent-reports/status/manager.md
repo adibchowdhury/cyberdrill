@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-21T21:58:53Z
-updated: 2026-12-21T22:14:09Z
-finished: 2026-12-21T22:14:09Z
-task: Merged #1315; main green on ea8d758e
+started: 2026-12-21T22:58:00Z
+updated: 2026-12-21T23:17:02Z
+finished: 2026-12-21T23:17:02Z
+task: Manager run: fixed red main, merged #1341 and #1329
 
-- 2026-12-21T22:14:09Z Merged #1315; #1326/#1327 merged by bot; #1328 and #1317 left open
+- 2026-12-21T23:17:02Z Run complete
