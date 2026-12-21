@@ -1,7 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-21T18:02:00Z
-updated: 2026-12-21T18:02:00Z
-finished: 2026-12-21T18:02:00Z
-task: Project sprint: nothing left to build
+# [lesson-writer] working
+started: 2026-12-21T21:03:00Z
+updated: 2026-12-21T21:03:00Z
+task: Project rebuild W-H24
 
-- 2026-12-21T18:02:00Z Checked main: every module project in the five paths is "available" (Windows 101, Network 76, Linux 78, Cybersecurity 85, Cloud 76). No open [lesson-writer] pull requests. Nothing to do.
+- 2026-12-21T21:03:00Z Started run; picking W-H24 (Module 24 Windows Server 2025 hands-on).
