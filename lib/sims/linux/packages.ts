@@ -955,3 +955,9 @@ export function hasTrace(state: MachineState, name: string) {
 export function indexRefreshed(state: MachineState) {
   return indexed(state);
 }
+
+/** Whether the package index is fresh and every installed package is at the newest version the repositories offer. */
+export function fullyPatched(state: MachineState) {
+  const entries = readStatus(state);
+  return indexed(state) && entries.filter((e) => e.state === "installed" && e.want !== "hold" && catalog(e.name)).every((e) => catalog(e.name)!.version === e.version);
+}

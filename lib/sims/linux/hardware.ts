@@ -233,7 +233,8 @@ export function runHardwareCommand(state: MachineState, name: string, args: stri
     case "rmmod":
       return runRmmod(state, args);
     case "ip":
-      return runIp(state, args);
+      // The training-lab project has its own ip; this one answers only on the hardware machine.
+      return state.hw ? runIp(state, args) : null;
     case "update-initramfs":
     case "dracut":
       return runInitramfs(state, name, args);

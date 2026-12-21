@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import "./builder/run-builder-tests";
+import "./builder/run-subnet-tests";
 import { ADDRESS_DEVICES, broadcastOf, evaluate, parseIp, prefixOf, setAddress } from "./addressing";
 import { createMachine, linkState, prompt, runCommand } from "./engine";
 import { setFinding } from "./layers";

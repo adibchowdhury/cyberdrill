@@ -86,7 +86,7 @@ export function CloudSimulator({ path, phase, module, project, title, eyebrow, b
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-[3]">
-            <CloudPortal state={state} dispatch={dispatch} notesFile={definition.notesFile} view={view} setView={setView} />
+            <CloudPortal state={state} dispatch={dispatch} notesFile={definition.notesFile} notesHint={definition.notesHint} view={view} setView={setView} />
           </div>
           <div className="h-[38%] min-h-[11rem] shrink-0 border-t border-[#2a3140]">
             <CloudTerminal state={state} dispatch={dispatch} />

@@ -12,6 +12,7 @@ import { LVM_COMMANDS, runLvmCommand } from "./lvm";
 import { HW_COMMANDS, hwJournal, runHardwareCommand } from "./hardware";
 import { NFS_COMMANDS, nfsMountLines, runNfsCommand } from "./nfs";
 import { MOUNT_COMMANDS, runMountCommand } from "./mounts";
+import { LAB_COMMANDS, runLabCommand, runSetHostname } from "./lab";
 import { runBlkid, runDmesg, runFdisk, runLsblk, runParted, runPartprobe, runUdevadm, runWipefs } from "./disks";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
 import { runGetfacl, runSetfacl } from "./acl";
@@ -40,10 +41,11 @@ export const PROGRAMS = [
   "crontab", "at", "atq", "atrm", "df",
   "lsblk", "udevadm", "dmesg", "umount", "mount", "findmnt", "fuser",
   "ping", "awk", "nfsstat", "rpcinfo", "showmount",
-  "lspci", "lsusb", "lscpu", "lsmod", "modinfo", "ip",
+  "sha256sum", "ip",
+  "lspci", "lsusb", "lscpu", "lsmod", "modinfo",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut"];
 
 export function findProgram(state: MachineState, name: string) {
   // With no PATH set, programs are found in the places cron looks.
@@ -1031,6 +1033,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "hostname":
       return ok(`${state.hostname}\n`);
     case "hostnamectl":
+      if (args[0] === "set-hostname") return runSetHostname(state, args.slice(1));
       return args.length && args[0] !== "status" ? fail(`Unknown command verb '${args[0]}'.\n`) : hostnamectl(state);
     case "pwd":
       return ok(`${state.cwd}\n`);
@@ -1255,6 +1258,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
         if (mounted) return mounted;
       }
       if (LVM_COMMANDS.includes(name)) return runLvmCommand(state, name, args);
+      if (LAB_COMMANDS.includes(name)) return runLabCommand(state, name, args, stdin);
       return PROC_COMMANDS.includes(name) ? runProcCommand(ctx, name, args) : null;
   }
 }

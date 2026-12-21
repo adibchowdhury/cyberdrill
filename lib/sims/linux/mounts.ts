@@ -535,6 +535,9 @@ function runReboot(state: MachineState): Result {
     }
   }
   (state.boots ??= []).push({ mounted, emergency });
+  // A reboot applies what a kernel or library update was waiting for.
+  delete state.nodes["/run/reboot-required"];
+  delete state.nodes["/run/reboot-required.pkgs"];
   state.cwd = state.vars.HOME?.value ?? `/home/${state.user}`;
   rebootHardware(state);
   return ok(
