@@ -4,6 +4,7 @@ import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
 import { pkiStatement } from "./pki";
 import { hyperVStatement } from "./hyperv";
+import { iscsiStatement, syncIscsi } from "./iscsi";
 import { rdsStatement } from "./rds";
 import { deployStatement } from "./deploy";
 import { fileServicesStatement } from "./fileservices";
@@ -263,6 +264,11 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.iscsi) {
+    state = syncIscsi(state);
+    const attached = iscsiStatement(state, statement);
+    if (attached) return { state: attached.state, cwd: ctx.cwd, lines: attached.lines, actions: [] };
+  }
   if (state.jea) {
     const jea = jeaStep(state, statement, ctx.cwd, ctx.now.toISOString());
     if (jea) return { state: jea.state, cwd: ctx.cwd, lines: jea.lines, actions: [] };
@@ -1051,7 +1057,7 @@ function adapterLines(state: MachineState) {
   if (networkDown(state)) return [];
   const lines = ["", "Name     InterfaceDescription                  ifIndex Status MacAddress          LinkSpeed", "----     --------------------                  ------- ------ ----------          ---------"];
   for (const adapter of state.adapters) {
-    lines.push(`${padRight(adapter.alias, 9)}${padRight(adapter.description, 38)}${padLeft(String(adapter.ifIndex), 7)} Up     ${padRight(adapter.mac, 18)}1 Gbps`);
+    lines.push(`${padRight(adapter.alias, 9)}${padRight(adapter.description, 38)}${padLeft(String(adapter.ifIndex), 7)} ${adapter.disabled ? "Disabled " : "Up     "}${padRight(adapter.mac, 18)}${adapter.disabled ? "0 bps" : "1 Gbps"}`);
   }
   return lines;
 }
