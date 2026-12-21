@@ -18,9 +18,10 @@ import { automateANightlyCleanupAndReport } from "./automate-a-nightly-cleanup-a
 import { addADataDiskToAServer } from "./add-a-data-disk-to-a-server";
 import { stopThePayrollApiFromRestartingEvery30Seconds } from "./stop-the-payroll-api-from-restarting-every-30-seconds";
 import { growAFullVolumeWithoutDowntime } from "./grow-a-full-volume-without-downtime";
+import { pickADistributionForASmallOfficeServer } from "./pick-a-distribution-for-a-small-office-server";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds, growAFullVolumeWithoutDowntime];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds, growAFullVolumeWithoutDowntime, pickADistributionForASmallOfficeServer];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;

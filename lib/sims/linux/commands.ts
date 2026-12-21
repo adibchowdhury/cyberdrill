@@ -30,7 +30,7 @@ export const BUILTINS = ["umask", "cd", "pwd", "echo", "type", "export", "alias"
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
   "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis", "nano", "vim", "vi", "view", "sort", "uniq", "cut", "tee",
-  "sudo", "su", "systemctl", "systemd-analyze", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl", "setfacl",
+  "sudo", "su", "systemctl", "systemd-analyze", "systemd-detect-virt", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl", "setfacl",
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
   "ps", "top", "pgrep", "pkill", "killall", "kill", "nice", "renice", "sleep", "nohup", "ionice",
   "logger", "du", "truncate",
@@ -977,6 +977,8 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runSystemctl(state, args);
     case "systemd-analyze":
       return runSystemdAnalyze(state, args);
+    case "systemd-detect-virt":
+      return args.length ? fail(`systemd-detect-virt: unrecognized option '${args[0]}'\n`) : ok("kvm\n");
     case "sudo":
       return runSudo(ctx, args);
     case "apt":
