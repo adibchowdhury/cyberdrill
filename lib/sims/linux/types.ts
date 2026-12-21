@@ -75,6 +75,19 @@ export type Part = {
   mount?: string;
   avail?: string;
   usePct?: string;
+  /** How many times a filesystem was created here. Part of what makes each new UUID different. */
+  fsGen?: number;
+  /** The options the filesystem is mounted with, as `mount` lists them (set while mounted). */
+  opts?: string;
+  /** The filesystem's own top directory, kept while it is unmounted so its owner and mode survive. */
+  top?: FsNode;
+  /** What the filesystem holds, by absolute path of the mount point it was last mounted on, kept while it is unmounted. */
+  files?: Record<string, FsNode>;
+  /** The directory the filesystem is mounted over, and what was in it, hidden until it is unmounted. */
+  under?: FsNode;
+  hidden?: Record<string, FsNode>;
+  /** Space figures kept while unmounted. */
+  idle?: { avail?: string; usePct?: string };
 };
 
 export type Disk = {
@@ -202,6 +215,10 @@ export type MachineState = {
   signals?: { pid: number; sig: string }[];
   /** Scheduled work: the `at` queue and a crontab being edited. */
   schedule?: Schedule;
+  /** What each boot did with /etc/fstab, oldest first. Created by the first reboot. */
+  boots?: { mounted: string[]; emergency: boolean }[];
+  /** Every `mount -a`: how many boots had happened, whether it was clean, and the mount points of the fstab lines that were usable. */
+  mountRuns?: { at: number; ok: boolean; targets: string[] }[];
   /** NFS client state, when the project uses it. */
   nfs?: NfsState;
   /** Set only inside `sh -c` and scripts, so error messages read like the dash shell's. */

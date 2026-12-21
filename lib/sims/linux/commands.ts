@@ -9,7 +9,8 @@ import { openEditor } from "./editor";
 import { runSystemctl, runSystemdAnalyze } from "./systemd";
 import { runApropos, runMan, runWhatis } from "./manual";
 import { LVM_COMMANDS, runLvmCommand } from "./lvm";
-import { NFS_COMMANDS, runNfsCommand } from "./nfs";
+import { NFS_COMMANDS, nfsMountLines, runNfsCommand } from "./nfs";
+import { MOUNT_COMMANDS, runMountCommand } from "./mounts";
 import { runBlkid, runDmesg, runFdisk, runLsblk, runParted, runPartprobe, runUdevadm, runWipefs } from "./disks";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
 import { runGetfacl, runSetfacl } from "./acl";
@@ -36,11 +37,11 @@ export const PROGRAMS = [
   "ps", "top", "pgrep", "pkill", "killall", "kill", "nice", "renice", "sleep", "nohup", "ionice",
   "logger", "du", "truncate",
   "crontab", "at", "atq", "atrm", "df",
-  "lsblk", "udevadm", "dmesg", "umount",
-  "mount", "ping", "awk", "nfsstat", "rpcinfo", "showmount",
+  "lsblk", "udevadm", "dmesg", "umount", "mount", "findmnt", "fuser",
+  "ping", "awk", "nfsstat", "rpcinfo", "showmount",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "nfsstat", "rpcinfo", "showmount"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "nfsstat", "rpcinfo", "showmount"];
 
 export function findProgram(state: MachineState, name: string) {
   // With no PATH set, programs are found in the places cron looks.
@@ -1240,6 +1241,11 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       if (NFS_COMMANDS.includes(name)) {
         const nfs = runNfsCommand(ctx, name, args);
         if (nfs) return nfs;
+      }
+      if (MOUNT_COMMANDS.includes(name)) {
+        const mounted = runMountCommand(state, name, args);
+        if (mounted && name === "mount" && !args.length && state.nfs?.mounts.length) return { ...mounted, out: mounted.out + nfsMountLines(state) };
+        if (mounted) return mounted;
       }
       if (LVM_COMMANDS.includes(name)) return runLvmCommand(state, name, args);
       return PROC_COMMANDS.includes(name) ? runProcCommand(ctx, name, args) : null;

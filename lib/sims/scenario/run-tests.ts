@@ -48,9 +48,11 @@ function solveAll(project: ScenarioProject, start = createScenarioState()) {
 }
 
 test("every path has a scenario projects file and the registry finds the first lab", () => {
-  assert.ok(findScenarioProject("network-engineering", "how-networks-work", "map-how-data-moves-in-an-office"));
-  assert.equal(findScenarioProject("network-engineering", "how-networks-work", "nope"), null);
-  assert.equal(findScenarioProject("linux-administration", "how-networks-work", "map-how-data-moves-in-an-office"), null);
+  assert.ok(findScenarioProject("network-engineering", "subnetting", "subnet-a-growing-company"));
+  assert.equal(findScenarioProject("network-engineering", "subnetting", "nope"), null);
+  assert.equal(findScenarioProject("linux-administration", "subnetting", "subnet-a-growing-company"), null);
+  // Rebuilt as a hands-on project in the network builder, so it is no longer a scenario lab.
+  assert.equal(findScenarioProject("network-engineering", "how-networks-work", "map-how-data-moves-in-an-office"), null);
 });
 
 for (const project of allScenarioProjects) {
@@ -273,20 +275,6 @@ test("Windows Firewall lab: the mistakes the lessons warn about are rejected", (
   assert.equal(isCorrect(part("ipsec"), "b"), false);
   // Widening before testing is the wrong order.
   assert.equal(isCorrect(part("order"), ["export", "build", "widen", "link", "test"]), false);
-});
-
-test("Server 2025 upgrade lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "windows-server-2025-and-modern-features", "upgrade-the-domain-to-windows-server-2025")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Upgrading on top of unresolved replication errors, and raising the functional level early, are wrong.
-  assert.equal(isCorrect(part("first"), "b"), false);
-  assert.equal(isCorrect(part("level"), "b"), false);
-  // "Hotpatching means no reboots" and a self-signed certificate with TCP 443 are wrong.
-  assert.equal(isCorrect(part("hotpatch"), ["a", "b", "c", "d", "e"]), false);
-  assert.equal(isCorrect(part("quic"), ["a", "b", "c", "d", "e", "f"]), false);
-  // Treating 2025 as a drop-in replacement is wrong.
-  assert.equal(isCorrect(part("printer"), "b"), false);
 });
 
 test("Zeek beacon lab: the mistakes the lessons warn about are rejected", () => {

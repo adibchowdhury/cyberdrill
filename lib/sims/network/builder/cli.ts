@@ -1,0 +1,367 @@
+import { formatIp, networkOf, parseIp, prefixOf } from "../addressing";
+import { fullPortName, isHost, isL3, portsOf, shortPort } from "./catalog";
+import { addressed, linkUp, pingResult, send } from "./sim";
+import type { Outcome, PingResult } from "./sim";
+import type { BDevice, BuilderState, CommandResult, Iface } from "./types";
+
+function replaceDevice(state: BuilderState, device: BDevice): BuilderState {
+  return { ...state, devices: state.devices.map((item) => (item.id === device.id ? device : item)) };
+}
+
+function record(state: BuilderState, from: string, to: string, ok: boolean): BuilderState {
+  return { ...state, tests: [...state.tests.filter((item) => !(item.from === from && item.to === to)), { from, to, ok }].slice(-60) };
+}
+
+// ---------------------------------------------------------------- prompts
+
+export function prompt(device: BDevice) {
+  if (isHost(device.kind)) return "C:\\>";
+  const { mode } = device.session;
+  switch (mode) {
+    case "user":
+      return `${device.name}>`;
+    case "privileged":
+      return `${device.name}#`;
+    case "config":
+      return `${device.name}(config)#`;
+    case "config-if":
+      return `${device.name}(config-if)#`;
+    default:
+      return `${device.name}(config-vlan)#`;
+  }
+}
+
+export function banner(device: BDevice) {
+  if (isHost(device.kind)) return `Microsoft Windows [Version 10.0.26100]\nThis is a HackLynx simulation of a command prompt on ${device.name}, not a real computer.`;
+  return `${device.name} console. This is a HackLynx simulation of a ${device.kind} command line, not a real device.\nNo password is set in this lab.`;
+}
+
+// ---------------------------------------------------------------- hosts (Windows command prompt)
+
+const HOST_TTL = 128;
+
+function ipconfig(state: BuilderState, device: BDevice, all: boolean) {
+  const nic = device.ifaces.Ethernet0;
+  const up = linkUp(state, { device: device.id, port: "Ethernet0" });
+  const lines = ["", "Windows IP Configuration", "", ""];
+  if (all) lines.push(`   Host Name . . . . . . . . . . . . : ${device.name}`, "");
+  lines.push("Ethernet adapter Ethernet0:", "");
+  if (!up) lines.push("   Media State . . . . . . . . . . . : Media disconnected", "   Connection-specific DNS Suffix  . :");
+  else if (!nic || !parseIp(nic.ip)) lines.push("   Connection-specific DNS Suffix  . :", "   Autoconfiguration IPv4 Address. . : 169.254.113.9", "   Subnet Mask . . . . . . . . . . . : 255.255.0.0", "   Default Gateway . . . . . . . . . :");
+  else lines.push("   Connection-specific DNS Suffix  . :", `   IPv4 Address. . . . . . . . . . . : ${nic.ip}`, `   Subnet Mask . . . . . . . . . . . : ${nic.mask}`, `   Default Gateway . . . . . . . . . : ${device.gateway}`);
+  return `${lines.join("\n")}\n`;
+}
+
+const failureLine = (outcome: Outcome | null, source: string): string | null => {
+  if (!outcome) return null;
+  switch (outcome.kind) {
+    case "no-link":
+      return "PING: transmit failed. General failure.";
+    case "host-unreachable":
+      return `Reply from ${outcome.atIp || source}: Destination host unreachable.`;
+    case "no-route":
+      return `Reply from ${outcome.atIp || source}: Destination net unreachable.`;
+    case "ttl-expired":
+      return `Reply from ${outcome.atIp}: TTL expired in transit.`;
+    default:
+      return "Request timed out.";
+  }
+};
+
+/** Windows `ping`: four echoes of 32 bytes. */
+function hostPing(state: BuilderState, result: PingResult, target: string) {
+  const lines = ["", `Pinging ${target} with 32 bytes of data:`];
+  const times: number[] = [];
+  const routersBack = result.back && result.back.kind === "reply" ? Math.max(0, result.back.hops.length - 1) : 0;
+  const destination = result.forward.kind === "reply" ? state.devices.find((item) => item.id === (result.forward as { destination: string }).destination) : undefined;
+  // Windows hosts answer with TTL 128 and routers with 255; each router on the way back takes one off.
+  const answerTtl = (destination && isL3(destination.kind) ? 255 : HOST_TTL) - routersBack;
+  const failure = result.forward.kind === "reply" ? "Request timed out." : failureLine(result.forward, result.srcIp)!;
+  for (let i = 0; i < 4; i += 1) {
+    if (result.ok) {
+      const time = 1 + routersBack * 2 + (i % 2);
+      times.push(time);
+      lines.push(`Reply from ${target}: bytes=32 time=${time}ms TTL=${answerTtl}`);
+    } else lines.push(failure);
+  }
+  const got = times.length;
+  lines.push("", `Ping statistics for ${target}:`, `    Packets: Sent = 4, Received = ${got}, Lost = ${4 - got} (${Math.round(((4 - got) / 4) * 100)}% loss),`);
+  if (got) lines.push("Approximate round trip times in milli-seconds:", `    Minimum = ${Math.min(...times)}ms, Maximum = ${Math.max(...times)}ms, Average = ${Math.round(times.reduce((x, y) => x + y, 0) / got)}ms`);
+  return `${lines.join("\n")}\n`;
+}
+
+/** Windows `tracert`: one line per router, then the destination. */
+function hostTrace(state: BuilderState, device: BDevice, target: string, dst: number) {
+  const outcome = send(state, device.id, dst);
+  const lines = ["", `Tracing route to ${target} over a maximum of 30 hops`, ""];
+  const ms = (n: number) => `${Math.max(1, n)} ms`;
+  const hopLine = (index: number, ip: string) => `${String(index).padStart(3)}    ${ms(index)}    ${ms(index)}    ${ms(index)}  ${ip}`;
+  let index = 0;
+  for (const hop of outcome.kind === "no-link" ? [] : outcome.hops) {
+    index += 1;
+    lines.push(hopLine(index, hop.ip));
+  }
+  if (outcome.kind === "no-link") lines.push("Unable to contact IP driver. Error code 2.");
+  else if (outcome.kind === "no-route") lines.push(`${String(index + 1).padStart(3)}  ${outcome.atIp}  reports: Destination net unreachable.`);
+  else if (outcome.kind === "host-unreachable") lines.push(`${String(index + 1).padStart(3)}  ${outcome.atIp}  reports: Destination host unreachable.`);
+  else if (outcome.kind !== "reply") for (let i = 1; i <= 3; i += 1) lines.push(`${String(index + i).padStart(3)}     *        *        *     Request timed out.`);
+  if (outcome.kind === "reply") lines.push("", "Trace complete.");
+  return `${lines.join("\n")}\n`;
+}
+
+export function runHost(state: BuilderState, device: BDevice, line: string): CommandResult {
+  const tokens = line.trim().split(/\s+/);
+  const word = tokens[0].toLowerCase();
+  if (!line.trim()) return { state, output: "", code: 0 };
+  if (word === "cls") return { state, output: "\u001bc", code: 0 };
+  if (word === "hostname") return { state, output: `${device.name}\n`, code: 0 };
+  if (word === "ipconfig") {
+    const flag = (tokens[1] ?? "").toLowerCase();
+    if (flag && flag !== "/all") return { state, output: `\nError: unrecognized or incomplete command line.\n`, code: 1 };
+    return { state, output: ipconfig(state, device, flag === "/all"), code: 0 };
+  }
+  if (word === "ping" || word === "tracert") {
+    const target = tokens[1];
+    if (!target || tokens.length > 2) return { state, output: word === "ping" ? "\nUsage: ping target_name\n" : "\nUsage: tracert target_name\n", code: 1 };
+    const dst = parseIp(target);
+    if (dst === null) return { state, output: word === "ping" ? `Ping request could not find host ${target}. Please check the name and try again.\n` : `Unable to resolve target system name ${target}.\n`, code: 1 };
+    if (word === "ping") {
+      const result = pingResult(state, device.id, dst);
+      return { state: record(state, device.id, target, result.ok), output: hostPing(state, result, target), code: result.ok ? 0 : 1 };
+    }
+    const result = pingResult(state, device.id, dst);
+    return { state: record(state, device.id, target, result.ok), output: hostTrace(state, device, target, dst), code: 0 };
+  }
+  return { state, output: `'${tokens[0]}' is not recognized as an internal or external command,\noperable program or batch file.\n`, code: 1 };
+}
+
+// ---------------------------------------------------------------- routers, firewalls and switches (IOS style)
+
+type Mode = BDevice["session"]["mode"];
+type Run = (state: BuilderState, device: BDevice, args: string[]) => CommandResult;
+type Pattern = { words: string[]; modes: Mode[]; kinds?: ("l3" | "switch")[]; run: Run };
+
+const SHOW: Mode[] = ["user", "privileged"];
+
+const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
+  "<ip>": (token) => (parseIp(token) !== null ? token : null),
+  "<mask>": (token) => (prefixOf(token) !== null || token === "0.0.0.0" ? token : null),
+  "<n>": (token) => (/^\d{1,4}$/.test(token) ? token : null),
+  "<name>": (token) => (/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(token) ? token : null),
+  "<if>": (token) => token,
+};
+
+function setSession(device: BDevice, mode: Mode, iface: string | null = null): BDevice {
+  return { ...device, session: { mode, iface } };
+}
+
+function ok(state: BuilderState, device: BDevice, output = ""): CommandResult {
+  return { state: replaceDevice(state, device), output, code: 0 };
+}
+
+function fail(state: BuilderState, output: string): CommandResult {
+  return { state, output, code: 1 };
+}
+
+function withIface(device: BDevice, port: string, change: Partial<Iface>): BDevice {
+  const current = device.ifaces[port] ?? { ip: "", mask: "", shutdown: isL3(device.kind), mode: "access" as const, vlan: 1 };
+  return { ...device, ifaces: { ...device.ifaces, [port]: { ...current, ...change } } };
+}
+
+/** An interface name typed by the learner, to a port this device really has. */
+function portFor(device: BDevice, text: string): string | null {
+  const name = fullPortName(text);
+  return name && portsOf(device.kind).includes(name) ? name : null;
+}
+
+function renderConfig(device: BDevice): string {
+  const lines = ["!", `hostname ${device.name}`, "!"];
+  if (device.kind === "switch") {
+    for (const [id, name] of Object.entries(device.vlans).sort((a, b) => Number(a[0]) - Number(b[0]))) if (id !== "1") lines.push(`vlan ${id}`, ` name ${name}`, "!");
+  }
+  for (const port of portsOf(device.kind)) {
+    const cfg = device.ifaces[port];
+    lines.push(`interface ${port}`);
+    if (device.kind === "switch") {
+      if (cfg?.mode === "trunk") lines.push(" switchport mode trunk");
+      else if (cfg && cfg.vlan !== 1) lines.push(` switchport access vlan ${cfg.vlan}`, " switchport mode access");
+    } else if (cfg && parseIp(cfg.ip) !== null) lines.push(` ip address ${cfg.ip} ${cfg.mask}`);
+    else lines.push(" no ip address");
+    if (cfg?.shutdown) lines.push(" shutdown");
+    lines.push("!");
+  }
+  for (const route of device.routes) lines.push(`ip route ${route.network} ${route.mask} ${route.next}`);
+  lines.push("end");
+  return lines.join("\n");
+}
+
+function showIpInterfaceBrief(state: BuilderState, device: BDevice) {
+  const rows = ["Interface                  IP-Address      OK? Method Status                Protocol"];
+  for (const port of portsOf(device.kind)) {
+    const cfg = device.ifaces[port];
+    const ip = cfg && parseIp(cfg.ip) !== null ? cfg.ip : "unassigned";
+    const hasLink = linkUp(state, { device: device.id, port });
+    const status = cfg?.shutdown ? "administratively down" : hasLink ? "up" : "down";
+    const protocol = cfg?.shutdown ? "down" : hasLink ? "up" : "down";
+    rows.push(`${port.padEnd(26)} ${ip.padEnd(15)} YES manual ${status.padEnd(21)} ${protocol}`);
+  }
+  return `${rows.join("\n")}\n`;
+}
+
+function showIpRoute(device: BDevice, state: BuilderState) {
+  const gateway = device.routes.find((route) => route.network === "0.0.0.0");
+  const rows = ["Codes: C - connected, S - static", "", `Gateway of last resort is ${gateway ? `${gateway.next} to network 0.0.0.0` : "not set"}`, ""];
+  const live = addressed(device).filter((owner) => linkUp(state, { device: device.id, port: owner.port }));
+  for (const owner of live) rows.push(`C    ${formatIp(networkOf(owner.ip, owner.prefix))}/${owner.prefix} is directly connected, ${owner.port}`);
+  for (const route of device.routes) {
+    const next = parseIp(route.next)!;
+    // A static route is installed only while its next hop is on a working connected network.
+    if (live.some((owner) => networkOf(next, owner.prefix) === networkOf(owner.ip, owner.prefix))) rows.push(`S    ${route.network}/${prefixOf(route.mask) ?? 0} [1/0] via ${route.next}`);
+  }
+  return `${rows.join("\n")}\n`;
+}
+
+function showVlanBrief(device: BDevice) {
+  const rows = ["VLAN Name                             Status    Ports", "---- -------------------------------- --------- -------------------------------"];
+  const ids = Object.keys(device.vlans).map(Number).sort((a, b) => a - b);
+  for (const id of ids) {
+    const ports = portsOf("switch").filter((port) => {
+      const cfg = device.ifaces[port];
+      return (cfg?.mode ?? "access") === "access" && (cfg?.vlan ?? 1) === id;
+    });
+    rows.push(`${String(id).padEnd(4)} ${device.vlans[String(id)].padEnd(32)} active    ${ports.map(shortPort).join(", ")}`);
+  }
+  return `${rows.join("\n")}\n`;
+}
+
+function showInterfacesStatus(state: BuilderState, device: BDevice) {
+  const rows = ["Port      Status       Vlan       Duplex  Speed Type"];
+  for (const port of portsOf("switch")) {
+    const cfg = device.ifaces[port];
+    const hasLink = linkUp(state, { device: device.id, port });
+    rows.push(`${shortPort(port).padEnd(9)} ${(hasLink ? "connected" : "notconnect").padEnd(12)} ${String(cfg?.mode === "trunk" ? "trunk" : cfg?.vlan ?? 1).padEnd(10)} ${hasLink ? "a-full" : "auto "}  ${hasLink ? "a-100" : "auto "}  10/100BaseTX`);
+  }
+  return `${rows.join("\n")}\n`;
+}
+
+function iosPing(state: BuilderState, device: BDevice, target: string): CommandResult {
+  const dst = parseIp(target)!;
+  const result = pingResult(state, device.id, dst);
+  const next = record(state, device.id, target, result.ok);
+  let marks = "!!!!!";
+  if (!result.ok) {
+    const failed = result.forward.kind === "reply" ? result.back : result.forward;
+    marks = failed && (failed.kind === "no-route") ? "U.U.U" : ".....";
+  }
+  const got = result.ok ? 5 : 0;
+  const rttMs = result.forward.kind === "reply" ? 1 + result.forward.hops.length * 2 : 1;
+  const tail = got ? `, round-trip min/avg/max = ${rttMs}/${rttMs + 1}/${rttMs + 3} ms` : "";
+  return { state: replaceDevice(next, device), output: `Type escape sequence to abort.\nSending 5, 100-byte ICMP Echos to ${target}, timeout is 2 seconds:\n${marks}\nSuccess rate is ${got ? 100 : 0} percent (${got}/5)${tail}\n`, code: result.ok ? 0 : 1 };
+}
+
+function iosTrace(state: BuilderState, device: BDevice, target: string): CommandResult {
+  const dst = parseIp(target)!;
+  const outcome = send(state, device.id, dst);
+  const result = pingResult(state, device.id, dst);
+  const lines = ["Type escape sequence to abort.", `Tracing the route to ${target}`, "VRF info: (vrf in name/id, vrf out name/id)"];
+  let index = 0;
+  if (outcome.kind !== "no-link") for (const hop of outcome.hops) lines.push(`  ${(index += 1)} ${hop.ip} ${index * 2} msec ${index * 2} msec ${index * 2} msec`);
+  if (outcome.kind === "no-route") lines.push(`  ${index + 1} ${outcome.atIp} !N  !N  !N`);
+  else if (outcome.kind !== "reply") for (let i = 1; i <= 3; i += 1) lines.push(`  ${index + i}  *  *  *`);
+  return { state: replaceDevice(record(state, device.id, target, result.ok), device), output: `${lines.join("\n")}\n`, code: 0 };
+}
+
+const patterns: Pattern[] = [
+  { words: ["enable"], modes: ["user"], run: (s, d) => ok(s, setSession(d, "privileged")) },
+  { words: ["disable"], modes: ["privileged"], run: (s, d) => ok(s, setSession(d, "user")) },
+  { words: ["configure", "terminal"], modes: ["privileged"], run: (s, d) => ok(s, setSession(d, "config"), "Enter configuration commands, one per line.  End with CNTL/Z.\n") },
+  { words: ["exit"], modes: ["user", "privileged"], run: (s) => ({ state: s, output: "", code: 0 }) },
+  { words: ["exit"], modes: ["config"], run: (s, d) => ok(s, setSession(d, "privileged")) },
+  { words: ["exit"], modes: ["config-if", "config-vlan"], run: (s, d) => ok(s, setSession(d, "config")) },
+  { words: ["end"], modes: ["config", "config-if", "config-vlan"], run: (s, d) => ok(s, setSession(d, "privileged")) },
+  { words: ["hostname", "<name>"], modes: ["config"], run: (s, d, a) => ok(s, { ...d, name: a[0] }) },
+  { words: ["show", "running-config"], modes: ["privileged"], run: (s, d) => ({ state: s, output: `Building configuration...\n\nCurrent configuration:\n${renderConfig(d)}\n`, code: 0 }) },
+  // routers and firewalls
+  { words: ["interface", "<if>"], modes: ["config", "config-if"], kinds: ["l3", "switch"], run: (s, d, a) => {
+    const port = portFor(d, a[0]);
+    return port ? ok(s, setSession(d, "config-if", port)) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["ip", "address", "<ip>", "<mask>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => {
+    if (prefixOf(a[1]) === null) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, withIface(d, d.session.iface!, { ip: a[0], mask: a[1] }));
+  } },
+  { words: ["no", "ip", "address"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ip: "", mask: "" })) },
+  { words: ["shutdown"], modes: ["config-if"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { shutdown: true })) },
+  { words: ["no", "shutdown"], modes: ["config-if"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { shutdown: false })) },
+  { words: ["ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => {
+    if (d.routes.some((route) => route.network === a[0] && route.mask === a[1] && route.next === a[2])) return ok(s, d);
+    return ok(s, { ...d, routes: [...d.routes, { network: a[0], mask: a[1], next: a[2] }] });
+  } },
+  { words: ["no", "ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => ok(s, { ...d, routes: d.routes.filter((route) => !(route.network === a[0] && route.mask === a[1] && route.next === a[2])) }) },
+  { words: ["show", "ip", "interface", "brief"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpInterfaceBrief(s, d), code: 0 }) },
+  { words: ["show", "ip", "route"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpRoute(d, s), code: 0 }) },
+  { words: ["ping", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosPing(s, d, a[0]) },
+  { words: ["traceroute", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosTrace(s, d, a[0]) },
+  // switches
+  { words: ["vlan", "<n>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const id = Number(a[0]);
+    if (id < 1 || id > 4094) return fail(s, "% Invalid input detected at '^' marker.\n");
+    const known = d.vlans[a[0]];
+    return ok(s, setSession({ ...d, vlans: { ...d.vlans, [a[0]]: known ?? `VLAN${a[0].padStart(4, "0")}` } }, "config-vlan", a[0]));
+  } },
+  { words: ["name", "<name>"], modes: ["config-vlan"], kinds: ["switch"], run: (s, d, a) => ok(s, { ...d, vlans: { ...d.vlans, [d.session.iface!]: a[0] } }) },
+  { words: ["switchport", "mode", "access"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { mode: "access" })) },
+  { words: ["switchport", "mode", "trunk"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { mode: "trunk" })) },
+  { words: ["switchport", "access", "vlan", "<n>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    const id = Number(a[0]);
+    if (id < 1 || id > 4094) return fail(s, "% Invalid input detected at '^' marker.\n");
+    const created = d.vlans[a[0]] === undefined;
+    const next = withIface({ ...d, vlans: created ? { ...d.vlans, [a[0]]: `VLAN${a[0].padStart(4, "0")}` } : d.vlans }, d.session.iface!, { vlan: id });
+    return ok(s, next, created ? `% Access VLAN does not exist. Creating vlan ${a[0]}\n` : "");
+  } },
+  { words: ["show", "vlan", "brief"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showVlanBrief(d), code: 0 }) },
+  { words: ["show", "interfaces", "status"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showInterfacesStatus(s, d), code: 0 }) },
+];
+
+function matches(word: string, token: string, raw: string): string | null {
+  const placeholder = PLACEHOLDERS[word];
+  if (placeholder) return placeholder(raw);
+  if (word === token) return word;
+  if (/^\d+$/.test(token)) return null;
+  return word.startsWith(token) ? word : null;
+}
+
+export function runIos(state: BuilderState, device: BDevice, line: string): CommandResult {
+  const trimmed = line.trim();
+  if (!trimmed) return { state, output: "", code: 0 };
+  const kind = device.kind === "switch" ? "switch" : "l3";
+  const tokens = trimmed.split(/\s+/);
+  const lower = tokens.map((token) => token.toLowerCase());
+  let alive = patterns.filter((pattern) => pattern.modes.includes(device.session.mode) && (!pattern.kinds || pattern.kinds.includes(kind)));
+  const chosen: string[] = [];
+  const promptText = prompt(device);
+  let offset = 0;
+  for (let index = 0; index < tokens.length; index += 1) {
+    const start = trimmed.indexOf(tokens[index], offset);
+    offset = start + tokens[index].length;
+    const fitting = alive.filter((pattern) => pattern.words.length > index && matches(pattern.words[index], lower[index], tokens[index]) !== null);
+    if (fitting.length === 0) return fail(state, `${" ".repeat(promptText.length + start)}^\n% Invalid input detected at '^' marker.\n`);
+    const exact = fitting.filter((pattern) => pattern.words[index] === lower[index] || PLACEHOLDERS[pattern.words[index]]);
+    const pool = exact.length ? exact : fitting;
+    if (!exact.length && new Set(pool.map((pattern) => pattern.words[index])).size > 1) return fail(state, `% Ambiguous command:  "${tokens.slice(0, index + 1).join(" ")}"\n`);
+    chosen.push(matches(pool[0].words[index], lower[index], tokens[index])!);
+    alive = pool;
+  }
+  const full = alive.filter((pattern) => pattern.words.length === tokens.length);
+  if (!full.length) return fail(state, "% Incomplete command.\n");
+  const pattern = full[0];
+  const args = tokens.filter((_, index) => PLACEHOLDERS[pattern.words[index]]);
+  return pattern.run(state, device, args);
+}
+
+export function runDeviceCommand(state: BuilderState, id: string, line: string): CommandResult {
+  const device = state.devices.find((item) => item.id === id);
+  if (!device) return { state, output: "", code: 1 };
+  const result = isHost(device.kind) ? runHost(state, device, line) : runIos(state, device, line);
+  return result;
+}

@@ -117,11 +117,16 @@ export function hangOnMount(state: MachineState, name: string, args: string[]): 
 
 // ---- commands ----------------------------------------------------------------------------------
 
+/** The NFS lines `mount` adds to its listing. */
+export function nfsMountLines(state: MachineState) {
+  return stateOf(state).mounts.map(mountLine).join("");
+}
+
 function mountLine(m: NfsMount) {
   return `${m.source} on ${m.target} type nfs4 (${m.opts.join(",")})\n`;
 }
 
-function runMount(state: MachineState, args: string[]): Result {
+function runMount(state: MachineState, args: string[]): Result | null {
   let type = "";
   let given: string[] = [];
   const operands: string[] = [];
@@ -135,12 +140,9 @@ function runMount(state: MachineState, args: string[]): Result {
     else operands.push(arg);
   }
   const nfs = stateOf(state);
-  if (!operands.length) {
-    const lines = ["sysfs on /sys type sysfs (rw,nosuid,nodev,noexec,relatime)", "proc on /proc type proc (rw,nosuid,nodev,noexec,relatime)", "/dev/sda2 on / type ext4 (rw,relatime)"];
-    const shown = nfs.mounts.filter(() => !type || type.startsWith("nfs"));
-    const base = type ? "" : lines.join("\n") + "\n";
-    return ok(base + shown.map(mountLine).join(""));
-  }
+  const wantsNfs = type.startsWith("nfs") || operands.some((o) => o.includes(":"));
+  if (!wantsNfs) return null;
+  if (!operands.length) return ok(nfs.mounts.map(mountLine).join(""));
   const prefix = type === "nfs" ? "mount.nfs" : "mount.nfs4";
   if (operands.length !== 2 || !operands[0].includes(":") || !(type === "" || type === "nfs" || type === "nfs4")) {
     return fail("mount: this simulator mounts only NFS shares: mount -t nfs4 -o options server:/export /mount/point\n", 32);

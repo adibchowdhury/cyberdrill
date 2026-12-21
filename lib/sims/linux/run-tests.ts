@@ -3322,6 +3322,198 @@ test("distribution project: the common mistakes are not accepted", () => {
   assert.equal(distroStatus(run(["uname -r", "systemd-detect-virt --bogus"], distroStart()).state)[0], false);
 });
 
+const mountP = findLinuxProject("linux-administration", "filesystems-and-mounting", "mount-the-new-data-disk-permanently");
+const mountStart = () => startingMachine(mountP);
+const mountStatus = (state: MachineState) => mountP!.tasks.map((task) => task.check(state));
+const MOUNT_UUID = () => run(["sudo mkfs.ext4 -L appdata /dev/sdc1", "sudo blkid /dev/sdc1"], mountStart()).state.disks![2].parts[0].uuid!;
+const FSTAB_LINE = (uuid: string, options = "defaults,nofail", pass = "2") => `echo "UUID=${uuid} /data ext4 ${options} 0 ${pass}" | sudo tee -a /etc/fstab`;
+const MOUNT_LOOK = ["lsblk -f"];
+const MOUNT_DO = (uuid: string) => [
+  ...MOUNT_LOOK,
+  "sudo mkfs.ext4 -L appdata /dev/sdc1",
+  "sudo mkdir -p /data",
+  "sudo mount /dev/sdc1 /data",
+  "sudo chown appuser:appuser /data",
+  "sudo cp /etc/fstab /etc/fstab.bak",
+  FSTAB_LINE(uuid),
+  "sudo systemctl daemon-reload",
+  "sudo umount /data",
+  "sudo mount -a",
+  "sudo reboot",
+  "findmnt /data",
+];
+
+test("mount project: a fresh machine has the partition, the fstab and no filesystem", () => {
+  assert.ok(mountP);
+  assert.deepEqual(mountStatus(mountStart()), [false, false, false, false, false, false, false, false, false]);
+  assert.match(out("lsblk -f", mountStart()), /sdc\n└─sdc1 *\n/);
+  assert.match(out("cat /etc/fstab", mountStart()), /\/srv\/archive +ext4 +defaults,nofail/);
+  assert.match(out("cat sam-fstab-draft.txt", mountStart()), /defaults, nofail/);
+  assert.match(out("getent passwd appuser", mountStart()), /^appuser:/);
+  assert.equal(run(["ls /data"], mountStart()).code, 2);
+});
+
+test("mount project: mkfs output and checks", () => {
+  const made = run(["sudo mkfs.ext4 -L appdata /dev/sdc1"], mountStart());
+  assert.match(made.out, /^mke2fs 1\.47\.0 \(5-Feb-2023\)\nCreating filesystem with \d+ 4k blocks and \d+ inodes\nFilesystem UUID: [0-9a-f-]{36}\n/);
+  assert.match(made.out, /Creating journal \(65536 blocks\): done/);
+  assert.match(out("lsblk -f", made.state), /sdc1 +ext4 +1\.0 +appdata +[0-9a-f-]{36}/);
+  assert.match(out("sudo blkid /dev/sdc1", made.state), /^\/dev\/sdc1: LABEL="appdata" UUID="[0-9a-f-]{36}" BLOCK_SIZE="4096" TYPE="ext4"/);
+  // Not root, a missing device, a mounted device, a device that holds data, and the whole disk.
+  assert.match(run(["mkfs.ext4 /dev/sdc1"], mountStart()).out, /Permission denied while trying to determine filesystem size/);
+  assert.match(run(["sudo mkfs.ext4 /dev/sdz1"], mountStart()).out, /does not exist and no size was specified/);
+  assert.match(run(["sudo mkfs.ext4 /dev/sdb1"], mountStart()).out, /is mounted; will not make a filesystem here!/);
+  assert.match(run(["sudo mkfs.ext4 /dev/sdc1"], made.state).out, /contains a ext4 file system labelled 'appdata'\nProceed anyway\? \(y,N\)/);
+  assert.match(run(["sudo mkfs.ext4 /dev/sdc"], mountStart()).out, /contains a gpt partition table/);
+  assert.match(run(["sudo mkfs.xfs /dev/sdc1"], made.state).out, /appears to contain an existing filesystem \(ext4\)\.\nmkfs\.xfs: Use the -f option to force overwrite\./);
+  const xfs = run(["sudo mkfs.xfs -L appdata /dev/sdc1"], mountStart());
+  assert.match(xfs.out, /^meta-data=\/dev\/sdc1 +isize=512 +agcount=4/);
+  assert.match(out("lsblk -f", xfs.state), /sdc1 +xfs +5 +appdata/);
+  assert.equal(run(["sudo mkfs -t ext4 -L appdata /dev/sdc1"], mountStart()).state.disks![2].parts[0].fstype, "ext4");
+});
+
+test("mount project: mount, findmnt, df and umount behave like the real tools", () => {
+  const formatted = run(["sudo mkfs.ext4 -L appdata /dev/sdc1"], mountStart()).state;
+  assert.equal(run(["sudo mount /dev/sdc1 /data"], formatted).out, "mount: /data: mount point does not exist.\n");
+  assert.equal(run(["mount /dev/sdc1 /mnt"], formatted).out, "mount: /mnt: must be superuser to use mount.\n");
+  assert.equal(run(["sudo mount /dev/sdz1 /mnt"], formatted).out, "mount: /mnt: special device /dev/sdz1 does not exist.\n");
+  assert.match(run(["sudo mount /dev/sdc1 /mnt"], mountStart()).out, /wrong fs type, bad option, bad superblock on \/dev\/sdc1/);
+  assert.match(run(["sudo mount -t xfs /dev/sdc1 /mnt"], formatted).out, /wrong fs type/);
+  const mounted = run(["sudo mkdir -p /data", "sudo mount /dev/sdc1 /data"], formatted);
+  assert.equal(mounted.code, 0);
+  assert.match(out("findmnt /data", mounted.state), /^TARGET SOURCE +FSTYPE OPTIONS\n\/data +\/dev\/sdc1 ext4 +rw,relatime\n$/);
+  assert.match(out("mount", mounted.state), /\/dev\/sdc1 on \/data type ext4 \(rw,relatime\)/);
+  assert.match(out("df -h /data", mounted.state), /\/dev\/sdc1 +\d+G +24K +\d+G +1% \/data/);
+  assert.match(out("lsblk -f", mounted.state), /sdc1 +ext4 +1\.0 +appdata +[0-9a-f-]{36} +\d+G +1% \/data/);
+  assert.match(out("sudo ls /data", mounted.state), /lost\+found/);
+  assert.match(run(["sudo mount /dev/sdc1 /data"], mounted.state).out, /already mounted on \/data/);
+  assert.equal(run(["sudo mount -o remount,ro /data", "findmnt -o TARGET,OPTIONS /data"], mounted.state).out, "TARGET OPTIONS\n/data  ro,relatime\n");
+  assert.equal(run(["findmnt /nowhere"], mounted.state).code, 1);
+  // Unmounting: from inside the mount point the target is busy, and mkfs refuses a mounted partition.
+  const inside = run(["cd /data"], mounted.state);
+  assert.equal(run(["sudo umount /data"], inside.state).out, "umount: /data: target is busy.\n");
+  assert.match(out("sudo fuser -vm /data", inside.state), /USER +PID ACCESS COMMAND\n\/data: +student +\d+ \.\.c\.\. bash/);
+  assert.match(run(["sudo mkfs.ext4 /dev/sdc1"], mounted.state).out, /is mounted; will not make a filesystem here!/);
+  const apart = run(["sudo umount /data"], mounted.state);
+  assert.equal(apart.out, "");
+  assert.match(out("lsblk -f", apart.state), /sdc1 +ext4 +1\.0 +appdata +[0-9a-f-]{36} *\n/);
+  assert.equal(run(["sudo umount /data"], apart.state).out, "umount: /data: not mounted.\n");
+  assert.equal(run(["sudo umount /"], mounted.state).out, "umount: /: target is busy.\n");
+  // Files the filesystem holds come back; what was under the mount point is hidden while mounted.
+  const files = run(["sudo mkdir -p /data", "echo under | sudo tee /data/under.txt", "sudo mount /dev/sdc1 /data", "echo on-disk | sudo tee /data/disk.txt"], formatted);
+  assert.equal(run(["sudo ls /data"], files.state).out.includes("under.txt"), false);
+  const swapped = run(["sudo umount /data", "ls /data"], files.state);
+  assert.equal(swapped.out, "under.txt\n");
+  assert.match(run(["sudo mount /dev/sdc1 /data", "cat /data/disk.txt"], swapped.state).out, /on-disk/);
+});
+
+test("mount project: fstab, mount -a, findmnt --verify and reboot", () => {
+  const uuid = MOUNT_UUID();
+  const base = run(["sudo mkfs.ext4 -L appdata /dev/sdc1", "sudo mkdir -p /data"], mountStart()).state;
+  // A bad line is reported by mount -a while the learner is still logged in.
+  const typo = run([`echo "UUID=${uuid.slice(0, -1)} /data ext4 defaults,nofail 0 2" | sudo tee -a /etc/fstab`, "sudo mount -a"], base);
+  assert.equal(typo.out, `mount: /data: can't find UUID=${uuid.slice(0, -1)}.\n`);
+  assert.equal(typo.code, 32);
+  assert.match(out("sudo findmnt --verify", typo.state), /unreachable on boot required source: UUID=/);
+  assert.equal(typo.state.mountRuns!.at(-1)!.ok, false);
+  // Sam's draft has a space in the options field, which makes it seven fields.
+  const sam = run(["tail -1 sam-fstab-draft.txt | sudo tee -a /etc/fstab", "sudo mount -a"], base);
+  assert.match(sam.out, /parse error at line 7 -- ignored/);
+  assert.equal(sam.state.mountRuns!.at(-1)!.ok, false);
+  // A good line mounts at mount -a, a second run is silent, and findmnt --verify is clean.
+  const good = run([FSTAB_LINE(uuid), "sudo mount -a"], base);
+  assert.equal(good.out, "");
+  assert.equal(good.code, 0);
+  assert.equal(good.state.disks![2].parts[0].mount, "/data");
+  assert.equal(out("sudo mount -a", good.state), "");
+  assert.equal(out("sudo findmnt --verify", good.state), "Success, no errors or warnings detected\n");
+  assert.equal(run(["mount -a"], good.state).out, "mount: only root can do that\n");
+  assert.equal(run(["sudo mount /data"], base).out, "mount: /data: can't find in /etc/fstab.\n");
+  assert.equal(run([FSTAB_LINE(uuid), "sudo mount /data"], base).state.disks![2].parts[0].mount, "/data");
+  // Reboot: needs root, unmounts, then mounts what fstab asks for. A bad line without nofail ends in emergency mode.
+  assert.match(run(["reboot"], good.state).out, /Interactive authentication required/);
+  const rebooted = run(["sudo reboot"], good.state);
+  assert.match(rebooted.out, /Broadcast message/);
+  assert.deepEqual(rebooted.state.boots, [{ mounted: ["/srv/archive", "/data"], emergency: false }]);
+  const noFail = run([`echo "UUID=${uuid.slice(0, -1)} /data ext4 defaults 0 2" | sudo tee -a /etc/fstab`, "sudo reboot"], base);
+  assert.match(noFail.out, /Failed to mount \/data/);
+  assert.match(noFail.out, /emergency mode/);
+  assert.equal(noFail.state.boots![0].emergency, true);
+  const softFail = run([`echo "UUID=${uuid.slice(0, -1)} /data ext4 defaults,nofail 0 2" | sudo tee -a /etc/fstab`, "sudo reboot"], base);
+  assert.equal(softFail.state.boots![0].emergency, false);
+  assert.deepEqual(softFail.state.boots![0].mounted, ["/srv/archive"]);
+});
+
+test("mount project: e2fsck and fsck refuse a mounted writable filesystem", () => {
+  const formatted = run(["sudo mkfs.ext4 -L appdata /dev/sdc1"], mountStart()).state;
+  assert.match(out("sudo e2fsck -n /dev/sdc1", formatted), /^e2fsck 1\.47\.0 \(5-Feb-2023\)\nappdata: clean, 11\/\d+ files, \d+\/\d+ blocks\n$/);
+  assert.match(out("sudo e2fsck -f /dev/sdc1", formatted), /Pass 5: Checking group summary information\nappdata: 11\/\d+ files \(0\.0% non-contiguous\)/);
+  assert.match(out("sudo fsck /dev/sdc1", formatted), /^fsck from util-linux 2\.39\.3\ne2fsck 1\.47\.0/);
+  const mounted = run(["sudo mkdir /data", "sudo mount /dev/sdc1 /data"], formatted).state;
+  const refused = run(["sudo e2fsck -f /dev/sdc1"], mounted);
+  assert.match(refused.out, /\/dev\/sdc1 is mounted\.\ne2fsck: Cannot continue, aborting\./);
+  assert.equal(refused.code, 8);
+  assert.match(out("sudo e2fsck -n /dev/sdc1", mounted), /Warning!  \/dev\/sdc1 is mounted\./);
+  assert.match(out("sudo tune2fs -l /dev/sdc1", mounted), /Filesystem volume name: +appdata\nLast mounted on: +\/data\nFilesystem UUID: +[0-9a-f-]{36}/);
+  assert.match(out("sudo e2fsck -n /dev/sdb1", mountStart()), /Warning!  \/dev\/sdb1 is mounted\./);
+});
+
+test("mount project: a learner who does the work passes every task", () => {
+  const uuid = MOUNT_UUID();
+  const state = run(MOUNT_DO(uuid), mountStart()).state;
+  assert.deepEqual(mountStatus(state), [true, true, true, true, true, true, true, true, true]);
+  assert.equal(state.disks![1].parts[0].mount, "/srv/archive");
+  // The work survives a reload.
+  assert.deepEqual(mountStatus(parseLinux(serializeLinux(state))!), [true, true, true, true, true, true, true, true, true]);
+  // And a reload mid-way keeps the filesystem and what was written on it.
+  const midway = parseLinux(serializeLinux(run(["sudo mkfs.ext4 -L appdata /dev/sdc1", "sudo mkdir /data", "sudo mount /dev/sdc1 /data", "echo hi | sudo tee /data/a.txt", "sudo umount /data"], mountStart()).state))!;
+  assert.equal(run(["sudo mount /dev/sdc1 /data", "cat /data/a.txt"], midway).out, "hi\n");
+});
+
+test("mount project: the common mistakes are not accepted", () => {
+  const uuid = MOUNT_UUID();
+  // Formatting before looking at the disks.
+  const blind = run(MOUNT_DO(uuid).slice(1), mountStart()).state;
+  assert.equal(mountStatus(blind)[0], false);
+  // Plain lsblk shows no filesystem information, so it is not the look the lesson teaches.
+  assert.equal(mountStatus(run(["lsblk", "sudo mkfs.ext4 -L appdata /dev/sdc1"], mountStart()).state)[0], false);
+  // Wrong label, wrong filesystem type.
+  assert.equal(mountStatus(run(["lsblk -f", "sudo mkfs.ext4 -L data /dev/sdc1"], mountStart()).state)[1], false);
+  assert.equal(mountStatus(run(["lsblk -f", "sudo mkfs.xfs -L appdata /dev/sdc1"], mountStart()).state)[1], false);
+  // Ownership set before the mount belongs to the hidden folder, and the new filesystem is owned by root.
+  const early = run(["lsblk -f", "sudo mkfs.ext4 -L appdata /dev/sdc1", "sudo mkdir /data", "sudo chown appuser:appuser /data", "sudo mount /dev/sdc1 /data"], mountStart()).state;
+  assert.deepEqual(mountStatus(early).slice(2, 4), [true, false]);
+  // ...but that ownership does come back if the filesystem is unmounted.
+  assert.equal(out("stat -c %U /data", run(["sudo umount /data"], early).state), "appuser\n");
+  // Skipping the backup, or copying it after the edit.
+  const late = run([...MOUNT_DO(uuid).slice(0, 5), FSTAB_LINE(uuid), "sudo cp /etc/fstab /etc/fstab.bak"], mountStart()).state;
+  assert.equal(mountStatus(late)[4], false);
+  // fstab lines that are wrong: a device name, a label, spaces in the options, no nofail, wrong pass, wrong type.
+  const base = run(MOUNT_DO(uuid).slice(0, 6), mountStart()).state;
+  const withLine = (line: string) => mountStatus(run([`echo "${line}" | sudo tee -a /etc/fstab`], base).state)[5];
+  assert.equal(withLine("/dev/sdc1 /data ext4 defaults,nofail 0 2"), false);
+  assert.equal(withLine("LABEL=appdata /data ext4 defaults,nofail 0 2"), false);
+  assert.equal(withLine(`UUID=${uuid} /data ext4 defaults, nofail 0 2`), false);
+  assert.equal(withLine(`UUID=${uuid} /data ext4 defaults 0 2`), false);
+  assert.equal(withLine(`UUID=${uuid} /data ext4 defaults,nofail 0 1`), false);
+  assert.equal(withLine(`UUID=${uuid} /data xfs defaults,nofail 0 2`), false);
+  assert.equal(withLine(`UUID=${uuid} /data ext4 defaults,nofail 0 2`), true);
+  // Rebooting without testing with mount -a, or testing before the line exists.
+  const noTest = run([...MOUNT_DO(uuid).slice(0, 7), "sudo reboot"], mountStart()).state;
+  assert.deepEqual([mountStatus(noTest)[6], mountStatus(noTest)[7]], [false, true]);
+  const early2 = run([...MOUNT_DO(uuid).slice(0, 5), "sudo mount -a", FSTAB_LINE(uuid), "sudo reboot"], mountStart()).state;
+  assert.equal(mountStatus(early2)[6], false);
+  // A reboot that leaves /data unmounted is not a pass: the typo line without nofail ends in emergency mode.
+  const broken = run([...MOUNT_DO(uuid).slice(0, 5), `echo "UUID=${uuid}x /data ext4 defaults,nofail 0 2" | sudo tee -a /etc/fstab`, "sudo mount -a", "sudo reboot", "findmnt /data"], mountStart()).state;
+  assert.deepEqual([mountStatus(broken)[6], mountStatus(broken)[7], mountStatus(broken)[8]], [false, false, false]);
+  // Nothing is verified until the learner looks after the reboot.
+  const unchecked = run(MOUNT_DO(uuid).slice(0, -1), mountStart()).state;
+  assert.deepEqual([mountStatus(unchecked)[7], mountStatus(unchecked)[8]], [true, false]);
+  // Formatting the archive disk is refused while it is mounted, and nothing else changes.
+  const archive = run([...MOUNT_DO(uuid), "sudo mkfs.ext4 -F /dev/sdb1"], mountStart()).state;
+  assert.equal(mountStatus(archive)[7], true);
+});
+
 
 
 const nfsProject = findLinuxProject("linux-administration", "network-storage-iscsi-multipath-nfs", "recover-nfs-clients-that-hang-on-ls");

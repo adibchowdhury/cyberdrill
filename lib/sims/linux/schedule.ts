@@ -3,6 +3,7 @@ import { fail, ok, parse } from "./commands";
 import type { Result } from "./commands";
 import { readDb } from "./accounts";
 import { lvmMounts } from "./lvm";
+import { partitionMounts } from "./mounts";
 import type { MachineState } from "./types";
 
 // ---- cron -------------------------------------------------------------------------------------
@@ -269,7 +270,7 @@ export function runAtrm(state: MachineState, args: string[]): Result {
 
 // ---- df ---------------------------------------------------------------------------------------
 
-type Mount = { device: string; kb: number; used: number; mount: string };
+type Mount = { device: string; kb: number; used: number; mount: string; /** Blocks only root may use (ext4 keeps 5 percent). */ reserved?: number };
 const MOUNTS: Mount[] = [
   { device: "tmpfs", kb: 405_216, used: 1_204, mount: "/run" },
   { device: "/dev/sda2", kb: 41_152_812, used: 14_620_776, mount: "/" },
@@ -292,7 +293,7 @@ export function runDf(state: MachineState, args: string[]): Result {
   const { flags, operands } = parse(args);
   for (const flag of flags) if (!["h", "k", "T", "human-readable"].includes(flag)) return fail(`df: invalid option -- '${flag}'\nTry 'df --help' for more information.\n`, 1);
   const humanReadable = flags.has("h") || flags.has("human-readable");
-  const mounts = [...MOUNTS, ...lvmMounts(state)];
+  const mounts: Mount[] = [...MOUNTS, ...partitionMounts(state), ...lvmMounts(state)];
   let rows = mounts;
   let err = "";
   if (operands.length) {
@@ -309,7 +310,7 @@ export function runDf(state: MachineState, args: string[]): Result {
   }
   const cell = (n: number) => (humanReadable ? human(n) : String(n));
   const header = humanReadable ? ["Filesystem", "Size", "Used", "Avail", "Use%", "Mounted on"] : ["Filesystem", "1K-blocks", "Used", "Available", "Use%", "Mounted on"];
-  const table = rows.map((m) => [m.device, cell(m.kb), cell(m.used), cell(m.kb - m.used), `${Math.ceil((m.used / m.kb) * 100)}%`, m.mount]);
+  const table = rows.map((m) => [m.device, cell(m.kb), cell(m.used), cell(m.kb - m.used - (m.reserved ?? 0)), `${Math.ceil((m.used / (m.kb - (m.reserved ?? 0))) * 100)}%`, m.mount]);
   if (!table.length) return { out: "", err, code: err ? 1 : 0 };
   const all = [header, ...table];
   const minimum = [14, 5, 5, 5, 4, 0];
