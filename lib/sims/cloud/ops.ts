@@ -7,6 +7,8 @@ import type { CloudNsg, CloudResource, CloudState, CloudStorage, CloudVm, CloudV
  */
 export type OpResult = { ok: true; state: CloudState; created: string; data: Record<string, unknown> } | { ok: false; state: CloudState; error: string };
 
+/** Regions that have availability zones in the sim. ukwest has none, as in Azure. */
+export const ZONED_LOCATIONS = ["westeurope", "northeurope", "uksouth", "eastus", "eastus2", "westus2", "centralus", "swedencentral", "francecentral"];
 export const LOCATIONS = ["westeurope", "northeurope", "uksouth", "ukwest", "eastus", "eastus2", "westus2", "centralus", "swedencentral", "francecentral"];
 export const VM_SIZES: Record<string, number> = { Standard_B1s: 8, Standard_B2s: 30, Standard_D2s_v5: 70, Standard_D4s_v5: 140 };
 export const ROLES = ["Owner", "Contributor", "Reader", "Virtual Machine Contributor", "Network Contributor", "Storage Account Contributor", "Storage Blob Data Reader"];
@@ -376,10 +378,15 @@ const handlers: Record<string, Handler> = {
       vnetName = vnet.name;
       subnetName = subnet.name;
     }
+    const zone = (p.zone ?? "").trim();
+    if (zone) {
+      if (!["1", "2", "3"].includes(zone)) return fail(state, `argument --zone/-z: invalid choice: '${zone}'. (choose from '1', '2', '3')`);
+      if (!ZONED_LOCATIONS.includes(location)) return fail(state, `(InvalidParameter) The region '${location}' does not support availability zones, so the VM cannot be placed in zone ${zone}. Choose a region with zones, or leave out --zone.`);
+    }
     const tags = parseTags(p.tags);
     const blocked = policyDenies(state, sub, group.name, location, tags);
     if (blocked) return fail(state, blocked);
-    const vm: CloudVm = { name: p.name, resourceGroup: group.name, subscriptionId: sub, location, size, os: windows ? "Windows" : "Linux", adminUser, vnet: vnetName, subnet: subnetName, powerState: "running" };
+    const vm: CloudVm = { name: p.name, resourceGroup: group.name, subscriptionId: sub, location, size, os: windows ? "Windows" : "Linux", adminUser, vnet: vnetName, subnet: subnetName, powerState: "running", ...(zone ? { zone } : {}) };
     let next: CloudState = addResource({ ...state, vms: [...state.vms, vm] }, { name: p.name, type: T.vm, location, resourceGroup: group.name, subscriptionId: sub, tags });
     next = addResource(next, { name: `${p.name}-nic`, type: T.nic, location, resourceGroup: group.name, subscriptionId: sub, tags });
     const id = rid(sub, group.name, T.vm, p.name);

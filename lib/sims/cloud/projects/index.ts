@@ -1,10 +1,11 @@
+import { chooseARegionForANewApp } from "./choose-a-region-for-a-new-app";
 import { explainTheCloudToTheBoard } from "./explain-the-cloud-to-the-board";
 import { listResourcesWithoutThePortal } from "./list-resources-without-the-portal";
 import { mapWhoSecuresWhat } from "./map-who-secures-what";
 import { tidyAnUntaggedSubscription } from "./tidy-an-untagged-subscription";
 import type { CloudProject } from "./types";
 
-const projects: CloudProject[] = [explainTheCloudToTheBoard, mapWhoSecuresWhat, listResourcesWithoutThePortal, tidyAnUntaggedSubscription];
+const projects: CloudProject[] = [explainTheCloudToTheBoard, chooseARegionForANewApp, mapWhoSecuresWhat, listResourcesWithoutThePortal, tidyAnUntaggedSubscription];
 
 export function findCloudProject(path: string, phase: string, module: string, project: string) {
   return projects.find((item) => item.path === path && item.phase === phase && item.module === module && item.slug === project) ?? null;
