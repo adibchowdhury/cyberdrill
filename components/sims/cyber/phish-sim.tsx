@@ -27,6 +27,7 @@ import {
   SUBJECT,
 } from "@/lib/sims/cyber/phish/scenario";
 import type { AuthAnswers, HeaderAnswers, PhishAction, PhishProject, PhishState, PhishTool } from "@/lib/sims/cyber/phish/types";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 
@@ -52,7 +53,8 @@ export function PhishWorkbench({ definition, title, eyebrow, backHref }: { defin
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    // Wait for account sync so the latest saved work loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
       if (cancelled) return;
       const saved = store.load(definition.slug);
       if (saved) {

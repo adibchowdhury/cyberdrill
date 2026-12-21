@@ -9,6 +9,7 @@ import { applyAction } from "@/lib/sims/cyber/linuxharden/engine";
 import { createBrowserStore } from "@/lib/sims/cyber/linuxharden/persistence";
 import { ACTION_LABELS, ADMIN, BENCHMARKS, CHECKS, COMPANY, FILE_LABELS, HOST, HOST_ADDRESS, OS_NAME, OWNER_LABELS, RESULT_LABELS } from "@/lib/sims/cyber/linuxharden/scenario";
 import type { FileId, LinuxHardenAction, LinuxHardenProject, LinuxHardenState, LinuxHardenTool } from "@/lib/sims/cyber/linuxharden/types";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 
@@ -31,7 +32,8 @@ export function LinuxHardenWorkbench({ definition, title, eyebrow, backHref }: {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    // Wait for account sync so the latest saved work loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
       if (cancelled) return;
       const saved = store.load(definition.slug);
       if (saved) {

@@ -1,3 +1,4 @@
+import { currentOwner, removeLocal, writeLocal } from "../../progress/account";
 import { CLOUD_STATE_VERSION } from "./types";
 import type { CloudState } from "./types";
 
@@ -17,18 +18,9 @@ export function acceptSavedCloud(value: unknown): CloudState | null {
   return state;
 }
 
+/** The signed-in learner's id, or "guest" (from the account session, see lib/progress/account.ts). */
 function ownerId() {
-  try {
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index) ?? "";
-      if (!/^sb-.+-auth-token$/.test(key)) continue;
-      const parsed = JSON.parse(localStorage.getItem(key) || "null") as { user?: { id?: string } };
-      if (typeof parsed?.user?.id === "string" && parsed.user.id) return parsed.user.id;
-    }
-  } catch {
-    return "guest";
-  }
-  return "guest";
+  return currentOwner();
 }
 
 export function loadCloudState(path: string, project: string): CloudState | null {
@@ -42,8 +34,7 @@ export function loadCloudState(path: string, project: string): CloudState | null
 
 export function saveCloudState(path: string, project: string, state: CloudState): boolean {
   try {
-    localStorage.setItem(cloudStorageKey(ownerId(), path, project), JSON.stringify(state));
-    return true;
+    return writeLocal(cloudStorageKey(ownerId(), path, project), JSON.stringify(state));
   } catch {
     return false;
   }
@@ -51,7 +42,7 @@ export function saveCloudState(path: string, project: string, state: CloudState)
 
 export function clearCloudState(path: string, project: string) {
   try {
-    localStorage.removeItem(cloudStorageKey(ownerId(), path, project));
+    removeLocal(cloudStorageKey(ownerId(), path, project));
   } catch {
     return;
   }

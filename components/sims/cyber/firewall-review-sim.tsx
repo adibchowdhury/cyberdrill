@@ -9,6 +9,7 @@ import { createBrowserStore } from "@/lib/sims/cyber/firewall-review/persistence
 import { CLASSES, COMPANY, COUNTERS_RESET, FLOWS, RULES, STATE_QUESTIONS, STEPS } from "@/lib/sims/cyber/firewall-review/scenario";
 import type { Rule } from "@/lib/sims/cyber/firewall-review/scenario";
 import type { FirewallAction, FirewallProject, FirewallState, FirewallTool, RuleClass } from "@/lib/sims/cyber/firewall-review/types";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 
@@ -32,7 +33,8 @@ export function FirewallWorkbench({ definition, title, eyebrow, backHref }: { de
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    // Wait for account sync so the latest saved work loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
       if (cancelled) return;
       const saved = store.load(definition.slug);
       if (saved) {

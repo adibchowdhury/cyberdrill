@@ -19,6 +19,7 @@ import { FirewallWorkbench } from "./firewall-review-sim";
 import { PhishWorkbench } from "./phish-sim";
 import type { CyberAction, CyberProject, CyberState, ToolId } from "@/lib/sims/cyber/types";
 import type { SimulatorProps } from "@/lib/sims/registry";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 const MAX_ROWS = 150;
@@ -68,7 +69,8 @@ function Workbench({ definition, title, eyebrow, backHref }: { definition: Cyber
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    // Wait for account sync so the latest saved work loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
       if (cancelled) return;
       const saved = store.load(definition.slug);
       if (saved) {

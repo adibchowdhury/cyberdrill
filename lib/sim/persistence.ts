@@ -1,3 +1,4 @@
+import { currentOwner, noteLocalChange, whenProgressReady } from "../progress/account";
 import { defaultWorkspace, STATE_VERSION } from "./types";
 import type { MachineState } from "./types";
 
@@ -53,17 +54,15 @@ export function createMemoryStore(): SimStore {
 }
 
 function ownerId() {
-  try {
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index) ?? "";
-      if (!/^sb-.+-auth-token$/.test(key)) continue;
-      const parsed = JSON.parse(localStorage.getItem(key) || "null") as { user?: { id?: string } };
-      if (typeof parsed?.user?.id === "string" && parsed.user.id) return parsed.user.id;
-    }
-  } catch {
-    return "guest";
-  }
-  return "guest";
+  return currentOwner();
+}
+
+/**
+ * Old Windows Server saves in localStorage (`cyberdrill:sim:<owner>:<machine>:v<n>`, five parts).
+ * Cloud simulator saves share the prefix but have six parts, so they are left alone.
+ */
+export function isLegacyWindowsKey(key: string) {
+  return key.startsWith("cyberdrill:sim:") && key.split(":").length === 5;
 }
 
 function discardLocalStorage(machineId: string, owner: string) {
@@ -71,7 +70,7 @@ function discardLocalStorage(machineId: string, owner: string) {
   const stale: string[] = [];
   for (let index = 0; index < localStorage.length; index += 1) {
     const key = localStorage.key(index);
-    if (key?.startsWith(prefix) || key?.startsWith("cyberdrill:sim:")) stale.push(key);
+    if (key && (key.startsWith(prefix) || isLegacyWindowsKey(key))) stale.push(key);
   }
   for (const key of stale) localStorage.removeItem(key);
 }
@@ -97,10 +96,46 @@ function requestToPromise<T>(request: IDBRequest<T>) {
   });
 }
 
+/** Raw access to saved machines, for account sync. Values are the saved JSON text. */
+export async function listMachineKeys(): Promise<string[]> {
+  const db = await openDb();
+  try {
+    const keys = await requestToPromise(db.transaction(STORE).objectStore(STORE).getAllKeys());
+    return keys.filter((key): key is string => typeof key === "string");
+  } finally {
+    db.close();
+  }
+}
+
+export async function readMachineRaw(key: string): Promise<string | null> {
+  const db = await openDb();
+  try {
+    const raw = await requestToPromise(db.transaction(STORE).objectStore(STORE).get(key));
+    if (typeof raw === "string") return raw;
+    return raw ? JSON.stringify(raw) : null;
+  } finally {
+    db.close();
+  }
+}
+
+/** Write or delete a saved machine without marking it as changed in this browser. */
+export async function writeMachineRaw(key: string, json: string | null) {
+  const db = await openDb();
+  try {
+    const store = db.transaction(STORE, "readwrite").objectStore(STORE);
+    if (json === null) await requestToPromise(store.delete(key));
+    else await requestToPromise(store.put(json, key));
+  } finally {
+    db.close();
+  }
+}
+
 export function createIndexedDbStore(): SimStore {
   return {
     async load(id) {
       try {
+        // Let account sync bring in this learner's latest machine first.
+        await whenProgressReady();
         const owner = ownerId();
         discardLocalStorage(id, owner);
         const db = await openDb();
@@ -119,17 +154,24 @@ export function createIndexedDbStore(): SimStore {
       const started = performance.now();
       const json = JSON.stringify(state);
       const db = await openDb();
-      await requestToPromise(db.transaction(STORE, "readwrite").objectStore(STORE).put(json, key));
+      const objects = db.transaction(STORE, "readwrite").objectStore(STORE);
+      const previous = await requestToPromise(objects.get(key));
+      if (previous !== json) await requestToPromise(objects.put(json, key));
       db.close();
+      if (previous !== json) noteLocalChange("idb", key);
       return { bytes: new TextEncoder().encode(json).length, ms: performance.now() - started };
     },
     async clear(id) {
       try {
         const owner = ownerId();
         discardLocalStorage(id, owner);
+        const key = storageKey(owner, id);
         const db = await openDb();
-        await requestToPromise(db.transaction(STORE, "readwrite").objectStore(STORE).delete(storageKey(owner, id)));
+        const objects = db.transaction(STORE, "readwrite").objectStore(STORE);
+        const existed = (await requestToPromise(objects.count(key))) > 0;
+        await requestToPromise(objects.delete(key));
         db.close();
+        if (existed) noteLocalChange("idb", key);
       } catch {
         return;
       }

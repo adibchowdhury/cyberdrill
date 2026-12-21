@@ -1,3 +1,5 @@
+import { writeLocal } from "@/lib/progress/account";
+
 export const academyRoleIds = ["windows-administrator", "network-engineer"] as const;
 
 export type AcademyRole = (typeof academyRoleIds)[number];
@@ -24,12 +26,9 @@ export function readAcademyRole(): AcademyRole {
   return defaultAcademyRole;
 }
 
+/** Saved in the browser and, for signed-in learners, to the account (lib/progress/sync.ts). */
 export function writeAcademyRole(role: AcademyRole) {
-  try {
-    localStorage.setItem(academyRoleKey, role);
-  } catch {
-    return;
-  }
+  writeLocal(academyRoleKey, role);
 }
 
 export function withRole(href: string, role: AcademyRole) {

@@ -1,3 +1,5 @@
+import { currentOwner, currentUserId, subscribeUser } from "./account";
+
 export type LessonRecord = {
   firstViewedAt: string;
   completedAt: string | null;
@@ -9,7 +11,7 @@ export type LastVisited = {
   at: string;
 };
 
-type LessonStore = {
+export type LessonStore = {
   lessons: Record<string, LessonRecord>;
   lastVisited: LastVisited | null;
   projects: Record<string, string>;
@@ -21,22 +23,8 @@ function emptyStore(): LessonStore {
   return { lessons: {}, lastVisited: null, projects: {} };
 }
 
-function browserUserId() {
-  try {
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index) ?? "";
-      if (!/^sb-.+-auth-token$/.test(key)) continue;
-      const parsed = JSON.parse(localStorage.getItem(key) || "null") as { user?: { id?: string } };
-      if (typeof parsed?.user?.id === "string" && parsed.user.id) return parsed.user.id;
-    }
-  } catch {
-    return "guest";
-  }
-  return "guest";
-}
-
-function storageKey() {
-  return `cyberdrill:lessons:${browserUserId()}:v1`;
+function storageKey(owner = currentOwner()) {
+  return `cyberdrill:lessons:${owner}:v1`;
 }
 
 function isRecord(value: unknown): value is LessonRecord {
@@ -77,35 +65,58 @@ function parseStore(raw: string | null): LessonStore {
   }
 }
 
-export function readLessonStore(): LessonStore {
+export function readLessonStore(owner = currentOwner()): LessonStore {
   if (typeof localStorage === "undefined") return emptyStore();
   try {
-    return parseStore(localStorage.getItem(storageKey()));
+    return parseStore(localStorage.getItem(storageKey(owner)));
   } catch {
     return emptyStore();
   }
 }
 
-/** Replace this browser's progress with a merged copy (used by account sync). */
-export function replaceLessonStore(store: LessonStore) {
-  writeStore(parseStore(JSON.stringify(store)));
+export function isEmptyLessonStore(store: LessonStore) {
+  return !Object.keys(store.lessons).length && !Object.keys(store.projects).length && !store.lastVisited;
 }
 
-export function currentBrowserUserId() {
-  const id = browserUserId();
-  return id === "guest" ? null : id;
-}
-
-function writeStore(store: LessonStore) {
+/** Remove a signed-out visitor's progress once an account has adopted it. */
+export function clearLessonStore(owner: string) {
   try {
-    localStorage.setItem(storageKey(), JSON.stringify(store));
+    localStorage.removeItem(storageKey(owner));
   } catch {
     return;
   }
+}
+
+/** Replace this browser's progress with a merged copy (used by account sync). */
+export function replaceLessonStore(store: LessonStore, owner = currentOwner()) {
+  writeStore(parseStore(JSON.stringify(store)), owner);
+}
+
+export function currentBrowserUserId() {
+  return currentUserId();
+}
+
+function writeStore(store: LessonStore, owner = currentOwner()) {
+  try {
+    localStorage.setItem(storageKey(owner), JSON.stringify(store));
+  } catch {
+    return;
+  }
+  notify();
+}
+
+function notify() {
   for (const listener of listeners) listener();
 }
 
+let watchingUser = false;
+
+/** Listeners also run when the learner signs in or out, so pages show the right person's progress. */
 export function subscribeLessons(listener: () => void) {
+  if (!watchingUser) {
+    watchingUser = true;
+    subscribeUser(notify);
+  }
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

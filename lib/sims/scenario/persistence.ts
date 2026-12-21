@@ -1,3 +1,4 @@
+import { currentOwner } from "../../progress/account";
 import { SCENARIO_STATE_VERSION } from "./types";
 import type { Answer, ScenarioState } from "./types";
 
@@ -40,17 +41,7 @@ export function parseScenario(raw: string | null) {
   }
 }
 
-/** The signed-in learner's id, read from the Supabase session in the browser, or "guest". */
+/** The signed-in learner's id, or "guest" (from the account session, see lib/progress/account.ts). */
 export function scenarioOwnerId() {
-  try {
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index) ?? "";
-      if (!/^sb-.+-auth-token$/.test(key)) continue;
-      const parsed = JSON.parse(localStorage.getItem(key) || "null") as { user?: { id?: string } };
-      if (typeof parsed?.user?.id === "string" && parsed.user.id) return parsed.user.id;
-    }
-  } catch {
-    return "guest";
-  }
-  return "guest";
+  return currentOwner();
 }

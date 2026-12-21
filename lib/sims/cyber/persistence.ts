@@ -1,3 +1,4 @@
+import { currentOwner, removeLocal, writeLocal } from "../../progress/account";
 import { CYBER_STATE_VERSION } from "./types";
 import type { CyberState } from "./types";
 
@@ -41,18 +42,9 @@ export function createMemoryStore(): CyberStore {
   };
 }
 
+/** The signed-in learner's id, or "guest" (from the account session, see lib/progress/account.ts). */
 export function ownerId() {
-  try {
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index) ?? "";
-      if (!/^sb-.+-auth-token$/.test(key)) continue;
-      const parsed = JSON.parse(localStorage.getItem(key) || "null") as { user?: { id?: string } };
-      if (typeof parsed?.user?.id === "string" && parsed.user.id) return parsed.user.id;
-    }
-  } catch {
-    return "guest";
-  }
-  return "guest";
+  return currentOwner();
 }
 
 /** Browser store, keyed by the signed-in user id like the Windows simulator's. */
@@ -68,14 +60,14 @@ export function createBrowserStore(): CyberStore {
     },
     save(project, state) {
       try {
-        localStorage.setItem(storageKey(ownerId(), project), JSON.stringify(state));
+        writeLocal(storageKey(ownerId(), project), JSON.stringify(state));
       } catch {
         return;
       }
     },
     clear(project) {
       try {
-        localStorage.removeItem(storageKey(ownerId(), project));
+        removeLocal(storageKey(ownerId(), project));
       } catch {
         return;
       }

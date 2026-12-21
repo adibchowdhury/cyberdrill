@@ -9,6 +9,7 @@ import { createBrowserStore } from "@/lib/sims/cyber/logging/persistence";
 import { AUDIT_CHOICES, AUDIT_SUBCATEGORIES, CATEGORIES, COLLECTOR, COLLECTOR_ADDRESS, COLLECTOR_ADMIN_CHOICES, COMPANY, EXCLUSION_CHOICES, JOURNAL_CHOICES, LINUX_HOST, LINUX_RULES, LOG_SIZE_CHOICES, PERSISTENCE_CHOICES, SYSLOG_CHOICES, SYSMON_CHOICES, SYSMON_EVENTS, WINDOWS_FORWARD_CHOICES, WINDOWS_HOST } from "@/lib/sims/cyber/logging/scenario";
 import { rulesAfterReboot, sampleEvents, sysmonConfig } from "@/lib/sims/cyber/logging/engine";
 import type { LoggingAction, LoggingProject, LoggingState, LoggingTool } from "@/lib/sims/cyber/logging/types";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 
@@ -34,7 +35,8 @@ export function LoggingWorkbench({ definition, title, eyebrow, backHref }: { def
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    // Wait for account sync so the latest saved work loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
       if (cancelled) return;
       const saved = store.load(definition.slug);
       if (saved) {

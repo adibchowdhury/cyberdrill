@@ -9,6 +9,7 @@ import { createBrowserStore } from "@/lib/sims/cyber/attack-map/persistence";
 import { COMPANY, CONTROLS, EVENTS, GAP_ID, GAP_LABEL, SHUFFLED, STAGES, TACTICS } from "@/lib/sims/cyber/attack-map/scenario";
 import type { AttackEvent } from "@/lib/sims/cyber/attack-map/scenario";
 import type { AttackMapAction, AttackMapProject, AttackMapState, AttackMapTool } from "@/lib/sims/cyber/attack-map/types";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 
@@ -35,7 +36,8 @@ export function AttackMapWorkbench({ definition, title, eyebrow, backHref }: { d
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    // Wait for account sync so the latest saved work loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
       if (cancelled) return;
       const saved = store.load(definition.slug);
       if (saved) {

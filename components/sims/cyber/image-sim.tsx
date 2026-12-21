@@ -8,6 +8,7 @@ import { applyAction } from "@/lib/sims/cyber/image/engine";
 import { createBrowserStore } from "@/lib/sims/cyber/image/persistence";
 import { ACCOUNTS, ACCOUNT_CHOICES, ACL_ENTRIES, COMPANY, IMAGE_NAME, PATCH_CHOICES, PATCH_ITEMS, REVIEW_DATE, RIGHT_CHOICES, SERVICES, SHARED_FOLDER, STARTUP_CHOICES, UPDATE_SETTING } from "@/lib/sims/cyber/image/scenario";
 import type { ImageAction, ImageProject, ImageState, ImageTool } from "@/lib/sims/cyber/image/types";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 
@@ -32,7 +33,8 @@ export function ImageWorkbench({ definition, title, eyebrow, backHref }: { defin
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    // Wait for account sync so the latest saved work loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
       if (cancelled) return;
       const saved = store.load(definition.slug);
       if (saved) {
