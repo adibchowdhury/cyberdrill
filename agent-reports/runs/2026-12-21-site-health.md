@@ -57,3 +57,15 @@ finished: 2026-12-21T05:56:41Z
 
 ## For the owner
 - The deployments API returns nothing, so the live site was not visited.
+
+## 2026-12-21T07:00:24Z site-health run
+
+health: amber - main CI green and npm audit clean, but the live site still cannot be checked (no Production deployment readable)
+started: 2026-12-21T06:56:02Z
+finished: 2026-12-21T07:00:24Z
+- main status success; npm audit 0 vulnerabilities; Dependabot 0 open. Code and secret scanning alerts not readable with this access.
+- Monday weekly dependency update: https://github.com/adibchowdhury/cyberdrill/pull/1301 (next 16.5.3, react 19.3.1, tailwind 4.3.5, supabase-js, lucide-react, playwright, @types/react). Lint, test:sim, test:sims, test:diagrams and build pass. Release notes not read in detail.
+- Left alone: three 0.188 (needs a human look at /workplace), eslint 10, typescript 7, @types/node 26.
+
+## For the owner
+- The deployments API returns nothing, so the live site was not visited.
