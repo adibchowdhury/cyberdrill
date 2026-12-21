@@ -550,7 +550,7 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
 
 const BUILTIN_ONLY = new Set(["umask", "cd", "export", "alias", "unalias", "history", "type", "command", "true", "false", "exit", "source", "clear", "echo", "pwd", "kill", "jobs", "fg", "bg", "disown"]);
 
-const SBIN_NAMES = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "nfsstat", "rpcinfo", "showmount"];
+const SBIN_NAMES = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut"];
 
 /** Runs a command typed with a slash: a program by its full path, or a script the user may execute. */
 function runPath(state: MachineState, name: string, args: string[], stdin: string | null, piped: boolean): Result {

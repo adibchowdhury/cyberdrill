@@ -3651,4 +3651,154 @@ test("nfs: awk supports the simple programs the lessons use", () => {
   assert.equal(out("echo 'a b c' | awk '{print $3, $1}'"), "c a\n");
   assert.match(out("echo x | awk 'BEGIN { x = 1 }'"), /supports a program like/);
 });
+
+const nicProject = findLinuxProject("linux-administration", "kernel-modules-and-hardware", "diagnose-a-misbehaving-network-card");
+const nicStart = () => startingMachine(nicProject);
+const nicStatus = (state: MachineState) => nicProject!.tasks.map((task) => task.check(state));
+const NIC_LOOK = ["lspci -nn", "lspci -k", "sudo dmesg -T | grep -i -E 'eth|enp|igc|firmware'"];
+const NIC_MODULE = ["lsmod | grep igc", "modinfo igc"];
+const NIC_LOAD = "sudo modprobe igc";
+const NIC_PERSIST = ["echo igc | sudo tee /etc/modules-load.d/igc.conf"];
+const UNBLOCK = ["grep -v 'blacklist igc' /etc/modprobe.d/local-blacklist.conf > /tmp/bl.conf", "sudo cp /tmp/bl.conf /etc/modprobe.d/local-blacklist.conf"];
+const NIC_PROVE = ["lspci -k", "ip link", "sudo dmesg | tail -5"];
+
+test("nic: a fresh machine sees the card on the bus with no driver, and completes nothing", () => {
+  assert.ok(nicProject);
+  assert.deepEqual(nicStatus(nicStart()), [false, false, false, false, false]);
+  assert.deepEqual(nicStatus(createMachine()), [false, false, false, false, false]);
+  const pci = out("lspci -nn", nicStart());
+  assert.match(pci, /03:00\.0 Ethernet controller \[0200\]: Intel Corporation Ethernet Controller I226-V \[8086:125c\] \(rev 04\)/);
+  assert.match(pci, /02:00\.0 Ethernet controller \[0200\]: Realtek Semiconductor Co\., Ltd\. RTL8111\/8168\/8411/);
+  const drivers = out("lspci -k", nicStart());
+  const card = drivers.slice(drivers.indexOf("03:00.0"));
+  assert.match(card, /Kernel modules: igc/);
+  assert.doesNotMatch(card, /Kernel driver in use/);
+  assert.match(drivers, /Kernel driver in use: r8169/);
+  assert.doesNotMatch(out("lsmod", nicStart()), /igc/);
+  assert.match(out("ip link", nicStart()), /2: enp2s0:/);
+  assert.doesNotMatch(out("ip link", nicStart()), /enp3s0/);
+});
+
+test("nic: dmesg needs root, can filter by level, and shows the card detected but never driven", () => {
+  assert.match(out("dmesg", nicStart()), /Operation not permitted/);
+  const log = out("sudo dmesg", nicStart());
+  assert.match(log, /pci 0000:03:00\.0: \[8086:125c\] type 00 class 0x020000/);
+  assert.doesNotMatch(log, /igc/);
+  const warn = out("sudo dmesg --level=err,warn", nicStart());
+  assert.match(warn, /SGX disabled by BIOS/);
+  assert.doesNotMatch(warn, /pci 0000:03:00\.0/);
+  assert.match(out("sudo dmesg -T | head -2", nicStart()), /^\[\w{3} \w{3} \d\d \d\d:\d\d:\d\d 2026\] Linux version 6\.8\.0-45-generic/);
+  assert.match(out("sudo journalctl -k | grep 125c", nicStart()), /kernel: pci 0000:03:00\.0: \[8086:125c\]/);
+  assert.match(out("sudo dmesg --level=bogus", nicStart()), /unknown level 'bogus'/);
+});
+
+test("nic: modinfo describes the module, lsmod lists the loaded ones", () => {
+  const info = out("modinfo igc", nicStart());
+  assert.match(info, /^filename:\s+\/lib\/modules\/6\.8\.0-45-generic\/kernel\/drivers\/net\/ethernet\/intel\/igc\/igc\.ko\.zst\n/);
+  assert.match(info, /description:\s+Intel\(R\) 2\.5G Ethernet Linux Driver/);
+  assert.match(info, /alias:\s+pci:v00008086d0000125Csv\*sd\*bc\*sc\*i\*/);
+  assert.match(info, /depends:\s+ptp\n/);
+  assert.equal(out("modinfo -F depends igc", nicStart()), "ptp\n");
+  assert.equal(out("modinfo -p igc", nicStart()), "");
+  assert.match(out("modinfo -p e1000e", nicStart()), /^debug:Debug level/);
+  assert.match(out("modinfo nosuchmod", nicStart()), /ERROR: Module nosuchmod not found/);
+  const lsmod = out("lsmod", nicStart());
+  assert.match(lsmod, /^Module\s+Size\s+Used by\n/);
+  assert.match(lsmod, /realtek\s+\d+\s+1 r8169\n/);
+  assert.match(lsmod, /libphy\s+\d+\s+1 realtek\n/);
+  assert.match(lsmod, /nvme_core\s+\d+\s+1 nvme\n/);
+});
+
+test("nic: modprobe needs root, loads dependencies, and the interface appears", () => {
+  assert.match(out("modprobe igc", nicStart()), /could not insert 'igc': Operation not permitted/);
+  assert.match(out("sudo modprobe nosuchmod", nicStart()), /FATAL: Module nosuchmod not found in directory \/lib\/modules\/6\.8\.0-45-generic/);
+  assert.match(out("sudo modprobe -v igc", nicStart()), /^insmod .*ptp\.ko\.zst\ninsmod .*igc\.ko\.zst\n$/);
+  const state = run([NIC_LOAD], nicStart()).state;
+  const lsmod = out("lsmod", state);
+  assert.match(lsmod, /^Module\s+Size\s+Used by\nigc\s+\d+\s+0\nptp\s+\d+\s+1 igc\n/);
+  assert.match(out("lspci -k", state).slice(out("lspci -k", state).indexOf("03:00.0")), /Kernel driver in use: igc\n\tKernel modules: igc/);
+  assert.match(out("ip link", state), /3: enp3s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP/);
+  assert.match(out("ip -br link", state), /enp3s0\s+UP\s+3c:ec:ef:44:55:66/);
+  assert.match(out("sudo dmesg", state), /igc 0000:03:00\.0 enp3s0: NIC Link is Up 1000 Mbps Full Duplex/);
+  assert.match(out("ip link show enp9s0", state), /Device "enp9s0" does not exist/);
+  // Removing it takes the interface away again; dependencies stay until asked.
+  const removed = run([NIC_LOAD, "sudo modprobe -r igc"], nicStart()).state;
+  assert.doesNotMatch(out("ip link", removed), /enp3s0/);
+  assert.match(out("sudo rmmod ptp", run([NIC_LOAD], nicStart()).state), /Module ptp is in use by: igc/);
+  assert.match(out("sudo modprobe -r nvme_core", nicStart()), /is in use by: nvme/);
+});
+
+test("nic: the wrong module loads but binds nothing, and insmod does not load dependencies", () => {
+  const wrong = run(["sudo modprobe e1000e"], nicStart()).state;
+  assert.match(out("lsmod", wrong), /e1000e/);
+  const drivers = out("lspci -k", wrong);
+  assert.doesNotMatch(drivers.slice(drivers.indexOf("03:00.0")), /Kernel driver in use/);
+  assert.deepEqual(nicStatus(wrong), [false, false, false, false, false]);
+  const path = "/lib/modules/6.8.0-45-generic/kernel/drivers/net/ethernet/intel/igc/igc.ko.zst";
+  const insmod = run([`sudo insmod ${path}`], nicStart());
+  assert.equal(insmod.code, 1);
+  assert.match(insmod.out, /could not insert module .*igc\.ko\.zst: Unknown symbol in module/);
+  assert.match(out("sudo dmesg --level=err", insmod.state), /igc: Unknown symbol ptp_clock_register \(err -2\)/);
+  assert.doesNotMatch(out("lsmod", insmod.state), /igc/);
+  assert.match(out("sudo insmod /tmp/nothing.ko", nicStart()), /No such file or directory/);
+  // With its dependency loaded first, insmod works.
+  const after = run(["sudo modprobe ptp", `sudo insmod ${path}`], nicStart()).state;
+  assert.match(out("lsmod", after), /igc/);
+});
+
+test("nic: a blacklist stops automatic loading, not a manual modprobe, and persistence follows the files", () => {
+  const start = nicStart();
+  assert.match(out("cat /etc/modprobe.d/local-blacklist.conf", start), /blacklist igc/);
+  // A manual load survives only until the reboot.
+  const loadedOnly = run([NIC_LOAD, "sudo reboot"], nicStart()).state;
+  assert.doesNotMatch(out("lsmod", loadedOnly), /igc/);
+  assert.doesNotMatch(out("ip link", loadedOnly), /enp3s0/);
+  // Listing the module in modules-load.d brings it back at every boot, even with the blacklist line.
+  const listed = run([...NIC_PERSIST, "sudo reboot"], nicStart()).state;
+  assert.match(out("lsmod", listed), /^Module\s+Size\s+Used by\nigc/);
+  assert.match(out("sudo dmesg", listed), /igc 0000:03:00\.0 enp3s0: NIC Link is Up/);
+  // So does removing the blacklist line, as long as the other lines stay.
+  const unblocked = run([...UNBLOCK, "sudo reboot"], nicStart()).state;
+  assert.match(out("lsmod", unblocked), /igc/);
+  assert.match(out("cat /etc/modprobe.d/local-blacklist.conf", unblocked), /blacklist pcspkr/);
+  // A rebuilt initramfs is accepted.
+  assert.match(out("sudo update-initramfs -u", nicStart()), /Generating \/boot\/initrd\.img-6\.8\.0-45-generic/);
+  assert.match(out("update-initramfs -u", nicStart()), /need to be root/);
+});
+
+test("nic project: a learner who does the work passes every task", () => {
+  const state = run([...NIC_LOOK, ...NIC_MODULE, NIC_LOAD, ...NIC_PERSIST, ...NIC_PROVE], nicStart()).state;
+  assert.deepEqual(nicStatus(state), [true, true, true, true, true]);
+  // Removing the blacklist line instead of listing the module also persists it.
+  const alt = run([...NIC_LOOK, ...NIC_MODULE, NIC_LOAD, ...UNBLOCK, ...NIC_PROVE], nicStart()).state;
+  assert.deepEqual(nicStatus(alt), [true, true, true, true, true]);
+  // A reboot proves it, and the work survives a reload.
+  const rebooted = run(["sudo reboot", ...NIC_PROVE], state).state;
+  assert.match(out("ip link", rebooted), /enp3s0/);
+  assert.deepEqual(nicStatus(parseLinux(serializeLinux(state))!), [true, true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(nicStart()))!;
+  assert.doesNotMatch(out("lsmod", reloaded), /igc/);
+  assert.match(out("cat /etc/modprobe.d/local-blacklist.conf", reloaded), /blacklist igc/);
+});
+
+test("nic project: the common mistakes are not accepted", () => {
+  // Changing things without looking at the bus and the kernel log first.
+  const blind = run([NIC_LOAD, ...NIC_PERSIST, ...NIC_LOOK, ...NIC_MODULE, ...NIC_PROVE], nicStart()).state;
+  assert.equal(nicStatus(blind)[0], false);
+  // Only lspci without -k does not show whether a driver is bound.
+  assert.equal(nicStatus(run(["lspci", "sudo dmesg", NIC_LOAD], nicStart()).state)[0], false);
+  // Loading by hand and stopping there does not survive a reboot.
+  const loadOnly = run([...NIC_LOOK, ...NIC_MODULE, NIC_LOAD, ...NIC_PROVE], nicStart()).state;
+  assert.deepEqual(nicStatus(loadOnly), [true, true, true, false, true]);
+  // Persisting without loading leaves the card down now.
+  const persistOnly = run([...NIC_LOOK, ...NIC_MODULE, ...NIC_PERSIST], nicStart()).state;
+  assert.deepEqual(nicStatus(persistOnly), [true, true, false, true, false]);
+  // Emptying the whole blacklist file loses the pcspkr line the note warned about.
+  const wipe = run([...NIC_LOOK, ...NIC_MODULE, NIC_LOAD, "sudo rm /etc/modprobe.d/local-blacklist.conf", ...NIC_PROVE], nicStart()).state;
+  assert.equal(nicStatus(wipe)[3], false);
+  // Proving it before the load does not count.
+  const early = run([...NIC_LOOK, ...NIC_MODULE, ...NIC_PROVE, NIC_LOAD, ...NIC_PERSIST], nicStart()).state;
+  assert.equal(nicStatus(early)[4], false);
+});
+
 console.log(`linux simulator: ${passed} tests passed`);

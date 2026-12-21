@@ -293,13 +293,13 @@ export function createNodes(user: string, hostname: string): Record<string, FsNo
     [`${home}/.profile`]: file("# ~/.profile: executed by the command interpreter for login shells.\n", user),
   };
   for (const name of USR_BIN) nodes[`/usr/bin/${name}`] = file("\u007fELF", "root", 0o755);
-  for (const name of ["adduser", "fdisk", "ip", "nfsstat", "rpcinfo", "showmount", "useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo"]) nodes[`/usr/sbin/${name}`] = file("\u007fELF", "root", 0o755);
+  for (const name of ["adduser", "fdisk", "ip", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo"]) nodes[`/usr/sbin/${name}`] = file("\u007fELF", "root", 0o755);
   return nodes;
 }
 
 const USR_BIN = [
   "apropos", "awk", "cut", "tee", "uniq", "bash", "cat", "cp", "date", "dd", "df", "diff", "dirname", "du", "env", "find", "grep", "head", "hostname", "id", "less", "ln",
-  "ls", "man", "mkdir", "mount", "mv", "nproc", "ping", "printenv", "readlink", "realpath", "rm", "rmdir", "sed", "sh", "sort", "ssh", "tail", "touch", "tr",
+  "ls", "lscpu", "lsmod", "lspci", "lsusb", "man", "mkdir", "modinfo", "mount", "mv", "nproc", "ping", "printenv", "readlink", "realpath", "rm", "rmdir", "sed", "sh", "sort", "ssh", "tail", "touch", "tr",
   "tree", "tty", "uname", "uptime", "wc", "whatis", "whereis", "which", "who", "whoami",
   "sudo", "su", "systemctl", "systemd-analyze", "systemd-detect-virt", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",

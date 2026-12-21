@@ -219,6 +219,8 @@ export type MachineState = {
   boots?: { mounted: string[]; emergency: boolean }[];
   /** Every `mount -a`: how many boots had happened, whether it was clean, and the mount points of the fstab lines that were usable. */
   mountRuns?: { at: number; ok: boolean; targets: string[] }[];
+  /** Kernel modules and hardware, when the project uses them. */
+  hw?: HwState;
   /** NFS client state, when the project uses it. */
   nfs?: NfsState;
   /** Set only inside `sh -c` and scripts, so error messages read like the dash shell's. */
@@ -245,4 +247,14 @@ export type NfsState = {
   mounts: NfsMount[];
   /** Set when a hung mount was detached, so the server can finish its check and come back. */
   released: boolean;
+};
+
+/** The loaded kernel modules, in load order, and the kernel messages the learner's actions added. */
+export type HwState = {
+  loaded: string[];
+  log: string[];
+  /** How many times the machine has rebooted. */
+  boot: number;
+  /** How many times the initramfs was rebuilt. */
+  initramfs?: number;
 };

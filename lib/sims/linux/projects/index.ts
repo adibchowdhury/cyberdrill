@@ -21,9 +21,10 @@ import { growAFullVolumeWithoutDowntime } from "./grow-a-full-volume-without-dow
 import { pickADistributionForASmallOfficeServer } from "./pick-a-distribution-for-a-small-office-server";
 import { mountTheNewDataDiskPermanently } from "./mount-the-new-data-disk-permanently";
 import { recoverNfsClientsThatHangOnLs } from "./recover-nfs-clients-that-hang-on-ls";
+import { diagnoseAMisbehavingNetworkCard } from "./diagnose-a-misbehaving-network-card";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds, growAFullVolumeWithoutDowntime, pickADistributionForASmallOfficeServer, mountTheNewDataDiskPermanently, recoverNfsClientsThatHangOnLs];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds, growAFullVolumeWithoutDowntime, pickADistributionForASmallOfficeServer, mountTheNewDataDiskPermanently, recoverNfsClientsThatHangOnLs, diagnoseAMisbehavingNetworkCard];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;
