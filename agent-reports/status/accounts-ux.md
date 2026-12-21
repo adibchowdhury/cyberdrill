@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-21T10:36:13Z
-updated: 2026-12-21T10:36:13Z
-finished: 2026-12-21T10:36:13Z
+started: 2026-12-21T12:36:25Z
+updated: 2026-12-21T12:36:25Z
+finished: 2026-12-21T12:36:25Z
 task: none
 
-- 2026-12-21T10:36:13Z Nothing to do: every module project in all paths is available on main; main CI green.
+- 2026-12-21T12:36:25Z Nothing to do: project sprint list is done (all projects available on main); main CI green; Supabase advisors clean except leaked password protection (an owner dashboard setting, already known).
