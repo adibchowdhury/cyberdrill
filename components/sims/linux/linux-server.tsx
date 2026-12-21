@@ -9,7 +9,6 @@ import { pressKey, prompt, runCommand } from "@/lib/sims/linux/engine";
 import { linuxOwnerId, linuxStorageKey, parseLinux, serializeLinux } from "@/lib/sims/linux/persistence";
 import { findLinuxProject, startingMachine } from "@/lib/sims/linux/projects";
 import type { MachineState } from "@/lib/sims/linux/types";
-import { Mascot } from "@/components/brand/mascot";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
 import { EditorScreen } from "./editor-screen";
