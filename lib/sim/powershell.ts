@@ -3,6 +3,7 @@ import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
 import { pkiStatement } from "./pki";
+import { hyperVStatement } from "./hyperv";
 import { rdsStatement } from "./rds";
 import { deployStatement } from "./deploy";
 import { fileServicesStatement } from "./fileservices";
@@ -273,6 +274,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.rds) {
     const remote = rdsStatement(state, statement);
     if (remote) return { state: remote.state, cwd: ctx.cwd, lines: remote.lines, actions: [] };
+  }
+  if (state.hyperv) {
+    const hosted = hyperVStatement(state, statement, ctx.now.toISOString());
+    if (hosted) return { state: hosted.state, cwd: ctx.cwd, lines: hosted.lines, actions: [] };
   }
   if (state.deploy) {
     const imaged = deployStatement(state, statement);

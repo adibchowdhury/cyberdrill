@@ -34,6 +34,7 @@ import { giveRemoteStaffADesktop } from "./give-remote-staff-a-desktop";
 import { hostTheCompanyIntranet } from "./host-the-company-intranet";
 import { publishAJeaEndpointForTheHelpDesk } from "./publish-a-jea-endpoint-for-the-help-desk";
 
+import { planAMoveToVirtualServers } from "./plan-a-move-to-virtual-servers";
 import { imageTwentyNewLaptops } from "./image-twenty-new-laptops";
 import { upgradeTheDomainToWindowsServer2025 } from "./upgrade-the-domain-to-windows-server-2025";
 import type { SimProject } from "./types";
@@ -77,6 +78,7 @@ const projects: SimProject[] = [
 
   imageTwentyNewLaptops,
   upgradeTheDomainToWindowsServer2025,
+  planAMoveToVirtualServers,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

@@ -203,6 +203,7 @@ const DEFAULT_CHILDREN: Record<string, string[]> = {
 // The management tools Windows adds when the install includes management tools.
 const MANAGEMENT_TOOLS: Record<string, string[]> = {
   "web-server": ["Web-Mgmt-Tools", "Web-Mgmt-Console"],
+  "hyper-v": ["Hyper-V-Tools", "Hyper-V-PowerShell"],
 };
 
 export function installFeature(features: Feature[], name: string, tools = false) {
