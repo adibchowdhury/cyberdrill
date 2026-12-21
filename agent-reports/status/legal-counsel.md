@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-21T09:38:31Z
-updated: 2026-12-21T09:38:31Z
-finished: 2026-12-21T09:38:31Z
-task: Audited subscription and auto-renewal wording: no change needed
+# [legal-counsel] working
+started: 2026-12-21T10:38:08Z
+updated: 2026-12-21T10:38:08Z
+task: Choosing project sprint item (Linux)
 
-- 2026-12-21T09:38:31Z Pricing page, FAQ and Terms agree with lib/pricing.ts; no fix needed
+- 2026-12-21T10:38:08Z Started the run
