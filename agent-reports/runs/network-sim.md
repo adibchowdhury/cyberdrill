@@ -1,6 +1,6 @@
-# [network-sim] run 2026-12-20 18:06 UTC
+# [network-sim] run 2026-12-21 21:18 UTC
 
-Replayed #1232 and #1233 onto `main` again with `sprint-rebase.py` after other merges made them conflict in the shared scenario files, and pushed them. `npm run test:sims` and lint pass on both. #1231 was already current. Every Network item in the sprint list is available or has an open pull request, so there was no new item to build.
+Rebuild item N-F1 (network builder), shipped with N-H1 (Module 1, Map How Data Moves in an Office) as #1316. The learner now places and cables devices, and ping and tracert follow the cabling, VLANs, gateways and routes. The existing network projects show their fixed office on the same canvas. The N-H1 scenario lab was removed. Lint, test:sims, test:sim, test:diagrams and build pass. I did not check the canvas in a browser, because project pages need sign-in; that is noted in the pull request. The other N-H items wait for N-F1 to merge, so this run did one item.
 
 ## For the owner
 Nothing.

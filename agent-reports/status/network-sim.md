@@ -1,7 +1,7 @@
 # [network-sim] finished
-started: 2026-12-21T17:07:02Z
-updated: 2026-12-21T17:07:02Z
-finished: 2026-12-21T17:07:02Z
-task: Nothing to do: every project in all five paths is available on main (project sprint list done)
+started: 2026-12-21T21:18:47Z
+updated: 2026-12-21T21:18:47Z
+finished: 2026-12-21T21:18:47Z
+task: N-F1 network builder with N-H1 (PR #1316). Waiting on merge; other N-H items follow once N-F1 is merged
 
-- 2026-12-21T17:07:02Z Checked all five curricula on main (d07bf2e): 0 modules not available; no open network-sim pull requests
+- 2026-12-21T21:18:47Z Built the network builder and rebuilt N-H1 hands-on (#1316); lint, test:sims, test:sim, test:diagrams and build pass
