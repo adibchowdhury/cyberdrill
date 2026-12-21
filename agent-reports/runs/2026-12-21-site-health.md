@@ -33,3 +33,15 @@ health: green. main CI and status success; npm audit 0 vulnerabilities.
 - Project sprint list checked: every module in all five paths is `available` or has a sprint pull request, so the sprint is done and normal duties apply.
 - Live site not checked: no Production deployment readable through the GitHub API.
 - No pull request: weekly dependency update is for Mondays in Central time (today is Sunday there).
+
+## 2026-12-21T04:56:55Z site-health run
+
+health: amber - main CI green, npm audit clean, but the live site still cannot be checked (no Production deployment readable)
+started: 2026-12-21T04:56:00Z
+finished: 2026-12-21T04:56:55Z
+- Sprint list verified complete (all 295 items available on main); normal duties apply.
+- main status success; npm audit 0 vulnerabilities; Dependabot alerts 0 open. Code and secret scanning alerts not readable with this access.
+- No pull request: weekly dependency update is Monday in Central time, and it is still Sunday there.
+
+## For the owner
+- Same as earlier: the deployments API returns nothing, so the live site was not visited.
