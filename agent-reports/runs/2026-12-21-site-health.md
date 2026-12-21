@@ -177,3 +177,13 @@ finished: 2026-12-21T15:56:56Z
 health: green. main CI success, npm audit 0 vulnerabilities, live site healthy.
 - Live site (5 GETs, address from the repository homepage; GitHub still lists no Production deployment): / 200 1.1s, /path 200 2.6s, /sitemap.xml 200, /robots.txt 200, made-up path 404. HSTS, nosniff, referrer policy, X-Frame-Options and frame-ancestors present.
 - Weekly dependency PR #1306 is merged. No pull request this run; sprint finished.
+# [site-health] 2026-12-21 did work
+started: 2026-12-21T20:55:58Z
+finished: 2026-12-21T20:59:53Z
+health: amber - main status green (latest CI run still in progress), npm audit clean, but the live site could not be checked: the agent proxy blocked hacklynx.com (HTTP 403 on all requests), so no status, speed, certificate or header results.
+- Project rebuild: Network foundation N-F1 is not merged, so took L-H1 from Linux (rule 3). PR https://github.com/adibchowdhury/cyberdrill/pull/1312: Linux module 1 is now hands-on (check the test machine, read three candidate files, write a comparison and recommendation). Added systemd-detect-virt, removed the scenario lab entry, added tests. lint, test:sims, test:sim, test:diagrams and build pass.
+- Only one item done: the project needed new simulator work and the run's time went there.
+
+## For the owner
+- The live-site checks cannot run from this environment: the session's network settings do not allow hacklynx.com. Add it to the allowed hosts if you want Zara to check the live site.
+- L-H1: the old lab recommended Ubuntu LTS, but its standard support ends April 2029, short of five years. The rebuilt project accepts Rocky Linux only. Please confirm the dates.
