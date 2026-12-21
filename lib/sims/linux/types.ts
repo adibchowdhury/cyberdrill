@@ -223,9 +223,14 @@ export type MachineState = {
   hw?: HwState;
   /** NFS client state, when the project uses it. */
   nfs?: NfsState;
+  /** The backup server and the keys made so far, when a project uses them. */
+  backup?: BackupState;
   /** Set only inside `sh -c` and scripts, so error messages read like the dash shell's. */
   shellName?: "sh";
 };
+
+/** The backup server (backup01) is a second file system; its authorized_keys file is the only record of which keys it accepts. */
+export type BackupState = { remote: Record<string, FsNode>; /** Next shared inode number for hard links. */ nextInode: number; /** Keys generated so far, so each one is different. */ keys: number };
 
 export type AtJob = { id: number; user: string; when: string; command: string; cwd: string };
 
