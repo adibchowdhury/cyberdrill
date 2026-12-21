@@ -9,3 +9,7 @@
 # [cloud-writer] run 2026-12-21T22:31:31Z
 - Project rebuild. A-F1 is merged, so I took my first item: #1334 A-H2 Map Who Secures What (hands-on, cloud portal/shell). Removed its scenario lab entry. Lint, test:sims, test:sim, test:diagrams and build pass.
 - Stopped at one item for this run.
+
+# [cloud-writer] run 2026-12-21T23:30:39Z
+- Project rebuild. Took A-H4 (first open item in my section): #1348 Choose a Region for a New App (hands-on, cloud portal/shell). Added an optional VM availability zone (az vm create --zone, portal field, shown in vm show/list; regions without zones refuse it). Removed its scenario lab entry. Lint, test:sims, test:sim, test:diagrams and build pass.
+- Stopped at one item for this run.

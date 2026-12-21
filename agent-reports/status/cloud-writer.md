@@ -1,8 +1,8 @@
 # [cloud-writer] finished
-started: 2026-12-21T22:31:31Z
-updated: 2026-12-21T22:31:31Z
-finished: 2026-12-21T22:31:31Z
+started: 2026-12-21T23:30:39Z
+updated: 2026-12-21T23:30:39Z
+finished: 2026-12-21T23:30:39Z
 
-task: A-H2 rebuild
+task: A-H4 rebuild
 
-- 2026-12-21T22:31:31Z Opened #1334: A-H2 Map Who Secures What (hands-on).
+- 2026-12-21T23:30:39Z Opened #1348: A-H4 Choose a Region for a New App (hands-on).
