@@ -4,6 +4,7 @@ import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
 import { pkiStatement } from "./pki";
 import { hyperVStatement } from "./hyperv";
+import { clusterStatement } from "./cluster";
 import { rdsStatement } from "./rds";
 import { deployStatement } from "./deploy";
 import { fileServicesStatement } from "./fileservices";
@@ -274,6 +275,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.rds) {
     const remote = rdsStatement(state, statement);
     if (remote) return { state: remote.state, cwd: ctx.cwd, lines: remote.lines, actions: [] };
+  }
+  if (state.cluster) {
+    const clustered = clusterStatement(state, statement, ctx.now.toISOString());
+    if (clustered) return { state: clustered.state, cwd: ctx.cwd, lines: clustered.lines, actions: [] };
   }
   if (state.hyperv) {
     const hosted = hyperVStatement(state, statement, ctx.now.toISOString());

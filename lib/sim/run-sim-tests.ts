@@ -19,6 +19,7 @@ import { createPrintFileServer } from "./machines/print-file-server";
 import { createPrintServer } from "./machines/print-server";
 import { createCertificateServer } from "./machines/certificate-server";
 import { createHvHost } from "./machines/hv-host";
+import { createClusterNode } from "./machines/cluster-node";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
@@ -6394,4 +6395,123 @@ test("a Hyper-V host's state survives being saved and loaded", () => {
   const again = JSON.parse(JSON.stringify(done)) as MachineState;
   assert.deepEqual(Object.values(hvTasks(again)).every(Boolean), true);
   assert.match(run(again, "ps", "Get-VMCheckpoint -VMName HQ-APP02").text, /Before Friday update/);
+});
+
+// ---- Make a Critical Service Highly Available (module 42) ----
+
+const HA_PROJECT = ["windows-administration", "enterprise-infrastructure", "high-availability", "make-a-critical-service-highly-available"] as const;
+const haTasks = (state: MachineState) => taskStates(findSimProject(...HA_PROJECT)!, state);
+const HA_FEATURES = ["Install-WindowsFeature -Name Failover-Clustering -IncludeManagementTools", "Install-WindowsFeature -Name Failover-Clustering -IncludeManagementTools -ComputerName HQ-FS02"];
+const HA_VALIDATE = "Test-Cluster -Node HQ-FS01, HQ-FS02";
+const HA_CREATE = "New-Cluster -Name HQ-CL01 -Node HQ-FS01, HQ-FS02 -StaticAddress 192.168.10.50";
+const HA_WITNESS = "Set-ClusterQuorum -FileShareWitness \\\\HQ-DC01\\ClusterWitness";
+const HA_HEARTBEAT = '(Get-ClusterNetwork "Cluster Network 2").Role = 1';
+const HA_STORAGE = ["Get-ClusterAvailableDisk | Add-ClusterDisk", 'Add-ClusterFileServerRole -Name FS-CL -Storage "Cluster Disk 2" -StaticAddress 192.168.10.51'];
+const HA_FAILOVER = ["Move-ClusterGroup -Name FS-CL -Node HQ-FS02", "Test-Path \\\\FS-CL\\Shared", "Move-ClusterGroup -Name FS-CL -Node HQ-FS01", "Suspend-ClusterNode -Name HQ-FS01 -Drain", "Resume-ClusterNode -Name HQ-FS01 -Failback Immediate"];
+const HA_BUILD = [...HA_FEATURES, HA_VALIDATE, HA_CREATE, HA_WITNESS, HA_HEARTBEAT, ...HA_STORAGE];
+
+test("the cluster project starts with nothing done and no cluster cmdlets", () => {
+  const state = createClusterNode();
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.equal(findSimProject(...HA_PROJECT)?.machine.id, "cluster-node");
+  assert.deepEqual(haTasks(state), { features: false, validate: false, cluster: false, quorum: false, networks: false, role: false, failover: false });
+  assert.match(run(state, "ps", "Get-Cluster").text, /not recognized/);
+});
+
+test("a learner who builds the cluster and proves failover passes every task", () => {
+  const built = runLines(createClusterNode(), HA_BUILD);
+  assert.equal(haTasks(built).failover, false);
+  const done = runLines(built, HA_FAILOVER);
+  assert.equal(Object.values(haTasks(done)).every(Boolean), true, JSON.stringify(haTasks(done)));
+  assert.match(run(done, "ps", "Get-ClusterGroup -Name FS-CL").text, /FS-CL\s+HQ-FS01\s+Online/);
+  assert.match(run(done, "ps", "Get-ClusterQuorum").text, /HQ-CL01\s+File Share Witness\s+NodeAndFileShareMajority/);
+  assert.match(run(done, "ps", "Get-ClusterNode").text, /HQ-FS02\s+2\s+Up/);
+  assert.match(run(done, "ps", "Get-ClusterNetwork").text, /Cluster Network 2\s+Up\s+\d+\s+ClusterOnly/);
+  assert.match(run(done, "ps", "Get-ClusterResource | Where-Object State -ne Online").text, /^\s*$/);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.equal(Object.values(haTasks(reloaded)).every(Boolean), true);
+});
+
+test("validation needs the feature on both nodes, and a cluster built without it does not pass", () => {
+  const local = runLines(createClusterNode(), [HA_FEATURES[0]]);
+  assert.match(run(local, "ps", HA_VALIDATE).text, /not installed on node HQ-FS02/);
+  assert.match(run(local, "ps", HA_CREATE).text, /not installed on node 'HQ-FS02'/);
+  assert.equal(haTasks(runLines(local, [HA_VALIDATE])).validate, false);
+  assert.match(run(createClusterNode(), "ps", "Install-WindowsFeature Failover-Clustering -ComputerName HQ-FS09").text, /network path was not found/);
+  // Skipping validation: the cluster exists but the project does not count it as validated.
+  const skipped = runLines(createClusterNode(), [...HA_FEATURES, HA_CREATE]);
+  assert.equal(haTasks(skipped).cluster, true);
+  assert.equal(haTasks(skipped).validate, false);
+  const oneNode = runLines(createClusterNode(), [...HA_FEATURES, "Test-Cluster -Node HQ-FS01"]);
+  assert.match(run(oneNode, "ps", "Test-Cluster -Node HQ-FS01").text, /Only one node was tested/);
+  assert.equal(haTasks(oneNode).validate, false);
+});
+
+test("New-Cluster needs a free static address on the client network", () => {
+  const ready = runLines(createClusterNode(), [...HA_FEATURES, HA_VALIDATE]);
+  assert.match(run(ready, "ps", "New-Cluster -Name HQ-CL01 -Node HQ-FS01, HQ-FS02").text, /-StaticAddress/);
+  assert.match(run(ready, "ps", "New-Cluster -Name HQ-CL01 -Node HQ-FS01, HQ-FS02 -StaticAddress 192.168.10.21").text, /already in use/);
+  assert.match(run(ready, "ps", "New-Cluster -Name HQ-CL01 -Node HQ-FS01, HQ-FS02 -StaticAddress 10.0.0.5").text, /not on a cluster network/);
+  const wrong = runLines(ready, ["New-Cluster -Name HQ-CL01 -Node HQ-FS01, HQ-FS02 -StaticAddress 192.168.10.60"]);
+  assert.equal(haTasks(wrong).cluster, false);
+  assert.match(run(wrong, "ps", HA_CREATE).text, /already a member/);
+});
+
+test("quorum: a two-node cluster has no witness, a witness on a node is not accepted as the fix, and a cloud witness needs Azure", () => {
+  const cluster = runLines(createClusterNode(), [...HA_FEATURES, HA_VALIDATE, HA_CREATE]);
+  assert.match(run(cluster, "ps", "Get-ClusterQuorum").text, /NodeMajority/);
+  assert.equal(haTasks(cluster).quorum, false);
+  const onNode = run(cluster, "ps", "Set-ClusterQuorum -FileShareWitness \\\\HQ-FS01\\ClusterWitness");
+  assert.match(onNode.text, /WARNING: HQ-FS01 is a cluster node/);
+  assert.equal(haTasks(onNode.state).quorum, false);
+  assert.match(run(cluster, "ps", "Set-ClusterQuorum -FileShareWitness \\\\HQ-DC09\\W").text, /network path was not found/);
+  assert.match(run(cluster, "ps", 'Set-ClusterQuorum -CloudWitness -AccountName a -AccessKey b').text, /no Azure storage account/);
+  assert.equal(haTasks(runLines(cluster, [HA_WITNESS])).quorum, true);
+  assert.match(run(runLines(cluster, [HA_WITNESS, "Set-ClusterQuorum -NodeMajority"]), "ps", "Get-ClusterQuorum").text, /NodeMajority/);
+});
+
+test("storage: a role cannot use a Cluster Shared Volume, and the heartbeat network must not be the client network", () => {
+  const cluster = runLines(createClusterNode(), [...HA_FEATURES, HA_VALIDATE, HA_CREATE]);
+  assert.match(run(cluster, "ps", "Get-ClusterAvailableDisk").text, /Cluster Disk 1[\s\S]*Cluster Disk 2/);
+  assert.match(run(cluster, "ps", 'Add-ClusterFileServerRole -Name FS-CL -Storage "Cluster Disk 2" -StaticAddress 192.168.10.51').text, /not found/);
+  const disks = runLines(cluster, ["Get-ClusterAvailableDisk | Add-ClusterDisk"]);
+  assert.match(run(disks, "ps", "Get-ClusterAvailableDisk").text, /^\s*$/);
+  const csv = runLines(disks, ['Add-ClusterSharedVolume -Name "Cluster Disk 2"']);
+  assert.match(run(csv, "ps", HA_STORAGE[1]).text, /Cluster Shared Volume/);
+  assert.equal(haTasks(csv).role, false);
+  assert.match(run(disks, "ps", 'Add-ClusterFileServerRole -Name FS-CL -Storage "Cluster Disk 2" -StaticAddress 192.168.10.50').text, /already in use/);
+  const role = runLines(disks, [HA_STORAGE[1]]);
+  assert.equal(haTasks(role).role, true);
+  assert.match(run(role, "ps", 'Add-ClusterFileServerRole -Name OTHER -Storage "Cluster Disk 2" -StaticAddress 192.168.10.52').text, /already in use by the clustered role 'FS-CL'/);
+  assert.match(run(role, "ps", "Get-ClusterResource").text, /Cluster Disk 2\s+Online\s+FS-CL\s+Physical Disk/);
+  // The heartbeat network is network 2; making the client network cluster-only cuts clients off.
+  assert.equal(haTasks(role).networks, false);
+  const cut = runLines(role, ['(Get-ClusterNetwork "Cluster Network 1").Role = 1', HA_HEARTBEAT]);
+  assert.equal(haTasks(cut).networks, false);
+  assert.equal(run(cut, "ps", "Test-Path \\\\FS-CL\\Shared").text.trim(), "False");
+  assert.match(run(role, "ps", '(Get-ClusterNetwork "Cluster Network 9").Role = 1').text, /not found/);
+  assert.match(run(role, "ps", '(Get-ClusterNetwork "Cluster Network 2").Role = 7').text, /not a valid network role/);
+});
+
+test("failover: a move needs a node that is Up, a drain moves the roles, and a pause without a drain leaves them", () => {
+  const built = runLines(createClusterNode(), HA_BUILD);
+  assert.match(run(built, "ps", "Move-ClusterGroup -Name NOPE -Node HQ-FS02").text, /was not found/);
+  assert.match(run(built, "ps", "Move-ClusterGroup -Name FS-CL -Node HQ-FS01").text, /already online on 'HQ-FS01'/);
+  const paused = runLines(built, ["Suspend-ClusterNode -Name HQ-FS02"]);
+  assert.match(run(paused, "ps", "Get-ClusterNode").text, /HQ-FS02\s+2\s+Paused/);
+  assert.match(run(paused, "ps", "Move-ClusterGroup -Name FS-CL -Node HQ-FS02").text, /paused and cannot take a role/);
+  assert.match(run(paused, "ps", "Suspend-ClusterNode -Name HQ-FS01 -Drain").text, /no other node is Up/);
+  assert.match(run(paused, "ps", "Resume-ClusterNode -Name HQ-FS02 -Failback Sometimes").text, /does not belong to the set/);
+  assert.match(run(built, "ps", "Resume-ClusterNode -Name HQ-FS01").text, /is not paused/);
+  const drained = runLines(built, ["Suspend-ClusterNode -Name HQ-FS01 -Drain"]);
+  assert.match(run(drained, "ps", "Get-ClusterGroup -Name FS-CL").text, /FS-CL\s+HQ-FS02\s+Online/);
+  assert.match(run(drained, "ps", "Get-ClusterNode").text, /HQ-FS01\s+1\s+Paused/);
+  // Draining but never resuming leaves the cluster short of capacity: not done.
+  const noResume = runLines(built, ["Move-ClusterGroup -Name FS-CL -Node HQ-FS02", "Test-Path \\\\FS-CL\\Shared", "Suspend-ClusterNode -Name HQ-FS01 -Drain"]);
+  assert.equal(haTasks(noResume).failover, false);
+  // Moving without ever checking the client's view is not proof either.
+  const noCheck = runLines(built, [HA_FAILOVER[0], HA_FAILOVER[2], HA_FAILOVER[3], HA_FAILOVER[4]]);
+  assert.equal(haTasks(noCheck).failover, false);
+  const noFailback = runLines(drained, ["Resume-ClusterNode -Name HQ-FS01"]);
+  assert.match(run(noFailback, "ps", "Get-ClusterGroup -Name FS-CL").text, /FS-CL\s+HQ-FS02\s+Online/);
 });

@@ -204,6 +204,7 @@ const DEFAULT_CHILDREN: Record<string, string[]> = {
 const MANAGEMENT_TOOLS: Record<string, string[]> = {
   "web-server": ["Web-Mgmt-Tools", "Web-Mgmt-Console"],
   "hyper-v": ["Hyper-V-Tools", "Hyper-V-PowerShell"],
+  "failover-clustering": ["RSAT-Clustering-Mgmt", "RSAT-Clustering-PowerShell"],
 };
 
 export function installFeature(features: Feature[], name: string, tools = false) {

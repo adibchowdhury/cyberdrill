@@ -759,6 +759,31 @@ export type RdsState = {
 
 // Hyper-V on one host: the host's settings and physical adapters, virtual switches, virtual machines (with their memory,
 // processors, checkpoints and attached disks) and the virtual disk files. Only machines with state.hyperv use it.
+// A failover cluster seen from its first node (HQ-FS01): the second node, the validation report, the cluster once created
+// (nodes, quorum, networks, disks and roles) and a record of the moves and client checks, so the checks can read what was done.
+export type ClusterState = {
+  peer: { name: string; featureInstalled: boolean };
+  // The shared disks both nodes can see but the cluster does not use yet.
+  availableDisks: string[];
+  // Full UNC paths of shares that exist for a witness.
+  witnessShares: string[];
+  validation: null | { passed: boolean };
+  cluster: null | {
+    name: string;
+    address: string | null;
+    validatedFirst: boolean;
+    nodes: Array<{ name: string; state: "Up" | "Paused" | "Down"; drained: boolean }>;
+    quorum: { type: "NodeMajority" | "NodeAndFileShareMajority" | "NodeAndDiskMajority"; resource: string };
+    networks: Array<{ name: string; address: string; role: 0 | 1 | 3 }>;
+    disks: Array<{ name: string; owner: string; csv: boolean; group: string }>;
+    groups: Array<{ name: string; owner: string; preferred: string; state: "Online" | "Offline"; address: string; disk: string }>;
+    moves: Array<{ group: string; to: string; kind: "Move" | "Drain" | "Failback" }>;
+    resumed: number;
+    // The node that owned FS-style roles each time a client reached the name successfully.
+    clientChecks: string[];
+  };
+};
+
 export type HyperVSwitch = { name: string; type: "External" | "Internal" | "Private"; netAdapter: string | null; allowManagementOS: boolean };
 export type HyperVCheckpoint = { name: string; created: string };
 export type HyperVMachine = {
@@ -943,6 +968,7 @@ export type MachineState = {
   pki?: PkiState;
   rds?: RdsState;
   hyperv?: HyperVState;
+  cluster?: ClusterState;
   iis?: IisState;
 
   deploy?: DeployState;
