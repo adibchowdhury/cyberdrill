@@ -1,3 +1,4 @@
+import { partitionMounts } from "./mounts";
 import { CLOCK, parentOf, resolve, lookup, permits } from "./fs";
 import { fail, ok, parse } from "./commands";
 import type { Result } from "./commands";
@@ -292,7 +293,7 @@ export function runDf(state: MachineState, args: string[]): Result {
   const { flags, operands } = parse(args);
   for (const flag of flags) if (!["h", "k", "T", "human-readable"].includes(flag)) return fail(`df: invalid option -- '${flag}'\nTry 'df --help' for more information.\n`, 1);
   const humanReadable = flags.has("h") || flags.has("human-readable");
-  const mounts = [...MOUNTS, ...lvmMounts(state)];
+  const mounts = [...MOUNTS, ...lvmMounts(state), ...partitionMounts(state)];
   let rows = mounts;
   let err = "";
   if (operands.length) {

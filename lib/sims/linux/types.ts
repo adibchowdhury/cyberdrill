@@ -75,6 +75,12 @@ export type Part = {
   mount?: string;
   avail?: string;
   usePct?: string;
+  /** Mount options in effect while mounted, as findmnt shows them. */
+  opts?: string;
+  /** The top directory of the filesystem: set by mkfs, kept while it is unmounted. */
+  root?: { owner: string; group: string; mode: number };
+  /** The files and directories on the filesystem, keyed by path below its top directory, while it is not mounted. */
+  tree?: Record<string, FsNode>;
 };
 
 export type Disk = {
@@ -187,6 +193,8 @@ export type MachineState = {
   lvm?: LvmState;
   /** The disks attached to the server. Created on first use, so older saved machines still load. */
   disks?: Disk[];
+  /** How the machine has booted since the project began: how many times, and which filesystems the boot mounted. */
+  boot?: { count: number; mounted: string[]; failed: string[] };
   /** The fdisk or parted session the learner is inside, when one is open. */
   session?: DiskSession;
   /** The process table. It is created the first time a process command runs. */

@@ -1,3 +1,4 @@
+import { umountPartition } from "./mounts";
 import { fail, ok } from "./commands";
 import type { Result } from "./commands";
 import { disksOf } from "./disks";
@@ -496,6 +497,8 @@ function runUmount(state: MachineState, args: string[]): Result {
   const operands = args.filter((arg) => !arg.startsWith("-"));
   if (!operands.length) return fail("Usage:\n umount [-hV]\n umount -a [options]\n umount [options] <source> | <directory>\n\nFor more details see umount(8).\n", 1);
   const arg = operands[0];
+  const partition = umountPartition(state, arg);
+  if (partition) return partition;
   const lvm = state.lvm;
   const lv = lvm?.lvs.find((item) => item.mount === arg.replace(/\/$/, "") || mountDev(item) === arg || `/dev/${item.vg}/${item.name}` === arg);
   if (!lv) return fail(`umount: ${arg}: not mounted.\n`, 32);
