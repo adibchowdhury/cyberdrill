@@ -25,3 +25,11 @@ finished: 2026-12-21T02:56:42Z
 
 ## For the owner
 - Same as earlier today: the deployments API returns nothing for Production, so the live site was not visited.
+
+## 2026-12-21T04:00Z site-health run
+
+health: green. main CI and status success; npm audit 0 vulnerabilities.
+
+- Project sprint list checked: every module in all five paths is `available` or has a sprint pull request, so the sprint is done and normal duties apply.
+- Live site not checked: no Production deployment readable through the GitHub API.
+- No pull request: weekly dependency update is for Mondays in Central time (today is Sunday there).
