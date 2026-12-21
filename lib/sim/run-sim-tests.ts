@@ -18,6 +18,7 @@ import { createWorkstationPolicyServer } from "./machines/workstation-policy-ser
 import { createPrintFileServer } from "./machines/print-file-server";
 import { createPrintServer } from "./machines/print-server";
 import { createCertificateServer } from "./machines/certificate-server";
+import { createHvHost } from "./machines/hv-host";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
@@ -6190,4 +6191,207 @@ test("JEA: testing only as the administrator does not complete the project", () 
   const state = jeaRunAll(readyJea(), ["Restart-Service -Name Spooler", "Unlock-ADAccount -Identity lchen"]);
   assert.equal(jeaTasks(state).works, false);
   assert.equal(jeaTasks(state).proof, false);
+});
+
+const HV_PROJECT = ["windows-administration", "enterprise-infrastructure", "virtualization-fundamentals", "plan-a-move-to-virtual-servers"] as const;
+
+function hvTasks(state: MachineState) {
+  return taskStates(findSimProject(...HV_PROJECT)!, state);
+}
+
+const HV_ROLE = "Install-WindowsFeature Hyper-V -IncludeManagementTools";
+const HV_PATHS = "Set-VMHost -VirtualMachinePath D:\\VMs -VirtualHardDiskPath D:\\VMs";
+const HV_LAN = "New-VMSwitch -Name LAN -NetAdapterName Ethernet -AllowManagementOS $true";
+const HV_MGMT = "New-VMSwitch -Name Mgmt -SwitchType Internal";
+const HV_SERVERS: Array<[string, string]> = [["HQ-DC01", "4GB"], ["HQ-FS01", "8GB"], ["HQ-APP02", "16GB"], ["HQ-SQL01", "32GB"], ["HQ-PRINT01", "4GB"]];
+const hvNewVm = (name: string, memory: string, extra = "-Generation 2") => `New-VM -Name ${name} -MemoryStartupBytes ${memory} ${extra} -SwitchName LAN -NewVHDPath D:\\VMs\\${name}\\${name}.vhdx -NewVHDSizeBytes 80GB`;
+const HV_VMS = HV_SERVERS.map(([name, memory]) => hvNewVm(name, memory));
+const HV_DATA = [
+  "New-VHD -Path D:\\VMs\\HQ-FS01\\Data.vhdx -SizeBytes 2TB -Dynamic",
+  "Add-VMHardDiskDrive -VMName HQ-FS01 -Path D:\\VMs\\HQ-FS01\\Data.vhdx",
+  "New-VHD -Path D:\\VMs\\HQ-SQL01\\Data.vhdx -SizeBytes 1TB -Dynamic",
+  "Add-VMHardDiskDrive -VMName HQ-SQL01 -Path D:\\VMs\\HQ-SQL01\\Data.vhdx",
+];
+const HV_POLICY = ["Set-VM -Name HQ-DC01 -CheckpointType Disabled"];
+const HV_CHECKPOINT = ["Checkpoint-VM -Name HQ-APP02 -SnapshotName 'Before Friday update'"];
+const HV_START = HV_SERVERS.map(([name]) => `Start-VM -Name ${name}`);
+const HV_ALL = [HV_ROLE, HV_PATHS, HV_LAN, HV_MGMT, ...HV_VMS, ...HV_DATA, ...HV_POLICY, ...HV_CHECKPOINT, ...HV_START];
+
+test("the Hyper-V project starts with nothing done on HQ-HV01 and the cmdlets missing until the role is installed", () => {
+  const state = createHvHost();
+  assert.equal(state.hostname, "HQ-HV01");
+  assert.equal(findSimProject(...HV_PROJECT)?.machine.id, "hv-host");
+  assert.deepEqual(hvTasks(state), { role: false, "host-paths": false, switches: false, vms: false, headroom: false, network: false, disks: false, policy: false, checkpoint: false, start: false });
+  assert.match(run(state, "ps", "Get-VM").text, /not recognized/);
+  assert.match(run(state, "ps", "Get-Volume -DriveLetter D").text, /6\s*TB|6,?144|D\b/);
+  const bare = run(state, "ps", "Install-WindowsFeature Hyper-V").state;
+  assert.equal(hvTasks(bare).role, false);
+  assert.match(run(bare, "ps", "Get-VMHost").text, /not recognized/);
+});
+
+test("a learner who finishes the Hyper-V project passes every task", () => {
+  const done = runLines(createHvHost(), HV_ALL);
+  assert.deepEqual(Object.values(hvTasks(done)).every(Boolean), true, JSON.stringify(hvTasks(done)));
+  assert.match(run(done, "ps", "Get-VM").text, /HQ-SQL01\s+Running\s+0\s+32768/);
+  assert.match(run(done, "ps", "Get-VMSwitch").text, /LAN\s+External/);
+  assert.match(run(done, "ps", "Get-VMCheckpoint -VMName HQ-APP02").text, /Before Friday update/);
+  assert.match(run(done, "ps", "Get-VHD -Path D:\\VMs\\HQ-FS01\\Data.vhdx").text, /VhdType\s+: Dynamic/);
+  assert.match(run(done, "ps", "Get-VMMemory -VMName HQ-SQL01 | Select-Object VMName, DynamicMemoryEnabled").text, /HQ-SQL01\s+False/);
+});
+
+test("a VM that is not Generation 2 does not pass, and the generation cannot be fixed with Set-VM", () => {
+  const state = runLines(createHvHost(), [HV_ROLE, HV_PATHS, HV_LAN, ...HV_SERVERS.slice(1).map(([name, memory]) => hvNewVm(name, memory)), hvNewVm("HQ-DC01", "4GB", "")]);
+  assert.match(run(state, "ps", "Get-VM").text, /HQ-DC01/);
+  assert.equal(hvTasks(state).vms, false);
+  const retry = runLines(state, ["Remove-VM -Name HQ-DC01 -Force", "New-VM -Name HQ-DC01 -MemoryStartupBytes 4GB -Generation 2 -SwitchName LAN -VHDPath D:\\VMs\\HQ-DC01\\HQ-DC01.vhdx"]);
+  assert.equal(hvTasks(retry).vms, true);
+});
+
+test("sizing from the old hardware or giving the database dynamic memory does not pass", () => {
+  const small = runLines(createHvHost(), [HV_ROLE, HV_PATHS, HV_LAN, ...HV_SERVERS.map(([name]) => hvNewVm(name, "2GB"))]);
+  assert.equal(hvTasks(small).vms, false);
+  const dynamic = runLines(createHvHost(), [HV_ROLE, HV_PATHS, HV_LAN, ...HV_VMS, "Set-VMMemory -VMName HQ-SQL01 -DynamicMemoryEnabled $true"]);
+  assert.equal(hvTasks(dynamic).vms, false);
+  const fixed = runLines(dynamic, ["Set-VMMemory -VMName HQ-SQL01 -DynamicMemoryEnabled $false"]);
+  assert.equal(hvTasks(fixed).vms, true);
+});
+
+test("oversizing the VMs breaks the 30% memory headroom rule", () => {
+  const big = runLines(createHvHost(), [HV_ROLE, HV_PATHS, HV_LAN, ...HV_SERVERS.map(([name, memory]) => hvNewVm(name, `${parseInt(memory, 10) * 2}GB`))]);
+  assert.equal(hvTasks(big).vms, true);
+  assert.equal(hvTasks(big).headroom, false);
+  const right = runLines(createHvHost(), [HV_ROLE, HV_PATHS, HV_LAN, ...HV_VMS]);
+  assert.equal(hvTasks(runLines(createHvHost(), [HV_ROLE, HV_LAN, ...HV_VMS])).vms, false, "VM files left on C: do not pass");
+  assert.equal(hvTasks(right).headroom, true);
+  assert.equal(hvTasks(runLines(createHvHost(), [HV_ROLE])).headroom, false);
+});
+
+test("New-VM validates its parameters like Hyper-V does", () => {
+  const state = runLines(createHvHost(), [HV_ROLE, HV_LAN]);
+  assert.match(run(state, "ps", "New-VM -MemoryStartupBytes 4GB").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", "New-VM -Name X -SwitchName Nope").text, /unable to find a virtual switch/);
+  assert.match(run(state, "ps", "New-VM -Name X -NewVHDPath D:\\VMs\\X.vhdx").text, /NewVHDSizeBytes/);
+  assert.match(run(state, "ps", "New-VM -Name X -Generation 2 -NewVHDPath D:\\VMs\\X.vhd -NewVHDSizeBytes 10GB").text, /\.vhdx/);
+  assert.match(run(state, "ps", "New-VM -Name X -Generation 3").text, /does not belong to the set/);
+  assert.match(run(state, "ps", "New-VM -Name X -Path Z:\\VMs").text, /cannot find the path/);
+  const made = run(state, "ps", "New-VM -Name X -MemoryStartupBytes 2GB");
+  assert.match(made.text, /X\s+Off/);
+  assert.match(run(made.state, "ps", "New-VM -Name x").text, /already exists/);
+  assert.match(run(made.state, "ps", "Get-VM -Name Nope").text, /unable to find a virtual machine/);
+  assert.match(run(made.state, "ps", "Get-VMProcessor -VMName X").text, /X\s+1/);
+});
+
+test("without -AllowManagementOS the LAN switch does not pass, and external switches follow the rules", () => {
+  const state = runLines(createHvHost(), [HV_ROLE, "New-VMSwitch -Name LAN -NetAdapterName Ethernet", HV_MGMT]);
+  assert.equal(hvTasks(state).switches, false);
+  assert.match(run(state, "ps", "New-VMSwitch -Name Second -NetAdapterName Ethernet").text, /already bound/);
+  const fixed = runLines(state, ["Remove-VMSwitch -Name LAN -Force", HV_LAN]);
+  assert.equal(hvTasks(fixed).switches, true);
+  assert.equal(hvTasks(runLines(createHvHost(), [HV_ROLE, HV_LAN])).switches, false);
+  const noInternal = runLines(createHvHost(), [HV_ROLE, HV_LAN, "New-VMSwitch -Name Lab -SwitchType Private"]);
+  assert.equal(hvTasks(noInternal).switches, false);
+  const bad = runLines(createHvHost(), [HV_ROLE]);
+  assert.match(run(bad, "ps", "New-VMSwitch -Name X -NetAdapterName Wi-Fi").text, /unable to find a physical network adapter/);
+  assert.match(run(bad, "ps", "New-VMSwitch -Name X -SwitchType Internal -NetAdapterName Ethernet").text, /cannot be bound/);
+  assert.match(run(bad, "ps", "New-VMSwitch -Name X").text, /Parameter set cannot be resolved/);
+  assert.match(run(bad, "ps", "New-VMSwitch -Name X -SwitchType Bogus").text, /does not belong to the set/);
+});
+
+test("VMs left on a private switch or no switch do not pass the network task, and Connect-VMNetworkAdapter fixes it", () => {
+  const lonely = runLines(createHvHost(), [HV_ROLE, HV_LAN, "New-VMSwitch -Name Isolated -SwitchType Private", ...HV_SERVERS.map(([name, memory]) => hvNewVm(name, memory).replace("-SwitchName LAN", "-SwitchName Isolated"))]);
+  assert.equal(hvTasks(lonely).network, false);
+  const moved = runLines(lonely, HV_SERVERS.map(([name]) => `Connect-VMNetworkAdapter -VMName ${name} -SwitchName LAN`));
+  assert.equal(hvTasks(moved).network, true);
+  assert.match(run(moved, "ps", "Get-VMNetworkAdapter -VMName HQ-DC01").text, /HQ-DC01\s+LAN/);
+  assert.match(run(moved, "ps", "Connect-VMNetworkAdapter -VMName HQ-DC01 -SwitchName Nope").text, /unable to find a virtual switch/);
+});
+
+test("virtual disks: files on C:, thin over-provisioning and a missing data disk do not pass", () => {
+  const base = runLines(createHvHost(), [HV_ROLE, HV_LAN, ...HV_VMS]);
+  assert.equal(hvTasks(base).disks, false);
+  const full = runLines(base, HV_DATA);
+  assert.equal(hvTasks(full).disks, true);
+  const onC = runLines(createHvHost(), [HV_ROLE, HV_LAN, ...HV_SERVERS.map(([name, memory]) => hvNewVm(name, memory).replace(/D:\\VMs/, "C:\\VMs")), ...HV_DATA]);
+  assert.equal(hvTasks(onC).disks, false);
+  const over = runLines(base, [HV_DATA[0].replace("2TB", "4TB"), HV_DATA[1], HV_DATA[2].replace("1TB", "2TB"), HV_DATA[3]]);
+  assert.equal(hvTasks(over).disks, false);
+  const small = runLines(base, [HV_DATA[0].replace("2TB", "500GB"), HV_DATA[1], HV_DATA[2], HV_DATA[3]]);
+  assert.equal(hvTasks(small).disks, false);
+});
+
+test("New-VHD and Add-VMHardDiskDrive follow Hyper-V's rules", () => {
+  const state = runLines(createHvHost(), [HV_ROLE, "New-VM -Name A -Generation 2", "New-VM -Name B -Generation 2"]);
+  assert.match(run(state, "ps", "New-VHD -Path D:\\x.vhdx -SizeBytes 10GB").text, /Parameter set cannot be resolved/);
+  assert.match(run(state, "ps", "New-VHD -Path D:\\x.vhdx -Dynamic").text, /SizeBytes/);
+  assert.match(run(state, "ps", "New-VHD -Path D:\\x.vhd -SizeBytes 3TB -Dynamic").text, /2040 GB/);
+  assert.match(run(state, "ps", "New-VHD -Path D:\\x.img -SizeBytes 1GB -Dynamic").text, /\.vhdx/);
+  assert.match(run(state, "ps", "New-VHD -Path D:\\c.vhdx -ParentPath D:\\none.vhdx -Differencing").text, /does not exist/);
+  const made = run(state, "ps", "New-VHD -Path D:\\x.vhdx -SizeBytes 10GB -Dynamic");
+  assert.match(made.text, /VhdType\s+: Dynamic/);
+  assert.match(run(made.state, "ps", "New-VHD -Path D:\\x.vhdx -SizeBytes 10GB -Dynamic").text, /already exists/);
+  assert.match(run(made.state, "ps", "Get-VHD D:\\x.vhdx | Select-Object Path, VhdType, Size, FileSize").text, /D:\\x\.vhdx\s+Dynamic\s+10737418240\s+4194304/);
+  const child = run(made.state, "ps", "New-VHD -Path D:\\child.vhdx -ParentPath D:\\x.vhdx -Differencing");
+  assert.match(child.text, /Differencing/);
+  const attached = runLines(made.state, ["Add-VMHardDiskDrive -VMName A -Path D:\\x.vhdx"]);
+  assert.match(run(attached, "ps", "Add-VMHardDiskDrive -VMName B -Path D:\\x.vhdx").text, /already attached/);
+  assert.match(run(attached, "ps", "Add-VMHardDiskDrive -VMName A -Path D:\\missing.vhdx").text, /does not exist/);
+  assert.match(run(attached, "ps", "Get-VMHardDiskDrive -VMName A").text, /D:\\x\.vhdx/);
+});
+
+test("checkpoints: disabled on the DC, Standard fails the policy, extra checkpoints fail, and removal merges them", () => {
+  const base = runLines(createHvHost(), [HV_ROLE, HV_LAN, HV_MGMT, ...HV_VMS]);
+  assert.equal(hvTasks(base).policy, false);
+  const withPolicy = runLines(base, HV_POLICY);
+  assert.equal(hvTasks(withPolicy).policy, true);
+  assert.match(run(withPolicy, "ps", "Checkpoint-VM -Name HQ-DC01 -SnapshotName x").text, /disabled/i);
+  assert.match(run(withPolicy, "ps", "Set-VM -Name HQ-DC01 -CheckpointType Weird").text, /does not belong to the set/);
+  const standard = runLines(withPolicy, ["Set-VM -Name HQ-FS01 -CheckpointType Standard"]);
+  assert.equal(hvTasks(standard).policy, false);
+  assert.equal(hvTasks(withPolicy).checkpoint, false);
+  const one = runLines(withPolicy, HV_CHECKPOINT);
+  assert.equal(hvTasks(one).checkpoint, true);
+  assert.match(run(one, "ps", "Checkpoint-VM -Name HQ-APP02 -SnapshotName 'Before Friday update'").text, /already exists/);
+  const extra = runLines(one, ["Checkpoint-VM -Name HQ-SQL01 -SnapshotName 'just in case'"]);
+  assert.equal(hvTasks(extra).checkpoint, false);
+  const two = runLines(one, ["Checkpoint-VM -Name HQ-APP02 -SnapshotName second"]);
+  assert.equal(hvTasks(two).checkpoint, false);
+  const removed = runLines(two, ["Remove-VMCheckpoint -VMName HQ-APP02 -Name second"]);
+  assert.equal(hvTasks(removed).checkpoint, true);
+  assert.match(run(removed, "ps", "Remove-VMCheckpoint -VMName HQ-APP02 -Name nothing").text, /unable to find a checkpoint/);
+  const restored = run(runLines(removed, HV_START), "ps", "Restore-VMCheckpoint -VMName HQ-APP02 -Name 'Before Friday update' -Confirm:$false");
+  assert.match(run(restored.state, "ps", "Get-VM -Name HQ-APP02").text, /HQ-APP02\s+Off/);
+});
+
+test("Start-VM refuses when the host runs out of memory, and Set-VM cannot change a running VM", () => {
+  const huge = runLines(createHvHost(), [HV_ROLE, "New-VM -Name A -MemoryStartupBytes 100GB", "New-VM -Name B -MemoryStartupBytes 30GB", "Start-VM -Name A"]);
+  assert.match(run(huge, "ps", "Start-VM -Name B").text, /Not enough memory/);
+  assert.match(run(huge, "ps", "Set-VM -Name A -ProcessorCount 2").text, /must be turned off/);
+  assert.match(run(huge, "ps", "Set-VMProcessor -VMName A -Count 2").text, /must be turned off/);
+  const off = runLines(huge, ["Stop-VM -Name A"]);
+  assert.equal(run(runLines(off, ["Set-VM -Name A -ProcessorCount 4"]), "ps", "Get-VMProcessor -VMName A").text.includes("4"), true);
+  assert.match(run(off, "ps", "Set-VM -Name A -ProcessorCount 99").text, /between 1 and 32/);
+  assert.match(run(huge, "ps", "Remove-VM -Name A").text, /running/);
+  assert.equal(hvTasks(huge).start, false);
+});
+
+test("VM and disk files default to D: only after Set-VMHost, and the pipeline is limited to Select and Format", () => {
+  const state = runLines(createHvHost(), [HV_ROLE]);
+  assert.match(run(state, "ps", "Get-VMHost").text, /C:\\ProgramData\\Microsoft\\Windows\\Hyper-V/);
+  assert.equal(hvTasks(state)["host-paths"], false);
+  assert.match(run(state, "ps", "Set-VMHost -VirtualMachinePath Z:\\VMs").text, /cannot find the path/);
+  assert.equal(hvTasks(runLines(state, ["Set-VMHost -VirtualMachinePath D:\\VMs"]))["host-paths"], false);
+  const set = runLines(state, [HV_PATHS]);
+  assert.equal(hvTasks(set)["host-paths"], true);
+  assert.match(run(set, "ps", "New-VM -Name X").text, /X\s+Off/);
+  assert.equal(set.hyperv!.host.virtualMachinePath, "D:\\VMs");
+  assert.match(run(set, "ps", "Get-VMHost | Format-List *").text, /MemoryCapacity\s+: 137438953472/);
+  assert.match(run(set, "ps", "Get-VMHost | Where-Object Name").text, /only Select-Object, Format-Table and Format-List/);
+  assert.match(run(set, "ps", "Get-VM | Select-Object Name, ProcessorCount").text, /^\s*$|^$/m);
+});
+
+test("a Hyper-V host's state survives being saved and loaded", () => {
+  const done = runLines(createHvHost(), HV_ALL);
+  const again = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(hvTasks(again)).every(Boolean), true);
+  assert.match(run(again, "ps", "Get-VMCheckpoint -VMName HQ-APP02").text, /Before Friday update/);
 });

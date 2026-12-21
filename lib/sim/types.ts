@@ -757,6 +757,32 @@ export type RdsState = {
   gatewayTested: boolean;
 };
 
+// Hyper-V on one host: the host's settings and physical adapters, virtual switches, virtual machines (with their memory,
+// processors, checkpoints and attached disks) and the virtual disk files. Only machines with state.hyperv use it.
+export type HyperVSwitch = { name: string; type: "External" | "Internal" | "Private"; netAdapter: string | null; allowManagementOS: boolean };
+export type HyperVCheckpoint = { name: string; created: string };
+export type HyperVMachine = {
+  name: string;
+  generation: 1 | 2;
+  state: "Off" | "Running";
+  processorCount: number;
+  memoryStartup: number;
+  dynamicMemory: boolean;
+  checkpointType: "Disabled" | "Production" | "ProductionOnly" | "Standard";
+  switchName: string | null;
+  path: string;
+  disks: string[];
+  checkpoints: HyperVCheckpoint[];
+};
+export type HyperVDisk = { path: string; type: "Dynamic" | "Fixed" | "Differencing"; size: number; fileSize: number };
+export type HyperVState = {
+  host: { logicalProcessors: number; memoryCapacity: number; virtualMachinePath: string; virtualHardDiskPath: string };
+  physicalAdapters: string[];
+  switches: HyperVSwitch[];
+  vms: HyperVMachine[];
+  disks: HyperVDisk[];
+};
+
 // Windows deployment on one server: Windows Deployment Services (image store, PXE answer policy, boot and install
 // images), the WIM files DISM can read, images mounted for servicing, the reference computer's disk and the test laptop.
 export type WimImage = {
@@ -916,6 +942,7 @@ export type MachineState = {
   fileServices?: FileServicesState;
   pki?: PkiState;
   rds?: RdsState;
+  hyperv?: HyperVState;
   iis?: IisState;
 
   deploy?: DeployState;
