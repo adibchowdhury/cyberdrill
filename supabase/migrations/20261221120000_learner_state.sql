@@ -25,17 +25,26 @@ create policy "learner_state_update_own" on public.learner_state
 create policy "learner_state_delete_own" on public.learner_state
   for delete to authenticated using ((select auth.uid()) = user_id);
 
--- Cap the number of saves per learner so one account cannot fill the database.
+-- Cap each learner's saves (1000 saves, 50 MB in all) so one account cannot fill the database.
+-- Checked on insert and update, so growing an existing save counts too.
 create or replace function public.learner_state_limit()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
+declare
+  other_saves integer;
+  other_bytes bigint;
 begin
-  -- An upsert of an existing save is still allowed at the cap.
-  if not exists (select 1 from public.learner_state where user_id = new.user_id and key = new.key)
-     and (select count(*) from public.learner_state where user_id = new.user_id) >= 1000 then
+  select count(*), coalesce(sum(octet_length(s.value)), 0)
+    into other_saves, other_bytes
+    from public.learner_state s
+    where s.user_id = new.user_id and s.key <> new.key;
+  if other_saves >= 1000 then
     raise exception 'learner_state limit reached' using errcode = 'check_violation';
+  end if;
+  if other_bytes + coalesce(octet_length(new.value), 0) > 52428800 then
+    raise exception 'learner_state size limit reached' using errcode = 'check_violation';
   end if;
   return new;
 end;
@@ -44,5 +53,5 @@ $$;
 revoke all on function public.learner_state_limit() from public, anon, authenticated;
 
 create trigger learner_state_limit
-  before insert on public.learner_state
+  before insert or update on public.learner_state
   for each row execute function public.learner_state_limit();
