@@ -861,6 +861,8 @@ export type MachineState = {
   scripting?: { policy: string; runs: number; whatIfRuns: number };
   // Present on machines where WinRM (PowerShell remoting) has to be switched on by the learner.
   remoting?: { listener: boolean };
+  // Present on machines where the learner publishes a Just Enough Administration endpoint.
+  jea?: JeaState;
   services: Service[];
   // Local accounts that exist on the machine and their passwords (only set for projects that need them).
   localAccounts?: Record<string, string>;
@@ -1067,4 +1069,28 @@ export type ShellResult = {
   restart?: boolean;
   confirm?: { prompt: string; action: Action };
   launch?: ConsoleLaunch;
+};
+
+// Just Enough Administration: the session configurations registered on the machine and the one
+// restricted session the learner has open. Present only on machines used for the JEA project.
+export type JeaEndpoint = {
+  name: string;
+  path: string;
+  sessionType: string;
+  runAsVirtualAccount: boolean;
+  transcriptDirectory: string;
+  // Group (or user) that may connect, mapped to the role capabilities it receives.
+  roleDefinitions: Record<string, string[]>;
+};
+
+export type JeaLogEntry = { user: string; endpoint: string; command: string; allowed: boolean };
+
+export type JeaState = {
+  // Domain groups and their members, so a session can be opened as a particular user.
+  groups: Record<string, string[]>;
+  // Domain accounts the help desk can act on.
+  accounts: { name: string; locked: boolean; passwordResets: number }[];
+  endpoints: JeaEndpoint[];
+  session: { endpoint: string; user: string; transcript: string } | null;
+  log: JeaLogEntry[];
 };

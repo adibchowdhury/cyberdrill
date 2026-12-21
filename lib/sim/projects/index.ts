@@ -32,6 +32,7 @@ import { issueCertificatesForInternalServices } from "./issue-certificates-for-i
 import { setUpDhcpForANewFloor } from "./set-up-dhcp-for-a-new-floor";
 import { giveRemoteStaffADesktop } from "./give-remote-staff-a-desktop";
 import { hostTheCompanyIntranet } from "./host-the-company-intranet";
+import { publishAJeaEndpointForTheHelpDesk } from "./publish-a-jea-endpoint-for-the-help-desk";
 
 import { imageTwentyNewLaptops } from "./image-twenty-new-laptops";
 import type { SimProject } from "./types";
@@ -71,6 +72,7 @@ const projects: SimProject[] = [
   prepareAServerForItsNewRoles,
   giveRemoteStaffADesktop,
   hostTheCompanyIntranet,
+  publishAJeaEndpointForTheHelpDesk,
 
   imageTwentyNewLaptops,
 ];

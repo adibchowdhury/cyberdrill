@@ -33,7 +33,8 @@ function TerminalSession({ win, kind, cwd }: { win: SimWindow; kind: "powershell
   const inputRef = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const demoRunRef = demoRun;
-  const prompt = kind === "powershell" ? `PS ${cwd}> ` : `${cwd}>`;
+  const remotePrefix = kind === "powershell" && state.jea?.session ? `[${state.hostname}]: ` : "";
+  const prompt = kind === "powershell" ? `${remotePrefix}PS ${cwd}> ` : `${cwd}>`;
   const demo = demoTyped !== null;
 
   useEffect(() => {
