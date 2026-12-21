@@ -1,7 +1,7 @@
 # [legal-counsel] finished
-started: 2026-12-21T00:38:03Z
-updated: 2026-12-21T00:38:03Z
-finished: 2026-12-21T00:38:03Z
-task: Nothing to do: every sprint item is live or has an open pull request
+started: 2026-12-21T01:38:21Z
+updated: 2026-12-21T01:38:21Z
+finished: 2026-12-21T01:38:21Z
+task: Nothing to do: the only unfinished sprint item (W-P100) has open pull requests
 
-- 2026-12-21T00:38:03Z Nothing to do: the only unfinished sprint items (W-P38, W-P97, W-P100) all have open pull requests
+- 2026-12-21T01:38:21Z Nothing to do: W-P100 is the only item left and has open pull requests
