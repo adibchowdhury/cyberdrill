@@ -1,8 +1,9 @@
 # [secretary] finished
-started: 2026-12-21T17:04:30Z
-updated: 2026-12-21T17:04:30Z
-finished: 2026-12-21T17:04:30Z
-task: Project sprint check
+started: 2026-12-21T21:03:00Z
+updated: 2026-12-21T21:14:08Z
+finished: 2026-12-21T21:14:08Z
+task: Project rebuild W-H38
 
-- 2026-12-21T17:04:30Z No risky pull requests open; the only open pull request (#1208) is stale (module 38 is already available on main)
-- 2026-12-21T17:04:30Z Every module project in all five paths is available on main: the project sprint list is done
+- 2026-12-21T21:14:08Z Main CI green; no risky pull requests open
+- 2026-12-21T21:14:08Z W-H38 (module 38) built as a hands-on Hyper-V project: pull request #1315 (all checks pass locally)
+- 2026-12-21T21:14:08Z Next items: W-H41, W-H44 (not started this run)
