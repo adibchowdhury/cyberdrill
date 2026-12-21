@@ -8,6 +8,7 @@ import { seedSystemd, settleSystemdEdit } from "./systemd";
 import { SHELL_PID, jobNotices, procsOf, startBackground } from "./procs";
 import { LINUX_STATE_VERSION } from "./types";
 import type { MachineState } from "./types";
+import { hangOnMount } from "./nfs";
 
 export function createMachine(): MachineState {
   const user = "student";
@@ -549,7 +550,7 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
 
 const BUILTIN_ONLY = new Set(["umask", "cd", "export", "alias", "unalias", "history", "type", "command", "true", "false", "exit", "source", "clear", "echo", "pwd", "kill", "jobs", "fg", "bg", "disown"]);
 
-const SBIN_NAMES = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe"];
+const SBIN_NAMES = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "nfsstat", "rpcinfo", "showmount"];
 
 /** Runs a command typed with a slash: a program by its full path, or a script the user may execute. */
 function runPath(state: MachineState, name: string, args: string[], stdin: string | null, piped: boolean): Result {
@@ -582,6 +583,8 @@ function dispatch(state: MachineState, name: string, args: string[], stdin: stri
   }
   if (EDITOR_COMMANDS.includes(name)) return openEditor(state, name, args);
   const ctx = { state, stdin, piped, runChild: child };
+  const stuck = hangOnMount(state, name, args);
+  if (stuck) return stuck;
   const result = runBuiltinOrProgram(ctx, name, args);
   if (name === "crontab" && result?.code === 0 && state.schedule?.edit && !state.editor) {
     const opened = openEditor(state, "nano", [state.schedule.edit.tmp]);

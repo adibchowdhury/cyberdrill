@@ -420,7 +420,13 @@ function createItem(state: MachineState, input: string, cwd: string, item: "file
   if (blockedJunction) return blockedJunction;
   const place = parentPath(guarded.path);
   if (!place) return fail("invalid-name", guarded.path);
-  const parent = lookup(state.fs, place.path);
+  let parent = lookup(state.fs, place.path);
+  // PowerShell's New-Item builds the missing folders on the way when it makes a directory, or anything with -Force.
+  if (!parent.node && channel === "shell" && (item === "directory" || force) && parentPath(place.path)) {
+    const made = createItem(state, place.path, cwd, "directory", "", true, channel, now);
+    if (made) return made;
+    parent = lookup(state.fs, place.path);
+  }
   if (!parent.node || parent.node.type === "file") return fail("not-found", place.path);
   const existing = childrenOf(state.fs, parent.node).find((child) => child.name.toLowerCase() === place.name.toLowerCase());
   if (existing) {

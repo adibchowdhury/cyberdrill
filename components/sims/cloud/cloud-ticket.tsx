@@ -5,6 +5,7 @@ import Link from "next/link";
 import { lessonHref } from "@/lib/path/data";
 import type { CloudProject } from "@/lib/sims/cloud/projects/types";
 import type { CloudState } from "@/lib/sims/cloud/types";
+import { Mascot } from "@/components/brand/mascot";
 
 export function CloudTicket({ project, state, path }: { project: CloudProject; state: CloudState; path: string }) {
   const results = project.tasks.map((task) => task.check(state));
@@ -48,8 +49,9 @@ export function CloudTicket({ project, state, path }: { project: CloudProject; s
             ))}
           </ul>
         </div>
-        <p role="status" className={complete ? "rounded bg-[#dff6dd] px-3 py-2 font-semibold text-[#0b5a0b]" : "text-xs text-[#4a4a4a]"}>
-          {complete ? "Project complete. Every task is done." : "Tasks tick off when your work in the simulation matches what the ticket asks for."}
+        <p role="status" className={complete ? "flex items-center gap-3 rounded bg-[#dff6dd] px-3 py-2 font-semibold text-[#0b5a0b]" : "text-xs text-[#4a4a4a]"}>
+          {complete ? <Mascot mood="celebrate" size={40} /> : null}
+          <span>{complete ? "Project complete. Every task is done." : "Tasks tick off when your work in the simulation matches what the ticket asks for."}</span>
         </p>
       </div>
     </aside>

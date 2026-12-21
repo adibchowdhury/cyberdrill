@@ -10,6 +10,7 @@ import { firstModuleLesson } from "@/lib/progress/first-lesson";
 import type { PublishedLesson } from "@/lib/progress/lesson-types";
 import { lessonProgressSummary, projectProgressSummary, recentActivity, relativeTime } from "@/lib/progress/summary";
 import { catalogProjects } from "@/lib/projects/catalog";
+import { Mascot } from "@/components/brand/mascot";
 
 const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -108,7 +109,10 @@ export function DashboardView({ email, paths }: { email: string | null; paths: D
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight text-foreground">Welcome back, {displayName(email)}</h1>
+      <div className="flex items-center gap-4">
+        <Mascot mood="wave" size={56} />
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Welcome back, {displayName(email)}</h1>
+      </div>
       {today ? (
         <p className="mt-2 text-sm text-muted">{today}</p>
       ) : (
@@ -220,11 +224,14 @@ export function DashboardView({ email, paths }: { email: string | null; paths: D
                     ))}
                   </ul>
                 ) : started ? null : (
-                  <p className="mt-4 text-sm text-muted">
+                  <p className="mt-4 flex items-center gap-3 text-sm text-muted">
+                    <Mascot mood="puzzled" size={36} />
+                    <span>
                     No projects started yet.{" "}
                     <Link href="/projects?available=1" className={`text-accent underline-offset-2 hover:underline ${focusRing}`}>
                       Available projects
                     </Link>
+                    </span>
                   </p>
                 )}
               </>

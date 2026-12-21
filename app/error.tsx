@@ -1,10 +1,12 @@
 "use client"; // Error boundaries must be Client Components
 
 import Link from "next/link";
+import { Mascot } from "@/components/brand/mascot";
 
 export default function Error({ retry }: { error: unknown; retry: () => void }) {
   return (
     <div className="max-w-lg py-16" role="alert">
+      <Mascot mood="puzzled" size={96} className="mb-6" />
       <p className="font-mono text-[11px] tracking-[0.16em] text-cyan-text uppercase">Error</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Something went wrong</h1>
       <p className="mt-3 text-sm leading-6 text-muted">

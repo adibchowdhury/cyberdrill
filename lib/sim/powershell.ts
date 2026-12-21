@@ -17,6 +17,7 @@ import { canReach, ipconfigLines, netstatLines, nslookupLines, pingHost, tracert
 import { noteLookup, networkDown } from "./drivers";
 import { policyStep, scriptStep, whatIfText } from "./script";
 import { remotingStep } from "./remoting";
+import { jeaStep } from "./jea";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
@@ -261,6 +262,10 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.jea) {
+    const jea = jeaStep(state, statement, ctx.cwd, ctx.now.toISOString());
+    if (jea) return { state: jea.state, cwd: ctx.cwd, lines: jea.lines, actions: [] };
+  }
   if (state.fileServices) {
     const served = fileServicesStatement(state, statement);
     if (served) return { state: served.state, cwd: ctx.cwd, lines: served.lines, actions: [], confirm: served.confirm };
