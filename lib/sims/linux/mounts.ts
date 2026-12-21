@@ -534,6 +534,9 @@ function runReboot(state: MachineState): Result {
     }
   }
   (state.boots ??= []).push({ mounted, emergency });
+  // A reboot applies what a kernel or library update was waiting for.
+  delete state.nodes["/run/reboot-required"];
+  delete state.nodes["/run/reboot-required.pkgs"];
   state.cwd = state.vars.HOME?.value ?? `/home/${state.user}`;
   return ok(
     `Broadcast message from root@${state.hostname}: The system will reboot now!\n\n${report}${emergency ? "You are in emergency mode. After logging in, type \"journalctl -xb\" to view\nsystem logs, \"systemctl reboot\" to reboot, or \"exit\"\nto continue bootup.\n" : `${state.hostname} is back up after the reboot.\n`}`,
