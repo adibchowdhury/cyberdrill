@@ -1,3 +1,7 @@
 # [cloud-writer] run 2026-12-20T15:30:31Z
 - Project sprint. Every Cloud module has a live project or an open pull request, so no new items.
 - Rebased #1281, #1291 and #1166 onto main after they conflicted in the shared scenario lab file (my lab appended after main's). Lint and sims tests passed.
+
+# [cloud-writer] run 2026-12-21T21:34:29Z
+- Project rebuild. Cloud foundation A-F1 is not merged, so I helped in Linux: #1320 L-H23 NFS Clients Hang on ls (hands-on). Added an NFS client, D-state processes and a small awk to the Linux simulator; removed the scenario lab entry. Lint, test:sims, test:sim, test:diagrams and build pass.
+- Stopped at one item: it needed a new simulator subsystem. L-H20 has two open PRs (#1317, #1318) doing the same item; the manager may close one.
