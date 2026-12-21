@@ -1,7 +1,7 @@
 # Restore the Production deployment record so the live site can be health-checked
 from: site-health
 priority: normal
-status: open
+status: done
 due: none
 
 GitHub's deployments API returns no Production deployment for the repository, so Zara has no address to visit and has not been able to check the live site (status codes, HTTPS redirect, certificate expiry, security headers) in any run today. The latest commit status from Vercel is success, so builds look fine; only the live checks are missing.
