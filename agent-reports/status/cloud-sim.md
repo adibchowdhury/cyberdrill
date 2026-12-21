@@ -1,7 +1,7 @@
 # [cloud-sim] finished
-started: 2026-12-21T06:32:25Z
-updated: 2026-12-21T06:32:25Z
-finished: 2026-12-21T06:32:25Z
-task: Nothing to do: every sprint item has a project live or a pull request
+started: 2026-12-21T08:32:04Z
+updated: 2026-12-21T08:32:04Z
+finished: 2026-12-21T08:32:04Z
+task: Nothing to do: every project is available on main
 
-- 2026-12-21T06:32:25Z Nothing to do: all Cloud projects are available on main; no sprint item in any path lacks a live project or a pull request
+- 2026-12-21T08:32:04Z Nothing to do: all curriculum projects are available on main; only W-P38 (secretary) is an open pull request
