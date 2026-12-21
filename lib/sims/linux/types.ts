@@ -227,6 +227,8 @@ export type MachineState = {
   net?: NetState;
   /** The backup server and the keys made so far, when a project uses them. */
   backup?: BackupState;
+  /** A software RAID 1 array, when the project uses one. */
+  raid?: RaidState;
   /** Set only inside `sh -c` and scripts, so error messages read like the dash shell's. */
   shellName?: "sh";
 };
@@ -283,4 +285,30 @@ export type NetState = {
   /** Successful `netplan try` and `netplan apply` runs. */
   tries: number;
   applies: number;
+};
+
+/** One member of the software RAID array. `number` is the kernel's member number, `role` the slot it fills (-1 for a spare). */
+export type RaidMember = { dev: string; number: number; role: number; state: "active" | "faulty" | "spare" | "rebuilding" };
+
+/** A two-disk mirror and the kernel messages about it. */
+export type RaidState = {
+  /** Device name without /dev, such as "md0". */
+  name: string;
+  uuid: string;
+  /** Array name kept in the superblock, such as "lab01:0". */
+  label: string;
+  sizeKiB: number;
+  mount: string;
+  members: RaidMember[];
+  events: number;
+  /** Number of the next member added. */
+  next: number;
+  /** Length of the command log when the rebuild started, or when it finished once `done` is set. */
+  rebuildFrom?: number;
+  /** Length of the command log when the rebuild finished. */
+  doneAt?: number;
+  /** Kernel messages, oldest first. */
+  log: { at: string; text: string }[];
+  /** The mail address `mdadm --monitor --test` last sent a test message to. */
+  alertTest?: string;
 };

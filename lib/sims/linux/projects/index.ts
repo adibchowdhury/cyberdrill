@@ -25,9 +25,10 @@ import { standUpATrainingLabVm } from "./stand-up-a-training-lab-vm";
 import { diagnoseAMisbehavingNetworkCard } from "./diagnose-a-misbehaving-network-card";
 import { giveAServerAStaticAddress } from "./give-a-server-a-static-address";
 import { setUpAndProveANightlyBackup } from "./set-up-and-prove-a-nightly-backup";
+import { recoverFromAFailedDiskInAMirror } from "./recover-from-a-failed-disk-in-a-mirror";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds, growAFullVolumeWithoutDowntime, pickADistributionForASmallOfficeServer, mountTheNewDataDiskPermanently, recoverNfsClientsThatHangOnLs, standUpATrainingLabVm, diagnoseAMisbehavingNetworkCard, setUpAndProveANightlyBackup, giveAServerAStaticAddress];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds, growAFullVolumeWithoutDowntime, pickADistributionForASmallOfficeServer, mountTheNewDataDiskPermanently, recoverNfsClientsThatHangOnLs, standUpATrainingLabVm, diagnoseAMisbehavingNetworkCard, setUpAndProveANightlyBackup, giveAServerAStaticAddress, recoverFromAFailedDiskInAMirror];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;

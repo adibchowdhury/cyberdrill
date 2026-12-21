@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
+import { Mascot } from "@/components/brand/mascot";
 import { pressKey, prompt, runCommand } from "@/lib/sims/linux/engine";
 import { linuxOwnerId, linuxStorageKey, parseLinux, serializeLinux } from "@/lib/sims/linux/persistence";
 import { findLinuxProject, startingMachine } from "@/lib/sims/linux/projects";
