@@ -8002,7 +8002,7 @@
             "slug": "rescue-a-failing-data-volume",
             "title": "Rescue a Failing Data Volume",
             "scenario": "A data volume shows errors and is nearly full. Protect the data and fix it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

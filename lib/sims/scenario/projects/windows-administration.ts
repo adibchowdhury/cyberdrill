@@ -10395,4 +10395,176 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "storage-troubleshooting",
+    slug: "rescue-a-failing-data-volume",
+    ticket: {
+      id: "INC-2081",
+      title: "Rescue a Failing Data Volume",
+      priority: "Critical",
+      from: "Omar Haddad, Finance Lead",
+      request:
+        "The Finance data volume on FS02 is almost full and Windows keeps logging disk errors. Some spreadsheets are slow to open. Protect the data first, then fix the volume and tell me what happens to the failing disk.",
+      requirements: [
+        "Use the evidence on this page: Omar's note, the disk and volume status, and the last backup report.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Omar's note",
+        kind: "email",
+        body:
+          "Subject: Finance share\n\nThe Finance volume on FS02 keeps getting slower and a few files will not open. Month-end close is on Thursday. Whatever you do, do not lose the ledgers.\n\nOmar",
+      },
+      {
+        id: "status",
+        title: "Disk and volume status on FS02",
+        kind: "log",
+        body:
+          "PS> Get-PhysicalDisk | Format-Table FriendlyName, HealthStatus, OperationalStatus\nFriendlyName  HealthStatus OperationalStatus\nPhysicalDisk1 Healthy      OK\nPhysicalDisk2 Warning      OK\nPhysicalDisk3 Healthy      OK\n\nPS> Get-VirtualDisk | Format-Table FriendlyName, ResiliencySettingName, HealthStatus\nFriendlyName ResiliencySettingName HealthStatus\nFinance      Parity                Healthy\n\nPS> Get-Volume -DriveLetter D\nSize 2 TB   SizeRemaining 120 GB   (94% used)\nHealthStatus: Healthy   FileSystem: NTFS\n\nPS> Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='disk'} -MaxEvents 4\n07:12  Id 153  The IO operation at logical block address was retried.\n06:58  Id 153  The IO operation at logical block address was retried.\n06:40  Id   7  The device, \\Device\\Harddisk2\\DR2, has a bad block.\n06:31  Id 153  The IO operation at logical block address was retried.\n\nPS> Get-Counter '\\PhysicalDisk(*)\\Avg. Disk sec/Read','\\PhysicalDisk(*)\\Current Disk Queue Length'\nPhysicalDisk(2)  Avg. Disk sec/Read 0.185    Queue 14\nPhysicalDisk(1)  Avg. Disk sec/Read 0.008    Queue 1",
+      },
+      {
+        id: "backup",
+        title: "Last backup report for FS02",
+        kind: "note",
+        body:
+          "Job: Finance volume nightly\nLast success: 9 days ago\nLast 8 nights: Failed (volume could not be snapshotted)\nLargest folders on D:\n  D:\\Finance\\Ledgers  310 GB\n  D:\\Finance\\Exports  640 GB, mostly files older than 3 years, no owner listed\n  D:\\Logs\\Import      280 GB, a log with no rotation",
+      },
+    ],
+    parts: [
+      {
+        id: "first",
+        kind: "single",
+        lesson: 5,
+        prompt: "The last good backup is 9 days old and month-end is Thursday. What do you do first?",
+        options: [
+          { id: "copy", label: "Stop new writes to the failing disk where possible and copy D:\\Finance\\Ledgers to a healthy disk, with a low retry count, before any repair." },
+          { id: "chkdsk", label: "Run chkdsk /r on D: right away to fix the errors." },
+          { id: "reboot", label: "Reboot FS02 and see if the errors go away." },
+          { id: "delete", label: "Delete the Exports folder to make room, then think about the disk." },
+        ],
+        answer: "copy",
+        explanation:
+          "Lesson 5: do no harm. A backup is 9 days stale, so protect the data before any repair: stop writing, work from a copy on a healthy disk, and use few retries so a failing disk does not stall. A repair or a heavy scan can change or destroy the data you want to keep.",
+      },
+      {
+        id: "health",
+        kind: "table",
+        lesson: 1,
+        prompt: "Read the disk evidence. What does each item tell you?",
+        columns: ["Meaning"],
+        rows: [
+          { id: "disk2", label: "PhysicalDisk2 HealthStatus: Warning, with Disk events 7 and 153 repeating", cells: [{ id: "disk2-c", column: "Meaning" }] },
+          { id: "vdisk", label: "Finance virtual disk (Parity): Healthy", cells: [{ id: "vdisk-c", column: "Meaning" }] },
+          { id: "lat", label: "PhysicalDisk(2) read latency 185 ms, queue 14", cells: [{ id: "lat-c", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "failing", label: "A disk that is failing and retrying: replace it, do not repair it" },
+          { id: "protected", label: "The data is still protected by the resiliency, but a second failure could lose it" },
+          { id: "slow", label: "The disk is the bottleneck: requests wait because of retries" },
+          { id: "fine", label: "Nothing to worry about" },
+        ],
+        answer: { "disk2-c": "failing", "vdisk-c": "protected", "lat-c": "slow" },
+        explanation:
+          "Lesson 1 and 4: repeating bad block and retry events with a Warning disk mean it is failing, and parity keeps the data available for now but gives you no spare failure. Latency in the hundreds of milliseconds and a long queue on one disk show it is the bottleneck.",
+      },
+      {
+        id: "capacity",
+        kind: "multi",
+        lesson: 2,
+        prompt: "The volume is 94% used. Pick the safe ways to get below 80%.",
+        options: [
+          { id: "rotate", label: "Rotate and compress or archive the 280 GB import log, and fix the missing rotation." },
+          { id: "owner", label: "Find who owns the old Exports files, then archive or remove them with their approval." },
+          { id: "alert", label: "Add disk-space alerts at 80 and 90 percent." },
+          { id: "winsxs", label: "Delete files from C:\\Windows\\WinSxS by hand to make space." },
+          { id: "ledgers", label: "Delete the oldest Ledgers folders, since nobody has asked about them." },
+        ],
+        answer: ["rotate", "owner", "alert"],
+        explanation:
+          "Lesson 2: fix the cause (a log with no rotation), never delete data without its owner, and alert early enough to react. WinSxS is cleaned with DISM, not by hand, and it is on the system drive, not this volume.",
+      },
+      {
+        id: "chkdsk-r",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "A colleague says: run chkdsk /r to check for bad sectors and fix everything in one go. What do you answer?",
+        options: [
+          { id: "no", label: "Not yet: /r reads the whole disk and would stress one that is failing. Copy the data first, then scan read-only with Repair-Volume -Scan." },
+          { id: "yes", label: "Yes, /r is the most thorough, so run it now." },
+          { id: "clean", label: "A clean chkdsk result would prove the disk is healthy, so run it and stop worrying." },
+          { id: "dont", label: "Never run chkdsk on a server." },
+        ],
+        answer: "no",
+        explanation:
+          "Lesson 3: chkdsk /r on a failing disk adds heavy read load and can finish it off, and a repair can delete or move damaged files. Scan read-only first, repair only with a backup, and remember that a clean result does not prove the disk itself is healthy.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the safe repair of the file system in order.",
+        items: [
+          { id: "repair", label: "Repair in a maintenance window with Repair-Volume -DriveLetter D -OfflineScanAndFix" },
+          { id: "review", label: "Read the result in the Application log and check for repeated corruption" },
+          { id: "scan", label: "Scan read-only with Repair-Volume -DriveLetter D -Scan" },
+          { id: "backup", label: "Confirm the copy of the data is complete and opens" },
+        ],
+        answer: ["backup", "scan", "repair", "review"],
+        explanation:
+          "Lesson 3: back up before a repair, scan read-only to see what is wrong, repair only if the scan finds problems, then read the result. If corruption keeps coming back, suspect the disk, controller or driver, not the file system.",
+      },
+      {
+        id: "replace",
+        kind: "single",
+        lesson: 1,
+        prompt: "How do you replace PhysicalDisk2 in the Storage Spaces pool?",
+        options: [
+          { id: "pool", label: "Add a new disk to the pool, set the failing one to Retired, then watch Get-StorageJob until the repair finishes." },
+          { id: "pull", label: "Pull the disk out of the server and see what happens." },
+          { id: "rebuild", label: "Rebuild the parity set on the same old disks." },
+          { id: "smart", label: "Leave it, because SMART shows no warning." },
+        ],
+        answer: "pool",
+        explanation:
+          "Lesson 1: replace a failing drive, do not repair it, and do it with the data protected. Add the new disk, retire the failed one with Set-PhysicalDisk, and check the repair job. SMART is not proof of health: drives fail with no warning.",
+      },
+      {
+        id: "recover",
+        kind: "multi",
+        lesson: 5,
+        prompt: "A few files will not open. Pick the safe recovery steps.",
+        options: [
+          { id: "versions", label: "Check Previous Versions and shadow copies, and the Recycle Bin, before anything more drastic." },
+          { id: "robocopy", label: "Copy from D: to a healthy disk with robocopy /R:1 /W:1 and a log file, then read the log for failures." },
+          { id: "verify", label: "Open the recovered files and confirm they are complete before declaring success." },
+          { id: "install", label: "Install a recovery tool onto D: so it can see the volume." },
+          { id: "heroic", label: "Run a repair first, to see which files come back." },
+        ],
+        answer: ["versions", "robocopy", "verify"],
+        explanation:
+          "Lesson 5: try the easy sources first, copy with a low retry count so a bad disk does not stall, and verify what you recovered. Never install software onto the disk you are recovering, and do not repair first, because a repair may change the data.",
+      },
+      {
+        id: "perf",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "Omar asks to buy faster disks because the volume is slow. The counters show 185 ms read latency on one disk and 8 ms on the others. What is the right answer?",
+        options: [
+          { id: "cause", label: "Not yet: the slowness is on one failing disk that is retrying reads. Fix that and compare with the baseline before buying hardware." },
+          { id: "buy", label: "Yes: slow storage always means the disks are too slow." },
+          { id: "throughput", label: "Look only at throughput, because latency does not matter to users." },
+          { id: "bench", label: "Run a benchmark on the volume during Wednesday's working day to prove it." },
+        ],
+        answer: "cause",
+        explanation:
+          "Lesson 4: users feel latency, and a drive that retries is slow before it fails. Find where the time goes before adding hardware, compare against a baseline, and never run a synthetic benchmark on a busy production volume.",
+      },
+    ],
+  },
 ];
