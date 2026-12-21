@@ -5994,3 +5994,200 @@ test("domain upgrade: promotion keeps its safeguards and demoting needs a Global
   assert.match(run(createDomainUpgradeServer(), "ps", UPGRADE_PROMOTE).text, /not recognized/);
   assert.match(run(runLinesPs(createDomainUpgradeServer(), [UPGRADE_ROLE]), "ps", UPGRADE_PROMOTE.replace("Dsrm#2026Pass", "weak")).text, /complexity requirements/);
 });
+
+// ---------------------------------------------------------------- JEA project (module 21)
+
+const JEA_PROJECT = ["windows-administration", "core-systems-administration", "powershell-engineering", "publish-a-jea-endpoint-for-the-help-desk"] as const;
+const MODULE_DIR = "C:\\Program Files\\WindowsPowerShell\\Modules\\HelpDeskJEA";
+
+function jeaRun(state: MachineState, line: string, cwd = "C:\\") {
+  const result = ps(state, cwd, line);
+  return { state: result.state, text: textOf(result.lines) };
+}
+
+function jeaRunAll(state: MachineState, lines: string[]) {
+  let current = state;
+  for (const line of lines) current = jeaRun(current, line).state;
+  return current;
+}
+
+function jeaTasks(state: MachineState) {
+  const project = findSimProject(...JEA_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const ROLE_TEXT =
+  "@{ VisibleCmdlets = @{ Name = 'Restart-Service'; Parameters = @{ Name = 'Name'; ValidateSet = 'Spooler' } }, @{ Name = 'Unlock-ADAccount' }, @{ Name = 'Set-ADAccountPassword'; Parameters = @{ Name = 'Identity' }, @{ Name = 'NewPassword' }, @{ Name = 'Reset' } } }";
+const BUILD_ROLE = [
+  `New-Item -ItemType Directory -Path "${MODULE_DIR}\\RoleCapabilities" -Force`,
+  `New-ModuleManifest -Path "${MODULE_DIR}\\HelpDeskJEA.psd1"`,
+  `Set-Content -Path "${MODULE_DIR}\\RoleCapabilities\\HelpDesk.psrc" -Value "${ROLE_TEXT}"`,
+];
+const BUILD_CONFIG = [
+  "New-PSSessionConfigurationFile -Path C:\\JEA\\HelpDesk.pssc -SessionType RestrictedRemoteServer -RunAsVirtualAccount -TranscriptDirectory C:\\JEA\\Transcripts -RoleDefinitions @{ 'CORP\\HelpDesk' = @{ RoleCapabilities = 'HelpDesk' } }",
+];
+const REGISTER = ["Register-PSSessionConfiguration -Name HelpDesk -Path C:\\JEA\\HelpDesk.pssc"];
+
+test("JEA project starts with an unsafe draft, no endpoint and nothing done", () => {
+  const project = findSimProject(...JEA_PROJECT);
+  assert.ok(project);
+  const state = project.machine.create();
+  assert.equal(state.hostname, "SRV01");
+  assert.equal(Object.values(jeaTasks(state)).some(Boolean), false);
+  assert.match(jeaRun(state, "Get-Content C:\\JEA\\Draft-HelpDesk.psrc").text, /Invoke-Expression/);
+  assert.equal(state.jea?.accounts.find((item) => item.name === "lchen")?.locked, true);
+});
+
+test("JEA: the draft role file is not accepted, the finished one is", () => {
+  const project = findSimProject(...JEA_PROJECT)!;
+  const state = project.machine.create();
+  const copied = jeaRunAll(state, [`New-Item -ItemType Directory -Path "${MODULE_DIR}\\RoleCapabilities" -Force`, `Copy-Item C:\\JEA\\Draft-HelpDesk.psrc "${MODULE_DIR}\\RoleCapabilities\\HelpDesk.psrc"`]);
+  assert.equal(jeaTasks(copied).role, false);
+  const built = jeaRunAll(state, BUILD_ROLE);
+  assert.equal(jeaTasks(built).role, true);
+  // The same role outside a module on the module path does not count.
+  const loose = jeaRunAll(state, ["New-Item -ItemType Directory -Path C:\\Temp\\RoleCapabilities -Force", `Set-Content -Path C:\\Temp\\RoleCapabilities\\HelpDesk.psrc -Value "${ROLE_TEXT}"`]);
+  assert.equal(jeaTasks(loose).role, false);
+});
+
+test("JEA: a role that leaves Restart-Service unrestricted or adds a shell is not safe", () => {
+  const project = findSimProject(...JEA_PROJECT)!;
+  const state = project.machine.create();
+  const place = (text: string) => jeaRunAll(state, [`New-Item -ItemType Directory -Path "${MODULE_DIR}\\RoleCapabilities" -Force`, `Set-Content -Path "${MODULE_DIR}\\RoleCapabilities\\HelpDesk.psrc" -Value "${text}"`]);
+  assert.equal(jeaTasks(place("@{ VisibleCmdlets = 'Restart-Service', 'Unlock-ADAccount', 'Set-ADAccountPassword' }")).role, false);
+  assert.equal(jeaTasks(place(ROLE_TEXT.replace("@{ Name = 'Unlock-ADAccount' }", "@{ Name = 'Unlock-ADAccount' }, 'Start-Process'"))).role, false);
+  assert.equal(jeaTasks(place(ROLE_TEXT.replace("@{ VisibleCmdlets", "@{ VisibleExternalCommands = 'C:\\\\Windows\\\\System32\\\\cmd.exe'; VisibleCmdlets"))).role, false);
+  assert.equal(jeaTasks(place(ROLE_TEXT.replace("Parameters = @{ Name = 'Identity' }, @{ Name = 'NewPassword' }, @{ Name = 'Reset' }", "Parameters = @{ Name = 'Identity' }, @{ Name = 'NewPassword' }, @{ Name = 'Reset' }, @{ Name = 'Server' }"))).role, false);
+});
+
+test("JEA: New-PSRoleCapabilityFile and the session configuration file are created", () => {
+  const state = findSimProject(...JEA_PROJECT)!.machine.create();
+  const made = jeaRunAll(state, [`New-Item -ItemType Directory -Path "${MODULE_DIR}\\RoleCapabilities" -Force`, `New-PSRoleCapabilityFile -Path "${MODULE_DIR}\\RoleCapabilities\\HelpDesk.psrc"`]);
+  assert.match(jeaRun(made, `Get-Content "${MODULE_DIR}\\RoleCapabilities\\HelpDesk.psrc"`).text, /VisibleCmdlets/);
+  assert.equal(jeaTasks(made).role, false);
+  assert.match(jeaRun(state, "New-PSRoleCapabilityFile -Path C:\\Nope\\x.psrc").text, /Could not find a part of the path/);
+  const config = jeaRunAll(state, BUILD_CONFIG);
+  assert.match(jeaRun(config, "Get-Content C:\\JEA\\HelpDesk.pssc").text, /RunAsVirtualAccount = \$true/);
+  assert.equal(jeaTasks(config).config, true);
+  assert.equal(jeaTasks(config).register, false);
+});
+
+test("JEA: a session configuration without a virtual account, transcripts or the right group is not accepted", () => {
+  const state = findSimProject(...JEA_PROJECT)!.machine.create();
+  const variants = [
+    "New-PSSessionConfigurationFile -Path C:\\JEA\\a.pssc -SessionType RestrictedRemoteServer -TranscriptDirectory C:\\JEA\\Transcripts -RoleDefinitions @{ 'CORP\\HelpDesk' = @{ RoleCapabilities = 'HelpDesk' } }",
+    "New-PSSessionConfigurationFile -Path C:\\JEA\\a.pssc -SessionType RestrictedRemoteServer -RunAsVirtualAccount -RoleDefinitions @{ 'CORP\\HelpDesk' = @{ RoleCapabilities = 'HelpDesk' } }",
+    "New-PSSessionConfigurationFile -Path C:\\JEA\\a.pssc -RunAsVirtualAccount -TranscriptDirectory C:\\JEA\\Transcripts -RoleDefinitions @{ 'CORP\\HelpDesk' = @{ RoleCapabilities = 'HelpDesk' } }",
+    "New-PSSessionConfigurationFile -Path C:\\JEA\\a.pssc -SessionType RestrictedRemoteServer -RunAsVirtualAccount -TranscriptDirectory C:\\JEA\\Transcripts -RoleDefinitions @{ 'CORP\\Domain Users' = @{ RoleCapabilities = 'HelpDesk' } }",
+    "New-PSSessionConfigurationFile -Path C:\\JEA\\a.pssc -SessionType RestrictedRemoteServer -RunAsVirtualAccount -TranscriptDirectory C:\\JEA\\Transcripts",
+  ];
+  for (const line of variants) assert.equal(jeaTasks(jeaRun(state, line).state).config, false, line);
+});
+
+test("JEA: registering needs a real file and refuses a duplicate name", () => {
+  const state = findSimProject(...JEA_PROJECT)!.machine.create();
+  assert.match(jeaRun(state, "Register-PSSessionConfiguration -Name HelpDesk -Path C:\\JEA\\missing.pssc").text, /Cannot find path/);
+  const configured = jeaRunAll(state, BUILD_CONFIG);
+  const registered = jeaRun(configured, REGISTER[0]);
+  assert.match(registered.text, /WARNING: Register-PSSessionConfiguration may need to restart/);
+  assert.equal(jeaTasks(registered.state).register, true);
+  assert.match(jeaRun(registered.state, REGISTER[0]).text, /already exists/);
+  assert.equal(jeaTasks(jeaRun(registered.state, `${REGISTER[0]} -Force`).state).register, true);
+  assert.match(jeaRun(registered.state, "Get-PSSessionConfiguration").text, /HelpDesk/);
+  assert.equal(jeaTasks(jeaRun(registered.state, "Unregister-PSSessionConfiguration -Name HelpDesk").state).register, false);
+});
+
+function readyJea() {
+  return jeaRunAll(findSimProject(...JEA_PROJECT)!.machine.create(), [...BUILD_ROLE, ...BUILD_CONFIG, ...REGISTER]);
+}
+
+test("JEA: Get-PSSessionCapability lists what a help desk user would see", () => {
+  const state = readyJea();
+  const listed = jeaRun(state, "Get-PSSessionCapability -ConfigurationName HelpDesk -Username 'CORP\\jsmith'").text;
+  assert.match(listed, /Restart-Service/);
+  assert.match(listed, /Unlock-ADAccount/);
+  assert.doesNotMatch(listed, /Invoke-Expression/);
+  assert.equal(jeaRun(state, "Get-PSSessionCapability -ConfigurationName HelpDesk -Username 'CORP\\nobody'").text.includes("Restart-Service"), false);
+  assert.match(jeaRun(state, "Get-PSSessionCapability -ConfigurationName Other -Username 'CORP\\jsmith'").text, /Cannot find a session configuration/);
+});
+
+test("JEA: connecting as the administrator is refused; the help desk user gets a restricted session", () => {
+  const state = readyJea();
+  assert.match(jeaRun(state, "Enter-PSSession -ComputerName SRV01 -ConfigurationName HelpDesk").text, /Access is denied/);
+  assert.match(jeaRun(state, "Enter-PSSession -ComputerName SRV01 -ConfigurationName Nope -Credential CORP\\jsmith").text, /Cannot find the Nope session configuration/);
+  const entered = jeaRun(state, "Enter-PSSession -ComputerName SRV01 -ConfigurationName HelpDesk -Credential CORP\\jsmith");
+  assert.equal(entered.state.jea?.session?.user, "CORP\\jsmith");
+  assert.equal(Boolean(lookup(entered.state.fs, entered.state.jea!.session!.transcript).node), true);
+});
+
+test("JEA: inside the session only the allowed commands run, with their limits", () => {
+  let state = jeaRun(readyJea(), "Enter-PSSession -ComputerName SRV01 -ConfigurationName HelpDesk -Credential CORP\\jsmith").state;
+  assert.match(jeaRun(state, "cmd.exe /c whoami").text, /is not recognized/);
+  assert.match(jeaRun(state, "Get-Process").text, /is not recognized/);
+  assert.match(jeaRun(state, "Invoke-Expression 'dir'").text, /is not recognized/);
+  assert.match(jeaRun(state, "$x = 1").text, /no-language mode/);
+  assert.match(jeaRun(state, "Restart-Service -Name W32Time").text, /does not belong to the set "Spooler"/);
+  assert.match(jeaRun(state, "Restart-Service -Name Spooler -Force").text, /parameter cannot be found that matches parameter name 'Force'/);
+  assert.match(jeaRun(state, "Set-ADAccountPassword -Identity lchen -Reset -NewPassword x -Server DC01").text, /parameter cannot be found/);
+  assert.match(jeaRun(state, "Get-Command").text, /Restart-Service/);
+  assert.equal(findService(state, "Spooler")?.status, "Running");
+  state = jeaRun(state, "Restart-Service -Name Spooler").state;
+  assert.equal(findService(state, "Spooler")?.status, "Running");
+  assert.match(jeaRun(state, "Unlock-ADAccount -Identity nobody").text, /Cannot find an object/);
+  assert.equal(jeaRun(state, "Unlock-ADAccount -Identity lchen").state.jea?.accounts[0].locked, false);
+  assert.equal(jeaRun(state, "Exit-PSSession").state.jea?.session, null);
+  // After leaving, normal commands work again.
+  const left = jeaRun(state, "Exit-PSSession").state;
+  assert.match(jeaRun(left, "Get-Process").text, /ProcessName|Handles|svchost|Idle/i);
+});
+
+test("JEA: without a virtual account the spooler restart fails for the help desk user", () => {
+  const base = findSimProject(...JEA_PROJECT)!.machine.create();
+  const noVirtual = jeaRunAll(base, [
+    ...BUILD_ROLE,
+    "New-PSSessionConfigurationFile -Path C:\\JEA\\HelpDesk.pssc -SessionType RestrictedRemoteServer -TranscriptDirectory C:\\JEA\\Transcripts -RoleDefinitions @{ 'CORP\\HelpDesk' = @{ RoleCapabilities = 'HelpDesk' } }",
+    ...REGISTER,
+    "Enter-PSSession -ComputerName SRV01 -ConfigurationName HelpDesk -Credential CORP\\jsmith",
+  ]);
+  assert.match(jeaRun(noVirtual, "Restart-Service -Name Spooler").text, /Cannot open Spooler service/);
+});
+
+test("JEA: an unsafe role lets the help desk run a shell, so the proof is not accepted", () => {
+  const base = findSimProject(...JEA_PROJECT)!.machine.create();
+  const unsafe = jeaRunAll(base, [
+    `New-Item -ItemType Directory -Path "${MODULE_DIR}\\RoleCapabilities" -Force`,
+    `Copy-Item C:\\JEA\\Draft-HelpDesk.psrc "${MODULE_DIR}\\RoleCapabilities\\HelpDesk.psrc"`,
+    ...BUILD_CONFIG,
+    ...REGISTER,
+    "Enter-PSSession -ComputerName SRV01 -ConfigurationName HelpDesk -Credential CORP\\jsmith",
+    "cmd.exe /c whoami",
+    "Exit-PSSession",
+  ]);
+  assert.equal(jeaTasks(unsafe).proof, false);
+  assert.equal(unsafe.jea?.log[0].allowed, true);
+});
+
+test("JEA: a learner completing the project, and the state surviving a reload", () => {
+  const done = jeaRunAll(readyJea(), [
+    "Enter-PSSession -ComputerName SRV01 -ConfigurationName HelpDesk -Credential CORP\\jsmith",
+    "Restart-Service -Name Spooler",
+    "Unlock-ADAccount -Identity lchen",
+    "Set-ADAccountPassword -Identity mortiz -Reset -NewPassword Welcome-2026!",
+    "Get-Process",
+    "Exit-PSSession",
+  ]);
+  assert.deepEqual(jeaTasks(done), { role: true, config: true, register: true, works: true, proof: true });
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(jeaTasks(reloaded), { role: true, config: true, register: true, works: true, proof: true });
+  const transcript = Object.values(done.fs.nodes).find((node) => node.name.startsWith("PowerShell_transcript"));
+  assert.match(transcript?.content ?? "", /PS>Restart-Service -Name Spooler/);
+  assert.match(transcript?.content ?? "", /blocked/);
+  assert.equal(acceptSaved(JSON.parse(JSON.stringify({ ...done }))) !== null, true);
+});
+
+test("JEA: testing only as the administrator does not complete the project", () => {
+  const state = jeaRunAll(readyJea(), ["Restart-Service -Name Spooler", "Unlock-ADAccount -Identity lchen"]);
+  assert.equal(jeaTasks(state).works, false);
+  assert.equal(jeaTasks(state).proof, false);
+});
