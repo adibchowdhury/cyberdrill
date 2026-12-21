@@ -1,6 +1,7 @@
-# [site-health] working
-started: 2026-12-21T15:56:12Z
-updated: 2026-12-21T15:56:12Z
-task: Checking main CI, open PRs and the first open sprint item
+# [site-health] finished
+started: 2026-12-21T15:56:02Z
+updated: 2026-12-21T15:56:56Z
+finished: 2026-12-21T15:56:56Z
+task: Health check
 
-- 2026-12-21T15:56:12Z Started the run
+- 2026-12-21T15:56:56Z amber: main green, audit clean, live site unreachable (no Production deployment)

@@ -158,3 +158,16 @@ health: amber - main CI green, audit clean, live site healthy; /path took 3.07s 
 - Not done this run: link/route/sitemap and lesson-vs-curriculum checks beyond the passing build and diagram tests.
 ## For the owner
 - Majors left alone: eslint 10, typescript 7, @types/node 26; three 0.188.0 (0.x minor, left for a deliberate update).
+
+## 2026-12-21T15:56:56Z site-health run
+
+health: amber - main CI green, npm audit clean, but the live site still cannot be checked (no Production deployment readable)
+started: 2026-12-21T15:56:02Z
+finished: 2026-12-21T15:56:56Z
+
+- Sprint list is finished (every module in all five paths is available on main), so normal duties apply.
+- main status: success. npm audit: 0 vulnerabilities. Dependabot alerts: 0 open. Code and secret scanning alerts could not be read with this access.
+- Dependency update PR #1306 (supabase-js) is open, CI green, mergeable. No new pull request.
+
+## For the owner
+- The deployments API returns nothing for Production, so the live site has not been visited in any run today. Restore the Vercel-GitHub deployment link, or say where the live address lives.
