@@ -563,4 +563,50 @@ test("saved states from before the foundation still load with empty services", (
   assert.deepEqual(accepted!.activity, []);
 });
 
+// ---- Module 2: Map Who Secures What ----
+const who = findCloudProject("cloud-administration", "cloud-foundations", "shared-responsibility-and-cloud-security-basics", "map-who-secures-what");
+assert.ok(who, "module 2 project registered");
+const whoFresh = () => who!.create();
+const whoDone = (state: CloudState) => who!.tasks.map((task) => task.check(state));
+const RG_DATA = "/subscriptions/5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10/resourceGroups/rg-data";
+const WHO_NOTES = `SQL server sql-contoso-prod (PaaS)\nSQL server: Microsoft secures the data centre, the hardware and patches the operating system and database engine.\nSQL server: Contoso secures the data, who has access and the firewall rules.\nDuties that always stay with the customer in every model: data, identities and accounts, and devices.\n`;
+const whoSetup = (state: CloudState) => run(state, "bash", "az login", "az account set --subscription Contoso-Prod");
+
+test("module 2 starts with a leaver's access on rg-data and nothing done", () => {
+  assert.deepEqual(whoDone(whoFresh()), [false, false, false, false, false, false]);
+  const state = run(whoSetup(whoFresh()), "bash", `az role assignment list --scope ${RG_DATA} --output table`);
+  assert.match(last(state).output, /sam\.okafor@contoso\.example\s+Contributor/);
+  assert.match(last(state).output, /priya\.shah@contoso\.example\s+Reader/);
+  assert.match(whoFresh().files["staff-changes.txt"], /left Contoso/);
+});
+
+test("module 2 completes when the learner does the work", () => {
+  let state = run(whoSetup(whoFresh()), "bash", "az resource list --resource-group rg-data --output table");
+  assert.match(last(state).output, /sql-contoso-prod/);
+  state = run(state, "bash", `az role assignment list --scope ${RG_DATA} --output table`, `az role assignment delete --assignee sam.okafor@contoso.example --role Contributor --scope ${RG_DATA}`, "az lock create --name lock-data --lock-type CanNotDelete --resource-group rg-data");
+  assert.equal(last(state).ok, true);
+  state = applyAction(state, { type: "file.save", name: "responsibility-map.txt", content: WHO_NOTES });
+  assert.deepEqual(whoDone(state), [true, true, true, true, true, true]);
+  // The work survives a reload.
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(whoDone(reloaded!), [true, true, true, true, true, true]);
+});
+
+test("module 2 mistakes do not pass", () => {
+  const base = whoSetup(whoFresh());
+  // Listing the wrong group, or before choosing Contoso-Prod, is not the inventory.
+  assert.equal(whoDone(run(base, "bash", "az resource list --resource-group rg-web"))[0], false);
+  assert.equal(whoDone(run(whoFresh(), "bash", "az login", "az resource list -g rg-data"))[0], false);
+  // Removing the auditor's Reader role instead of the leaver's access.
+  let wrong = run(base, "bash", `az role assignment delete --assignee priya.shah@contoso.example --role Reader --scope ${RG_DATA}`);
+  assert.equal(whoDone(wrong)[2], false);
+  // A ReadOnly lock, or a lock on the wrong group, is not the protection asked for.
+  wrong = run(base, "bash", "az lock create --name l1 --lock-type ReadOnly -g rg-data", "az lock create --name l2 --lock-type CanNotDelete -g rg-web");
+  assert.equal(whoDone(wrong)[3], false);
+  // Notes that give the customer the provider's duties, or leave out the always-yours duties.
+  const bad = applyAction(base, { type: "file.save", name: "responsibility-map.txt", content: "SQL server: we patch the operating system and the database engine.\nSQL server: Microsoft secures the building.\n" });
+  assert.equal(whoDone(bad)[4], false);
+  assert.equal(whoDone(bad)[5], false);
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);
