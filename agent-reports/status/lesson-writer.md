@@ -1,6 +1,7 @@
-# [lesson-writer] working
+# [lesson-writer] finished
 started: 2026-12-21T21:03:00Z
-updated: 2026-12-21T21:03:00Z
+updated: 2026-12-21T21:50:00Z
+finished: 2026-12-21T21:50:00Z
 task: Project rebuild W-H24
 
-- 2026-12-21T21:03:00Z Started run; picking W-H24 (Module 24 Windows Server 2025 hands-on).
+- 2026-12-21T21:50:00Z Opened PR #1314 for W-H24. Next: W-H40.
