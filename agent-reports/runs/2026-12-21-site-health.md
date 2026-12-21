@@ -69,3 +69,11 @@ finished: 2026-12-21T07:00:24Z
 
 ## For the owner
 - The deployments API returns nothing, so the live site was not visited.
+
+# [site-health] 2026-12-21 did work
+started: 2026-12-21T07:56:00Z
+finished: 2026-12-21T07:59:17Z
+health: amber - main's CI is red (e2e: asymmetric-firewall 375px layout); fix in PR #1303. Live site not visited: no Production deployment is listed on GitHub, and the project sprint replaces the normal health checks.
+- Main (fef77852) failed "Lint, test and build" at End-to-end tests: "No session: drop" outside the drawing at 375px. aitm-token-replay was flaky (passed on retry).
+- Opened https://github.com/adibchowdhury/cyberdrill/pull/1303: taller narrow drawing for asymmetric-firewall. Local e2e for it passes at 1280 and 375; lint, test:sim, test:sims, test:diagrams, build pass.
+- No sprint item started: the red main came first.
