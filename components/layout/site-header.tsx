@@ -15,7 +15,6 @@ const nav = [
   { href: "/projects", label: "Projects", signedInOnly: true },
   { href: "/interview-academy", label: "Interview Academy" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/workplace", label: "Workplace", beta: true },
 ] as const;
 
 const signInClass =

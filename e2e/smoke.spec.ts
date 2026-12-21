@@ -4,7 +4,6 @@ const PUBLIC_PAGES = [
   "/",
   "/path",
   "/projects",
-  "/learn",
   "/interview-academy",
   "/pricing",
   "/workplace",
@@ -42,4 +41,6 @@ test("old routes redirect to current pages", async ({ page }) => {
   await expect(page).toHaveURL(/\/path$/);
   await page.goto("/interviews");
   await expect(page).toHaveURL(/\/interview-academy$/);
+  await page.goto("/learn");
+  await expect(page).toHaveURL(/\/path$/);
 });

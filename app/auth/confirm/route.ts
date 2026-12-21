@@ -39,8 +39,6 @@ export async function GET(request: NextRequest) {
       } catch {
         methods = [];
       }
-      // TEMP: remove after confirming the recovery AMR method. Logged in the dev server terminal.
-      console.log("cd_pw_recovery amr methods:", methods);
       if (methods.includes("recovery")) {
         return recoveryRedirect(request, safeNext(next, "/reset-password"));
       }
