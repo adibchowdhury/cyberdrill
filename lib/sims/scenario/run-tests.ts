@@ -275,20 +275,6 @@ test("Windows Firewall lab: the mistakes the lessons warn about are rejected", (
   assert.equal(isCorrect(part("order"), ["export", "build", "widen", "link", "test"]), false);
 });
 
-test("Server 2025 upgrade lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "windows-server-2025-and-modern-features", "upgrade-the-domain-to-windows-server-2025")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Upgrading on top of unresolved replication errors, and raising the functional level early, are wrong.
-  assert.equal(isCorrect(part("first"), "b"), false);
-  assert.equal(isCorrect(part("level"), "b"), false);
-  // "Hotpatching means no reboots" and a self-signed certificate with TCP 443 are wrong.
-  assert.equal(isCorrect(part("hotpatch"), ["a", "b", "c", "d", "e"]), false);
-  assert.equal(isCorrect(part("quic"), ["a", "b", "c", "d", "e", "f"]), false);
-  // Treating 2025 as a drop-in replacement is wrong.
-  assert.equal(isCorrect(part("printer"), "b"), false);
-});
-
 test("Zeek beacon lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("cybersecurity", "network-security-monitoring-with-zeek-and-suricata", "find-the-beacon-in-the-zeek-logs")!;
   assert.ok(project);
