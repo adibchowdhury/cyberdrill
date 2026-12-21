@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-21T15:58:50Z
-updated: 2026-12-21T16:03:00Z
-finished: 2026-12-21T16:03:00Z
+started: 2026-12-21T16:59:15Z
+updated: 2026-12-21T16:59:15Z
+finished: 2026-12-21T16:59:15Z
 task: Checked open pull requests; nothing for the manager to merge
 
-- 2026-12-21T16:03:00Z main green (319dc42a); #1306 has package files (secretary's); #1208 superseded, CI failing
+- 2026-12-21T16:59:15Z main green (d07bf2e2); #1306 merged by secretary; only #1208 open (superseded, CI failing)
