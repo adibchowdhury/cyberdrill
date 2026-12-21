@@ -223,6 +223,8 @@ export type MachineState = {
   hw?: HwState;
   /** NFS client state, when the project uses it. */
   nfs?: NfsState;
+  /** Network configuration, when the project uses it. */
+  net?: NetState;
   /** Set only inside `sh -c` and scripts, so error messages read like the dash shell's. */
   shellName?: "sh";
 };
@@ -257,4 +259,23 @@ export type HwState = {
   boot: number;
   /** How many times the initramfs was rebuilt. */
   initramfs?: number;
+};
+
+/** One address on the interface. A dynamic one came from DHCP. */
+export type NetAddress = { cidr: string; dynamic?: boolean };
+/** A route the kernel holds. The connected-subnet routes are worked out from the addresses, so they are not stored. */
+export type NetRoute = { dst: string; via?: string; proto: string };
+
+/** The live network state (what `ip` shows) and a count of what the learner applied. The saved configuration is the files under /etc/netplan. */
+export type NetState = {
+  iface: string;
+  mac: string;
+  addrs: NetAddress[];
+  routes: NetRoute[];
+  dns: string[];
+  /** How many times the machine has rebooted. */
+  boots: number;
+  /** Successful `netplan try` and `netplan apply` runs. */
+  tries: number;
+  applies: number;
 };

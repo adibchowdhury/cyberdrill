@@ -3,6 +3,7 @@ import type { Result } from "./commands";
 import { disksOf, partName } from "./disks";
 import { CLOCK, lookup, resolve } from "./fs";
 import { rebootHardware } from "./hardware";
+import { rebootNet } from "./net";
 import type { Disk, FsNode, MachineState, Part } from "./types";
 
 /**
@@ -540,6 +541,7 @@ function runReboot(state: MachineState): Result {
   delete state.nodes["/run/reboot-required.pkgs"];
   state.cwd = state.vars.HOME?.value ?? `/home/${state.user}`;
   rebootHardware(state);
+  rebootNet(state);
   return ok(
     `Broadcast message from root@${state.hostname}: The system will reboot now!\n\n${report}${emergency ? "You are in emergency mode. After logging in, type \"journalctl -xb\" to view\nsystem logs, \"systemctl reboot\" to reboot, or \"exit\"\nto continue bootup.\n" : `${state.hostname} is back up after the reboot.\n`}`,
   );

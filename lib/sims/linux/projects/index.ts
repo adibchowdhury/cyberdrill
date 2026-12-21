@@ -23,9 +23,10 @@ import { mountTheNewDataDiskPermanently } from "./mount-the-new-data-disk-perman
 import { recoverNfsClientsThatHangOnLs } from "./recover-nfs-clients-that-hang-on-ls";
 import { standUpATrainingLabVm } from "./stand-up-a-training-lab-vm";
 import { diagnoseAMisbehavingNetworkCard } from "./diagnose-a-misbehaving-network-card";
+import { giveAServerAStaticAddress } from "./give-a-server-a-static-address";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds, growAFullVolumeWithoutDowntime, pickADistributionForASmallOfficeServer, mountTheNewDataDiskPermanently, recoverNfsClientsThatHangOnLs, standUpATrainingLabVm, diagnoseAMisbehavingNetworkCard];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds, growAFullVolumeWithoutDowntime, pickADistributionForASmallOfficeServer, mountTheNewDataDiskPermanently, recoverNfsClientsThatHangOnLs, standUpATrainingLabVm, diagnoseAMisbehavingNetworkCard, giveAServerAStaticAddress];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;
