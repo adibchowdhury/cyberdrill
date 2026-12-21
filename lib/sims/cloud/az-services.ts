@@ -40,7 +40,7 @@ function nsgJson(item: CloudNsg): Json {
   return { id: rid(item.subscriptionId, item.resourceGroup, T.nsg, item.name), location: item.location, name: item.name, provisioningState: "Succeeded", resourceGroup: item.resourceGroup, securityRules: item.rules.map(ruleJson), type: T.nsg };
 }
 
-function vmJson(state: CloudState, item: CloudVm): Json {
+function vmJson(state: CloudState, item: CloudVm, details = false): Json {
   const resource = state.resources.find((entry) => entry.type === T.vm && entry.name === item.name && entry.resourceGroup === item.resourceGroup && entry.subscriptionId === item.subscriptionId);
   return {
     id: rid(item.subscriptionId, item.resourceGroup, T.vm, item.name),
@@ -54,6 +54,7 @@ function vmJson(state: CloudState, item: CloudVm): Json {
     storageProfile: { osDisk: { osType: item.os } },
     tags: resource?.tags ?? null,
     type: T.vm,
+    ...(details ? { fqdns: "", privateIps: item.privateIp ?? "", publicIps: item.publicIp ?? "" } : {}),
   };
 }
 
@@ -179,7 +180,7 @@ export function runAzService(ctx: AzContext): CommandResult | null {
       return runWrite(ctx, "vm.create", { vnet: ctx.options.get("vnet-name") ?? "" }, (next) => ({ fqdns: "", id: rid(sub, ctx.options.get("resource-group") ?? "", T.vm, String(name)), location: next.vms.find((item) => item.name === name)?.location ?? "", powerState: "VM running", resourceGroup: ctx.options.get("resource-group") ?? "" }));
     case "vm show": {
       const item = inGroup(ctx, state.vms).find((entry) => entry.name.toLowerCase() === (name ?? "").toLowerCase());
-      return item ? ctx.finish(vmJson(state, item), null) : notFound(ctx, "Microsoft.Compute/virtualMachines", name);
+      return item ? ctx.finish(vmJson(state, item, ctx.flags.has("-d") || ctx.flags.has("--show-details")), null) : notFound(ctx, "Microsoft.Compute/virtualMachines", name);
     }
     case "vm start":
     case "vm stop":

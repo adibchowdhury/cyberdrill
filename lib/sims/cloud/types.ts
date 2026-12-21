@@ -46,6 +46,9 @@ export type CloudVm = {
   vnet: string | null;
   subnet: string | null;
   powerState: PowerState;
+  /** Addresses shown by `az vm show -d`. Absent on VMs made before addresses were modelled. */
+  publicIp?: string | null;
+  privateIp?: string;
 };
 
 export type StorageContainer = { name: string; publicAccess: "none" | "blob" };

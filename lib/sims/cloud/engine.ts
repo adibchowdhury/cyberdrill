@@ -1,6 +1,7 @@
 import { runAz, splitRedirect } from "./az";
 import type { CommandResult } from "./az";
 import { runPowerShell } from "./powershell";
+import { runSsh, runSshKeygen, runTestNetConnection } from "./net";
 import { runOp } from "./ops";
 import { tokenize } from "./shell";
 import type { CloudAction, CloudState, ShellKind } from "./types";
@@ -23,7 +24,7 @@ function bashBuiltin(state: CloudState, line: string): CommandResult | null {
     return { state, output: state.files[file].replace(/\n$/, ""), ok: true };
   }
   if (name === "pwd") return { state, output: "/home/alex", ok: true };
-  if (name === "help") return { state, output: "This terminal understands: az (login, account, group, resource, network, vm, storage, role, policy, monitor, consumption, tag, lock), ls, cat <file>, clear.\nTip: add --help to an az command.", ok: true };
+  if (name === "help") return { state, output: "This terminal understands: az (login, account, group, resource, network, vm, storage, role, policy, monitor, consumption, tag, lock), ls, cat <file>, ssh-keygen, ssh, clear. PowerShell also has Test-NetConnection.\nTip: add --help to an az command.", ok: true };
   return null;
 }
 
@@ -35,6 +36,9 @@ export function runShell(state: CloudState, shell: ShellKind, line: string): Com
     const { command, redirect } = splitRedirect(text);
     return runAz(state, command, redirect);
   }
+  if (shell === "bash" && first === "ssh-keygen") return runSshKeygen(state, text);
+  if (shell === "bash" && first === "ssh") return runSsh(state, text);
+  if (shell === "powershell" && /^(Test-NetConnection|tnc)$/i.test(first)) return runTestNetConnection(state, text);
   if (shell === "bash") {
     const builtin = bashBuiltin(state, text);
     if (builtin) return builtin;
