@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-21T00:36:33Z
-updated: 2026-12-21T00:36:33Z
-finished: 2026-12-21T00:36:33Z
+started: 2026-12-21T01:36:23Z
+updated: 2026-12-21T01:36:23Z
+finished: 2026-12-21T01:36:23Z
 task: Project sprint check
 
-- 2026-12-21T00:36:33Z Nothing to do: all my sprint items (N-P18 to N-P75) are available on main. W-P85 and W-P91 merged; W-P38, W-P97 and W-P100 each have an open pull request. Main CI is green. My PR #1298 is waiting for the manager.
+- 2026-12-21T01:36:23Z Nothing to do: the only open sprint item is W-P100, which already has open pull requests. Main CI is green.
