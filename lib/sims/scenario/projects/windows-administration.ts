@@ -10718,4 +10718,171 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "enterprise-migrations",
+    slug: "migrate-a-file-server",
+    ticket: {
+      id: "CHG-2089",
+      title: "Migrate a File Server",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "Move the Finance file server FS01 to new hardware (FS02) this weekend with no lost files or permissions. Plan the migration, move the data and permissions, switch the DFS target, and have a rollback and a verification checklist ready. Finance closes the month on Monday.",
+      requirements: [
+        "Use the evidence on this page: the discovery notes, the draft copy command and the verification output.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "discovery",
+        title: "Discovery notes for FS01",
+        kind: "note",
+        body:
+          "FS01: Windows Server 2016, 3.2 TB in D:\\Finance, 14 shares, NTFS permissions set by department groups, mapped to users by Group Policy as \\\\corp.example.com\\Shares (DFS namespace, one folder target: FS01). A payroll export script on APP01 uses the hard-coded path \\\\FS01\\Finance\\Export. A nightly backup job and a monitoring check both name FS01. The FS01 hardware is five years old and out of warranty.\nThe Finance manager wants the move done over the weekend and asks that nothing changes for users on Monday.",
+      },
+      {
+        id: "cmd",
+        title: "Draft final-sync command from a colleague",
+        kind: "log",
+        body:
+          "robocopy D:\\Finance \\\\FS01\\Finance /MIR /COPY:D /R:1 /W:1\n\nNote from colleague: \"Run it Saturday night from FS02. I have not tested it. Users can keep working while it runs.\"",
+      },
+      {
+        id: "verify",
+        title: "Verification output after the final sync",
+        kind: "log",
+        body:
+          "Size of \\\\FS01\\Finance : 3,412,880,115,200 bytes\nSize of \\\\FS02\\Finance : 3,412,880,115,200 bytes\n\nicacls \\\\FS01\\Finance\\Reports\n  CORP\\Finance-RW:(OI)(CI)(M)\n  CORP\\Finance-RO:(OI)(CI)(R)\n\nicacls \\\\FS02\\Finance\\Reports\n  CORP\\Administrators:(OI)(CI)(F)\n  CORP\\Domain Users:(OI)(CI)(R)",
+      },
+    ],
+    parts: [
+      {
+        id: "plan",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Select what the migration plan should contain.",
+        options: [
+          { id: "a", label: "Scope and success criteria: all data and permissions on FS02, shares at the same names, no data loss." },
+          { id: "b", label: "A side-by-side strategy with FS01 left intact and read-only for a retention period." },
+          { id: "c", label: "A pilot with the IT team's shares, a change freeze and a cutover window agreed with Finance." },
+          { id: "d", label: "A communications plan, and the dependencies found in discovery: the hard-coded payroll script path, the backup job and the monitoring check." },
+          { id: "e", label: "Start copying now and agree the scope afterwards, since the weekend is close." },
+          { id: "f", label: "A rollback plan only if something goes wrong, written during the outage." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 1: agree the scope and success criteria first, choose a side-by-side strategy so the old server stays intact, pilot, freeze and communicate, and find dependencies such as hard-coded server names in discovery. The rollback plan is written and tested before the window, not during it.",
+      },
+      {
+        id: "strategy",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which approach fits moving FS01 (Windows Server 2016, five-year-old hardware) to FS02?",
+        options: [
+          { id: "a", label: "Migrate side by side to the new server, for example with Storage Migration Service or a robocopy plan, leaving FS01 unchanged so you can roll back." },
+          { id: "b", label: "Run an in-place upgrade on FS01 over the weekend; a snapshot taken first is the backup." },
+          { id: "c", label: "Upgrade in place without checking the supported upgrade path, because Setup will refuse anything unsupported." },
+          { id: "d", label: "Skip the application vendor and backup checks, since this is only a file server." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a migration to a new server avoids carrying old problems forward and leaves the old server as the rollback. A snapshot is a short-term safety net and never a backup, and a verified backup and compatibility checks come before any upgrade.",
+      },
+      {
+        id: "domain",
+        kind: "table",
+        lesson: 3,
+        prompt: "Before the move, the team checks the identity side. Decide what each check or step is for.",
+        columns: ["Purpose"],
+        rows: [
+          { id: "dcdiag", label: "dcdiag and repadmin /replsummary before the weekend", cells: [{ id: "dcdiag-p", column: "Purpose" }] },
+          { id: "level", label: "Raising the domain functional level", cells: [{ id: "level-p", column: "Purpose" }] },
+          { id: "trust", label: "Keeping the old domain and its trust until the last wave", cells: [{ id: "trust-p", column: "Purpose" }] },
+        ],
+        options: [
+          { id: "health", label: "Confirm replication is healthy and fix existing errors first" },
+          { id: "later", label: "Not part of this weekend: do it only after every domain controller supports it, because it is mostly one-way" },
+          { id: "way", label: "Keep a way back until everyone has moved and a clean-up period has passed" },
+          { id: "now", label: "Do it as part of the cutover to save a change request" },
+        ],
+        answer: { "dcdiag-p": "health", "level-p": "later", "trust-p": "way" },
+        explanation:
+          "Lesson 3: check health with dcdiag and repadmin before and after, treat a functional level raise as a deliberate one-way step, and keep the old domain and trust until the last wave and the clean-up period.",
+      },
+      {
+        id: "app",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The payroll script on APP01 uses \\\\FS01\\Finance\\Export. Select the right way to handle it.",
+        options: [
+          { id: "a", label: "Treat it as a dependency found in discovery: ask the application owner and test it as part of user acceptance testing." },
+          { id: "b", label: "Use a DNS alias (CNAME) or the DFS name, so clients are not tied to a server name, and update the script's path." },
+          { id: "c", label: "Re-create what the script needs on the new server: the share permissions, any scheduled job and the service account." },
+          { id: "d", label: "Run the script against FS02 in the test before cutover, with the application owner confirming the output." },
+          { id: "e", label: "Assume it is just a file copy and find out on Monday morning if it breaks." },
+          { id: "f", label: "Leave the hard-coded name and keep FS01 running forever." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 4: applications rarely write down what they need. Find the dependency, remove the hard-coded server name with an alias, rebuild the supporting parts and test with the owner before cutover, rather than discovering it on Monday.",
+      },
+      {
+        id: "cutover",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the cutover weekend in order.",
+        items: [
+          { id: "verify", label: "Verify file counts and sizes, sample permissions, shares, backups and monitoring, and have a Finance user confirm" },
+          { id: "switch", label: "Switch the DFS folder target to FS02 and take the FS01 target offline" },
+          { id: "preseed", label: "Pre-seed the data to FS02 with robocopy before the window and lower the DNS TTL a day ahead" },
+          { id: "readonly", label: "Make FS01 read-only so nothing changes after the final copy" },
+          { id: "final", label: "Run the final incremental robocopy pass from FS01 to FS02 with permissions kept" },
+          { id: "gonogo", label: "Hold the go/no-go decision; roll back if verification failed, fix forward after it" },
+        ],
+        answer: ["preseed", "readonly", "final", "switch", "verify", "gonogo"],
+        explanation:
+          "Lesson 5: do as much as possible before the window, stop changes to the source, run the final sync, switch users, verify and decide at the planned go/no-go point. Keep FS01 intact for the retention period before decommissioning it.",
+      },
+      {
+        id: "copy",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Select the problems with the draft final-sync command and the verification output.",
+        options: [
+          { id: "a", label: "The source and destination are reversed: with /MIR it would mirror the empty or older FS02 copy over the live FS01 data." },
+          { id: "b", label: "/COPY:D copies only data, so permissions and ownership would be lost; the lesson's /COPYALL and /DCOPY:DAT keep them." },
+          { id: "c", label: "Users can keep writing while it runs, so changes after the final copy would be missed; FS01 should be read-only first." },
+          { id: "d", label: "The sizes match but the permissions on FS02 do not match FS01, so the sizes alone do not prove success." },
+          { id: "e", label: "robocopy cannot copy NTFS permissions at all, so the whole approach must change." },
+          { id: "f", label: "The command was not tested, which is fine because /MIR is harmless." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 5: reversed /MIR is a classic disaster because it deletes at the destination, /COPYALL keeps permissions, the old server must be read-only after the final sync and verification must compare permissions as well as sizes. Test the command on a test folder first.",
+      },
+      {
+        id: "consolidate",
+        kind: "table",
+        lesson: 6,
+        prompt: "After the merger, Fabrikam's Microsoft 365 tenant will join the company's. Match each item to the right approach.",
+        columns: ["Approach"],
+        rows: [
+          { id: "ident", label: "Each Fabrikam user needs exactly one matching identity", cells: [{ id: "ident-a", column: "Approach" }] },
+          { id: "mail", label: "Users in both tenants must see each other and mail must reach moved mailboxes", cells: [{ id: "mail-a", column: "Approach" }] },
+          { id: "old", label: "The source tenant is still needed for retention duties", cells: [{ id: "old-a", column: "Approach" }] },
+        ],
+        options: [
+          { id: "map", label: "Identity mapping, with naming and UPN rules agreed early" },
+          { id: "coexist", label: "Coexistence and mail routing, tested before each wave" },
+          { id: "keep", label: "Keep the source live until the last wave and retention is met" },
+          { id: "close", label: "Close the source tenant at the end of the first wave" },
+        ],
+        answer: { "ident-a": "map", "mail-a": "coexist", "old-a": "keep" },
+        explanation:
+          "Lesson 6: identity mapping is the heart of a consolidation, coexistence keeps mail and calendars working during the waves, and the source stays live until the last wave and its data and retention duties are met.",
+      },
+    ],
+  },
 ];

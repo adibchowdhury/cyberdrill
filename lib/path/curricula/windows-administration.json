@@ -8791,7 +8791,7 @@
             "slug": "migrate-a-file-server",
             "title": "Migrate a File Server",
             "scenario": "Move a file server to new hardware over a weekend with no lost files or permissions.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

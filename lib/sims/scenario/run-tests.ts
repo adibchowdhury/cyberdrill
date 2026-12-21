@@ -1628,3 +1628,24 @@ test("Asset inventory lab: the mistakes the lessons warn about are rejected", ()
 });
 
 
+
+test("File server migration lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "enterprise-migrations", "migrate-a-file-server")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Copying first and agreeing the scope later is rejected.
+  assert.equal(isCorrect(part("plan"), ["a", "b", "c", "d", "e"]), false);
+  // A snapshot is not a backup, and an unchecked in-place upgrade is not the safe route.
+  assert.equal(isCorrect(part("strategy"), "b"), false);
+  assert.equal(isCorrect(part("strategy"), "c"), false);
+  // Raising the functional level during the cutover is rejected.
+  assert.equal(isCorrect(part("domain"), { "dcdiag-p": "health", "level-p": "now", "trust-p": "way" }), false);
+  assert.equal(isCorrect(part("app"), ["a", "b", "c", "d", "e"]), false);
+  // Switching users before the final sync is the wrong order.
+  assert.equal(isCorrect(part("cutover"), ["preseed", "switch", "readonly", "final", "verify", "gonogo"]), false);
+  // Calling the copy command fine, or robocopy unable to keep permissions, is rejected.
+  assert.equal(isCorrect(part("copy"), ["a", "b", "c", "d", "f"]), false);
+  assert.equal(isCorrect(part("consolidate"), { "ident-a": "map", "mail-a": "coexist", "old-a": "close" }), false);
+});
+
+
