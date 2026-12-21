@@ -11,6 +11,7 @@ import type { MachineState } from "@/lib/sims/linux/types";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
 import { EditorScreen } from "./editor-screen";
+import { whenProgressReady, writeLocal } from "@/lib/progress/account";
 
 type Line = { prompt: string; command: string; output: string };
 
@@ -30,25 +31,30 @@ export function LinuxServer({ path, module, project: projectSlug, title, eyebrow
   const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    owner.current = linuxOwnerId();
-    let saved: MachineState | null = null;
-    try {
-      saved = parseLinux(localStorage.getItem(linuxStorageKey(owner.current, projectSlug)));
-    } catch {
-      saved = null;
-    }
-    // Loading the saved machine happens once, after the page is in the browser.
-    if (saved) setState(saved);
-    setReady(true);
+    let cancelled = false;
+    // Wait for account sync so the latest saved machine loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
+      if (cancelled) return;
+      owner.current = linuxOwnerId();
+      let saved: MachineState | null = null;
+      try {
+        saved = parseLinux(localStorage.getItem(linuxStorageKey(owner.current, projectSlug)));
+      } catch {
+        saved = null;
+      }
+      // Loading the saved machine happens once, after the page is in the browser.
+      if (saved) setState(saved);
+      setReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [projectSlug]);
 
   useEffect(() => {
     if (!ready) return;
-    try {
-      localStorage.setItem(linuxStorageKey(owner.current, projectSlug), serializeLinux(state));
-    } catch {
-      // Saving is best effort; the simulation still works without it.
-    }
+    // Saving is best effort; the simulation still works without it.
+    writeLocal(linuxStorageKey(owner.current, projectSlug), serializeLinux(state));
   }, [state, ready, projectSlug]);
 
   useEffect(() => {

@@ -8,6 +8,7 @@ import { applyAction } from "@/lib/sims/cyber/access/engine";
 import { createBrowserStore } from "@/lib/sims/cyber/access/persistence";
 import { COMPANY, FINDINGS, MFA_SCENARIOS, PEOPLE, PERMISSIONS, ROLES, SHARED_ACCOUNT, SIGN_IN_LOG, SSO_STATEMENTS } from "@/lib/sims/cyber/access/scenario";
 import type { AccessAction, AccessProject, AccessState, AccessTool, Rating } from "@/lib/sims/cyber/access/types";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 
@@ -32,7 +33,8 @@ export function AccessWorkbench({ definition, title, eyebrow, backHref }: { defi
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    // Wait for account sync so the latest saved work loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
       if (cancelled) return;
       const saved = store.load(definition.slug);
       if (saved) {

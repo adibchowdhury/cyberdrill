@@ -8,6 +8,7 @@ import { applyAction } from "@/lib/sims/cyber/download/engine";
 import { createBrowserStore } from "@/lib/sims/cyber/download/persistence";
 import { CERT_NAMES, DOWNLOADS, FILE_NAME, HOST_NAME, SIGNING_CHAIN, SITE, VENDOR_PAGE } from "@/lib/sims/cyber/download/scenario";
 import type { ChainAnswer, DownloadAction, DownloadProject, DownloadState, DownloadTool } from "@/lib/sims/cyber/download/types";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 
@@ -32,7 +33,8 @@ export function DownloadWorkbench({ definition, title, eyebrow, backHref }: { de
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    // Wait for account sync so the latest saved work loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
       if (cancelled) return;
       const saved = store.load(definition.slug);
       if (saved) {

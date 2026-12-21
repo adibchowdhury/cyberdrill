@@ -12,6 +12,7 @@ import { CloudPortal } from "./cloud-portal";
 import type { PortalView } from "./cloud-portal";
 import { CloudTerminal } from "./cloud-terminal";
 import { CloudTicket } from "./cloud-ticket";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const chromeButton = "inline-flex h-8 items-center rounded border border-[#2e2e33] bg-[#27272a] px-3 text-xs font-semibold text-[#e4e4e7] outline-none hover:bg-[#3f3f46] focus-visible:ring-2 focus-visible:ring-[#60a5fa]";
 
@@ -24,9 +25,15 @@ export function CloudSimulator({ path, phase, module, project, title, eyebrow, b
 
   useEffect(() => {
     if (!definition) return;
-    // Saved progress lives in the browser, so it can only be read after mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState(loadCloudState(path, project) ?? definition.create());
+    let cancelled = false;
+    // Saved progress lives in the browser, so it can only be read after mount,
+    // and after account sync has brought in the latest copy.
+    void whenProgressReady().then(() => {
+      if (!cancelled) setState(loadCloudState(path, project) ?? definition.create());
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [definition, path, project]);
 
   useEffect(() => {

@@ -10,6 +10,7 @@ import { findScenarioProject } from "@/lib/sims/scenario/projects";
 import type { Answer, Choice, LabelPart, MultiPart, OrderPart, ScenarioPart, ScenarioState, SinglePart, TablePart } from "@/lib/sims/scenario/types";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
+import { whenProgressReady, writeLocal } from "@/lib/progress/account";
 
 const selectClass =
   "h-9 min-w-0 rounded border border-[#8a8a8a] bg-white px-2 text-sm text-[#1b1b1b] outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0] disabled:bg-[#f0f0f0]";
@@ -201,26 +202,31 @@ export function ScenarioLab({ path, module, project: projectSlug, title, eyebrow
   const [seed, setSeed] = useState("guest");
 
   useEffect(() => {
-    owner.current = scenarioOwnerId();
-    setSeed(owner.current);
-    let saved: ScenarioState | null = null;
-    try {
-      saved = parseScenario(localStorage.getItem(scenarioStorageKey(owner.current, path, projectSlug)));
-    } catch {
-      saved = null;
-    }
-    // Loading the saved lab happens once, after the page is in the browser.
-    if (saved) setState(saved);
-    setReady(true);
+    let cancelled = false;
+    // Wait for account sync so the latest saved lab loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
+      if (cancelled) return;
+      owner.current = scenarioOwnerId();
+      setSeed(owner.current);
+      let saved: ScenarioState | null = null;
+      try {
+        saved = parseScenario(localStorage.getItem(scenarioStorageKey(owner.current, path, projectSlug)));
+      } catch {
+        saved = null;
+      }
+      // Loading the saved lab happens once, after the page is in the browser.
+      if (saved) setState(saved);
+      setReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [path, projectSlug]);
 
   useEffect(() => {
     if (!ready) return;
-    try {
-      localStorage.setItem(scenarioStorageKey(owner.current, path, projectSlug), serializeScenario(state));
-    } catch {
-      // Saving is best effort; the lab still works without it.
-    }
+    // Saving is best effort; the lab still works without it.
+    writeLocal(scenarioStorageKey(owner.current, path, projectSlug), serializeScenario(state));
   }, [state, ready, path, projectSlug]);
 
   if (!project) return null;

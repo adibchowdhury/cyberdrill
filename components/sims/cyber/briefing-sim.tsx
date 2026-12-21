@@ -8,6 +8,7 @@ import { applyAction, controlFeedback } from "@/lib/sims/cyber/briefing/engine";
 import { createBrowserStore } from "@/lib/sims/cyber/briefing/persistence";
 import { ASSETS, CASE_STORY, CASE_TITLE, COMPANY, CONTROLS, STATEMENTS, STATEMENT_KINDS } from "@/lib/sims/cyber/briefing/scenario";
 import type { BriefingAction, BriefingProject, BriefingState, BriefingTool, CiaProperty, StatementKind } from "@/lib/sims/cyber/briefing/types";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 
@@ -31,7 +32,8 @@ export function BriefingWorkbench({ definition, title, eyebrow, backHref }: { de
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    // Wait for account sync so the latest saved work loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
       if (cancelled) return;
       const saved = store.load(definition.slug);
       if (saved) {

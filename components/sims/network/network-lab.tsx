@@ -14,6 +14,7 @@ import { findNetworkProject } from "@/lib/sims/network/projects";
 import type { DeviceId, LabId, MachineState } from "@/lib/sims/network/types";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
+import { whenProgressReady, writeLocal } from "@/lib/progress/account";
 
 type Line = { prompt: string; command: string; output: string };
 
@@ -92,25 +93,30 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
   const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    owner.current = networkOwnerId();
-    let saved: MachineState | null = null;
-    try {
-      saved = parseNetwork(localStorage.getItem(networkStorageKey(owner.current, projectSlug)));
-    } catch {
-      saved = null;
-    }
-    // Loading the saved lab happens once, after the page is in the browser.
-    if (saved && saved.lab === lab) setState(saved);
-    setReady(true);
+    let cancelled = false;
+    // Wait for account sync so the latest saved lab loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
+      if (cancelled) return;
+      owner.current = networkOwnerId();
+      let saved: MachineState | null = null;
+      try {
+        saved = parseNetwork(localStorage.getItem(networkStorageKey(owner.current, projectSlug)));
+      } catch {
+        saved = null;
+      }
+      // Loading the saved lab happens once, after the page is in the browser.
+      if (saved && saved.lab === lab) setState(saved);
+      setReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [projectSlug, lab]);
 
   useEffect(() => {
     if (!ready) return;
-    try {
-      localStorage.setItem(networkStorageKey(owner.current, projectSlug), serializeNetwork(state));
-    } catch {
-      // Saving is best effort; the simulation still works without it.
-    }
+    // Saving is best effort; the simulation still works without it.
+    writeLocal(networkStorageKey(owner.current, projectSlug), serializeNetwork(state));
   }, [state, ready, projectSlug]);
 
   useEffect(() => {

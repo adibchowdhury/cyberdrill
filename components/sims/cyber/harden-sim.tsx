@@ -8,6 +8,7 @@ import { applyAction } from "@/lib/sims/cyber/harden/engine";
 import { createBrowserStore } from "@/lib/sims/cyber/harden/persistence";
 import { COMPANY, EXCEPTION_OWNERS, HOST, RECOVERY_KEY_OPTIONS, ROWS } from "@/lib/sims/cyber/harden/scenario";
 import type { HardenAction, HardenProject, HardenState, HardenTool, Verdict } from "@/lib/sims/cyber/harden/types";
+import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 
@@ -30,7 +31,8 @@ export function HardenWorkbench({ definition, title, eyebrow, backHref }: { defi
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    // Wait for account sync so the latest saved work loads, not an older copy from this browser.
+    void whenProgressReady().then(() => {
       if (cancelled) return;
       const saved = store.load(definition.slug);
       if (saved) {

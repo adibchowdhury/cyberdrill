@@ -1,3 +1,4 @@
+import { removeLocal, writeLocal } from "../../../progress/account";
 import { ownerId, storageKey } from "../persistence";
 import { HARDEN_STATE_VERSION } from "./types";
 import type { HardenState } from "./types";
@@ -56,14 +57,14 @@ export function createBrowserStore(): HardenStore {
     },
     save(project, state) {
       try {
-        localStorage.setItem(key(ownerId(), project), JSON.stringify(state));
+        writeLocal(key(ownerId(), project), JSON.stringify(state));
       } catch {
         return;
       }
     },
     clear(project) {
       try {
-        localStorage.removeItem(key(ownerId(), project));
+        removeLocal(key(ownerId(), project));
       } catch {
         return;
       }
