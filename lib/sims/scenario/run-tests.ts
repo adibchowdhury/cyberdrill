@@ -58,6 +58,8 @@ test("every path has a scenario projects file and the registry finds the first l
   assert.equal(findScenarioProject("network-engineering", "ipv6-addressing", "plan-ipv6-for-a-branch-office"), null);
   // Rebuilt as a hands-on project in the network builder.
   assert.equal(findScenarioProject("network-engineering", "subnetting", "subnet-a-growing-company"), null);
+  // Rebuilt as a hands-on project in the network builder.
+  assert.equal(findScenarioProject("network-engineering", "application-protocols", "diagnose-a-website-that-will-not-load"), null);
   // Rebuilt as a hands-on project in the network builder, so it is no longer a scenario lab.
   assert.equal(findScenarioProject("network-engineering", "how-networks-work", "map-how-data-moves-in-an-office"), null);
 });

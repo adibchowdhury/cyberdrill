@@ -16,6 +16,7 @@ export type StartDevice = {
   gateway?: string;
   routes?: BDevice["routes"];
   ipv6Routing?: boolean;
+  app?: BDevice["app"];
 };
 
 export type StartCable = { type: CableType; a: [string, string]; b: [string, string] };
@@ -36,6 +37,7 @@ export function makeDevice(spec: StartDevice, fixed: boolean): BDevice {
     session: { mode: "user", iface: null },
     ...(spec.ipv6Routing ? { ipv6Routing: true } : {}),
     fixed,
+    ...(spec.app ? { app: structuredClone(spec.app) } : {}),
   };
 }
 

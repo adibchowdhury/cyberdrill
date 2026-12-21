@@ -27,6 +27,22 @@ export type Iface = {
 
 export type Route = { network: string; mask: string; next: string };
 
+export type ServiceState = { display: string; state: "running" | "stopped"; start: "auto" | "manual" | "disabled" };
+
+/** What runs on a Windows host: its services, the ports they listen on, and the web server's certificate. */
+export type HostApp = {
+  /** The name other hosts use to reach it, for example portal.corp.example. */
+  fqdn?: string;
+  /** Windows services by service name, lower case. */
+  services: Record<string, ServiceState>;
+  /** Server ports, each owned by a service; a port answers only while its service is running. */
+  listens: { port: number; service: string }[];
+  /** The web server's certificate. The chain is sent to clients only after the web service restarts. */
+  cert?: { subject: string; issuer: string; san: string[]; notBefore: string; notAfter: string; intermediateStored: boolean; chainSent: boolean };
+  /** Clients: true when this machine already trusts the intermediate certificate. */
+  trustsIntermediate?: boolean;
+};
+
 export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan";
 // A session on an `interface range` keeps its ports in `session.iface`, joined with commas.
 
@@ -48,6 +64,8 @@ export type BDevice = {
   session: { mode: CliMode; iface: string | null };
   /** Routers and firewalls: `ipv6 unicast-routing` is on, so they forward IPv6 and send Router Advertisements. */
   ipv6Routing?: boolean;
+  /** Services and certificates on a Windows host (projects that test application protocols). */
+  app?: HostApp;
   /** True for devices the scenario places that the learner cannot remove. */
   fixed: boolean;
 };
@@ -64,6 +82,8 @@ export type BuilderState = {
   nextId: number;
   /** Every ping or traceroute the learner ran, with whether the destination answered. */
   tests: PingRecord[];
+  /** What the learner's application tests showed, oldest first (curl, Test-NetConnection, openssl). */
+  probes?: string[];
   /** Lines entered per device, newest last, for the up-arrow key. */
   history: Record<string, string[]>;
   ticket: { collapsed: boolean };
