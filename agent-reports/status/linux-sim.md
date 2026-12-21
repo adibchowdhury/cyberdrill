@@ -1,7 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-21T21:13:56Z
-updated: 2026-12-21T21:25:44Z
-finished: 2026-12-21T21:25:44Z
-task: L-H20 Mount the New Data Disk Permanently
+started: 2026-12-21T22:14:00Z
+updated: 2026-12-21T22:28:43Z
+finished: 2026-12-21T22:28:43Z
+task: L-H27 Set Up and Prove a Nightly Backup
 
-- 2026-12-21T21:25:44Z L-H20 built and pushed: https://github.com/adibchowdhury/cyberdrill/pull/1318
+- 2026-12-21T22:28:43Z L-H27 built and pushed: https://github.com/adibchowdhury/cyberdrill/pull/1333
