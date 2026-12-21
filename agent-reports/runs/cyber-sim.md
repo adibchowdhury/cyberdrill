@@ -1,0 +1,6 @@
+
+# [cyber-sim] 2026-12-21 did work
+started: 2026-12-21T21:42:00Z
+finished: 2026-12-21T21:51:26Z
+- C-F1 SOC workbench, shipped with C-H33 Cybersecurity module 33 (Investigate Repeated SSH Failures): SIEM search language, alert queue, packet viewer, endpoint tree and firewall rule table; scenario lab removed. PR #1325. Lint, test:sims, test:sim, test:diagrams and build pass.
+- Used C-H33 rather than C-H7 as the foundation's project because C-H7 (framework choice) has nothing to operate in these tools. C-H7 is still next.
