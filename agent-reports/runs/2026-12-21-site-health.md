@@ -13,3 +13,15 @@ health: green. main CI and deploy-status checks pass; live site not checked: no 
 started: 2026-12-21T01:56:05Z
 finished: 2026-12-21T01:59:20Z
 - All my Network sprint items are merged. Rebased PR #1287 (W-P100, scenario lab) onto main: conflicts in the shared lab and test files resolved by keeping both sides; lint, test:sims, test:sim, test:diagrams and build pass. Pushed 24ccca7d1.
+
+# [site-health] 2026-12-21 did work
+health: amber - main CI green and npm audit clean, but the live site could not be checked (no Production deployment readable)
+started: 2026-12-21T02:56:00Z
+finished: 2026-12-21T02:56:42Z
+- Sprint list is finished: every item in docs/agents/project-sprint.md is available on main, so I ran the normal checks.
+- main status: success. npm audit: 0 vulnerabilities. No open pull request of mine; none needed.
+- Dependency update skipped: it runs on Mondays (today is Sunday in the schedule's time zone). Minor/patch updates waiting: supabase-js, lucide-react, @types/react, playwright. Majors left alone: eslint 10, typescript 7, @types/node 26.
+- No pull request this run.
+
+## For the owner
+- Same as earlier today: the deployments API returns nothing for Production, so the live site was not visited.
