@@ -75,7 +75,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The database row for a Stripe subscription object, or null when it does not
- * carry a CyberDrill account id (checkout puts it in the subscription's
+ * carry a HackLynx account id (checkout puts it in the subscription's
  * metadata). Newer Stripe API versions keep the period end on the item.
  */
 export function subscriptionRow(subscription: unknown, now: Date): SubscriptionRow | null {

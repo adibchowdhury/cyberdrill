@@ -29,9 +29,9 @@ Before the final response, run one reporting pass. If candidates remain, from th
 
 <!-- END:nextjs-agent-feedback -->
 
-## CyberDrill
+## HackLynx
 
-CyberDrill teaches IT and cybersecurity through lessons, a simulated Windows Server, and realistic IT tickets. The model is Learn, Practice, Projects. Homepage copy lives in `lib/home-content.ts`. Site chrome lives in `components/layout/`.
+HackLynx teaches IT and cybersecurity through lessons, a simulated Windows Server, and realistic IT tickets. The model is Learn, Practice, Projects. Homepage copy lives in `lib/home-content.ts`. Site chrome lives in `components/layout/`.
 
 Unfinished features stay honest. Use Coming Soon, an empty state, or planned-task copy. Do not invent scores, completion, certificates, or a working simulation.
 
@@ -69,7 +69,7 @@ Path simulators (`components/sims/<name>/`, `lib/sims/<name>/`, where the name i
 
 **Accounts**
 - Supabase handles sign-in (`lib/supabase/`, `proxy.ts`, `app/auth/`). Progress is saved in the browser (localStorage and IndexedDB), keyed by user id.
-- Access (`lib/access.ts`, `lib/access-rules.ts`): signed-out visitors cannot open path, module, lesson or project pages. A free account opens phase 1 of every path (modules marked `"tier": "free"`); everything else, and the Interview Academy, needs CyberDrill Pro. Agents do not change these files.
+- Access (`lib/access.ts`, `lib/access-rules.ts`): signed-out visitors cannot open path, module, lesson or project pages. A free account opens phase 1 of every path (modules marked `"tier": "free"`); everything else, and the Interview Academy, needs HackLynx Pro. Agents do not change these files.
 
 ## Routes
 

@@ -8,7 +8,7 @@ const FREE_PROJECT = `${FREE_MODULE}/choose-the-right-windows-edition`;
 const PRO_MODULE = `${PATH_URL}/core-systems-administration/local-users-and-groups`;
 const PRO_LESSON = `${PRO_MODULE}/lessons/lesson-1`;
 const PRO_PROJECT = `${PRO_MODULE}/set-up-accounts-on-a-shared-workstation`;
-const PRO_NOTICE = /is part of CyberDrill Pro/;
+const PRO_NOTICE = /is part of HackLynx Pro/;
 
 test.describe("signed out", () => {
   for (const url of [PATH_URL, FREE_MODULE, FREE_LESSON, FREE_PROJECT, PRO_LESSON]) {
@@ -59,12 +59,12 @@ test.describe("free account", () => {
 
   test("later phases are marked Pro on the path page", async ({ page }) => {
     await page.goto(`${PATH_URL}?phase=core-systems-administration`);
-    await expect(page.getByText(/Phase 2 is part of CyberDrill Pro/)).toBeVisible();
+    await expect(page.getByText(/Phase 2 is part of HackLynx Pro/)).toBeVisible();
   });
 
   test("the Interview Academy is Pro", async ({ page }) => {
     await page.goto("/interview-academy");
-    await expect(page.getByText(/The Interview Academy is part of CyberDrill Pro/)).toBeVisible();
+    await expect(page.getByText(/The Interview Academy is part of HackLynx Pro/)).toBeVisible();
     await page.goto("/interview-academy/recruiter-screening");
     await expect(page).toHaveURL(/\/interview-academy$/);
   });

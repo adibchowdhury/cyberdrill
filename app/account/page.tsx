@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Account",
-  description: "Your CyberDrill account: your email, your plan and deleting your account.",
+  description: "Your HackLynx account: your email, your plan and deleting your account.",
   robots: { index: false, follow: false },
 };
 

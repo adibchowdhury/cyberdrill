@@ -98,7 +98,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <p className="text-sm text-muted">
         {mode === "login" ? (
           <>
-            New to CyberDrill?{" "}
+            New to HackLynx?{" "}
             <Link href={`/signup${returnQuery}`} className="font-medium text-cyan-text outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent">
               Sign up
             </Link>

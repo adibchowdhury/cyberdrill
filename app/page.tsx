@@ -5,7 +5,7 @@ import { hero } from "@/lib/home-content";
 import { organizationData } from "@/lib/structured-data";
 
 export const metadata: Metadata = {
-  title: { absolute: "CyberDrill" },
+  title: { absolute: "HackLynx" },
   description: hero.description,
   alternates: { canonical: "/" },
 };

@@ -2,7 +2,7 @@ import { getCurriculum } from "@/lib/path/data";
 import { learningPaths } from "@/lib/path/paths";
 import { renderShareImage, shareImageSize, shareImageType } from "@/lib/share-image";
 
-export const alt = "CyberDrill learning path";
+export const alt = "HackLynx learning path";
 export const size = shareImageSize;
 export const contentType = shareImageType;
 
@@ -16,7 +16,7 @@ export default async function Image({ params }: { params: Promise<{ path: string
   const curriculum = getCurriculum(path);
   return renderShareImage({
     eyebrow: "Learning path",
-    title: curriculum?.title ?? listed?.title ?? "CyberDrill",
+    title: curriculum?.title ?? listed?.title ?? "HackLynx",
     subtitle: listed?.description,
   });
 }

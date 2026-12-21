@@ -10,7 +10,7 @@ type ShareImage = {
   subtitle?: string;
 };
 
-/** Renders the 1200x630 card shown when a CyberDrill link is shared. Text only, no invented numbers. */
+/** Renders the 1200x630 card shown when a HackLynx link is shared. Text only, no invented numbers. */
 export function renderShareImage({ eyebrow, title, subtitle }: ShareImage) {
   const titleSize = title.length > 60 ? 54 : title.length > 36 ? 68 : 84;
   return new ImageResponse(
@@ -29,7 +29,7 @@ export function renderShareImage({ eyebrow, title, subtitle }: ShareImage) {
         }}
       >
         <div style={{ display: "flex", fontSize: 36, fontWeight: 700, color: "#60a5fa", letterSpacing: 4 }}>
-          CYBERDRILL
+          HACKLYNX
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 32, color: "#a1a1aa", marginBottom: 20 }}>{eyebrow}</div>

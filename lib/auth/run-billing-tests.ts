@@ -145,7 +145,7 @@ check("cancel: email names the end date", mail.text.includes("January 5, 2099") 
 check("cancel: email has no marketing links", !/https?:\/\//.test(mail.text));
 check("cancel: ended email says so", cancellationEmail({ status: "canceled", current_period_end: "2020-01-05T10:00:00Z" }).text.includes("has ended"));
 check("email is off without settings", emailConfig({}) === null && emailConfig({ RESEND_API_KEY: "k" }) === null && emailConfig({ EMAIL_FROM: "a@b.c" }) === null);
-check("email is on with both", emailConfig({ RESEND_API_KEY: " k ", EMAIL_FROM: "CyberDrill <a@b.c>" })?.apiKey === "k");
+check("email is on with both", emailConfig({ RESEND_API_KEY: " k ", EMAIL_FROM: "HackLynx <a@b.c>" })?.apiKey === "k");
 check("email refuses header injection", emailConfig({ RESEND_API_KEY: "k", EMAIL_FROM: "a@b.c\nBcc: x@y.z" }) === null);
 
 if (failed) process.exit(1);

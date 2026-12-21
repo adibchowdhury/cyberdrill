@@ -82,7 +82,7 @@ export function HardenWorkbench({ definition, title, eyebrow, backHref }: { defi
           <p className="text-xs uppercase tracking-wide text-muted">{eyebrow}</p>
           <h1 className="truncate text-base font-semibold">{title}</h1>
         </div>
-        <p className="text-xs text-muted">CyberDrill simulation · not affiliated with Microsoft or any security vendor</p>
+        <p className="text-xs text-muted">HackLynx simulation · not affiliated with Microsoft or any security vendor</p>
         <button type="button" className={`${button} inline-flex items-center gap-1`} onClick={() => dispatch({ type: "reset" })}>
           <RotateCcw size={14} aria-hidden="true" /> Start over
         </button>

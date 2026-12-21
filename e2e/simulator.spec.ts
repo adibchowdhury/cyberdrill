@@ -23,7 +23,7 @@ test("simulator unlocks by keyboard, signs in and runs a PowerShell command", as
   await page.keyboard.press("Enter");
   await expect(page.getByText("The password is incorrect")).toBeVisible();
 
-  await password.fill("CyberDrill!2026");
+  await password.fill("HackLynx!2026");
   await page.keyboard.press("Enter");
 
   // Open PowerShell from the taskbar search box, using the keyboard only.

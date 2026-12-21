@@ -10,7 +10,7 @@ export function organizationData(description: string) {
   return {
     "@context": context,
     "@type": "Organization",
-    name: "CyberDrill",
+    name: "HackLynx",
     url: absolute("/"),
     description,
   };
@@ -23,7 +23,7 @@ export function courseData(name: string, description: string, path: string) {
     name,
     description,
     url: absolute(path),
-    provider: { "@type": "Organization", name: "CyberDrill", url: absolute("/") },
+    provider: { "@type": "Organization", name: "HackLynx", url: absolute("/") },
   };
 }
 

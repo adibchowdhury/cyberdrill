@@ -262,11 +262,11 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
         <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[#2a3140] px-4">
           <span className="inline-flex items-center gap-2 font-semibold">
             <ShieldCheck className="h-5 w-5 text-[#60a5fa]" aria-hidden="true" />
-            CyberDrill
+            HackLynx
           </span>
           <h1 className="text-sm font-semibold">{title}</h1>
           <p className="hidden text-sm text-[#a1a1aa] min-[1500px]:block">{eyebrow}</p>
-          <p className="hidden text-xs text-[#b4bac6] min-[760px]:block">CyberDrill simulation · not affiliated with Microsoft</p>
+          <p className="hidden text-xs text-[#b4bac6] min-[760px]:block">HackLynx simulation · not affiliated with Microsoft</p>
           <span
             className="ml-auto rounded-full border border-[#2e2e33] bg-[#27272a] px-2.5 py-1 text-xs text-[#d4d4d8]"
             role="status"

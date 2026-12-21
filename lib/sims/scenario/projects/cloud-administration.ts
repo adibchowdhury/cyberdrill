@@ -9341,7 +9341,7 @@ export const scenarioProjects: ScenarioProject[] = [
       requirements: [
         "Use the evidence on this page: the failed run, the plan output and the state listing.",
         "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
-        "Terraform cannot run inside CyberDrill, so you choose the right commands and reading here; nothing is executed.",
+        "Terraform cannot run inside HackLynx, so you choose the right commands and reading here; nothing is executed.",
       ],
     },
     evidence: [

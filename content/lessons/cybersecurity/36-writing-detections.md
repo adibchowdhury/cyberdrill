@@ -93,7 +93,7 @@ name: failed_logon
 id: 6f1c2d84-3b7a-4e55-9c10-5a8d2e7b9f01
 status: experimental
 description: A failed logon recorded in the Windows Security log.
-author: CyberDrill example
+author: HackLynx example
 date: 2026-12-17
 logsource:
   product: windows
@@ -108,7 +108,7 @@ title: Many Failed Logons From One Source
 id: 0b3e8a52-7d41-4c9e-a2f6-1d9c4e6b8a73
 status: experimental
 description: 10 or more failed logons from one source address within 5 minutes.
-author: CyberDrill example
+author: HackLynx example
 date: 2026-12-17
 tags:
   - attack.credential-access

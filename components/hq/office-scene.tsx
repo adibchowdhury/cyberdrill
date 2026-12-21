@@ -1302,7 +1302,7 @@ function Building({ onFloorClick }: { onFloorClick: () => void }) {
 
 /** The dark canopy over the front door, with the company name on it. */
 function EntranceCanopy() {
-  const sign = useTextTexture("CyberDrill", "#f8fafc", null, 512, 110);
+  const sign = useTextTexture("HackLynx", "#f8fafc", null, 512, 110);
   return (
     <group position={[0, 0, SOUTH + 0.9]}>
       <mesh position={[0, 2.85, 0]} castShadow>

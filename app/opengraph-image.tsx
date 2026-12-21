@@ -1,7 +1,7 @@
 import { hero } from "@/lib/home-content";
 import { renderShareImage, shareImageSize, shareImageType } from "@/lib/share-image";
 
-export const alt = "CyberDrill: learn IT and cybersecurity";
+export const alt = "HackLynx: learn IT and cybersecurity";
 export const size = shareImageSize;
 export const contentType = shareImageType;
 

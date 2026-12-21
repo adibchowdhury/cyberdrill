@@ -5,7 +5,7 @@ import { OPERATOR, SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "How to reach CyberDrill for help with your account, billing, privacy requests or the terms.",
+  description: "How to reach HackLynx for help with your account, billing, privacy requests or the terms.",
   alternates: { canonical: "/contact" },
 };
 
@@ -33,7 +33,7 @@ export default function ContactPage() {
           </a>
         </p>
         <p className="text-sm leading-6 text-muted">
-          Please include the email address you use for CyberDrill, and never send your password or card details.
+          Please include the email address you use for HackLynx, and never send your password or card details.
         </p>
       </section>
 

@@ -14,7 +14,7 @@ async function structuredData(page: Page) {
 test("homepage describes the Organization", async ({ page }) => {
   await page.goto("/");
   const org = (await structuredData(page)).find((item) => item["@type"] === "Organization");
-  expect(org?.name).toBe("CyberDrill");
+  expect(org?.name).toBe("HackLynx");
   expect(org?.description).toMatch(/\S/);
 });
 
@@ -23,7 +23,7 @@ test("a path page describes a Course", async ({ page }) => {
   const course = (await structuredData(page)).find((item) => item["@type"] === "Course");
   expect(course?.name).toMatch(/Windows/);
   expect(new URL(course!.url!).pathname).toBe("/path/windows-administration");
-  expect(course?.provider?.name).toBe("CyberDrill");
+  expect(course?.provider?.name).toBe("HackLynx");
 });
 
 test("a lesson page has a BreadcrumbList ending at the lesson", async ({ page }) => {

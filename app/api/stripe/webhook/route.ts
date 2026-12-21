@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     });
     if (!response.ok) return text("Could not read the subscription", 502);
     const row = subscriptionRow(await response.json(), new Date());
-    if (!row) return text("Ignored: no CyberDrill account on this subscription", 200);
+    if (!row) return text("Ignored: no HackLynx account on this subscription", 200);
 
     const supabase = createAdminClient();
     const { data: existing, error: readError } = await supabase

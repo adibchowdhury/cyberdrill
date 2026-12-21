@@ -9,7 +9,7 @@ export type DecisionResult = MergeResult;
 const GITHUB = `https://api.github.com/repos/${HQ_REPO}`;
 
 /**
- * Whether the person calling is the owner: signed in to CyberDrill with the email set in
+ * Whether the person calling is the owner: signed in to HackLynx with the email set in
  * HQ_OWNER_EMAIL (server only). Anyone can reach a server action by a direct POST, so this is checked
  * on every call.
  */
@@ -49,7 +49,7 @@ export async function mergePullRequest(number: number, sha: string): Promise<Mer
     return { ok: false, error: "That is not a pull request this page knows." };
   }
   const who = await caller();
-  if (who === "signed out") return { ok: false, error: "Sign in to CyberDrill to merge from here.", signIn: true };
+  if (who === "signed out") return { ok: false, error: "Sign in to HackLynx to merge from here.", signIn: true };
   if (who !== "owner") return { ok: false, error: "Only the owner can merge pull requests." };
 
   const token = process.env.HQ_GITHUB_TOKEN;
@@ -86,7 +86,7 @@ export async function decideIdea(path: string, decision: "approved" | "declined"
     return { ok: false, error: "That is not an idea this page knows." };
   }
   const who = await caller();
-  if (who === "signed out") return { ok: false, error: "Sign in to CyberDrill to decide from here.", signIn: true };
+  if (who === "signed out") return { ok: false, error: "Sign in to HackLynx to decide from here.", signIn: true };
   if (who !== "owner") return { ok: false, error: "Only the owner can approve or decline ideas." };
 
   const token = process.env.HQ_GITHUB_TOKEN;
@@ -117,7 +117,7 @@ export async function decideIdea(path: string, decision: "approved" | "declined"
 export async function setAgentsOn(on: boolean): Promise<MergeResult> {
   if (typeof on !== "boolean") return { ok: false, error: "That is not a setting this page knows." };
   const who = await caller();
-  if (who === "signed out") return { ok: false, error: "Sign in to CyberDrill to change this.", signIn: true };
+  if (who === "signed out") return { ok: false, error: "Sign in to HackLynx to change this.", signIn: true };
   if (who !== "owner") return { ok: false, error: "Only the owner can turn the agents off or on." };
 
   const token = process.env.HQ_GITHUB_TOKEN;

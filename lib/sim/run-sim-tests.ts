@@ -2984,7 +2984,7 @@ test("learner completes the domain project in PowerShell", () => {
   ];
   for (const step of steps) state = run(state, "ps", step).state;
   assert.deepEqual(domainTasks(state), { role: true, dns: true, promote: true, join: false });
-  state = run(state, "ps", '$pw = ConvertTo-SecureString "CyberDrill!2026" -AsPlainText -Force').state;
+  state = run(state, "ps", '$pw = ConvertTo-SecureString "HackLynx!2026" -AsPlainText -Force').state;
   state = run(state, "ps", '$cred = New-Object System.Management.Automation.PSCredential("HARBORLINE\\Administrator", $pw)').state;
   const joined = run(state, "ps", "Add-Computer -ComputerName HQ-FS01,ACC-PC07 -DomainName harborline.local -Credential $cred");
   state = joined.state;
@@ -3007,7 +3007,7 @@ test("Add-Computer -Restart joins and restarts in one step, and a wrong domain p
   state = run(state, "ps", '$cred = New-Object PSCredential("HARBORLINE\\Administrator", $bad)').state;
   assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local -Credential $cred").text, /user name or password is incorrect/);
   assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local -Credential $nope").text, /not a PSCredential/);
-  state = run(state, "ps", '$ok = ConvertTo-SecureString "CyberDrill!2026" -AsPlainText -Force').state;
+  state = run(state, "ps", '$ok = ConvertTo-SecureString "HackLynx!2026" -AsPlainText -Force').state;
   state = run(state, "ps", '$good = New-Object PSCredential("administrator@harborline.local", $ok)').state;
   state = run(state, "ps", "Add-Computer -ComputerName HQ-FS01,ACC-PC07 -DomainName harborline.local -Credential $good -Restart").state;
   assert.equal(domainTasks(state).join, true);

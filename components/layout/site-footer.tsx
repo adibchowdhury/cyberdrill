@@ -46,7 +46,7 @@ export function SiteFooter() {
           ))}
         </div>
         <div className="mt-10 flex flex-col gap-2 border-t border-line pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 CyberDrill</p>
+          <p>© 2026 HackLynx</p>
           <p>Build skills. Prove skills.</p>
         </div>
       </div>

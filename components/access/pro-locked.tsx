@@ -15,7 +15,7 @@ export function ProLocked({
 }: {
   eyebrow?: string;
   title: string;
-  /** What is locked, for the sentence "<what> is part of CyberDrill Pro." */
+  /** What is locked, for the sentence "<what> is part of HackLynx Pro." */
   what: string;
   backHref: string;
   backLabel: string;

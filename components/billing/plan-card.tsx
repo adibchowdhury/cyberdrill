@@ -13,7 +13,7 @@ export function PlanCard({ pro, subscription }: { pro: boolean; subscription: Ac
   return (
     <section aria-label="Your plan" className="mt-8 flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h2 className="text-base font-semibold">{pro ? "CyberDrill Pro" : "Free plan"}</h2>
+        <h2 className="text-base font-semibold">{pro ? "HackLynx Pro" : "Free plan"}</h2>
         <p className="mt-1 text-sm leading-6 text-muted">{detail}</p>
       </div>
       {subscription ? (

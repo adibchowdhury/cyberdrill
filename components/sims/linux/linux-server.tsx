@@ -14,7 +14,7 @@ import { EditorScreen } from "./editor-screen";
 
 type Line = { prompt: string; command: string; output: string };
 
-const BANNER = "Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-45-generic x86_64)\n\nType commands at the prompt. This is a CyberDrill simulation, not a real server.";
+const BANNER = "Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-45-generic x86_64)\n\nType commands at the prompt. This is a HackLynx simulation, not a real server.";
 
 export function LinuxServer({ path, module, project: projectSlug, title, eyebrow, backHref }: SimulatorProps) {
   const project = useMemo(() => findLinuxProject(path, module, projectSlug), [path, module, projectSlug]);
@@ -113,7 +113,7 @@ export function LinuxServer({ path, module, project: projectSlug, title, eyebrow
           <p className="text-xs text-[#b4bac6]">{eyebrow}</p>
           <h1 className="truncate text-sm font-semibold">{title}</h1>
         </div>
-        <p className="text-xs text-[#b4bac6]">CyberDrill simulation · not affiliated with Canonical, Ubuntu or the Linux Foundation</p>
+        <p className="text-xs text-[#b4bac6]">HackLynx simulation · not affiliated with Canonical, Ubuntu or the Linux Foundation</p>
         <button type="button" onClick={reset} className="inline-flex h-8 items-center gap-1 rounded border border-white/25 px-2 text-xs outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#9ecbff]">
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           Reset server

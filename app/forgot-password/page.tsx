@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/journey/page-header";
 
 export const metadata: Metadata = {
   title: "Forgot password",
-  description: "Request a link to reset your CyberDrill password.",
+  description: "Request a link to reset your HackLynx password.",
 };
 
 export default function ForgotPasswordPage() {
@@ -15,7 +15,7 @@ export default function ForgotPasswordPage() {
         <PageHeader
           eyebrow="Account"
           title="Forgot password"
-          description="Enter the email for your CyberDrill account."
+          description="Enter the email for your HackLynx account."
         />
         <Suspense fallback={<p className="mt-6 text-sm text-muted">Loading…</p>}>
           <ForgotPasswordForm />
