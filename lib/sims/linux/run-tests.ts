@@ -3514,5 +3514,141 @@ test("mount project: the common mistakes are not accepted", () => {
   assert.equal(mountStatus(archive)[7], true);
 });
 
-console.log(`linux simulator: ${passed} tests passed`);
 
+
+const nfsProject = findLinuxProject("linux-administration", "network-storage-iscsi-multipath-nfs", "recover-nfs-clients-that-hang-on-ls");
+const nfsStart = () => startingMachine(nfsProject);
+const nfsStatus = (state: MachineState) => nfsProject!.tasks.map((task) => task.check(state));
+const NFS_LOOK = ["nfsstat -m", "rpcinfo -p nfs1.example.com", "showmount -e nfs1.example.com", "ps -eo pid,stat,wchan:20,cmd | awk '$2 ~ /D/'"];
+const NFS_FREE = ["sudo kill -9 4120 4388 4391", "sudo umount /mnt/reports"];
+const NFS_MOUNT = "sudo mount -t nfs4 -o vers=4.2,hard,timeo=600,retrans=2 nfs1.example.com:/export/reports /mnt/reports";
+const NFS_PROVE = ["nfsstat -m", "ls /mnt/reports"];
+
+test("nfs: a fresh machine has a hung hard mount and three stuck processes, and completes nothing", () => {
+  assert.ok(nfsProject);
+  assert.deepEqual(nfsStatus(nfsStart()), [false, false, false, false]);
+  assert.deepEqual(nfsStatus(createMachine()), [false, false, false, false]);
+  const nfsstat = out("nfsstat -m", nfsStart());
+  assert.match(nfsstat, /^\/mnt\/reports from nfs1\.example\.com:\/export\/reports\n Flags:\trw,relatime,vers=4\.2,rsize=1048576,wsize=1048576,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=192\.0\.2\.21,local_lock=none,addr=192\.0\.2\.10\n$/);
+  assert.match(out("mount -t nfs4", nfsStart()), /nfs1\.example\.com:\/export\/reports on \/mnt\/reports type nfs4 \(rw,relatime,vers=4\.2/);
+  const ps = out("ps -eo pid,stat,wchan:20,cmd | awk '$2 ~ /D/'", nfsStart());
+  assert.match(ps, /4120 D\s+nfs_wait_bit_killable\s+ls --color=auto \/mnt\/reports/);
+  assert.match(ps, /4388 D\s+nfs_wait_bit_killable\s+\/opt\/finance\/bin\/export-totals/);
+  assert.equal(ps.trim().split("\n").length, 3);
+});
+
+test("nfs: rpcinfo and showmount fail while the server is down, ping still works", () => {
+  const rpc = run(["rpcinfo -p nfs1.example.com"], nfsStart());
+  assert.equal(rpc.code, 1);
+  assert.equal(rpc.out, "rpcinfo: can't contact portmapper: RPC: Remote system error - Connection refused\n");
+  const show = run(["showmount -e nfs1.example.com"], nfsStart());
+  assert.equal(show.code, 1);
+  assert.match(show.out, /Port mapper failure - Unable to receive: errno 111 \(Connection refused\)/);
+  assert.match(out("ping -c 2 nfs1.example.com", nfsStart()), /2 packets transmitted, 2 received, 0% packet loss/);
+  assert.match(out("ping -c 1 nope.example.com", nfsStart()), /Name or service not known/);
+});
+
+test("nfs: ls on the hung mount never returns and leaves another process in state D", () => {
+  const before = run(["ps -eo pid,stat,cmd | grep -c ' D '"], nfsStart()).out;
+  const hung = run(["ls /mnt/reports"], nfsStart());
+  assert.equal(hung.code, 130);
+  assert.match(hung.out, /still waiting, in state D/);
+  assert.match(out("ps -eo pid,stat,wchan:20,cmd | awk '$2 ~ /D/'", hung.state), /ls \/mnt\/reports/);
+  assert.notEqual(run(["ps -eo pid,stat,cmd | grep -c ' D '"], hung.state).out, before);
+  // df, cat and cd-then-ls hang the same way; commands that stay away from the mount do not.
+  assert.equal(run(["df"], nfsStart()).code, 130);
+  assert.equal(run(["cat /mnt/reports/README.txt"], nfsStart()).code, 130);
+  assert.equal(run(["cd /mnt/reports", "ls"], nfsStart()).code, 130);
+  assert.equal(run(["ls /etc"], nfsStart()).code, 0);
+});
+
+test("nfs: a plain umount of the hung mount is busy, then root is required, then -f works", () => {
+  assert.match(run(["umount /mnt/reports"], nfsStart()).out, /must be superuser/);
+  const busy = run(["sudo umount /mnt/reports"], nfsStart());
+  assert.equal(busy.code, 32);
+  assert.match(busy.out, /umount\.nfs4: \/mnt\/reports: device is busy/);
+  const forced = run(["sudo umount -f /mnt/reports", "nfsstat -m"], nfsStart());
+  assert.equal(forced.out, "");
+  assert.equal(procsDStates(forced.state), 0);
+  // A lazy unmount detaches the mount but the stuck processes stay stuck.
+  const lazy = run(["sudo umount -l /mnt/reports"], nfsStart());
+  assert.equal(procsDStates(lazy.state), 3);
+  assert.match(run(["rpcinfo -p nfs1.example.com"], lazy.state).out, /can't contact portmapper/);
+});
+
+function procsDStates(state: MachineState) {
+  return (state.procs ?? []).filter((p) => p.state === "D").length;
+}
+
+test("nfs: killing the waiters needs sudo for root's job; the server returns once the clients let go", () => {
+  const some = run(["kill -9 4120 4391"], nfsStart());
+  assert.equal(procsDStates(some.state), 1);
+  assert.match(run(["kill -9 4388"], nfsStart()).out, /Operation not permitted/);
+  const freed = run(["sudo kill -9 4388"], some.state);
+  assert.equal(procsDStates(freed.state), 0);
+  // The mount is still dead until it is detached: the server stays down.
+  assert.equal(run(["rpcinfo -p nfs1.example.com"], freed.state).code, 1);
+  const detached = run(["sudo umount /mnt/reports"], freed.state);
+  assert.equal(detached.code, 0);
+  assert.match(out("rpcinfo -p nfs1.example.com", detached.state), /100003\s+4\s+tcp\s+2049\s+nfs/);
+  assert.match(out("showmount -e nfs1.example.com", detached.state), /Export list for nfs1\.example\.com:\n\/export\/reports 192\.0\.2\.0\/24\n/);
+});
+
+test("nfs: mount errors match mount.nfs4", () => {
+  const free = run(NFS_FREE, nfsStart()).state;
+  assert.match(out("mount -t nfs4 nfs1.example.com:/export/reports /mnt/reports", free), /must be superuser/);
+  assert.match(out("sudo mount -t nfs4 nfs9.example.com:/export/reports /mnt/reports", free), /Failed to resolve server nfs9\.example\.com/);
+  assert.match(out("sudo mount -t nfs4 nfs1.example.com:/export/reports /mnt/nowhere", free), /mount point \/mnt\/nowhere does not exist/);
+  assert.match(out("sudo mount -t nfs4 nfs1.example.com:/export/secret /mnt/reports", free), /access denied by server while mounting nfs1\.example\.com:\/export\/secret/);
+  assert.match(run(["sudo mkdir /mnt/other", "sudo mount -t nfs4 nfs1.example.com:/export/reports /mnt/other"], nfsStart()).out, /Connection refused/);
+  const mounted = run([NFS_MOUNT], free).state;
+  assert.match(out("sudo mount -t nfs4 nfs1.example.com:/export/reports /mnt/reports", mounted), /busy or already mounted/);
+});
+
+test("nfs project: a learner who does the work passes every task", () => {
+  const state = run([...NFS_LOOK, ...NFS_FREE, NFS_MOUNT, ...NFS_PROVE], nfsStart()).state;
+  assert.deepEqual(nfsStatus(state), [true, true, true, true]);
+  assert.match(out("ls /mnt/reports", state), /2026\s+month-end-totals\.csv\s+README\.txt|2026\s+README\.txt\s+month-end-totals\.csv/);
+  assert.match(out("cat /mnt/reports/month-end-totals.csv", state), /^account,total/);
+  assert.match(out("nfsstat -m", state), /hard,proto=tcp,timeo=600,retrans=2/);
+  // Forcing the unmount instead of killing the waiters also works.
+  const forced = run([...NFS_LOOK, "sudo umount -f /mnt/reports", NFS_MOUNT, ...NFS_PROVE], nfsStart()).state;
+  assert.deepEqual(nfsStatus(forced), [true, true, true, true]);
+  // The work survives a reload.
+  assert.deepEqual(nfsStatus(parseLinux(serializeLinux(state))!), [true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(nfsStart()))!;
+  assert.match(out("rpcinfo -p nfs1.example.com", reloaded), /can't contact portmapper/);
+  assert.equal(run(["ls /mnt/reports"], reloaded).code, 130);
+});
+
+test("nfs project: the common mistakes are not accepted", () => {
+  // Changing things without looking first.
+  const blind = run([...NFS_FREE, NFS_MOUNT, ...NFS_PROVE], nfsStart()).state;
+  assert.deepEqual(nfsStatus(blind), [false, true, true, true]);
+  // Only looking at the mount, not at the server or the stuck processes.
+  assert.equal(nfsStatus(run(["nfsstat -m", ...NFS_FREE], nfsStart()).state)[0], false);
+  // A lazy unmount leaves the three stuck processes, so the clients are not free.
+  const lazy = run([...NFS_LOOK, "sudo umount -l /mnt/reports"], nfsStart()).state;
+  assert.deepEqual(nfsStatus(lazy), [true, false, false, false]);
+  // Remounting soft, as the note suggested, is not the answer: the export job writes its totals there.
+  const soft = run([...NFS_LOOK, ...NFS_FREE, "sudo mount -t nfs4 -o soft,timeo=100,retrans=2 nfs1.example.com:/export/reports /mnt/reports", ...NFS_PROVE], nfsStart()).state;
+  assert.deepEqual(nfsStatus(soft), [true, true, false, false]);
+  assert.match(out("nfsstat -m", soft), /,soft,/);
+  // Killing the waiters but never detaching the mount leaves the dead mount in place.
+  const nothing = run([...NFS_LOOK, "sudo kill -9 4120 4388 4391"], nfsStart()).state;
+  assert.deepEqual(nfsStatus(nothing), [true, false, false, false]);
+  // Not proving it: no nfsstat -m and no listing after the mount.
+  const unproved = run([...NFS_LOOK, ...NFS_FREE, NFS_MOUNT], nfsStart()).state;
+  assert.deepEqual(nfsStatus(unproved), [true, true, true, false]);
+  // Checking before the mount does not count.
+  const early = run([...NFS_LOOK, ...NFS_FREE, ...NFS_PROVE, NFS_MOUNT], nfsStart()).state;
+  assert.equal(nfsStatus(early)[3], false);
+});
+
+test("nfs: awk supports the simple programs the lessons use", () => {
+  assert.equal(out("echo 'a D c' | awk '$2 ~ /D/'"), "a D c\n");
+  assert.equal(out("echo 'a b c' | awk '$2 ~ /D/'"), "");
+  assert.equal(out("echo 'a b c' | awk '{print $3, $1}'"), "c a\n");
+  assert.match(out("echo x | awk 'BEGIN { x = 1 }'"), /supports a program like/);
+});
+console.log(`linux simulator: ${passed} tests passed`);

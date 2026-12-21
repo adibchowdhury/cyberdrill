@@ -149,7 +149,7 @@ export type Proc = {
   user: string;
   nice: number;
   /** R running, S sleeping, I idle kernel thread, T stopped, Z zombie. */
-  state: "R" | "S" | "I" | "T" | "Z";
+  state: "R" | "S" | "I" | "T" | "Z" | "D";
   /** Extra ps STAT letters, such as "s" (session leader), "l" (threads) or "+" (foreground). */
   flags: string;
   /** CPU use in percent of one core, the way ps and top report it. */
@@ -162,6 +162,8 @@ export type Proc = {
   /** CPU seconds used so far. */
   secs: number;
   cmd: string;
+  /** The kernel function a sleeping process waits in (ps -o wchan). */
+  wchan?: string;
   /** Signals this process handles or ignores itself (never KILL or STOP). */
   ignores?: string[];
   /** The CPU use to give back when a stopped process continues. */
@@ -217,6 +219,8 @@ export type MachineState = {
   boots?: { mounted: string[]; emergency: boolean }[];
   /** Every `mount -a`: how many boots had happened, whether it was clean, and the mount points of the fstab lines that were usable. */
   mountRuns?: { at: number; ok: boolean; targets: string[] }[];
+  /** NFS client state, when the project uses it. */
+  nfs?: NfsState;
   /** Set only inside `sh -c` and scripts, so error messages read like the dash shell's. */
   shellName?: "sh";
 };
@@ -230,4 +234,15 @@ export type Schedule = {
   edit?: { user: string; tmp: string };
   /** What crontab printed when the editor closed, shown with the next command's output. */
   notice?: string;
+};
+
+/** One NFS mount on the client. Whether it is hung follows from the server being down. */
+export type NfsMount = { source: string; target: string; opts: string[] };
+
+export type NfsState = {
+  /** The NFS server answers on its RPC and NFS ports. */
+  serverUp: boolean;
+  mounts: NfsMount[];
+  /** Set when a hung mount was detached, so the server can finish its check and come back. */
+  released: boolean;
 };

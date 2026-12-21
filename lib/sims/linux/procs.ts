@@ -676,6 +676,7 @@ const COLUMNS: Record<string, Col> = {
   "%cpu": { head: "%CPU", width: 4, get: (p) => p.cpu.toFixed(1) },
   "%mem": { head: "%MEM", width: 4, get: (p) => ((p.rss / TOTAL_MEM_KIB) * 100).toFixed(1) },
   stat: { head: "STAT", width: 4, left: true, get: statOf },
+  wchan: { head: "WCHAN", width: 20, left: true, get: (p) => p.wchan ?? "-" },
   s: { head: "S", width: 1, left: true, get: (p) => p.state },
   cmd: { head: "CMD", width: 0, left: true, get: (p) => p.cmd },
   comm: { head: "COMMAND", width: 0, left: true, get: commOf },
@@ -710,7 +711,8 @@ export function parsePs(state: MachineState, args: string[]): PsSpec | Result {
   const addCols = (text: string): Result | null => {
     spec.cols ??= [];
     for (const raw of text.split(/[,\s]+/).filter(Boolean)) {
-      const [name, ...headParts] = raw.split("=");
+      const [rawName, ...headParts] = raw.split("=");
+      const name = rawName.replace(/:\d+$/, "");
       const key = ALIAS[name.toLowerCase()] ?? name.toLowerCase();
       const col = COLUMNS[key];
       if (!col || (name.toLowerCase() === "command" && false)) {
