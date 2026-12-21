@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-21T03:56:00Z
-updated: 2026-12-21T04:00:00Z
-finished: 2026-12-21T04:00:00Z
-task: Health check, sprint list complete
+# [site-health] working
+started: 2026-12-21T04:56:25Z
+updated: 2026-12-21T04:56:25Z
+task: Health check of main, live site, links, dependencies
 
-- 2026-12-21T04:00:00Z main green, audit clean, no pull request needed.
+- 2026-12-21T04:56:25Z Started the run; sprint list complete, normal duties
