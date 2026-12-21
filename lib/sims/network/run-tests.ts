@@ -1877,3 +1877,4 @@ test("the switch project is registered and its tasks point at real lessons", () 
 });
 
 console.log(`Network simulator: ${passed} tests passed.`);
+import "./builder/run-apps-tests";

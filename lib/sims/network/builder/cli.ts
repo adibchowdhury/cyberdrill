@@ -2,6 +2,7 @@ import { formatIp, networkOf, parseIp, prefixOf } from "../addressing";
 import { fullPortName, isHost, isL3, portsOf, shortPort } from "./catalog";
 import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parseIp6, parsePrefix6, ping6, send6, sameNet6, networkOf6, slaacAddresses, ZONE } from "./ipv6";
 import type { Ping6Result } from "./ipv6";
+import { runAppCommand } from "./apps";
 import { addressed, linkUp, pingResult, send } from "./sim";
 import type { Outcome, PingResult } from "./sim";
 import type { BDevice, BuilderState, CommandResult, Iface } from "./types";
@@ -199,6 +200,8 @@ export function runHost(state: BuilderState, device: BDevice, line: string): Com
     const result = pingResult(state, device.id, dst);
     return { state: record(state, device.id, target, result.ok), output: hostTrace(state, device, target, dst), code: 0 };
   }
+  const app = runAppCommand(state, device, line);
+  if (app) return app;
   return { state, output: `'${tokens[0]}' is not recognized as an internal or external command,\noperable program or batch file.\n`, code: 1 };
 }
 
