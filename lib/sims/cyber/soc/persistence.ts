@@ -18,7 +18,7 @@ export function acceptSaved(value: unknown, project: string): SocState | null {
   if (!Array.isArray(state.viewed) || !Array.isArray(state.searches) || !Array.isArray(state.rules)) return null;
   if (!isRecord(state.verdicts) || !isRecord(state.findings)) return null;
   if (typeof state.lastQuery !== "string" || typeof state.note !== "string" || typeof state.nextRuleId !== "number" || typeof state.pcapFilter !== "string") return null;
-  return state;
+  return { ...state, findings: { ...state.findings, zero: typeof state.findings.zero === "string" ? state.findings.zero : "" } };
 }
 
 const key = (owner: string, project: string) => `${storageKey(owner, project, SOC_STATE_VERSION)}:soc`;

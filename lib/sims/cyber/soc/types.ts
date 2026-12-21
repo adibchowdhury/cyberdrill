@@ -89,7 +89,10 @@ export type SearchSummary = {
   matched: number;
 };
 
-export type Findings = { ip: string; account: string; failures: string; control: string };
+export type Findings = { ip: string; account: string; failures: string; control: string; /** The machine where the attack started. Older saved work may not have it. */ zero?: string };
+
+/** Labels for the findings tab. A field is shown only when its label is given. */
+export type FindingsForm = { intro: string; zero?: string; ip?: string; account?: string; failures?: string; controlLegend: string };
 
 export type SocState = {
   version: number;
@@ -140,6 +143,10 @@ export type SocProject = {
   scenario: SocScenario;
   /** Tabs this ticket uses. */
   tabs: SocTab[];
+  /** Findings tab labels. Without it the tab asks the SSH investigation questions. */
+  findingsForm?: FindingsForm;
+  /** Search box wording for tickets that search more than one host. */
+  siem?: { label: string; placeholder: string };
   /** Choices for the closing control question. */
   controls: { id: string; label: string }[];
   tasks: SocTask[];

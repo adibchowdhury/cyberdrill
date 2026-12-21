@@ -21,6 +21,7 @@ import { investigateAReportedPhish } from "../phish/project";
 import type { PhishProject } from "../phish/types";
 import { investigateRepeatedSshFailures } from "../soc/project";
 import type { SocProject } from "../soc/types";
+import { briefTheTeamOnRansomware } from "../soc/ransomware";
 import { buildASafePracticeLab } from "../lab/project";
 import type { LabProject } from "../lab/types";
 import type { CyberProject } from "../types";
@@ -36,7 +37,7 @@ const linuxHardenProjects: LinuxHardenProject[] = [secureANewLinuxServer];
 const firewallProjects: FirewallProject[] = [reviewAFirewallRuleSet];
 const loggingProjects: LoggingProject[] = [turnOnUsefulEndpointLogs];
 const phishProjects: PhishProject[] = [investigateAReportedPhish];
-const socProjects: SocProject[] = [investigateRepeatedSshFailures];
+const socProjects: SocProject[] = [investigateRepeatedSshFailures, briefTheTeamOnRansomware];
 const labProjects: LabProject[] = [buildASafePracticeLab];
 
 export function findCyberProject(path: string, phase: string, module: string, slug: string) {
