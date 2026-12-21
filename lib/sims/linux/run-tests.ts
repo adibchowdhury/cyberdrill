@@ -4382,4 +4382,68 @@ test("raid project: the common mistakes are not accepted", () => {
 });
 
 
+const bootP = findLinuxProject("linux-administration", "the-boot-process-and-grub", "recover-a-server-that-will-not-boot-to-multi-user");
+const bootStart = () => startingMachine(bootP);
+const bootStatus = (state: MachineState) => bootP!.tasks.map((task) => task.check(state));
+const BOOT_BAD = "3c7a5b2e-1f4d-4a0e-9b6c-8d2e5a1f7c9";
+const BOOT_GOOD = "3c7a5b2e-1f4d-4a0e-9b6c-8d2e5a1f7c90";
+const BOOT_LOOK = ["sudo journalctl -xb", "lsblk -f", "cat /etc/fstab"];
+const BOOT_ROOT = "e6b1d4f8-2c7a-4b39-9d05-8f3a6c1e5b70";
+const bootFstab = (data: string) =>
+  `echo "UUID=${BOOT_ROOT} / ext4 errors=remount-ro 0 1" | sudo tee /etc/fstab && echo "UUID=1A2B-3C4D /boot/efi vfat umask=0077 0 1" | sudo tee -a /etc/fstab && echo "${data}" | sudo tee -a /etc/fstab`;
+const BOOT_FIX = ["sudo mount -o remount,rw /", bootFstab(`UUID=${BOOT_GOOD} /data ext4 defaults 0 2`)];
+const BOOT_NOTE = `echo "The /data line in fstab had a truncated UUID (the last character was missing), so systemd waited for a missing device and dropped to emergency mode. I corrected the UUID of /data in /etc/fstab, tested it and rebooted." > root-cause.txt`;
+const BOOT_ALL = [...BOOT_LOOK, ...BOOT_FIX, "sudo findmnt --verify", "sudo mount -a", "sudo reboot", BOOT_NOTE];
+
+test("boot project: the machine starts in emergency mode with a broken fstab line", () => {
+  assert.ok(bootP);
+  assert.deepEqual(bootStatus(bootStart()), [false, false, false, false, false, false, false]);
+  assert.match(out("cat /etc/fstab", bootStart()), new RegExp(`UUID=${BOOT_BAD} +/data`));
+  assert.match(out("lsblk -f", bootStart()), new RegExp(`sdc1 +ext4 +1\\.0 +appdata +${BOOT_GOOD}`));
+  assert.match(out("sudo journalctl -xb", bootStart()), /Timed out waiting for device/);
+  assert.match(out("sudo journalctl -xb", bootStart()), /Dependency failed for local-fs\.target/);
+  assert.match(out("findmnt /", bootStart()), /ro,relatime/);
+  assert.match(out("sudo findmnt --verify", bootStart()), /data/);
+});
+
+test("boot project: a learner who reads the logs, fixes the UUID, tests and reboots completes it", () => {
+  const done = run(BOOT_ALL, bootStart());
+  assert.deepEqual(bootStatus(done.state), [true, true, true, true, true, true, true]);
+  assert.match(out("findmnt /data", done.state), /\/dev\/sdc1/);
+  assert.match(out("findmnt /", done.state), /rw,relatime/);
+  const restored = parseLinux(serializeLinux(done.state));
+  assert.ok(restored);
+  assert.deepEqual(bootStatus(restored), [true, true, true, true, true, true, true]);
+});
+
+test("boot project: after sudo reboot the learner is back in their own home", () => {
+  assert.equal(out("pwd", run(["sudo reboot"], bootStart()).state), "/home/student\n");
+});
+
+test("boot project: the common mistakes do not pass", () => {
+  // Rebooting without fixing the file stays in emergency mode.
+  const unfixed = run([...BOOT_LOOK, "sudo reboot"], bootStart()).state;
+  assert.deepEqual(bootStatus(unfixed), [true, true, false, false, false, false, false]);
+  // Commenting the line out boots, but does not bring /data back.
+  const commented = run([...BOOT_LOOK, "sudo mount -o remount,rw /", bootFstab(`#UUID=${BOOT_BAD} /data ext4 defaults 0 2`), "sudo reboot"], bootStart()).state;
+  const statusC = bootStatus(commented);
+  assert.equal(statusC[3], false);
+  assert.equal(statusC[5], false);
+  // nofail on the broken line lets the server boot with the data missing.
+  const nofail = run([...BOOT_LOOK, "sudo mount -o remount,rw /", bootFstab(`UUID=${BOOT_BAD} /data ext4 defaults,nofail 0 2`), "sudo reboot"], bootStart()).state;
+  assert.equal(bootStatus(nofail)[3], false);
+  assert.equal(bootStatus(nofail)[5], false);
+  // Formatting the disk to get a "clean" UUID is not a repair: the filesystem changes and the checks refuse it.
+  const formatted = run([...BOOT_LOOK, "sudo mount -o remount,rw /", "sudo mkfs.ext4 -L appdata /dev/sdc1", "sudo blkid /dev/sdc1"], bootStart()).state;
+  assert.equal(bootStatus(formatted)[3], false);
+  // A fixed file that was never tested or rebooted does not complete those steps.
+  const fixedOnly = run([...BOOT_LOOK, ...BOOT_FIX], bootStart()).state;
+  assert.deepEqual(bootStatus(fixedOnly), [true, true, true, true, false, false, false]);
+  // A note that does not name the cause does not count.
+  const vague = run([...BOOT_ALL.slice(0, -1), 'echo "fixed it, all good now" > root-cause.txt'], bootStart()).state;
+  assert.equal(bootStatus(vague)[6], false);
+  // A failed command does not count as reading the logs.
+  assert.equal(bootStatus(run(["sudo journalctl --bogus"], bootStart()).state)[0], false);
+});
+
 console.log(`linux simulator: ${passed} tests passed`);
