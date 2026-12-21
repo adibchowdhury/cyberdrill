@@ -18,7 +18,7 @@ export function initialState(slug: string, rules = SSH_RULES): SocState {
     rules: rules.map((rule) => ({ ...rule })),
     nextRuleId: Math.max(0, ...rules.map((rule) => rule.id)) + 1,
     ruleMessage: "",
-    findings: { ip: "", account: "", failures: "", control: "" },
+    findings: { ip: "", account: "", failures: "", control: "", zero: "" },
     note: "",
     completedAt: null,
   };
