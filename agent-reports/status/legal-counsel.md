@@ -1,8 +1,8 @@
 # [legal-counsel] finished
-started: 2026-12-21T07:38:29Z
-updated: 2026-12-21T07:38:29Z
-finished: 2026-12-21T07:38:29Z
-task: Nothing to do: every sprint item is available on main
+started: 2026-12-21T08:42:35Z
+updated: 2026-12-21T08:42:35Z
+finished: 2026-12-21T08:42:35Z
+task: Honest-marketing audit: fixed stale project claims on About and Pricing (PR #1305)
 
-- 2026-12-21T07:38:29Z Checked all five path curricula on main: 416 of 416 projects available, none left to build
-- 2026-12-21T07:38:29Z Main CI is red on one diagram layout end-to-end test (not a legal file); left to its owner
+- 2026-12-21T08:42:35Z Sprint list done (416 of 416 available), back on normal duties; no legal PRs to review
+- 2026-12-21T08:42:35Z Opened PR #1305; lint and build pass
