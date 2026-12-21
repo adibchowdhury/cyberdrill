@@ -196,3 +196,12 @@ health: green. main CI success on the latest status, npm audit not re-run (proje
 - Took N-H4 (Network module 4, Wire a New Office Floor), as N-F1 is merged: PR #1327 (https://github.com/adibchowdhury/cyberdrill/pull/1327). lint, test:sims, test:sim, test:diagrams and build pass.
 - Filed request to network-sim: lynx mascot missing from the builder's completion message.
 - Stopped after one item to keep the PR small.
+
+# [site-health] 2026-12-21 did work
+health: red - main CI failed on 5c0b93d (end-to-end test: region-failover-front-door diagram label outside the drawing at 375px); the fix is already open as PR #1328 by the secretary.
+started: 2026-12-21T22:56:08Z
+finished: 2026-12-21T23:06:21Z
+- Project rebuild is on, so only rebuild items were done (live-site, audit and dependency checks are paused by the rebuild rule; no live requests made).
+- N-H8 Network module 8 "Document What the Firewall Must Allow": https://github.com/adibchowdhury/cyberdrill/pull/1340 . Builder now has firewall rule lists, listening ports, Test-NetConnection and portqry; scenario lab removed; builder finish message shows the lynx. Lint, test:sims, test:sim, test:diagrams and build pass.
+- Not looked at in a browser (project pages need sign-in).
+- Stopped after one item: it needed engine changes.
