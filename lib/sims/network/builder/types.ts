@@ -1,0 +1,63 @@
+/**
+ * The network builder: devices the learner places, cables they run between named ports, and the
+ * configuration they type. Plain and serializable; changed only through `engine.ts`.
+ */
+export const BUILDER_VERSION = 1;
+
+export type DeviceKind = "pc" | "server" | "switch" | "router" | "firewall";
+export type CableType = "straight" | "crossover" | "serial" | "fibre";
+export type PortMode = "access" | "trunk";
+
+export type Iface = {
+  /** Layer 3 address, for hosts, routers and firewalls. */
+  ip: string;
+  mask: string;
+  /** Routers and firewalls start with every interface shut down, as real ones do. */
+  shutdown: boolean;
+  /** Switch ports only. */
+  mode: PortMode;
+  vlan: number;
+};
+
+export type Route = { network: string; mask: string; next: string };
+
+export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan";
+
+export type BDevice = {
+  id: string;
+  kind: DeviceKind;
+  name: string;
+  /** Canvas position, 0 to 100 in both directions. */
+  x: number;
+  y: number;
+  ifaces: Record<string, Iface>;
+  /** Hosts: the default gateway. */
+  gateway: string;
+  /** Routers and firewalls: static routes. */
+  routes: Route[];
+  /** Switches: the VLAN database, VLAN id to name. */
+  vlans: Record<string, string>;
+  /** Routers, firewalls and switches: the command-line session. */
+  session: { mode: CliMode; iface: string | null };
+  /** True for devices the scenario places that the learner cannot remove. */
+  fixed: boolean;
+};
+
+export type Cable = { id: string; type: CableType; a: { device: string; port: string }; b: { device: string; port: string } };
+
+export type PingRecord = { from: string; to: string; ok: boolean };
+
+export type BuilderState = {
+  version: number;
+  project: string;
+  devices: BDevice[];
+  cables: Cable[];
+  nextId: number;
+  /** Every ping or traceroute the learner ran, with whether the destination answered. */
+  tests: PingRecord[];
+  /** Lines entered per device, newest last, for the up-arrow key. */
+  history: Record<string, string[]>;
+  ticket: { collapsed: boolean };
+};
+
+export type CommandResult = { state: BuilderState; output: string; code: number };

@@ -9,6 +9,7 @@ import { findLinuxProject } from "@/lib/sims/linux/projects";
 import { hasCyberProject } from "@/lib/sims/cyber/projects";
 import { NetworkLab } from "@/components/sims/network/network-lab";
 import { findNetworkProject } from "@/lib/sims/network/projects";
+import { findBuilderProject } from "@/lib/sims/network/builder/projects";
 import { ScenarioLab } from "@/components/sims/scenario/scenario-lab";
 import { findScenarioProject } from "@/lib/sims/scenario/projects";
 
@@ -59,7 +60,7 @@ const simulators: PathSimulator[] = [
   },
   {
     path: "network-engineering",
-    hasProject: (_phase, module, project) => findNetworkProject("network-engineering", module, project) !== null,
+    hasProject: (_phase, module, project) => findNetworkProject("network-engineering", module, project) !== null || findBuilderProject("network-engineering", module, project) !== null,
     Simulator: NetworkLab,
   },
 ];

@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { brandLogo } from "@/lib/brand";
 import { pageContainerClass } from "@/components/layout/page-container";
 
 const columns = [
@@ -26,7 +28,20 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-line bg-background">
       <div className={`${pageContainerClass} py-12`}>
-        <div className="grid gap-8 sm:grid-cols-2">
+        <div className="grid gap-8 sm:grid-cols-3">
+          <div>
+            <Link href="/" className="inline-flex rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              <Image
+                src={brandLogo.headerOnDark}
+                alt="HackLynx home"
+                width={brandLogo.width}
+                height={brandLogo.height}
+                unoptimized
+                className="h-9 w-auto"
+              />
+            </Link>
+            <p className="mt-3 max-w-xs text-sm text-muted">Learn IT and cybersecurity by doing the work.</p>
+          </div>
           {columns.map((column) => (
             <nav key={column.title} aria-label={column.title}>
               <p className="text-sm font-semibold text-foreground">{column.title}</p>

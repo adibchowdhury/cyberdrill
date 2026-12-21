@@ -11,6 +11,10 @@ import { NAT_HOSTS } from "@/lib/sims/network/nat";
 import { LAYERS_USERS, setFinding } from "@/lib/sims/network/layers";
 import { networkOwnerId, networkStorageKey, parseNetwork, serializeNetwork } from "@/lib/sims/network/persistence";
 import { findNetworkProject } from "@/lib/sims/network/projects";
+import { findBuilderProject } from "@/lib/sims/network/builder/projects";
+import { FIXED_TOPOLOGIES, layoutFixed } from "./fixed-topology";
+import { NetworkBuilder } from "./network-builder";
+import { TopologyCanvas } from "./topology-canvas";
 import type { DeviceId, LabId, MachineState } from "@/lib/sims/network/types";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
@@ -76,7 +80,7 @@ function emptyLines(lab: LabId): Record<string, Line[]> {
   return Object.fromEntries(DEVICES_BY_LAB[lab].map((item) => [item.id, [] as Line[]]));
 }
 
-export function NetworkLab({ path, module, project: projectSlug, title, eyebrow, backHref }: SimulatorProps) {
+function FixedNetworkLab({ path, module, project: projectSlug, title, eyebrow, backHref }: SimulatorProps) {
   const project = useMemo(() => findNetworkProject(path, module, projectSlug), [path, module, projectSlug]);
   const lab: LabId = project?.lab ?? "slow-flat";
   const devices = DEVICES_BY_LAB[lab];
@@ -171,6 +175,8 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
   const done = project.tasks.filter((task) => task.check(state)).length;
   const complete = done === project.tasks.length;
   const current = devices.find((item) => item.id === device) ?? devices[0];
+  const topology = FIXED_TOPOLOGIES[lab];
+  const positions = layoutFixed(topology);
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-[#0f1115] text-[#e6e6e6]">
@@ -190,6 +196,21 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <section aria-label={`Command line of ${current.label}`} className="flex min-h-0 flex-1 flex-col" onClick={() => field.current?.focus()}>
+          {topology ? (
+            <div className="shrink-0 border-b border-white/15 p-3" onClick={(event) => event.stopPropagation()}>
+              <TopologyCanvas
+                nodes={topology.nodes.map((node) => ({ id: node.id, label: node.label, kind: node.kind, x: positions[node.id].x, y: positions[node.id].y, detail: node.open ? "open its command line" : "fixed device", muted: !node.open }))}
+                links={topology.links.map(([a, b]) => ({ id: `${a}-${b}`, a, b, state: "fixed" as const }))}
+                selected={device}
+                onSelect={(id) => {
+                  if (devices.some((item) => item.id === id)) choose(id as DeviceId);
+                }}
+                label="Fixed network diagram. Select a highlighted device to open its command line."
+                className="h-40"
+              />
+              <p className="mt-1 text-xs text-[#8a93a5]">This office network is already built and cabled. Select a device with a command line to work on it.</p>
+            </div>
+          ) : null}
           <div role="tablist" aria-label="Devices" className="flex gap-1 border-b border-white/15 bg-[#13161c] px-3 pt-2">
             {devices.map((item) => (
               <button
@@ -443,4 +464,11 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
       </div>
     </div>
   );
+}
+
+/** The path's lab screen: a network the learner builds, or one of the fixed offices. */
+export function NetworkLab(props: SimulatorProps) {
+  const builder = findBuilderProject(props.path, props.module, props.project);
+  if (builder) return <NetworkBuilder {...props} builder={builder} />;
+  return <FixedNetworkLab {...props} />;
 }

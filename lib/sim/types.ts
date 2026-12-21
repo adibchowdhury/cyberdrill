@@ -603,7 +603,7 @@ export type TimeState = { machines: TimeMachine[]; diagnosed: boolean };
 
 // The replication topology of an existing domain, seen from a server that is joining it as a new
 // domain controller: sites, subnets, site links, the domain controllers and who holds the FSMO roles.
-export type AdTopologyDc = { name: string; ip: string; site: string; gc: boolean };
+export type AdTopologyDc = { name: string; ip: string; site: string; gc: boolean; os?: string };
 export type AdTopology = {
   forest: string;
   netbios: string;
@@ -613,6 +613,9 @@ export type AdTopology = {
   dcs: AdTopologyDc[];
   fsmo: Record<"SchemaMaster" | "DomainNamingMaster" | "PDCEmulator" | "RIDMaster" | "InfrastructureMaster", string>;
   secrets: Record<string, string>;
+  // Functional levels; a topology without them is at the Windows Server 2025 levels.
+  domainMode?: string;
+  forestMode?: string;
 };
 
 export type DirectoryState = {

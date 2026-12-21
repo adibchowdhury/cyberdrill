@@ -30,6 +30,10 @@ const CMDLETS = new Set([
   "move-addirectoryserver",
   "move-addirectoryserveroperationmasterrole",
   "set-adobject",
+  "set-addomainmode",
+  "set-adforestmode",
+  "uninstall-addsdomaincontroller",
+  "invoke-command",
 ]);
 const NATIVE = new Set(["repadmin", "dcdiag", "nltest", "netdom"]);
 const SECURE = /^\$(\w+)\s*=\s*ConvertTo-SecureString\s+(?:"([^"]*)"|'([^']*)')\s+-AsPlainText\s+-Force\s*$/i;
@@ -53,6 +57,7 @@ export function isTopologyNative(statement: string) {
 export function isTopologyStatement(state: MachineState, statement: string) {
   if (!state.topology) return false;
   const text = statement.trim();
+  if (firstWord(text) === "invoke-command") return /-ComputerName\s+\S+/i.test(text) && /\bUninstall-ADDSDomainController\b/i.test(text);
   return SECURE.test(text) || CMDLETS.has(firstWord(text)) || isTopologyNative(text);
 }
 
@@ -290,7 +295,7 @@ function dcItem(topology: AdTopology, dc: AdTopologyDc): Item {
     IsReadOnly: "False",
     Name: upper(dc.name),
     NTDSSettingsObjectDN: ntdsDn(topology, dc),
-    OperatingSystem: "Windows Server 2025 Standard",
+    OperatingSystem: dc.os ?? "Windows Server 2025 Standard",
     OperationMasterRoles: `{${held.join(", ")}}`,
     Site: dc.site,
   };
@@ -460,7 +465,7 @@ function getDomain(state: MachineState, tail: string | undefined): TopologyResul
   const item: Item = {
     DistinguishedName: root,
     DNSRoot: topology.forest,
-    DomainMode: "Windows2025Domain",
+    DomainMode: topology.domainMode ?? "Windows2025Domain",
     Forest: topology.forest,
     InfrastructureMaster: host(topology.fsmo.InfrastructureMaster),
     Name: topology.netbios.toLowerCase(),
@@ -479,7 +484,7 @@ function getForest(state: MachineState, tail: string | undefined): TopologyResul
     ApplicationPartitions: `{DC=ForestDnsZones,${domainDn(topology.forest)}, DC=DomainDnsZones,${domainDn(topology.forest)}}`,
     DomainNamingMaster: host(topology.fsmo.DomainNamingMaster),
     Domains: `{${topology.forest}}`,
-    ForestMode: "Windows2025Forest",
+    ForestMode: topology.forestMode ?? "Windows2025Forest",
     GlobalCatalogs: `{${topology.dcs.filter((dc) => dc.gc).map((dc) => host(dc.name)).join(", ")}}`,
     Name: topology.forest,
     RootDomain: topology.forest,
@@ -543,6 +548,93 @@ function setObject(state: MachineState, rest: string): TopologyResult {
   const options = rest.match(/-Replace\s+@\{\s*options\s*=\s*['"]?(\d+)['"]?\s*\}/i);
   if (!options) return { state, lines: ["Set-ADObject : This simulation only changes the NTDS Settings options value, for example -Replace @{options='1'}."] };
   return { state: withTopology(state, (t) => (findDc(t, dc.name)!.gc = (Number(options[1]) & 1) === 1)), lines: [] };
+}
+
+// ---- functional levels and demotion ---------------------------------------------------------------
+
+const LEVELS = ["Windows2008R2", "Windows2012", "Windows2012R2", "Windows2016", "Windows2025"];
+
+function levelOf(mode: string) {
+  return LEVELS.findIndex((level) => mode.startsWith(level));
+}
+
+function dcLevel(dc: AdTopologyDc) {
+  return /2025/.test(dc.os ?? "2025") ? 4 : /2016|2019/.test(dc.os ?? "") ? 3 : 2;
+}
+
+function setMode(state: MachineState, rest: string, kind: "Domain" | "Forest"): TopologyResult {
+  const topology = state.topology!;
+  const cmdlet = `Set-AD${kind}Mode`;
+  const identity = identityOf(rest);
+  if (!identity) return { state, lines: [missingParam(cmdlet, "Identity")] };
+  if (!eq(strip(identity), topology.forest) && !(kind === "Domain" && eq(strip(identity), domainDn(topology.forest)))) return { state, lines: [`${cmdlet} : Cannot find an object with identity: '${identity}' under: '${domainDn(topology.forest)}'.`] };
+  const asked = param(rest, `${kind}Mode`);
+  if (!asked) return { state, lines: [missingParam(cmdlet, `${kind}Mode`)] };
+  const mode = strip(asked);
+  const level = levelOf(mode);
+  if (level < 0 || !new RegExp(`${kind}$`, "i").test(mode)) return { state, lines: [`${cmdlet} : Cannot bind parameter '${kind}Mode'. Cannot convert value "${mode}" to type "Microsoft.ActiveDirectory.Management.AD${kind}Mode". Use a name such as Windows2025${kind}.`] };
+  const currentName = kind === "Domain" ? (topology.domainMode ?? "Windows2025Domain") : (topology.forestMode ?? "Windows2025Forest");
+  if (level < levelOf(currentName)) return { state, lines: [`${cmdlet} : The functional level cannot be lowered. The ${kind.toLowerCase()} is already at ${currentName}.`] };
+  if (level === levelOf(currentName)) return { state, lines: [`${cmdlet} : The ${kind.toLowerCase()} is already at ${currentName}.`] };
+  if (topology.dcs.some((dc) => dcLevel(dc) < level)) {
+    return { state, lines: [`${cmdlet} : The functional level of the ${kind.toLowerCase()} cannot be raised to ${mode}, because there are domain controllers in the ${kind.toLowerCase()} that run an older release and do not support it.`] };
+  }
+  if (kind === "Forest" && levelOf(topology.domainMode ?? "Windows2025Domain") < level) return { state, lines: [`${cmdlet} : The forest functional level cannot be raised to ${mode} until the domain functional level has been raised to the same release.`] };
+  const apply = withTopology(state, (t) => {
+    if (kind === "Domain") t.domainMode = mode;
+    else t.forestMode = mode;
+  });
+  const skip = /-Confirm\s*:\s*\$false/i.test(rest) || flag(rest, "Force");
+  if (skip) return { state: apply, lines: [] };
+  return {
+    state,
+    lines: [],
+    confirm: { prompt: `Confirm\nAre you sure you want to perform this action?\nPerforming the operation "${cmdlet}" on target "${topology.forest}".\n[Y] Yes  [A] Yes to All  [N] No  [L] No to All  [S] Suspend  [?] Help (default is "Y"): `, action: { type: "replace", state: apply } },
+  };
+}
+
+function demote(state: MachineState, rest: string, target: AdTopologyDc, remote: boolean): TopologyResult {
+  const topology = state.topology!;
+  const PRE = "Uninstall-ADDSDomainController : Verification of prerequisites for Domain Controller demotion failed.";
+  const fail = (text: string): TopologyResult => ({ state, lines: [`${PRE} ${text}`] });
+  const inline = rest.match(/-LocalAdministratorPassword\s+\(\s*ConvertTo-SecureString\s+(?:"([^"]*)"|'([^']*)')/i);
+  const variable = param(rest, "LocalAdministratorPassword")?.match(/^\$(?:using:)?(\w+)$/i);
+  const password = inline ? (inline[1] ?? inline[2] ?? "") : variable ? topology.secrets[variable[1].toLowerCase()] : undefined;
+  if (password === undefined) return { state, lines: [missingParam("Uninstall-ADDSDomainController", "LocalAdministratorPassword").replace("System.String", "System.Security.SecureString")] };
+  if (topology.dcs.length === 1) return fail("This is the last domain controller in the domain. Demoting it would delete the domain.");
+  if (!strongPassword(password)) return fail("The local Administrator password does not meet the complexity requirements. Use at least 8 characters from three of: lowercase, uppercase, digits and symbols.");
+  const held = ROLES.filter((role) => eq(topology.fsmo[role], target.name));
+  const others = topology.dcs.filter((dc) => dc !== target);
+  if (held.length > 0 && !flag(rest, "DemoteOperationMasterRole")) return fail(`${upper(target.name)} holds the operations master roles ${held.join(", ")}. Move them to another domain controller first, or add -DemoteOperationMasterRole.`);
+  if (target.gc && !others.some((dc) => dc.gc)) return fail(`${upper(target.name)} is the only Global Catalog server. Make another domain controller a Global Catalog first, or logons will fail.`);
+  if (!flag(rest, "Force")) return fail("Confirmation is required. Add -Force to run the demotion without a prompt.");
+  const next = structuredClone(state);
+  const t = next.topology!;
+  const moveTo = others.find((dc) => dc.gc) ?? others[0];
+  for (const role of held) t.fsmo[role] = moveTo.name;
+  t.dcs = t.dcs.filter((dc) => !eq(dc.name, target.name));
+  const lines = ["The server was demoted and removed from the domain controllers.", ...(held.length > 0 ? [`The operations master roles ${held.join(", ")} were transferred to ${upper(moveTo.name)}.`] : [])];
+  if (remote) return { state: next, lines: lines.map((line) => `[${upper(target.name)}] ${line}`) };
+  return { state: next, lines, restart: true };
+}
+
+function uninstall(state: MachineState, text: string): TopologyResult {
+  const topology = state.topology!;
+  const remoteName = text.match(/^invoke-command\b[^{]*-ComputerName\s+("[^"]*"|'[^']*'|[^\s,{]+)/i);
+  const block = text.match(/\{([\s\S]*)\}/);
+  const body = (block ? block[1] : text).trim();
+  if (!/^invoke-command/i.test(text)) {
+    const own = findDc(topology, state.hostname);
+    if (!own) return { state, lines: ["Uninstall-ADDSDomainController : This computer is not a domain controller."] };
+    return demote(state, text.replace(/^\S*/, ""), own, false);
+  }
+  const name = strip(remoteName![1]);
+  const dc = findDc(topology, name);
+  if (!dc) return { state, lines: [`[${name}] Connecting to remote server ${name} failed with the following error message : WinRM cannot process the request because the server name cannot be resolved to a domain controller.`] };
+  const command = body.match(/Uninstall-ADDSDomainController\b([\s\S]*)$/i);
+  if (!command) return { state, lines: [] };
+  if (eq(dc.name, state.hostname)) return demote(state, command[1], dc, false);
+  return demote(state, command[1], dc, true);
 }
 
 // ---- promoting the server -------------------------------------------------------------------------
@@ -714,6 +806,7 @@ export function topologyStatement(state: MachineState, statement: string, now: s
     return first === "get-addomain" ? getDomain(state, tail) : getForest(state, tail);
   }
   if (first === "install-addsdomaincontroller") return promote(state, rest, now);
+  if (first === "uninstall-addsdomaincontroller" || first === "invoke-command") return uninstall(state, text);
   switch (first) {
     case "get-adreplicationsite":
       return getSites(state, rest, tail);
@@ -737,6 +830,10 @@ export function topologyStatement(state: MachineState, statement: string, now: s
       return moveRoles(state, rest);
     case "set-adobject":
       return setObject(state, rest);
+    case "set-addomainmode":
+      return setMode(state, rest, "Domain");
+    case "set-adforestmode":
+      return setMode(state, rest, "Forest");
     default:
       return null;
   }
