@@ -3777,7 +3777,196 @@ test("network: state survives a reload", () => {
   assert.match(after.out, /^default via 192\.168\.10\.1 dev ens33 proto static/);
 });
 
-console.log(`linux simulator: ${passed} tests passed`);
+const backupP = findLinuxProject("linux-administration", "backups-and-archives", "set-up-and-prove-a-nightly-backup");
+const backupStart = () => startingMachine(backupP);
+const backupStatus = (state: MachineState) => backupP!.tasks.map((task) => task.check(state));
+const SSH_E = "-e 'ssh -i /root/.ssh/backup_key'";
+const BK = "backup@backup01:/srv/backups/web01";
+const BK_KEY = ["sudo ssh-keygen -t ed25519 -f /root/.ssh/backup_key -N ''", "sudo ssh-copy-id -i /root/.ssh/backup_key.pub backup@backup01"];
+const BK_DRY = [`sudo rsync -avn ${SSH_E} /home/ ${BK}/2026-12-16/`];
+const BK_FIRST = [`sudo rsync -a ${SSH_E} /home/ ${BK}/2026-12-16/`];
+const BK_SUM = ["sudo sha256sum /home/hana/forms/onboarding-checklist.odt"];
+const BK_SECOND = ["sudo rm /home/hana/forms/onboarding-checklist.odt", `sudo rsync -a --delete --link-dest=/srv/backups/web01/2026-12-16 ${SSH_E} /home/ ${BK}/2026-12-17/`];
+const BK_RESTORE = ["mkdir /tmp/restore", `sudo rsync -av ${SSH_E} ${BK}/2026-12-16/hana/forms/onboarding-checklist.odt /tmp/restore/`];
+const BK_COMPARE = ["sudo sha256sum /tmp/restore/onboarding-checklist.odt"];
+const BK_CRON_LINE = `30 1 * * * /usr/bin/flock -n /run/backup.lock rsync -a --delete --link-dest=/srv/backups/web01/latest -e 'ssh -i /root/.ssh/backup_key' /home/ ${BK}/$(date +%F)/ >> /var/log/backup.log 2>&1`;
+const BK_CRON = [`echo "${BK_CRON_LINE}" > /tmp/new-cron.txt`, "sudo crontab /tmp/new-cron.txt"];
+const BK_ETC = ["sudo tar -cJf /var/backups/etc-2026-12.tar.xz /etc", "tar -tJf /var/backups/etc-2026-12.tar.xz | head -3"];
+
+test("backup project: the starting machine has Dan's draft and a nested mirror on backup01", () => {
+  assert.ok(backupP);
+  assert.equal(backupStatus(backupStart()).some(Boolean), false);
+  assert.match(out("sudo crontab -l", backupStart()), /rsync -a --delete \/home backup@backup01/);
+  assert.equal(out("date +%F"), "2026-12-16\n");
+  assert.equal(out("date +%Y/%m/%d_%H:%M"), "2026/12/16_08:30\n");
+  assert.equal(run(["ls /srv/backups"], backupStart()).code, 2);
+});
+
+test("backup project: ssh-keygen, ssh-copy-id and the login rules", () => {
+  const made = run(BK_KEY.slice(0, 1), backupStart());
+  assert.match(made.out, /^Generating public\/private ed25519 key pair\.\nYour identification has been saved in \/root\/\.ssh\/backup_key\nYour public key has been saved in \/root\/\.ssh\/backup_key\.pub\nThe key fingerprint is:\nSHA256:\S{43} root@lab01\n/);
+  assert.match(out("sudo ls -l /root/.ssh", made.state), /-rw------- 1 root +root .* backup_key\n-rw-r--r-- 1 root +root .* backup_key\.pub/);
+  assert.match(out("sudo cat /root/.ssh/backup_key.pub", made.state), /^ssh-ed25519 AAAA\S+ root@lab01\n$/);
+  assert.match(run(BK_KEY.slice(0, 1), made.state).out, /already exists\.\nOverwrite \(y\/n\)\?/);
+  assert.equal(run(["ssh-keygen -t ed25519"], backupStart()).code, 1);
+  // Before the key is installed the server says no, and so does rsync.
+  const denied = run(["sudo ssh -i /root/.ssh/backup_key backup@backup01 ls /srv"], made.state);
+  assert.equal(denied.code, 255);
+  assert.match(denied.out, /backup@backup01: Permission denied \(publickey,password\)\./);
+  const refused = run([`sudo rsync -a ${SSH_E} /home/ ${BK}/2026-12-16/`], made.state);
+  assert.equal(refused.code, 255);
+  assert.match(refused.out, /Permission denied \(publickey,password\)\.\nrsync: connection unexpectedly closed \(0 bytes received so far\) \[sender\]\nrsync error: unexplained error \(code 255\)/);
+  assert.match(run(["sudo ssh-copy-id -i /root/.ssh/backup_key.pub backup@backup01"], backupStart()).out, /No identities found/);
+  const installed = run(BK_KEY, backupStart());
+  assert.match(installed.out, /Number of key\(s\) added: 1/);
+  assert.match(run(BK_KEY.slice(1), installed.state).out, /All keys were skipped because they already exist/);
+  // A loose private key is refused, as OpenSSH does.
+  const loose = run(["sudo chmod 644 /root/.ssh/backup_key", "sudo ssh -i /root/.ssh/backup_key backup@backup01 ls /srv"], installed.state);
+  assert.match(loose.out, /UNPROTECTED PRIVATE KEY FILE!/);
+  assert.equal(loose.code, 255);
+  assert.match(run(["sudo ssh backup@backup01 ls /srv"], installed.state).out, /Permission denied/);
+  assert.match(run(["sudo ssh -i /root/.ssh/backup_key stranger@nowhere ls"], installed.state).out, /Could not resolve hostname nowhere/);
+  assert.equal(out("sudo ssh -i /root/.ssh/backup_key backup@backup01 ls /srv/backups/web01", installed.state), "home\n");
+  assert.equal(out("sudo ssh -i /root/.ssh/backup_key backup@backup01 hostname", installed.state), "backup01\n");
+  assert.match(run(["sudo ssh -i /root/.ssh/backup_key backup@backup01"], installed.state).out, /one command per ssh call/);
+});
+
+test("backup project: rsync trailing slash, dry run, delete and link-dest", () => {
+  const ready = run(BK_KEY, backupStart()).state;
+  const dry = run(BK_DRY, ready);
+  assert.equal(dry.code, 0);
+  assert.match(dry.out, /^sending incremental file list\n\.\/\ndan\/\ndan\/private-notes\.txt\ndan\/runbook\.md\nhana\/\nhana\/forms\/\nhana\/forms\/onboarding-checklist\.odt\n/);
+  assert.match(dry.out, /sent [\d,]+ bytes  received [\d,]+ bytes  [\d,.]+ bytes\/sec\ntotal size is [\d,]+  speedup is [\d.]+ \(DRY RUN\)\n$/);
+  assert.equal(out("sudo ssh -i /root/.ssh/backup_key backup@backup01 ls /srv/backups/web01", dry.state), "home\n");
+  // Dan's form: no trailing slash on the source nests a home folder.
+  const nested = run([`sudo rsync -a ${SSH_E} /home ${BK}/2026-12-16/`, "sudo ssh -i /root/.ssh/backup_key backup@backup01 ls /srv/backups/web01/2026-12-16"], ready);
+  assert.equal(nested.out, "home\n");
+  const flat = run([...BK_FIRST, "sudo ssh -i /root/.ssh/backup_key backup@backup01 ls /srv/backups/web01/2026-12-16"], ready);
+  assert.equal(flat.out, "dan  hana  priya  student\n");
+  // A second run with nothing changed sends nothing.
+  const again = run([`sudo rsync -av ${SSH_E} /home/ ${BK}/2026-12-16/`], flat.state);
+  assert.doesNotMatch(again.out, /onboarding/);
+  // Hard links: unchanged files share an inode, the deleted one is gone from the new snapshot.
+  const second = run([...BK_SUM, ...BK_SECOND], flat.state);
+  assert.equal(second.code, 0);
+  const inodes = out("sudo ssh -i /root/.ssh/backup_key backup@backup01 ls -li /srv/backups/web01/2026-12-16/priya/notes.txt /srv/backups/web01/2026-12-17/priya/notes.txt", second.state).split("\n").filter(Boolean).map((line) => line.split(/\s+/)[0]);
+  assert.equal(inodes.length, 2);
+  assert.equal(inodes[0], inodes[1]);
+  assert.match(out("sudo ssh -i /root/.ssh/backup_key backup@backup01 ls /srv/backups/web01/2026-12-17/hana/forms", second.state), /^$/);
+  assert.match(out("sudo ssh -i /root/.ssh/backup_key backup@backup01 ls /srv/backups/web01/2026-12-16/hana/forms", second.state), /onboarding-checklist\.odt/);
+  // As an ordinary user rsync cannot read what only root may read.
+  const ordinary = run([`rsync -a -e 'ssh -i /home/student/.ssh/k' /home/ ${BK}/x/`], ready);
+  assert.equal(ordinary.code, 255);
+  assert.match(run(["ssh-keygen -t ed25519 -f /home/student/.ssh/k -N ''", "ssh-copy-id -i /home/student/.ssh/k.pub backup@backup01", `rsync -a -e 'ssh -i /home/student/.ssh/k' /home/ ${BK}/x/`], ready).out, /Permission denied \(13\)[\s\S]*some files\/attrs were not transferred \(see previous errors\) \(code 23\)/);
+  // A local copy, excludes and errors.
+  assert.match(run(["rsync -a /nowhere /tmp/"], ready).out, /link_stat "\/nowhere" failed: No such file or directory \(2\)/);
+  assert.match(run(["rsync -a /etc/hosts"], ready).out, /requires a destination/);
+  assert.match(run(["rsync -a /home/priya /tmp"], ready).out, /opendir "\/home\/priya" failed: Permission denied \(13\)/);
+  assert.equal(run(["sudo rsync -a /home/priya /tmp"], ready).out, "");
+  assert.equal(out("sudo ls /tmp/priya", run(["sudo rsync -a --exclude=report.odt /home/priya /tmp"], ready).state), "notes.txt\n");
+  assert.match(run(["sudo rsync -a /home/priya/ /tmp/p/", "sudo ls /tmp/p"], ready).out, /notes\.txt/);
+  assert.match(run(["sudo rsync /home/priya /tmp/"], ready).out, /skipping directory priya/);
+});
+
+test("backup project: tar create, list, extract and the mistakes it warns about", () => {
+  const start = backupStart();
+  const made = run(["sudo tar -cJf /var/backups/etc.tar.xz /etc"], start);
+  assert.equal(made.code, 0);
+  assert.equal(made.out, "tar: Removing leading `/' from member names\n");
+  assert.match(out("tar -tJf /var/backups/etc.tar.xz", made.state), /^etc\/\netc\//);
+  assert.match(out("tar -tf /var/backups/etc.tar.xz", made.state), /etc\/hostname/);
+  assert.match(out("tar -tvJf /var/backups/etc.tar.xz", made.state), /^drwxr-xr-x root\/root +0 2026-12-16 08:30 etc\/\n/);
+  assert.match(out("tar -tzf /var/backups/etc.tar.xz", made.state), /gzip: stdin: not in gzip format\ntar: Child returned status 1/);
+  assert.equal(run(["tar -xzf /var/backups/etc.tar.xz"], made.state).code, 2);
+  // Not root: the shadow file cannot be read, so the archive misses it and tar says so.
+  const plain = run(["tar -cJf /tmp/etc.tar.xz /etc"], start);
+  assert.equal(plain.code, 2);
+  assert.match(plain.out, /tar: etc\/shadow: Cannot open: Permission denied/);
+  assert.doesNotMatch(out("tar -tf /tmp/etc.tar.xz", plain.state), /etc\/shadow/);
+  // -f in the middle of the bundle makes the next letter the file name.
+  const wrong = run(["cd /tmp", "tar -cfz notes.tgz /home/priya/notes.txt", "ls"], start);
+  assert.match(wrong.out, /(^|\n)z\n/);
+  // Extraction goes where -C says.
+  const restored = run(["sudo tar -czf /tmp/priya.tgz -C /home priya", "mkdir /tmp/r", "tar -xzf /tmp/priya.tgz -C /tmp/r priya/notes.txt", "ls -R /tmp/r"], start);
+  assert.match(restored.out, /^\/tmp\/r:\npriya\n\n\/tmp\/r\/priya:\nnotes\.txt\n$/);
+  assert.match(run(["sudo tar -czf /tmp/p.tgz -C /home priya", "tar -xzf /tmp/p.tgz -C /tmp/nowhere"], start).out, /Cannot open: No such file or directory/);
+  assert.match(run(["sudo tar -czf /tmp/p.tgz -C /home priya", "tar -xzf /tmp/p.tgz priya/ghost"], start).out, /priya\/ghost: Not found in archive/);
+  assert.match(run(["tar -czf"], start).out, /Cowardly refusing to create an empty archive|Refusing/);
+  assert.match(run(["tar -cz /home/priya"], start).out, /Refusing to write archive contents to terminal/);
+  assert.match(run(["tar -t"], start).out, /Refusing to read archive contents from terminal/);
+  assert.match(run(["tar /etc"], start).out, /You must specify one of the/);
+  assert.match(run(["tar -cf /tmp/x.tar /nonexistent"], start).out, /Cannot stat: No such file or directory/);
+  // Excludes and a file that is itself archived inside a folder.
+  assert.doesNotMatch(out("tar -tf /tmp/e.tar", run(["sudo tar -cf /tmp/e.tar --exclude='*.odt' -C /home priya"], start).state), /report\.odt/);
+});
+
+test("backup project: flock runs the command and creates the lock file", () => {
+  const ready = run(BK_KEY, backupStart()).state;
+  const locked = run([`sudo flock -n /run/backup.lock rsync -a ${SSH_E} /home/ ${BK}/2026-12-16/`, "echo $?", "sudo ls /run/backup.lock"], ready);
+  assert.equal(locked.out, "/run/backup.lock\n");
+  assert.equal(run(["sudo flock -n /run/backup.lock true", "echo $?"], backupStart()).out, "0\n");
+  assert.match(run(["sudo flock -n /nodir/x.lock true"], backupStart()).out, /cannot open lock file/);
+  assert.match(run(["sudo flock -n /run/x.lock"], backupStart()).out, /the command is missing/);
+});
+
+test("backup project: a learner completing the project", () => {
+  let state = backupStart();
+  const got: boolean[][] = [];
+  for (const step of [BK_KEY, BK_DRY, BK_FIRST, BK_SUM, BK_SECOND, BK_RESTORE, BK_COMPARE, BK_CRON, BK_ETC]) {
+    state = run(step, state).state;
+    got.push(backupStatus(state));
+  }
+  assert.deepEqual(got[0], [true, true, false, false, false, false, false, false, false, false, false]);
+  assert.deepEqual(got[1], [true, true, true, false, false, false, false, false, false, false, false]);
+  assert.deepEqual(got[2], [true, true, true, true, false, false, false, false, false, false, false]);
+  assert.deepEqual(got[4], [true, true, true, true, true, true, false, false, false, false, false]);
+  assert.deepEqual(got[5], [true, true, true, true, true, true, true, false, false, false, false]);
+  assert.deepEqual(got[6], [true, true, true, true, true, true, true, true, false, false, false]);
+  assert.deepEqual(got[7], [true, true, true, true, true, true, true, true, true, false, false]);
+  assert.deepEqual(got[8], [true, true, true, true, true, true, true, true, true, true, true]);
+  assert.equal(backupP!.tasks.length, 11);
+  // The whole project survives a reload, and restoring did not touch live data.
+  assert.deepEqual(backupStatus(parseLinux(serializeLinux(state))!), got[8]);
+  assert.equal(run(["ls /home/hana/forms"], state).code, 2);
+  assert.match(out("sudo crontab -l", state), /flock -n \/run\/backup\.lock rsync/);
+  assert.equal(out("sudo cat /tmp/restore/onboarding-checklist.odt", state).split("\n")[0], "Onboarding checklist (HR)");
+});
+
+test("backup project: the common mistakes are not accepted", () => {
+  // Dan's draft crontab alone, or a cron line missing any one part, fails the cron check.
+  const withCron = (line: string) => backupStatus(run([`echo "${line}" > /tmp/c.txt`, "sudo crontab /tmp/c.txt"], run(BK_KEY, backupStart()).state).state)[8];
+  assert.equal(withCron(BK_CRON_LINE), true);
+  assert.equal(withCron(BK_CRON_LINE.replace("/usr/bin/flock -n /run/backup.lock ", "")), false);
+  assert.equal(withCron(BK_CRON_LINE.replace("flock -n", "flock")), false);
+  assert.equal(withCron(BK_CRON_LINE.replace(" --link-dest=/srv/backups/web01/latest", "")), false);
+  assert.equal(withCron(BK_CRON_LINE.replace("/home/ ", "/home ")), false);
+  assert.equal(withCron(BK_CRON_LINE.replace("-i /root/.ssh/backup_key", "-i /root/.ssh/other_key")), false);
+  assert.equal(withCron(BK_CRON_LINE.replace(" >> /var/log/backup.log 2>&1", "")), false);
+  assert.equal(withCron(BK_CRON_LINE.replace("2>&1", "")), false);
+  assert.equal(backupStatus(backupStart())[8], false);
+  // A key that was made but never installed does not count; a password-protected route does not exist.
+  assert.deepEqual(backupStatus(run(BK_KEY.slice(0, 1), backupStart()).state).slice(0, 2), [true, false]);
+  // The dry run must come before the real copy.
+  assert.equal(backupStatus(run([...BK_KEY, ...BK_FIRST, ...BK_DRY], backupStart()).state)[2], false);
+  // The nested copy (no trailing slash) is not a snapshot with the folders inside.
+  assert.equal(backupStatus(run([...BK_KEY, `sudo rsync -a ${SSH_E} /home ${BK}/2026-12-16/`], backupStart()).state)[3], false);
+  // A second snapshot without --link-dest shares nothing.
+  const copied = run([...BK_KEY, ...BK_FIRST, ...BK_SUM, "sudo rm /home/hana/forms/onboarding-checklist.odt", `sudo rsync -a --delete ${SSH_E} /home/ ${BK}/2026-12-17/`], backupStart()).state;
+  assert.equal(backupStatus(copied)[5], false);
+  // Restoring over the live folder is not a restore into a separate place.
+  const live = run([...BK_KEY, ...BK_FIRST, ...BK_SUM, ...BK_SECOND, `sudo rsync -av ${SSH_E} ${BK}/2026-12-16/hana/forms/onboarding-checklist.odt /home/hana/forms/`], backupStart()).state;
+  assert.deepEqual(backupStatus(live).slice(6, 8), [false, false]);
+  // Comparing before restoring, or an unchecked restore, is not proof.
+  const unchecked = run([...BK_KEY, ...BK_FIRST, ...BK_SUM, ...BK_SECOND, ...BK_RESTORE], backupStart()).state;
+  assert.deepEqual(backupStatus(unchecked).slice(6, 8), [true, false]);
+  assert.equal(backupStatus(run([...BK_KEY, ...BK_FIRST, ...BK_SECOND], backupStart()).state)[4], false);
+  // An /etc archive made without root misses /etc/shadow; a gzip archive is not the xz archive asked for.
+  assert.equal(backupStatus(run(["tar -cJf /var/backups/etc.tar.xz /etc"], backupStart()).state)[9], false);
+  assert.equal(backupStatus(run(["sudo tar -czf /var/backups/etc.tar.gz /etc"], backupStart()).state)[9], false);
+  assert.equal(backupStatus(run(BK_ETC.slice(0, 1), backupStart()).state)[10], false);
+  assert.equal(backupStatus(run(BK_ETC, backupStart()).state)[10], true);
+});
+
 
 
 const nfsProject = findLinuxProject("linux-administration", "network-storage-iscsi-multipath-nfs", "recover-nfs-clients-that-hang-on-ls");

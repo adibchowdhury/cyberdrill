@@ -1,4 +1,5 @@
 import "./soc/tests";
+import "./lab/tests";
 import "./access/tests";
 import "./attack-map/tests";
 import "./download/tests";
