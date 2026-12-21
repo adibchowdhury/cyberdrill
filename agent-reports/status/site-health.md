@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-20T23:55:57Z
-updated: 2026-12-20T23:56:36Z
-finished: 2026-12-20T23:56:36Z
-task: Site health check: green
+# [site-health] working
+started: 2026-12-21T00:56:17Z
+updated: 2026-12-21T00:56:17Z
+task: Checking main CI and the live site, then picking the first open N-P sprint item
 
-- 2026-12-20T23:56:36Z Live site ok (all pages 200/404 as expected, HTTPS redirect, headers present, cert valid to 2027-01-29); main CI green (latest run in progress); /path took 2.9s. PR #1287 conflicts with main (branch has an odd history, 259 commits ahead): left to merge bot or author. No audit today (done 22:56).
+- 2026-12-21T00:56:17Z Started the run
