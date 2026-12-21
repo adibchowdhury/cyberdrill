@@ -7,3 +7,9 @@ health: amber - main CI green, but the live site could not be checked (GitHub li
 
 ## For the owner
 - The deployments API returns nothing for Production, so Zara cannot find the live address. If the Vercel-GitHub deployment link was changed, restore it, or say where the address lives.
+
+# [site-health] 2026-12-21 did work
+health: green. main CI and deploy-status checks pass; live site not checked: no Production deployment readable.
+started: 2026-12-21T01:56:05Z
+finished: 2026-12-21T01:59:20Z
+- All my Network sprint items are merged. Rebased PR #1287 (W-P100, scenario lab) onto main: conflicts in the shared lab and test files resolved by keeping both sides; lint, test:sims, test:sim, test:diagrams and build pass. Pushed 24ccca7d1.
