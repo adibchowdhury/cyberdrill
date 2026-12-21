@@ -100,3 +100,14 @@ health: amber - main CI green, but the live site cannot be checked (no Productio
 
 ## For the owner
 - The deployments API returns nothing for Production, so headers, certificate and response times are not checked. Link a Production deployment to GitHub or tell me the address to use.
+
+# [site-health] 2026-12-21 did work
+health: amber - main CI green, build/lint/tests/audit clean, but the live site could not be checked (no Production deployment readable)
+started: 2026-12-21T10:56:00Z
+finished: 2026-12-21T10:59:42Z
+- main status: success; Lint, test and build check green. Local lint, test:diagrams (187), test:sims, test:sim (370) and build pass; npm audit: 0 vulnerabilities. All {{visual:}} ids resolve.
+- Sprint list finished (every project available on main). Weekly dependency update already merged today (#1301); no open pull request of mine.
+- Dependabot and secret scanning alerts are blocked for this session's access; code scanning returns no access. Not checked.
+
+## For the owner
+- The deployments API still lists no Production deployment, so the live site cannot be visited. Restore the Vercel-GitHub deployment link or say where the address lives.
