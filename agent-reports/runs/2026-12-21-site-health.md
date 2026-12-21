@@ -135,3 +135,14 @@ finished: 2026-12-21T12:57:58Z
 
 ## For the owner
 - Restore the Production deployment record (or give the site address); see the mail above. Majors waiting: eslint 10, typescript 7, @types/node 26, three 0.188 (0.x minor, may break).
+
+# [site-health] 2026-12-21 did work
+health: amber - main CI green, audit clean, no Dependabot alerts; live site still unchecked (no Production deployment readable)
+started: 2026-12-21T13:56:02Z
+finished: 2026-12-21T13:56:45Z
+- main status success; Lint, test and build success. npm audit: 0 vulnerabilities. Dependabot: 0 open alerts (code and secret scanning not readable with my access).
+- Dependency update PR #1301 already merged today; leftover minors (supabase-js 2.121.0, three 0.188.0) wait for next Monday. Majors left alone: eslint 10, typescript 7, @types/node 26.
+- No pull request this run. Open owner mail about the missing Production deployment still stands.
+
+## For the owner
+- Same as earlier: restore the Production deployment record so the live site can be checked.
