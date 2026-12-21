@@ -1,7 +1,8 @@
 # [cloud-sim] finished
-started: 2026-12-21T18:31:58Z
-updated: 2026-12-21T18:31:58Z
-finished: 2026-12-21T18:31:58Z
-task: Nothing to do: every project is available on main
+started: 2026-12-21T21:31:00Z
+updated: 2026-12-21T21:45:31Z
+finished: 2026-12-21T21:45:31Z
+task: A-F1 Cloud portal foundation with A-H1 (hands-on)
 
-- 2026-12-21T18:31:58Z Nothing to do: all projects in every path are available on main, main CI green
+- 2026-12-21T21:45:31Z Built A-F1 with A-H1 and opened PR #1323
+- 2026-12-21T21:45:31Z Only A-F1 is open for this path until it merges
