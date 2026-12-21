@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-21T16:36:20Z
-updated: 2026-12-21T16:36:20Z
-finished: 2026-12-21T16:36:20Z
+started: 2026-12-21T17:36:22Z
+updated: 2026-12-21T17:36:22Z
+finished: 2026-12-21T17:36:22Z
 task: none
 
-- 2026-12-21T16:36:20Z Nothing to do: project sprint list is done (416 of 416 projects available on main); main CI green; no open request or unchecked backlog item is waiting on a pull request (open flake requests already handled by CI retries on main); Supabase advisors checked last run, unchanged.
+- 2026-12-21T17:36:22Z Nothing to do: project sprint list is done (416 of 416 available); main CI green; Supabase performance advisors clean, security advisors show only the leaked-password setting already mailed to the owner (owner-only).
