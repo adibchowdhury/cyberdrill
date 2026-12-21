@@ -4254,4 +4254,132 @@ test("nic project: the common mistakes are not accepted", () => {
   assert.equal(nicStatus(early)[4], false);
 });
 
+
+const raidProject = findLinuxProject("linux-administration", "software-raid-and-swap", "recover-from-a-failed-disk-in-a-mirror");
+const raidStart = () => startingMachine(raidProject);
+const raidStatus = (state: MachineState) => raidProject!.tasks.map((task) => task.check(state));
+const RAID_LOOK = ["cat /proc/mdstat", "sudo mdadm --detail /dev/md0", "sudo journalctl -k | grep -E 'md0|sdc'", "lsblk -o NAME,SIZE,SERIAL,TYPE"];
+const RAID_SERIAL = ["echo WX41-7731 > ~/pull-request.txt"];
+const RAID_REMOVE = ["sudo mdadm /dev/md0 --fail /dev/sdc1", "sudo mdadm /dev/md0 --remove /dev/sdc1"];
+const RAID_PARTITION = ["sudo sgdisk -R /dev/sdd /dev/sdb", "sudo sgdisk -G /dev/sdd"];
+const RAID_ADD = ["sudo mdadm /dev/md0 --add /dev/sdd1"];
+const RAID_WAIT = ["cat /proc/mdstat", "cat /proc/mdstat", "cat /proc/mdstat", "cat /proc/mdstat", "cat /proc/mdstat", "cat /proc/mdstat", "cat /proc/mdstat"];
+const RAID_MAIL = (address: string) => ["grep -v '^MAILADDR' /etc/mdadm/mdadm.conf > ~/m.conf", `echo 'MAILADDR ${address}' >> ~/m.conf`, "sudo cp ~/m.conf /etc/mdadm/mdadm.conf"];
+const RAID_TEST = "sudo mdadm --monitor --scan --test --oneshot";
+const RAID_ALERTS = [...RAID_MAIL("sysadmins@example.com"), RAID_TEST];
+const RAID_ALL = [...RAID_LOOK, ...RAID_SERIAL, ...RAID_REMOVE, ...RAID_PARTITION, ...RAID_ADD, ...RAID_WAIT, ...RAID_ALERTS];
+
+test("raid: a fresh machine shows a degraded mirror and completes nothing", () => {
+  assert.ok(raidProject);
+  assert.deepEqual(raidStatus(raidStart()), [false, false, false, false, false, false, false]);
+  assert.deepEqual(raidStatus(createMachine()), [false, false, false, false, false, false, false]);
+  const mdstat = out("cat /proc/mdstat", raidStart());
+  assert.match(mdstat, /md0 : active raid1 sdc1\[1\]\(F\) sdb1\[0\]\n\s+52395008 blocks super 1\.2 \[2\/1\] \[U_\]/);
+  const detail = out("sudo mdadm --detail /dev/md0", raidStart());
+  assert.match(detail, /State : clean, degraded/);
+  assert.match(detail, /Failed Devices : 1/);
+  assert.match(detail, /faulty {3}\/dev\/sdc1/);
+  assert.match(out("sudo mdadm --detail --scan", raidStart()), /^ARRAY \/dev\/md0 metadata=1\.2 name=lab01:0 UUID=5b0e8c21:9d3a47f6:a1c2e8b0:3f6d7e94\n$/);
+  assert.match(out("mdadm --detail /dev/md0", raidStart()), /cannot open \/dev\/md0: Permission denied/);
+  const log = out("sudo journalctl -k | grep -E 'md0|sdc'", raidStart());
+  assert.match(log, /md\/raid1:md0: Disk failure on sdc1, disabling device\./);
+  assert.match(out("sudo dmesg | grep sdc", raidStart()), /I\/O error, dev sdc/);
+  const blocks = out("lsblk -o NAME,SIZE,SERIAL,TYPE", raidStart());
+  assert.match(blocks, /sdb {6}50G WX41-7702 {3}disk\n└─sdb1 {3}50G {13}part\n {2}└─md0 {2}50G {13}raid1/);
+  assert.match(blocks, /sdc +50G WX41-7731/);
+  assert.match(blocks, /sdd +50G WX41-7790/);
+});
+
+test("raid: the healthy member cannot be failed or removed", () => {
+  assert.match(out("sudo mdadm /dev/md0 --fail /dev/sdb1", raidStart()), /set device faulty failed for \/dev\/sdb1: {2}Device or resource busy/);
+  assert.match(out("sudo mdadm /dev/md0 --remove /dev/sdb1", raidStart()), /hot remove failed for \/dev\/sdb1: Device or resource busy/);
+  assert.match(out("sudo mdadm /dev/md0 --remove /dev/sdd1", raidStart()), /hot remove failed for \/dev\/sdd1: No such file or directory/);
+  assert.match(out("mdadm /dev/md0 --fail /dev/sdc1", raidStart()), /error opening \/dev\/md0: Permission denied/);
+  assert.match(out("sudo mdadm --create /dev/md1", raidStart()), /not available in this simulator/);
+});
+
+test("raid: adding needs a partition on the new disk, and the rebuild moves on as commands run", () => {
+  const removed = run(RAID_REMOVE, raidStart()).state;
+  assert.match(out("sudo mdadm /dev/md0 --add /dev/sdd1", removed), /Cannot open \/dev\/sdd1: No such file or directory/);
+  const added = run([...RAID_PARTITION, ...RAID_ADD], removed).state;
+  assert.match(out("cat /proc/mdstat", added), /md0 : active raid1 sdd1\[2\] sdb1\[0\]\n\s+52395008 blocks super 1\.2 \[2\/1\] \[U_\]\n\s+\[=+>\.+\] {2}recovery = \d+\.\d% /);
+  assert.match(out("sudo mdadm --detail /dev/md0", added), /State : clean, degraded, recovering/);
+  assert.match(out("sudo mdadm --detail /dev/md0", added), /spare rebuilding {3}\/dev\/sdd1/);
+  assert.match(out("cat /proc/mdstat", run(RAID_WAIT, added).state), /\[2\/2\] \[UU\]/);
+  assert.match(out("sudo journalctl -k | tail -2", run(RAID_WAIT, added).state), /md\/raid1:md0: redundancy restored\./);
+});
+
+test("raid: sgdisk replicates the table, then gives the copy its own GUIDs", () => {
+  assert.match(out("sgdisk -p /dev/sdb", raidStart()), /Problem opening/);
+  const copied = run(["sudo sgdisk -R /dev/sdd /dev/sdb"], raidStart()).state;
+  assert.match(out("sudo sgdisk -p /dev/sdd", copied), /Disk identifier \(GUID\): D3F8B6A1-7E24-4C95-8B0D-61A2F4E9C733/);
+  const randomized = run(["sudo sgdisk -G /dev/sdd"], copied).state;
+  assert.doesNotMatch(out("sudo sgdisk -p /dev/sdd", randomized), /D3F8B6A1/);
+  assert.match(out("sudo sgdisk -p /dev/sdd", randomized), /1 +2048 +104857566 +50\.0 GiB +8300/);
+  assert.match(out("ls /dev/sdd1", randomized), /\/dev\/sdd1/);
+});
+
+test("raid: monitor test needs a mail address", () => {
+  const noMail = run(["grep -v '^MAILADDR' /etc/mdadm/mdadm.conf > ~/m.conf", "sudo cp ~/m.conf /etc/mdadm/mdadm.conf"], raidStart()).state;
+  const result = run([RAID_TEST], noMail);
+  assert.match(result.out, /No mail address or alert command - not monitoring\./);
+  assert.equal(result.code, 1);
+  assert.equal(out("sudo mdadm --monitor --scan --test --oneshot", raidStart()), "");
+});
+
+test("raid project: a learner who does the whole job completes every task, and it survives a reload", () => {
+  const done = run(RAID_ALL, raidStart()).state;
+  assert.deepEqual(raidStatus(done), [true, true, true, true, true, true, true]);
+  assert.match(out("lsblk -o NAME,SERIAL,TYPE", done), /sdd1 +part\n {2}└─md0 +raid1/);
+  assert.match(out("sudo mdadm --detail /dev/md0", done), /State : clean \n +Active Devices : 2/);
+  const reloaded = parseLinux(serializeLinux(done))!;
+  assert.deepEqual(raidStatus(reloaded), [true, true, true, true, true, true, true]);
+  assert.match(out("cat /proc/mdstat", reloaded), /\[2\/2\] \[UU\]/);
+  // A reload in the middle of the rebuild keeps the rebuild going.
+  const mid = parseLinux(serializeLinux(run([...RAID_LOOK, ...RAID_REMOVE, ...RAID_PARTITION, ...RAID_ADD], raidStart()).state))!;
+  assert.match(out("sudo mdadm --detail /dev/md0", mid), /recovering/);
+  assert.deepEqual(raidStatus(run(RAID_WAIT, mid).state).slice(4, 6), [true, true]);
+});
+
+test("raid project: the common mistakes are not accepted", () => {
+  // Changing things before reading the array and the kernel log.
+  const blind = run([...RAID_REMOVE, ...RAID_LOOK, ...RAID_SERIAL, ...RAID_PARTITION, ...RAID_ADD, ...RAID_WAIT, ...RAID_ALERTS], raidStart()).state;
+  assert.equal(raidStatus(blind)[0], false);
+  // Only the array, not the kernel log.
+  assert.equal(raidStatus(run(["cat /proc/mdstat", ...RAID_REMOVE], raidStart()).state)[0], false);
+  // The healthy disk's serial, or both, or no lsblk at all.
+  assert.equal(raidStatus(run([...RAID_LOOK, "echo WX41-7702 > ~/pull-request.txt"], raidStart()).state)[1], false);
+  assert.equal(raidStatus(run([...RAID_LOOK, "echo WX41-7731 WX41-7702 > ~/pull-request.txt"], raidStart()).state)[1], false);
+  assert.equal(raidStatus(run([...RAID_SERIAL], raidStart()).state)[1], false);
+  // Arguments the wrong way round overwrite the healthy disk's table and break the array.
+  const wrongWay = run([...RAID_LOOK, ...RAID_REMOVE, "sudo sgdisk -R /dev/sdb /dev/sdd", ...RAID_PARTITION.slice(1)], raidStart()).state;
+  const status = raidStatus(wrongWay);
+  assert.equal(status[2], false);
+  assert.equal(status[3], false);
+  assert.match(out("cat /proc/mdstat", wrongWay), /\[2\/0\] \[__\]/);
+  // Replicating without new GUIDs leaves two disks with the same identifiers.
+  const sameGuids = run([...RAID_LOOK, ...RAID_REMOVE, "sudo sgdisk -R /dev/sdd /dev/sdb"], raidStart()).state;
+  assert.equal(raidStatus(sameGuids)[3], false);
+  // Adding the whole disk, or re-adding the failed member, is not the fix.
+  const wholeDisk = run([...RAID_LOOK, ...RAID_REMOVE, "sudo mdadm /dev/md0 --add /dev/sdd"], raidStart()).state;
+  assert.equal(raidStatus(wholeDisk)[4], false);
+  const readded = run([...RAID_LOOK, "sudo mdadm /dev/md0 --add /dev/sdc1"], raidStart()).state;
+  assert.equal(raidStatus(readded)[2], false);
+  // Not waiting for the rebuild, or never looking afterwards.
+  const early = run([...RAID_LOOK, ...RAID_SERIAL, ...RAID_REMOVE, ...RAID_PARTITION, ...RAID_ADD], raidStart()).state;
+  assert.deepEqual(raidStatus(early).slice(4, 6), [true, false]);
+  const unseen = run([...RAID_LOOK, ...RAID_SERIAL, ...RAID_REMOVE, ...RAID_PARTITION, ...RAID_ADD, "echo waiting", "echo waiting", "echo waiting", "echo waiting", "echo waiting", "echo waiting", "echo waiting"], raidStart()).state;
+  assert.equal(raidStatus(unseen)[5], false);
+  // Alerts: leaving root, editing the file without testing, or testing without editing.
+  assert.equal(raidStatus(run([RAID_TEST], raidStart()).state)[6], false);
+  assert.equal(raidStatus(run(RAID_MAIL("sysadmins@example.com"), raidStart()).state)[6], false);
+  assert.equal(raidStatus(run([...RAID_MAIL("root"), RAID_TEST], raidStart()).state)[6], false);
+  const noArray = run(["grep -v '^ARRAY' /etc/mdadm/mdadm.conf > ~/n.conf", "sudo cp ~/n.conf /etc/mdadm/mdadm.conf", ...RAID_ALERTS], raidStart()).state;
+  assert.equal(raidStatus(noArray)[6], false);
+  // Editing the address after the test means the test did not prove it.
+  const stale = run([...RAID_ALERTS, ...RAID_MAIL("ops@example.com")], raidStart()).state;
+  assert.equal(raidStatus(stale)[6], false);
+});
+
+
 console.log(`linux simulator: ${passed} tests passed`);

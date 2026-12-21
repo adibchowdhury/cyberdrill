@@ -12,6 +12,7 @@ import { LVM_COMMANDS, runLvmCommand } from "./lvm";
 import { HW_COMMANDS, hwJournal, runHardwareCommand } from "./hardware";
 import { NET_COMMANDS, runNetCommand } from "./net";
 import { BACKUP_COMMANDS, runBackupCommand } from "./backup";
+import { RAID_COMMANDS, raidJournal, runMdadm, runSgdisk } from "./raid";
 import { NFS_COMMANDS, nfsMountLines, runNfsCommand } from "./nfs";
 import { MOUNT_COMMANDS, runMountCommand } from "./mounts";
 import { LAB_COMMANDS, runLabCommand, runSetHostname } from "./lab";
@@ -48,7 +49,7 @@ export const PROGRAMS = [
   "tar", "rsync", "ssh-keygen", "ssh-copy-id", "flock",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan", "mdadm", "sgdisk"];
 
 export function findProgram(state: MachineState, name: string) {
   // With no PATH set, programs are found in the places cron looks.
@@ -1032,6 +1033,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "dmesg":
       return runDmesg(state, args);
     case "journalctl":
+      if (state.raid && args.some((a) => a === "-k" || a === "--dmesg")) return raidJournal(state);
       if (state.hw && args.some((a) => a === "-k" || a === "--dmesg")) return hwJournal(state);
       return runJournalctl(state, args);
     case "logger":
@@ -1265,6 +1267,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
         const net = runNetCommand(state, name, args);
         if (net) return net;
       }
+      if (RAID_COMMANDS.includes(name)) return name === "mdadm" ? runMdadm(state, args) : runSgdisk(state, args);
       if (HW_COMMANDS.includes(name)) {
         const hw = runHardwareCommand(state, name, args);
         if (hw) return hw;

@@ -1,4 +1,5 @@
 import { runHwDmesg } from "./hardware";
+import { raidDmesg, raidHolder } from "./raid";
 import { fail, ok } from "./commands";
 import type { Result } from "./commands";
 import { CLOCK } from "./fs";
@@ -19,7 +20,7 @@ const GIB = 2097152;
 /** Sectors after the last usable one on a GPT disk: the backup entries and the backup header. */
 const GPT_RESERVED = 33;
 
-const hex = (seed: string, length: number) => {
+export const hex = (seed: string, length: number) => {
   let h = 2166136261;
   let out = "";
   let i = 0;
@@ -30,7 +31,7 @@ const hex = (seed: string, length: number) => {
   }
   return out.slice(0, length);
 };
-const guid = (seed: string) => {
+export const guid = (seed: string) => {
   const h = hex(seed, 32).toUpperCase();
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-A${h.slice(17, 20)}-${h.slice(20, 32)}`;
 };
@@ -161,7 +162,7 @@ const COLUMNS: Record<string, Align> = {
   FSAVAIL: "right", "FSUSE%": "right", PARTLABEL: "left", PATH: "left", PTUUID: "left",
 };
 
-type Row = { prefix: string; disk: Disk; part?: Part; lv?: { vg: string; name: string; index: number } };
+type Row = { prefix: string; disk: Disk; part?: Part; lv?: { vg: string; name: string; index: number }; raid?: NonNullable<ReturnType<typeof raidHolder>> };
 
 /** Block-device size of a logical volume, in bytes. */
 function lvBytes(state: MachineState, row: Row) {
@@ -190,7 +191,27 @@ function lvCell(state: MachineState, column: string, row: Row) {
   }
 }
 
+function raidCell(column: string, row: Row) {
+  const md = row.raid!;
+  switch (column) {
+    case "NAME": return `${row.prefix}${md.name}`;
+    case "PATH": return `/dev/${md.name}`;
+    case "MAJ:MIN": return "  9:0  ";
+    case "RM": return "0";
+    case "RO": return "0";
+    case "SIZE": return iec(md.bytes);
+    case "TYPE": return md.level;
+    case "MOUNTPOINTS":
+    case "MOUNTPOINT": return md.mount;
+    case "FSTYPE": return "ext4";
+    case "FSVER": return "1.0";
+    case "UUID": return md.uuid;
+    default: return "";
+  }
+}
+
 function cell(column: string, row: Row, state?: MachineState) {
+  if (row.raid) return raidCell(column, row);
   if (row.lv && state) return lvCell(state, column, row);
   const { disk, part, prefix } = row;
   const minor = part ? disk.minor + part.n : disk.minor;
@@ -264,6 +285,8 @@ export function runLsblk(state: MachineState, args: string[]): Result {
     disk.parts.forEach((part, index) => {
       const last = index === disk.parts.length - 1;
       rows.push({ prefix: last ? "└─" : "├─", disk, part });
+      const holder = raidHolder(state, `/dev/${partName(disk, part)}`);
+      if (holder) rows.push({ prefix: `${last ? "  " : "│ "}└─`, disk, part, raid: holder });
       lvRows(`/dev/${partName(disk, part)}`, last ? "  " : "│ ", disk, part);
     });
     if (!disk.parts.length) lvRows(`/dev/${disk.name}`, "", disk);
@@ -412,6 +435,7 @@ export function runUdevadm(state: MachineState, args: string[]): Result {
 
 export function runDmesg(state: MachineState, args: string[] = []): Result {
   if (!isRoot(state)) return fail("dmesg: read kernel buffer failed: Operation not permitted\n", 1);
+  if (state.raid) return raidDmesg(state, args);
   if (state.hw) return runHwDmesg(state, args);
   const lines: string[] = [];
   let t = 1.2;

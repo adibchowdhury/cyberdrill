@@ -9,6 +9,7 @@ import { SHELL_PID, jobNotices, procsOf, startBackground } from "./procs";
 import { LINUX_STATE_VERSION } from "./types";
 import type { MachineState } from "./types";
 import { hangOnMount } from "./nfs";
+import { refreshRaid } from "./raid";
 
 export function createMachine(): MachineState {
   const user = "student";
@@ -550,7 +551,7 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
 
 const BUILTIN_ONLY = new Set(["umask", "cd", "export", "alias", "unalias", "history", "type", "command", "true", "false", "exit", "source", "clear", "echo", "pwd", "kill", "jobs", "fg", "bg", "disown"]);
 
-const SBIN_NAMES = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "nfsstat", "rpcinfo", "showmount", "adduser", "dpkg-reconfigure", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut"];
+const SBIN_NAMES = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "nfsstat", "rpcinfo", "showmount", "adduser", "dpkg-reconfigure", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "mdadm", "sgdisk"];
 
 /** Runs a command typed with a slash: a program by its full path, or a script the user may execute. */
 function runPath(state: MachineState, name: string, args: string[], stdin: string | null, piped: boolean): Result {
@@ -583,6 +584,7 @@ function dispatch(state: MachineState, name: string, args: string[], stdin: stri
   }
   if (EDITOR_COMMANDS.includes(name)) return openEditor(state, name, args);
   const ctx = { state, stdin, piped, runChild: child };
+  refreshRaid(state);
   const stuck = hangOnMount(state, name, args);
   if (stuck) return stuck;
   const result = runBuiltinOrProgram(ctx, name, args);
