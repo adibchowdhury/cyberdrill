@@ -5,6 +5,7 @@ import "./access/tests";
 import "./attack-map/tests";
 import "./download/tests";
 import "./briefing/tests";
+import "./programme/tests";
 import "./image/tests";
 import "./harden/tests";
 import "./linuxharden/tests";
