@@ -759,6 +759,26 @@ export type RdsState = {
 
 // Hyper-V on one host: the host's settings and physical adapters, virtual switches, virtual machines (with their memory,
 // processors, checkpoints and attached disks) and the virtual disk files. Only machines with state.hyperv use it.
+// A two-node failover cluster seen from one of its nodes: node and vote state, the witness, the clustered roles, the
+// cluster shared volume and the storage repair that follows a restart. Only machines with state.cluster use it.
+export type ClusterNode = { name: string; state: "Up" | "Down" | "Paused" | "Joining" };
+export type ClusterWitness = { type: "None" | "CloudWitness" | "FileShareWitness"; detail: string };
+export type ClusterGroup = { name: string; owner: string };
+export type ClusterState = {
+  name: string;
+  local: string;
+  running: boolean;
+  nodes: ClusterNode[];
+  witness: ClusterWitness;
+  groups: ClusterGroup[];
+  volume: { name: string; friendly: string; owner: string };
+  // Percent of the storage repair done after the cluster formed; 100 when no repair is running.
+  repair: number;
+  // True once a node was taken out of service and brought back with a witness in place and the cluster still up.
+  survivedNodeLoss: boolean;
+  forced: boolean;
+};
+
 export type HyperVSwitch = { name: string; type: "External" | "Internal" | "Private"; netAdapter: string | null; allowManagementOS: boolean };
 export type HyperVCheckpoint = { name: string; created: string };
 export type HyperVMachine = {
@@ -943,6 +963,7 @@ export type MachineState = {
   pki?: PkiState;
   rds?: RdsState;
   hyperv?: HyperVState;
+  cluster?: ClusterState;
   iis?: IisState;
 
   deploy?: DeployState;

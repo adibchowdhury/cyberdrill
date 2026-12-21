@@ -467,21 +467,6 @@ test("Authentication failure lab: the mistakes the lessons warn about are reject
   assert.equal(isCorrect(part("confirm"), "c"), false);
 });
 
-test("cluster quorum lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "software-defined-datacenter-s2d-and-azure-local", "recover-from-lost-cluster-quorum")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Blaming the drives or the mirror, and building the pool instead of adding a witness, are wrong.
-  assert.equal(isCorrect(part("why"), "b"), false);
-  assert.equal(isCorrect(part("witness"), "b"), false);
-  // Synchronous replication over 40 ms, and treating Azure Local as an edition bought once, are wrong.
-  assert.equal(isCorrect(part("replica"), "b"), false);
-  assert.equal(isCorrect(part("local"), ["a", "b", "c", "d", "e"]), false);
-  // Patching the second node while storage is still resyncing is wrong.
-  assert.equal(isCorrect(part("resync"), "b"), false);
-  assert.equal(isCorrect(part("resync"), "d"), false);
-});
-
 test("cloud backup lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "cloud-backup-and-recovery", "protect-servers-with-cloud-backup")!;
   assert.ok(project);
@@ -615,21 +600,6 @@ test("Compliance lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("exception"), ["a", "c", "d"]), false);
   assert.equal(isCorrect(part("evidence"), ["a", "b", "c", "d"]), false);
   assert.equal(isCorrect(part("compensating"), ["a", "b", "c", "d"]), false);
-});
-
-test("cluster quorum lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "software-defined-datacenter-s2d-and-azure-local", "recover-from-lost-cluster-quorum")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Blaming the drives or the mirror, and building the pool instead of adding a witness, are wrong.
-  assert.equal(isCorrect(part("why"), "b"), false);
-  assert.equal(isCorrect(part("witness"), "b"), false);
-  // Synchronous replication over 40 ms, and treating Azure Local as an edition bought once, are wrong.
-  assert.equal(isCorrect(part("replica"), "b"), false);
-  assert.equal(isCorrect(part("local"), ["a", "b", "c", "d", "e"]), false);
-  // Patching the second node while storage is still resyncing is wrong.
-  assert.equal(isCorrect(part("resync"), "b"), false);
-  assert.equal(isCorrect(part("resync"), "d"), false);
 });
 
 test("Application control lab: the mistakes the lessons warn about are rejected", () => {

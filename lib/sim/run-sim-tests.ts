@@ -19,6 +19,8 @@ import { createPrintFileServer } from "./machines/print-file-server";
 import { createPrintServer } from "./machines/print-server";
 import { createCertificateServer } from "./machines/certificate-server";
 import { createHvHost } from "./machines/hv-host";
+import { createClusterNode } from "./machines/cluster-node";
+import { WITNESS_ACCOUNT, WITNESS_KEY } from "./projects/recover-from-lost-cluster-quorum";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
@@ -6394,4 +6396,134 @@ test("a Hyper-V host's state survives being saved and loaded", () => {
   const again = JSON.parse(JSON.stringify(done)) as MachineState;
   assert.deepEqual(Object.values(hvTasks(again)).every(Boolean), true);
   assert.match(run(again, "ps", "Get-VMCheckpoint -VMName HQ-APP02").text, /Before Friday update/);
+});
+
+const CLUSTER_PROJECT = ["windows-administration", "enterprise-infrastructure", "software-defined-datacenter-s2d-and-azure-local", "recover-from-lost-cluster-quorum"] as const;
+
+function clusterTasks(state: MachineState) {
+  return taskStates(findSimProject(...CLUSTER_PROJECT)!, state);
+}
+
+const CL_START = ["Start-ClusterNode -Name HQ-HV01", "Start-ClusterNode -Name HQ-HV02"];
+const CL_WITNESS = `Set-ClusterQuorum -CloudWitness -AccountName ${WITNESS_ACCOUNT} -AccessKey ${WITNESS_KEY}`;
+const CL_WAIT = ["Get-StorageJob", "Get-StorageJob", "Get-StorageJob"];
+const CL_PROOF = ["Suspend-ClusterNode -Name HQ-HV02 -Drain", "Get-ClusterNode", "Resume-ClusterNode -Name HQ-HV02 -Failback Immediate"];
+
+test("the cluster project starts with HQ-CL01 down and every cluster cmdlet refusing to run", () => {
+  const state = createClusterNode();
+  assert.equal(state.hostname, "HQ-HV01");
+  assert.equal(findSimProject(...CLUSTER_PROJECT)?.machine.id, "cluster-node");
+  assert.deepEqual(clusterTasks(state), { running: false, witness: false, storage: false, proof: false });
+  assert.match(run(state, "ps", "Get-ClusterNode").text, /Cluster service is not running/);
+  assert.match(run(state, "ps", CL_WITNESS).text, /Cluster service is not running/);
+  assert.match(run(state, "ps", "Get-Cluster").text, /Cluster service is not running/);
+});
+
+test("starting one node alone does not form the cluster, and -FixQuorum or the second node does", () => {
+  const one = run(createClusterNode(), "ps", "Start-ClusterNode -Name HQ-HV01");
+  assert.match(one.text, /1 of 2 votes/);
+  assert.equal(clusterTasks(one.state).running, false);
+  assert.match(run(one.state, "ps", "Get-ClusterNode").text, /Cluster service is not running/);
+  const both = runLines(one.state, ["Start-ClusterNode -Name HQ-HV02"]);
+  assert.equal(clusterTasks(both).running, true);
+  assert.match(run(both, "ps", "Get-ClusterNode").text, /HQ-HV01\s+1\s+Up/);
+  const forced = runLines(createClusterNode(), ["Start-ClusterNode HQ-HV01 -FixQuorum"]);
+  assert.equal(forced.cluster!.running, true);
+  assert.equal(forced.cluster!.forced, true);
+  assert.equal(clusterTasks(forced).running, false);
+  const joined = runLines(forced, ["Start-ClusterNode HQ-HV02"]);
+  assert.equal(clusterTasks(joined).running, true);
+});
+
+test("Get-ClusterQuorum shows no witness until Set-ClusterQuorum -CloudWitness is run with a valid key", () => {
+  const up = runLines(createClusterNode(), CL_START);
+  assert.match(run(up, "ps", "Get-ClusterQuorum").text, /HQ-CL01\s*$/m);
+  assert.match(run(up, "ps", "Get-ClusterQuorum | Select-Object QuorumType").text, /NodeMajority/);
+  const badKey = run(up, "ps", `Set-ClusterQuorum -CloudWitness -AccountName ${WITNESS_ACCOUNT} -AccessKey abc`);
+  assert.match(badKey.text, /not a valid storage account key/);
+  assert.equal(clusterTasks(badKey.state).witness, false);
+  const wrongAccount = runLines(up, [`Set-ClusterQuorum -CloudWitness -AccountName otheraccount -AccessKey ${WITNESS_KEY}`]);
+  assert.equal(clusterTasks(wrongAccount).witness, false);
+  assert.match(run(up, "ps", "Set-ClusterQuorum -CloudWitness").text, /AccountName/);
+  const good = run(up, "ps", CL_WITNESS);
+  assert.equal(clusterTasks(good.state).witness, true);
+  assert.match(run(good.state, "ps", "Get-ClusterQuorum").text, /Cloud Witness/);
+});
+
+test("the storage repair needs both nodes up and runs a little further each time it is checked", () => {
+  const up = runLines(createClusterNode(), CL_START);
+  assert.match(run(up, "ps", "Get-ClusterSharedVolumeState").text, /HQ-HV02\s+FileSystemRedirected/);
+  assert.match(run(up, "ps", "Get-VirtualDisk").text, /Warning/);
+  assert.equal(clusterTasks(up).storage, false);
+  const first = run(up, "ps", "Get-StorageJob");
+  assert.match(first.text, /Repair\s+True/);
+  assert.match(first.text, /Running/);
+  const finished = runLines(first.state, ["Get-StorageJob", "Get-StorageJob"]);
+  assert.equal(clusterTasks(finished).storage, true);
+  assert.equal(run(finished, "ps", "Get-StorageJob").text.trim(), "");
+  assert.match(run(finished, "ps", "Get-ClusterSharedVolumeState").text, /HQ-HV02\s+Direct/);
+  assert.match(run(finished, "ps", "Get-VirtualDisk").text, /Healthy/);
+  // With one node forced up the repair does not move.
+  const lone = runLines(createClusterNode(), ["Start-ClusterNode HQ-HV01 -FixQuorum", "Get-StorageJob", "Get-StorageJob", "Get-StorageJob"]);
+  assert.match(run(lone, "ps", "Get-StorageJob").text, /Suspended/);
+  assert.equal(clusterTasks(lone).storage, false);
+});
+
+test("a learner who restores the cluster, adds the witness and proves a drain passes every task", () => {
+  const done = runLines(createClusterNode(), [...CL_START, CL_WITNESS, ...CL_WAIT, ...CL_PROOF]);
+  assert.deepEqual(clusterTasks(done), { running: true, witness: true, storage: true, proof: true });
+  assert.match(run(done, "ps", "Get-ClusterGroup").text, /HQ-SQL01\s+HQ-HV0[12]\s+Online/);
+});
+
+test("draining a node with the storage still repairing is refused", () => {
+  const up = runLines(createClusterNode(), [...CL_START, CL_WITNESS]);
+  const early = run(up, "ps", "Suspend-ClusterNode -Name HQ-HV02 -Drain");
+  assert.match(early.text, /still repairing its mirror copies/);
+  assert.equal(early.state.cluster!.nodes[1].state, "Up");
+  assert.match(run(up, "ps", "Stop-ClusterNode -Name HQ-HV02").text, /still repairing/);
+  assert.equal(clusterTasks(early.state).proof, false);
+});
+
+test("without a witness, stopping one node of two stops the cluster", () => {
+  const up = runLines(createClusterNode(), [...CL_START, ...CL_WAIT]);
+  const stopped = run(up, "ps", "Stop-ClusterNode -Name HQ-HV02");
+  assert.match(stopped.text, /lost quorum/);
+  assert.equal(stopped.state.cluster!.running, false);
+  assert.match(run(stopped.state, "ps", "Get-ClusterNode").text, /Cluster service is not running/);
+  assert.equal(clusterTasks(stopped.state).proof, false);
+  // The same stop with a witness keeps the cluster up.
+  const witnessed = run(runLines(up, [CL_WITNESS]), "ps", "Stop-ClusterNode -Name HQ-HV02");
+  assert.equal(witnessed.state.cluster!.running, true);
+  assert.match(run(witnessed.state, "ps", "Get-ClusterNode").text, /HQ-HV02\s+2\s+Down/);
+  assert.equal(clusterTasks(witnessed.state).proof, false);
+  assert.equal(clusterTasks(runLines(witnessed.state, ["Start-ClusterNode HQ-HV02"])).proof, true);
+});
+
+test("a drain without a witness, or one that is never resumed, does not complete the project", () => {
+  const noWitness = runLines(createClusterNode(), [...CL_START, ...CL_WAIT, ...CL_PROOF]);
+  assert.equal(clusterTasks(noWitness).proof, false);
+  const stillPaused = runLines(createClusterNode(), [...CL_START, CL_WITNESS, ...CL_WAIT, CL_PROOF[0]]);
+  assert.equal(clusterTasks(stillPaused).proof, false);
+  assert.match(run(stillPaused, "ps", "Get-ClusterNode").text, /Paused/);
+});
+
+test("removing the witness from a two-node cluster with a node down loses quorum", () => {
+  const done = runLines(createClusterNode(), [...CL_START, CL_WITNESS, ...CL_WAIT, "Stop-ClusterNode HQ-HV02"]);
+  const removed = run(done, "ps", "Set-ClusterQuorum -NodeMajority");
+  assert.match(removed.text, /lost quorum/);
+  assert.equal(removed.state.cluster!.running, false);
+});
+
+test("cluster cmdlets reject a missing node and unsupported pipelines", () => {
+  const up = runLines(createClusterNode(), CL_START);
+  assert.match(run(up, "ps", "Get-ClusterNode -Name HQ-HV09").text, /was not found/);
+  assert.match(run(up, "ps", "Get-ClusterNode | Where-Object State").text, /only Select-Object, Format-Table and Format-List/);
+  assert.match(run(up, "ps", "Enable-ClusterStorageSpacesDirect").text, /not recognized/);
+});
+
+test("a cluster's state survives being saved and loaded", () => {
+  const done = runLines(createClusterNode(), [...CL_START, CL_WITNESS, ...CL_WAIT, ...CL_PROOF]);
+  const again = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(clusterTasks(again)).every(Boolean), true);
+  assert.match(run(again, "ps", "Get-ClusterQuorum").text, /Cloud Witness/);
 });
