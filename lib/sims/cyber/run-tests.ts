@@ -1,5 +1,6 @@
 import "./soc/tests";
 import "./soc/ransomware-tests";
+import "./soc/edr-tests";
 import "./lab/tests";
 import "./access/tests";
 import "./attack-map/tests";
