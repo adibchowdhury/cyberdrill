@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { brandLogoDataUri } from "@/lib/brand";
 
 export const shareImageSize = { width: 1200, height: 630 };
 export const shareImageType = "image/png";
@@ -28,8 +29,9 @@ export function renderShareImage({ eyebrow, title, subtitle }: ShareImage) {
           borderLeft: "16px solid #60a5fa",
         }}
       >
-        <div style={{ display: "flex", fontSize: 36, fontWeight: 700, color: "#60a5fa", letterSpacing: 4 }}>
-          HACKLYNX
+        <div style={{ display: "flex" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- next/og renders plain img only */}
+          <img src={brandLogoDataUri} alt="HackLynx" width={387} height={80} />
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 32, color: "#a1a1aa", marginBottom: 20 }}>{eyebrow}</div>
