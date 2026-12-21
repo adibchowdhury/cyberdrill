@@ -6,7 +6,8 @@ import { Check, Circle, Flag, RotateCcw } from "lucide-react";
 import { lessonHref } from "@/lib/path/data";
 import { applyAction } from "@/lib/sims/cyber/engine";
 import { createBrowserStore } from "@/lib/sims/cyber/persistence";
-import { findAccessProject, findAttackMapProject, findBriefingProject, findCyberProject, findDownloadProject, findFirewallProject, findHardenProject, findImageProject, findLinuxHardenProject, findLoggingProject, findPhishProject } from "@/lib/sims/cyber/projects";
+import { findAccessProject, findAttackMapProject, findBriefingProject, findCyberProject, findDownloadProject, findFirewallProject, findHardenProject, findImageProject, findLinuxHardenProject, findLoggingProject, findPhishProject, findSocProject } from "@/lib/sims/cyber/projects";
+import { SocWorkbench } from "./soc-sim";
 import { AccessWorkbench } from "./access-sim";
 import { BriefingWorkbench } from "./briefing-sim";
 import { AttackMapWorkbench } from "./attack-map-sim";
@@ -57,6 +58,8 @@ export function CyberSimulator({ path, phase, module, project, title, eyebrow, b
   if (firewall) return <FirewallWorkbench definition={firewall} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const logging = findLoggingProject(path, phase, module, project);
   if (logging) return <LoggingWorkbench definition={logging} title={title} eyebrow={eyebrow} backHref={backHref} />;
+  const soc = findSocProject(path, phase, module, project);
+  if (soc) return <SocWorkbench definition={soc} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const definition = findCyberProject(path, phase, module, project);
   if (!definition) return null;
   return <Workbench definition={definition} title={title} eyebrow={eyebrow} backHref={backHref} />;
