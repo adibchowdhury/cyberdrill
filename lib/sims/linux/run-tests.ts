@@ -3514,6 +3514,119 @@ test("mount project: the common mistakes are not accepted", () => {
   assert.equal(mountStatus(archive)[7], true);
 });
 
+const labP = findLinuxProject("linux-administration", "build-a-linux-lab", "stand-up-a-training-lab-vm");
+const labStart = () => startingMachine(labP);
+const labStatus = (state: MachineState) => labP!.tasks.map((task) => task.check(state));
+const LAB_ISO = "ubuntu-24.04.1-live-server-amd64.iso";
+const LAB_VM = ["systemd-detect-virt", "nproc", "df -h /"];
+const LAB_IMAGE = ["cd Downloads/first-attempt", `sha256sum -c SHA256SUMS --ignore-missing`, "cd ../second-attempt", "sha256sum -c SHA256SUMS --ignore-missing", "cd ~", "rm -r Downloads/first-attempt"];
+const LAB_NOTE = ["hostnamectl", "ip -br address", `echo "Ubuntu 24.04.1 LTS, 192.0.2.10, user student, snapshot clean-install" > lab-notes.txt`];
+const LAB_PATCH = ["sudo apt update", "sudo apt full-upgrade -y"];
+const LAB_REBOOT = ["ls /var/run/reboot-required", "sudo reboot"];
+const LAB_ADMIN = ["sudo adduser priya", "sudo usermod -aG sudo priya"];
+const LAB_SSH = ["systemctl status ssh"];
+const LAB_ID = ["sudo hostnamectl set-hostname lab-02", "sudo rm /etc/ssh/ssh_host_*", "sudo dpkg-reconfigure openssh-server"];
+const LAB_ALL = [...LAB_VM, ...LAB_IMAGE, ...LAB_NOTE, ...LAB_PATCH, ...LAB_REBOOT, ...LAB_ADMIN, ...LAB_SSH, ...LAB_ID];
+
+test("lab project: the starting machine has Sam's half-done build", () => {
+  assert.ok(labP);
+  assert.deepEqual(labStatus(labStart()), [false, false, false, false, false, false, false, false]);
+  assert.match(out("ls -l Downloads/first-attempt", labStart()), /1412000\d{3}|14120\d{5}/);
+  assert.match(out("ls /var/run/reboot-required", labStart()), /reboot-required/);
+  assert.match(out("cat sam-build-notes.txt", labStart()), /first-attempt/);
+  assert.equal(run(["ls /etc/ssh/ssh_host_ed25519_key"], labStart()).code, 0);
+});
+
+test("lab project: sha256sum matches the real tool", () => {
+  // Known SHA-256 values.
+  assert.equal(out("echo abc | sha256sum | cut -c1-8"), "edeaaff3\n");
+  const empty = run(["touch empty", "sha256sum empty"]);
+  assert.equal(empty.out, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty\n");
+  const bad = run(["cd Downloads/first-attempt", "sha256sum -c SHA256SUMS"], labStart());
+  assert.equal(bad.out, `${LAB_ISO}: FAILED\nsha256sum: WARNING: 1 computed checksum did NOT match\n`);
+  assert.equal(bad.code, 1);
+  const good = run(["cd Downloads/second-attempt", "sha256sum -c SHA256SUMS"], labStart());
+  assert.equal(good.out, `${LAB_ISO}: OK\n`);
+  assert.equal(good.code, 0);
+  // A listed file that is missing: an error, unless --ignore-missing is used (then nothing was verified).
+  const away = run(["cd Downloads", "sha256sum -c first-attempt/SHA256SUMS"], labStart());
+  assert.match(away.out, /FAILED open or read/);
+  assert.equal(away.code, 1);
+  const none = run(["cd Downloads", "sha256sum -c --ignore-missing first-attempt/SHA256SUMS"], labStart());
+  assert.equal(none.code, 1);
+  assert.equal(run(["sha256sum nothing.iso"]).code, 1);
+});
+
+test("lab project: ip, adduser, set-hostname and dpkg-reconfigure", () => {
+  assert.match(out("ip -br address"), /^lo +UNKNOWN +127\.0\.0\.1\/8 ::1\/128 \nenp0s3 +UP +192\.0\.2\.10\/24 /);
+  assert.match(out("ip address"), /inet 192\.0\.2\.10\/24/);
+  assert.match(run(["ip route"]).out, /is unknown/);
+  assert.match(run(["adduser priya"]).out, /Only root may add a user/);
+  const added = run(["sudo adduser priya"]);
+  assert.match(added.out, /info: Adding user `priya' \.\.\./);
+  assert.match(out("getent passwd priya", added.state), /^priya:x:1001:1001:.*:\/home\/priya:\/bin\/bash/);
+  assert.match(out("ls -d /home/priya", added.state), /\/home\/priya/);
+  assert.match(out("sudo adduser priya sudo", added.state), /Adding user `priya' to group `sudo'/);
+  assert.equal(run(["sudo adduser priya"], added.state).code, 1);
+  assert.match(run(["hostnamectl set-hostname lab-02"]).out, /Interactive authentication required/);
+  const named = run(["sudo hostnamectl set-hostname lab-02"]);
+  assert.equal(named.code, 0);
+  assert.equal(out("hostname", named.state), "lab-02\n");
+  assert.equal(out("cat /etc/hostname", named.state), "lab-02\n");
+  assert.match(out("hostnamectl", named.state), /Static hostname: lab-02/);
+  assert.equal(prompt(named.state), "student@lab-02:~$");
+  assert.match(run(["sudo hostnamectl set-hostname bad_name"]).out, /Invalid static hostname/);
+  assert.match(run(["dpkg-reconfigure openssh-server"], labStart()).out, /you must be root/);
+  const before = out("cat /etc/ssh/ssh_host_ed25519_key", labStart());
+  const regenerated = run(["sudo dpkg-reconfigure openssh-server"], labStart());
+  assert.match(regenerated.out, /Creating SSH2 ED25519 key/);
+  assert.notEqual(out("sudo cat /etc/ssh/ssh_host_ed25519_key", regenerated.state), before);
+});
+
+test("lab project: a learner finishing the ticket", () => {
+  const done = run(LAB_ALL, labStart()).state;
+  assert.deepEqual(labStatus(done), [true, true, true, true, true, true, true, true]);
+  assert.equal(run(["ls /var/run/reboot-required"], done).code, 2);
+  assert.match(out("sudo apt list --upgradable", done), /^Listing\.\.\./);
+  assert.equal(out("hostname", done), "lab-02\n");
+});
+
+test("lab project: the mistakes the lessons warn about do not pass", () => {
+  const without = (...drop: string[][]) => run(LAB_ALL.filter((line) => !drop.some((group) => group.includes(line))), labStart()).state;
+  // Skipping the checksum, or deleting the good image instead of the bad one.
+  assert.equal(labStatus(without(LAB_IMAGE))[1], false);
+  const wrongOne = run([...LAB_IMAGE.slice(0, 5), "rm -r Downloads/second-attempt"], labStart()).state;
+  assert.equal(labStatus(wrongOne)[1], false);
+  const noFail = run(["cd Downloads/second-attempt", "sha256sum -c SHA256SUMS", "cd ~", "rm -r Downloads/first-attempt"], labStart()).state;
+  assert.equal(labStatus(noFail)[1], false);
+  // Upgrading without apt update first does nothing.
+  const stale = run(["sudo apt full-upgrade -y", ...LAB_REBOOT], labStart()).state;
+  assert.equal(labStatus(stale)[3], false);
+  assert.equal(labStatus(stale)[4], false);
+  // A reboot before the upgrade does not count; rebooting after does.
+  const early = run([...LAB_REBOOT, ...LAB_PATCH], labStart()).state;
+  assert.deepEqual([labStatus(early)[3], labStatus(early)[4]], [true, false]);
+  const late = run([...LAB_PATCH, ...LAB_REBOOT], labStart()).state;
+  assert.deepEqual([labStatus(late)[3], labStatus(late)[4]], [true, true]);
+  // Working as root with no named account, a build note without the facts, and only half of the clone identity.
+  assert.equal(labStatus(without(LAB_ADMIN))[5], false);
+  assert.equal(labStatus(run(["sudo useradd -m priya"], labStart()).state)[5], false);
+  assert.equal(labStatus(run(["hostnamectl", "ip -br address", `echo "done" > lab-notes.txt`], labStart()).state)[2], false);
+  assert.equal(labStatus(without(["sudo dpkg-reconfigure openssh-server"]))[7], false);
+  assert.equal(labStatus(without(["sudo hostnamectl set-hostname lab-02"]))[7], false);
+  assert.equal(labStatus(run(["sudo hostnamectl set-hostname lab-02"], labStart()).state)[7], false);
+  // Checking the service only counts when the check worked.
+  assert.equal(labStatus(run(["systemctl status nonesuch"], labStart()).state)[6], false);
+});
+
+test("lab project: work survives a reload", () => {
+  const done = run(LAB_ALL, labStart()).state;
+  const restored = parseLinux(serializeLinux(done));
+  assert.ok(restored);
+  assert.deepEqual(labStatus(restored), [true, true, true, true, true, true, true, true]);
+});
+
+console.log(`linux simulator: ${passed} tests passed`);
 
 
 const nfsProject = findLinuxProject("linux-administration", "network-storage-iscsi-multipath-nfs", "recover-nfs-clients-that-hang-on-ls");
