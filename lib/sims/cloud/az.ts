@@ -130,7 +130,7 @@ const VALUE_OPTIONS: Record<string, string> = {
 };
 /** Options that take any number of `key[=value]` words. */
 const TAG_OPTIONS = new Set(["--tags", "--address-prefixes", "--subnet-prefixes", "--source-address-prefixes", "--destination-address-prefixes", "--destination-port-ranges"]);
-const FLAG_OPTIONS = new Set(["--generate-ssh-keys", "--all", "--include-inherited", "--yes", "-y", "--use-device-code", "--help", "-h", "--only-show-errors", "--debug", "--verbose"]);
+const FLAG_OPTIONS = new Set(["--generate-ssh-keys", "--all", "--include-inherited", "--yes", "-y", "--use-device-code", "--help", "-h", "--show-details", "-d", "--only-show-errors", "--debug", "--verbose"]);
 
 function parseArgs(words: string[]): Parsed {
   const parsed: Parsed = { positional: [], options: new Map(), flags: new Set(), unknown: [], tags: null, multi: new Map() };

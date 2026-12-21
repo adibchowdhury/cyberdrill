@@ -609,6 +609,108 @@ test("module 2 mistakes do not pass", () => {
   assert.equal(whoDone(bad)[5], false);
 });
 
+// ---------- A-H5: Connect to a New Server ----------
+
+const srvProject = findCloudProject("cloud-administration", "cloud-foundations", "networking-and-linux-essentials-for-cloud", "connect-to-a-new-server")!;
+const srvDone = (state: CloudState) => srvProject.tasks.map((task) => task.check(state));
+const SRV_GUIDE = `Connection guide for vm-web-03 (Jamal)
+vm-web-03 runs Ubuntu Linux, so use SSH, not RDP. SSH uses TCP port 22.
+The private address 10.10.1.6 only works inside the virtual network, so from home it times out. Use the public address 203.0.113.25.
+Port 22 is allowed in nsg-prod from 198.51.100.7/32 only.
+ssh -i ~/.ssh/cloud-lab azureuser@203.0.113.25
+`;
+const SRV_RULE = "az network nsg rule create -g rg-network --nsg-name nsg-prod -n allow-ssh-jamal --priority 110 --access Allow --protocol Tcp --direction Inbound --source-address-prefixes 198.51.100.7/32 --destination-port-ranges 22";
+function srvStart() {
+  return run(srvProject.create(), "bash", "az login", "az account set --subscription Contoso-Prod");
+}
+
+test("module 5 starts with Jamal's server, a request file and nothing done", () => {
+  const state = srvProject.create();
+  assert.deepEqual(srvDone(state), [false, false, false, false, false, false, false]);
+  assert.match(state.files["jamal-request.txt"], /198\.51\.100\.7/);
+  const shown = run(srvStart(), "bash", "az vm show -d -g rg-web -n vm-web-03");
+  assert.match(last(shown).output, /"privateIps": "10\.10\.1\.6"/);
+  assert.match(last(shown).output, /"publicIps": "203\.0\.113\.25"/);
+  assert.match(last(shown).output, /"osType": "Linux"/);
+  assert.match(last(run(srvStart(), "bash", "az vm show -g rg-web -n vm-web-03")).output, /^((?!publicIps)[\s\S])*$/);
+});
+
+test("module 5: the port is closed until the rule exists, then ssh works", () => {
+  let state = run(srvStart(), "bash", "ssh-keygen -t ed25519 -f ~/.ssh/cloud-lab");
+  assert.ok(".ssh/cloud-lab" in state.files && ".ssh/cloud-lab.pub" in state.files);
+  state = run(state, "powershell", "Test-NetConnection -ComputerName 203.0.113.25 -Port 22");
+  assert.match(last(state).output, /TcpTestSucceeded : False/);
+  state = run(state, "bash", "ssh -i ~/.ssh/cloud-lab azureuser@203.0.113.25");
+  assert.equal(last(state).ok, false);
+  assert.match(last(state).output, /Connection timed out/);
+  state = run(state, "bash", SRV_RULE);
+  assert.equal(last(state).ok, true);
+  state = run(state, "powershell", "Test-NetConnection -ComputerName 203.0.113.25 -Port 22");
+  assert.match(last(state).output, /TcpTestSucceeded : True/);
+  state = run(state, "bash", "ssh -i ~/.ssh/cloud-lab azureuser@203.0.113.25");
+  assert.equal(last(state).ok, true);
+  assert.match(last(state).output, /azureuser@vm-web-03/);
+});
+
+test("module 5: the mistakes in the lessons fail the way the real tools fail", () => {
+  let state = run(srvStart(), "bash", "ssh-keygen -t ed25519 -f ~/.ssh/cloud-lab", SRV_RULE);
+  // The private address does not answer from the internet.
+  state = run(state, "bash", "ssh -i ~/.ssh/cloud-lab azureuser@10.10.1.6");
+  assert.match(last(state).output, /timed out/);
+  // Wrong user name, then a missing key.
+  state = run(state, "bash", "ssh -i ~/.ssh/cloud-lab ubuntu@203.0.113.25");
+  assert.match(last(state).output, /Permission denied \(publickey\)/);
+  state = run(state, "bash", "ssh -i ~/.ssh/nope azureuser@203.0.113.25");
+  assert.match(last(state).output, /not accessible/);
+  // SSH to the Windows server: the port is not allowed there either way, and RDP port 3389 is still closed.
+  state = run(state, "powershell", "Test-NetConnection -ComputerName 203.0.113.30 -Port 3389");
+  assert.match(last(state).output, /TcpTestSucceeded : False/);
+  assert.equal(srvDone(state)[5], false);
+  // A stopped server does not answer.
+  state = run(state, "bash", "az vm deallocate -g rg-web -n vm-web-03");
+  state = run(state, "powershell", "Test-NetConnection -ComputerName 203.0.113.25 -Port 22");
+  assert.match(last(state).output, /TcpTestSucceeded : False/);
+});
+
+test("module 5: wrong firewall rules do not pass the checks", () => {
+  const base = run(srvStart(), "bash", "ssh-keygen -t ed25519 -f ~/.ssh/cloud-lab");
+  const rule = (extra: string) => `az network nsg rule create -g rg-network --nsg-name nsg-prod -n r1 --priority 120 --access Allow --protocol Tcp --direction Inbound ${extra}`;
+  assert.equal(srvDone(run(base, "bash", rule("--source-address-prefixes * --destination-port-ranges 22")))[3], false);
+  assert.equal(srvDone(run(base, "bash", rule("--source-address-prefixes 0.0.0.0/0 --destination-port-ranges 22")))[3], false);
+  assert.equal(srvDone(run(base, "bash", rule("--source-address-prefixes 198.51.100.7/32 --destination-port-ranges 3389")))[3], false);
+  // Narrow rule plus a wide one is not least privilege.
+  assert.equal(srvDone(run(base, "bash", SRV_RULE, rule("--source-address-prefixes * --destination-port-ranges 22")))[3], false);
+  assert.equal(srvDone(run(base, "bash", SRV_RULE))[3], true);
+  // The wrong server or the wrong subscription is not the work.
+  assert.equal(srvDone(run(srvProject.create(), "bash", "az login", "az vm list -g rg-web"))[0], false);
+  assert.equal(srvDone(run(srvStart(), "bash", "az vm show -d -g rg-web -n vm-web-01"))[1], false);
+});
+
+test("module 5: the guide must name the server, tool, port, addresses and the command", () => {
+  const base = srvStart();
+  assert.equal(srvDone(applyAction(base, { type: "file.save", name: "connection-guide.txt", content: SRV_GUIDE }))[6], true);
+  const rdp = SRV_GUIDE.replace("ssh -i ~/.ssh/cloud-lab azureuser@203.0.113.25", "mstsc /v:203.0.113.25");
+  assert.equal(srvDone(applyAction(base, { type: "file.save", name: "connection-guide.txt", content: rdp }))[6], false);
+  const privateAddr = SRV_GUIDE.replace("azureuser@203.0.113.25", "azureuser@10.10.1.6");
+  assert.equal(srvDone(applyAction(base, { type: "file.save", name: "connection-guide.txt", content: privateAddr }))[6], false);
+});
+
+test("module 5: a learner completing it, and state surviving a reload", () => {
+  let state = run(
+    srvStart(),
+    "bash",
+    "az vm list -g rg-web --output table",
+    "az vm show -d -g rg-web -n vm-web-03",
+    "ssh-keygen -t ed25519 -f ~/.ssh/cloud-lab",
+    SRV_RULE,
+    "ssh -i ~/.ssh/cloud-lab azureuser@203.0.113.25",
+  );
+  state = run(state, "powershell", "Test-NetConnection -ComputerName 203.0.113.25 -Port 22");
+  state = applyAction(state, { type: "file.save", name: "connection-guide.txt", content: SRV_GUIDE });
+  assert.deepEqual(srvDone(state), [true, true, true, true, true, true, true]);
+  assert.deepEqual(srvDone(acceptSavedCloud(JSON.parse(JSON.stringify(state)))!), [true, true, true, true, true, true, true]);
+});
+
 // ---- Module 4: Choose a Region for a New App ----
 const region = findCloudProject("cloud-administration", "cloud-foundations", "regions-and-availability-zones", "choose-a-region-for-a-new-app");
 assert.ok(region, "module 4 project registered");
