@@ -1,7 +1,7 @@
 # [security] finished
-started: 2026-12-20T23:46:00Z
-updated: 2026-12-20T23:49:27Z
-finished: 2026-12-20T23:49:27Z
-task: Rebased #1286 and #1288 again onto main
+started: 2026-12-21T00:46:00Z
+updated: 2026-12-21T00:58:00Z
+finished: 2026-12-21T00:58:00Z
+task: Rebased #1288 onto main
 
-- 2026-12-20T23:49:27Z Both sprint PRs conflicted in the scenario lab files after new merges; re-applied their blocks on current main, test:sims and lint pass, pushed.
+- 2026-12-21T00:58:00Z Re-applied the W-P100 scenario lab block on current main; all checks pass; pushed.
