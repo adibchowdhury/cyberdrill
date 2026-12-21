@@ -126,7 +126,7 @@ const VALUE_OPTIONS: Record<string, string> = {
   "-o": "output", "--output": "output", "--query": "query", "-g": "resource-group", "--resource-group": "resource-group", "--subscription": "subscription", "-s": "subscription", "-l": "location", "--location": "location", "--name": "name", "-n": "name", "--resource-id": "resource-id", "--operation": "operation", "--lock-type": "lock-type", "-t": "lock-type", "--notes": "notes",
   "--vnet-name": "vnet-name", "--subnet": "subnet", "--subnet-name": "subnet-name", "--remote-vnet": "remote-vnet", "--nsg-name": "nsg-name", "--priority": "priority", "--direction": "direction", "--access": "access", "--protocol": "protocol", "--network-security-group": "network-security-group",
   "--size": "size", "--image": "image", "--admin-username": "admin-username", "--admin-password": "admin-password", "--sku": "sku", "--access-tier": "access-tier", "--account-name": "account-name", "--public-access": "public-access",
-  "--assignee": "assignee", "--role": "role", "--scope": "scope", "--policy": "policy", "--params": "params", "--scopes": "scopes", "--condition": "condition", "--severity": "severity", "--resource": "resource", "--metric": "metric", "--vnet-resource-group": "vnet-resource-group", "--effect": "effect",
+  "--assignee": "assignee", "--role": "role", "--scope": "scope", "--policy": "policy", "--params": "params", "--scopes": "scopes", "--condition": "condition", "--severity": "severity", "--resource": "resource", "--metric": "metric", "--vnet-resource-group": "vnet-resource-group", "--effect": "effect", "--zone": "zone", "-z": "zone",
 };
 /** Options that take any number of `key[=value]` words. */
 const TAG_OPTIONS = new Set(["--tags", "--address-prefixes", "--subnet-prefixes", "--source-address-prefixes", "--destination-address-prefixes", "--destination-port-ranges"]);
@@ -359,7 +359,7 @@ export function runAz(state: CloudState, line: string, redirect: string | null =
     if (groupName) items = items.filter((item) => item.resourceGroup.toLowerCase() === groupName.toLowerCase());
     if (location) items = items.filter((item) => item.location === location.toLowerCase().replace(/\s/g, ""));
     if (group === "vm") items = items.filter((item) => item.type === "Microsoft.Compute/virtualMachines");
-    const data: Json = items.map((item): Json => ({ id: resourceId(item), location: item.location, name: item.name, resourceGroup: item.resourceGroup, tags: item.tags, type: item.type }));
+    const data: Json = items.map((item): Json => ({ id: resourceId(item), location: item.location, name: item.name, resourceGroup: item.resourceGroup, tags: item.tags, type: item.type, ...(group === "vm" ? { zones: state.vms.find((vm) => vm.name === item.name && vm.resourceGroup === item.resourceGroup && vm.subscriptionId === item.subscriptionId)?.zone ?? null } : {}) }));
     const filtered = Boolean(groupName || location);
     return finish(data, group === "vm" ? VM_COLUMNS : RESOURCE_COLUMNS, state, group === "resource" ? (rows) => exportRecord(line, format, query, rows, state.cli.subscriptionId, filtered, ["name", "resourcegroup", "location", "type"]) : undefined);
   }

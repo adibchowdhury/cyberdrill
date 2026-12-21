@@ -47,6 +47,7 @@ function vmJson(state: CloudState, item: CloudVm, details = false): Json {
     hardwareProfile: { vmSize: item.size },
     location: item.location,
     name: item.name,
+    zones: item.zone ? [item.zone] : null,
     osProfile: { adminUsername: item.adminUser, computerName: item.name },
     powerState: item.powerState === "running" ? "VM running" : item.powerState === "stopped" ? "VM stopped" : "VM deallocated",
     provisioningState: "Succeeded",

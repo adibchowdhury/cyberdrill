@@ -49,6 +49,8 @@ export type CloudVm = {
   /** Addresses shown by `az vm show -d`. Absent on VMs made before addresses were modelled. */
   publicIp?: string | null;
   privateIp?: string;
+  /** Availability zone ("1", "2" or "3"). Absent for a VM that is not pinned to a zone. */
+  zone?: string;
 };
 
 export type StorageContainer = { name: string; publicAccess: "none" | "blob" };
