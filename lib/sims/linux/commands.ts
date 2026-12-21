@@ -9,6 +9,7 @@ import { openEditor } from "./editor";
 import { runSystemctl, runSystemdAnalyze } from "./systemd";
 import { runApropos, runMan, runWhatis } from "./manual";
 import { LVM_COMMANDS, runLvmCommand } from "./lvm";
+import { MOUNT_COMMANDS, runMountCommand } from "./mounts";
 import { runBlkid, runDmesg, runFdisk, runLsblk, runParted, runPartprobe, runUdevadm, runWipefs } from "./disks";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
 import { runGetfacl, runSetfacl } from "./acl";
@@ -35,10 +36,10 @@ export const PROGRAMS = [
   "ps", "top", "pgrep", "pkill", "killall", "kill", "nice", "renice", "sleep", "nohup", "ionice",
   "logger", "du", "truncate",
   "crontab", "at", "atq", "atrm", "df",
-  "lsblk", "udevadm", "dmesg", "umount",
+  "lsblk", "udevadm", "dmesg", "umount", "mount", "findmnt", "fuser",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot"];
 
 export function findProgram(state: MachineState, name: string) {
   // With no PATH set, programs are found in the places cron looks.
@@ -1235,6 +1236,10 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return ctx.runChild(child, args[at + 1]);
     }
     default:
+      if (MOUNT_COMMANDS.includes(name)) {
+        const mounted = runMountCommand(state, name, args);
+        if (mounted) return mounted;
+      }
       if (LVM_COMMANDS.includes(name)) return runLvmCommand(state, name, args);
       return PROC_COMMANDS.includes(name) ? runProcCommand(ctx, name, args) : null;
   }

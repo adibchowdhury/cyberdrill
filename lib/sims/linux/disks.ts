@@ -309,8 +309,8 @@ export function runBlkid(state: MachineState, args: string[]): Result {
     if (disk.table !== "none") entries.push([`/dev/${disk.name}`, `PTUUID="${cell("PTUUID", { prefix: "", disk })}" PTTYPE="${disk.table}"`]);
     for (const part of disk.parts) {
       const fields: string[] = [];
-      if (part.uuid) fields.push(`UUID="${part.uuid}"`);
       if (part.label) fields.push(`LABEL="${part.label}"`);
+      if (part.uuid) fields.push(`UUID="${part.uuid}"`);
       if (part.fstype) fields.push(`BLOCK_SIZE="${part.fstype === "vfat" ? 512 : 4096}"`, `TYPE="${part.fstype}"`);
       if (disk.table === "gpt") {
         if (part.name) fields.push(`PARTLABEL="${part.name}"`);
