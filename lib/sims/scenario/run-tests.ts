@@ -1628,3 +1628,22 @@ test("Asset inventory lab: the mistakes the lessons warn about are rejected", ()
 });
 
 
+test("file server migration lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "enterprise-migrations", "migrate-a-file-server")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // In place upgrade is wrong, and telling users only after a failure is wrong.
+  assert.equal(isCorrect(part("strategy"), "b"), false);
+  assert.equal(isCorrect(part("plan"), ["a", "b", "c", "d", "e", "f"]), false);
+  // A snapshot as the only backup is wrong.
+  assert.equal(isCorrect(part("tools"), { "copy-c": "sms", "safety-c": "snap", "test-c": "clone" }), false);
+  // Raising the functional level with an old controller and dropping the trust early are wrong.
+  assert.equal(isCorrect(part("domain"), ["a", "b", "c", "d", "e", "f"]), false);
+  // Leaving the script alone is wrong.
+  assert.equal(isCorrect(part("apps"), "b"), false);
+  // Switching the namespace before the final sync is wrong.
+  assert.equal(isCorrect(part("cutover"), ["preseed", "dfs", "readonly", "final", "verify", "go"]), false);
+  // Fixing forward before go/no-go and wiping FS01 at once are wrong.
+  assert.equal(isCorrect(part("rollback"), { "rb-c": "fwd", "mir-c": "del", "retire-c": "keep" }), false);
+  assert.equal(isCorrect(part("rollback"), { "rb-c": "back", "mir-c": "safe", "retire-c": "now" }), false);
+});

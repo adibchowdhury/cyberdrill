@@ -10718,4 +10718,173 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "enterprise-migrations",
+    slug: "migrate-a-file-server",
+    ticket: {
+      id: "CHG-2089",
+      title: "Migrate a File Server",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "Move the Finance file server FS01 to new hardware this weekend, with no lost files or permissions. Finance closes the books on Monday, so I need a plan that is safe, rehearsed and reversible. Please work through it with me.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the discovery results and the draft timeline.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Finance file server\n\nHi,\nFS01 is old and Finance depends on it. The new server, FS02, arrives on site this week. I want the move done over the weekend, nothing lost, and the old server kept safe in case something is wrong on Monday. Finance staff open their files through the company namespace, and I do not want to visit every desk.\n\nThanks,\nPriya",
+      },
+      {
+        id: "discovery",
+        title: "Discovery results for FS01",
+        kind: "table",
+        body:
+          "Item | Finding\nData | 3.2 TB in D:\\Finance, 14 shares\nPermissions | NTFS permissions set per department folder\nAccess | Users reach files at \\\\corp.example.com\\Shares (DFS namespace), pointing at FS01\nDependencies | One nightly script uses \\\\FS01\\Finance directly; a backup job targets FS01\nWindows version | FS01 runs an old version; FS02 runs a current one",
+      },
+      {
+        id: "timeline",
+        title: "Draft timeline",
+        kind: "log",
+        body:
+          "Mon-Fri   Copy the data to FS02 ahead of time\nFri 18:00 Final sync window starts\nSat       Cutover, verification and go/no-go decision\nSun 06:00 Finance reopens the files\nMon       Finance closes the books",
+      },
+    ],
+    parts: [
+      {
+        id: "strategy",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which migration strategy fits this move best, and why?",
+        options: [
+          { id: "a", label: "Side by side: build FS02, move the data and shares to it, and leave FS01 intact so it can be used again if the move fails." },
+          { id: "b", label: "In place: run Setup on FS01 to upgrade it over the weekend, since that keeps everything as it is." },
+          { id: "c", label: "Rebuild FS01 from scratch on Saturday and restore the files from last night's backup." },
+          { id: "d", label: "Copy the files whenever convenient and tell Finance afterwards where they are." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: side-by-side is usually the safer strategy for servers because the old system stays intact. FS02 is new hardware anyway, and an in-place upgrade or rebuild gives you no way back if it goes wrong.",
+      },
+      {
+        id: "plan",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Select everything the migration plan should include before the change is raised.",
+        options: [
+          { id: "a", label: "Scope and success criteria in plain words: all files and permissions on FS02, shares at the same names, no data loss." },
+          { id: "b", label: "A pilot on a small group, such as the IT team's shares, before Finance." },
+          { id: "c", label: "A change freeze on unrelated changes and a cutover window agreed with Finance." },
+          { id: "d", label: "A written rollback plan, with the point after which rolling back is no longer possible." },
+          { id: "e", label: "A list of dependencies, including the script and backup job that use FS01 by name." },
+          { id: "f", label: "Notifying users only once the cutover has failed, to avoid worrying them." },
+        ],
+        answer: ["a", "b", "c", "d", "e"],
+        explanation:
+          "Lesson 1: a plan names scope and success criteria, a pilot, a freeze and agreed window, a rollback plan and the dependencies found in discovery. Users are told in advance, never only after a failure.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right approach for each part of the server move.",
+        columns: ["Choice"],
+        rows: [
+          { id: "copy", label: "Moving the data, shares and identity from FS01 to FS02", cells: [{ id: "copy-c", column: "Choice" }] },
+          { id: "safety", label: "What to rely on if the move goes wrong", cells: [{ id: "safety-c", column: "Choice" }] },
+          { id: "test", label: "Where to try the upgrade steps first", cells: [{ id: "test-c", column: "Choice" }] },
+        ],
+        options: [
+          { id: "sms", label: "Storage Migration Service, or robocopy for the data" },
+          { id: "bak", label: "A verified backup, with FS01 left unchanged" },
+          { id: "clone", label: "A clone of the server" },
+          { id: "snap", label: "A snapshot of FS02 kept for a month as the only backup" },
+          { id: "prod", label: "FS01 itself, during the cutover window" },
+          { id: "drag", label: "Dragging the folders in Explorer" },
+        ],
+        answer: { "copy-c": "sms", "safety-c": "bak", "test-c": "clone" },
+        explanation:
+          "Lesson 2: Storage Migration Service copies data, shares and identity between servers, and robocopy copes with file data. A verified backup and an untouched old server are the safety net, not a snapshot. Rehearse the steps on a clone before touching the real server.",
+      },
+      {
+        id: "domain",
+        kind: "multi",
+        lesson: 3,
+        prompt: "The same weekend, Priya asks about the domain. Select every statement that is correct.",
+        options: [
+          { id: "a", label: "A file server move does not require changing the domain, but check replication health with dcdiag and repadmin before any identity-related work." },
+          { id: "b", label: "Raise the domain functional level only after every domain controller supports it; it is mostly a one-way step." },
+          { id: "c", label: "To retire a domain controller, move its FSMO roles and its DNS and DHCP references first, then demote it." },
+          { id: "d", label: "SID history can keep old permissions working when objects move between domains." },
+          { id: "e", label: "Raise the functional level this weekend while an old domain controller remains, to save a second change." },
+          { id: "f", label: "Remove the trust to the old domain as soon as the first wave finishes." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 3: check health first, raise functional levels only when every domain controller supports it, move roles before demoting, and use SID history during a cross-domain move. Raising the level with an old controller present, or removing the trust early, breaks the people who have not moved yet.",
+      },
+      {
+        id: "apps",
+        kind: "single",
+        lesson: 4,
+        prompt: "A nightly script uses \\\\FS01\\Finance directly, and other programs may do the same. What is the best way to stop this causing trouble in future moves?",
+        options: [
+          { id: "a", label: "Point the script and programs at a DNS alias or the DFS namespace, so a later move changes one record rather than every client." },
+          { id: "b", label: "Leave the script alone; it will find FS02 by itself." },
+          { id: "c", label: "Rename FS02 to FS01 and hope nothing else depends on the old address." },
+          { id: "d", label: "Copy the script to every desktop with the new server name hard-coded." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: hard-coded server names tie clients to a machine. A DNS alias, or here the DFS namespace, means the switch happens in one place. Applications also need their service accounts, jobs and certificates checked and tested by real users before cutover.",
+      },
+      {
+        id: "cutover",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the cutover in a safe order.",
+        items: [
+          { id: "dfs", label: "Switch the DFS namespace target to FS02 and take the FS01 target offline" },
+          { id: "preseed", label: "Pre-seed the data on FS02 in the days before the window" },
+          { id: "verify", label: "Verify file counts and sizes, sample permissions with icacls, share names and logins" },
+          { id: "readonly", label: "Make FS01 read-only at the start of the window" },
+          { id: "final", label: "Run the final robocopy sync from FS01 to FS02" },
+          { id: "go", label: "Reach the go/no-go decision and announce the result" },
+        ],
+        answer: ["preseed", "readonly", "final", "verify", "dfs", "go"],
+        explanation:
+          "Lesson 5: do as much as possible before the window by pre-seeding, then stop changes by making the old data read-only, run the final sync, verify, switch the namespace, and reach the go/no-go decision. Making FS01 read-only first means nothing changes after the final copy.",
+      },
+      {
+        id: "rollback",
+        kind: "table",
+        lesson: 5,
+        prompt: "Fill in the rollback and the safe use of robocopy.",
+        columns: ["Choice"],
+        rows: [
+          { id: "rb", label: "If verification fails before the go/no-go point", cells: [{ id: "rb-c", column: "Choice" }] },
+          { id: "mir", label: "Robocopy /MIR from FS01 to D:\\Finance on FS02, with source and destination reversed by mistake", cells: [{ id: "mir-c", column: "Choice" }] },
+          { id: "retire", label: "After the change is accepted", cells: [{ id: "retire-c", column: "Choice" }] },
+        ],
+        options: [
+          { id: "back", label: "Bring the FS01 target online, take the FS02 target offline, restore write access on FS01 and announce" },
+          { id: "fwd", label: "Fix forward and keep going" },
+          { id: "del", label: "Mirroring deletes files at the destination that are not at the source, so check the command on a test folder first" },
+          { id: "safe", label: "Mirroring never deletes anything" },
+          { id: "keep", label: "Keep FS01 intact for a retention period, then decommission it and mark it retired in the asset inventory" },
+          { id: "now", label: "Wipe FS01 immediately to avoid confusion" },
+        ],
+        answer: { "rb-c": "back", "mir-c": "del", "retire-c": "keep" },
+        explanation:
+          "Lesson 5: before the go/no-go point you roll back by returning users to the old server with no data loss, so the rollback must be planned and rehearsed. Robocopy /MIR deletes destination files missing from the source, so a reversed command is dangerous. Keep the old server for a retention period before decommissioning it.",
+      },
+    ],
+  },
 ];
