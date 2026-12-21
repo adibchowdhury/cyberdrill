@@ -4,9 +4,9 @@ The owner writes and orders this file. Agents take the first unchecked item in t
 
 ## Launch
 
-The target for the first paid version of CyberDrill, set by the owner on 2026-12-15. Every agent works on launch items in its own section before anything else; the sections below are already ordered that way.
+The target for the first paid version of HackLynx, set by the owner on 2026-12-15. Every agent works on launch items in its own section before anything else; the sections below are already ordered that way.
 
-**Release date: Monday, January 18, 2027 (Chicago), at the latest.** The owner decided on 2026-12-16 that CyberDrill Pro opens, and the site launches, as soon as payments work, which may be before this date. Content keeps growing after launch. If launch work is not done by the content freeze, the unfinished modules and projects become Coming Soon; the date does not move later.
+**Release date: Monday, January 18, 2027 (Chicago), at the latest.** The owner decided on 2026-12-16 that HackLynx Pro opens, and the site launches, as soon as payments work, which may be before this date. Content keeps growing after launch. If launch work is not done by the content freeze, the unfinished modules and projects become Coming Soon; the date does not move later.
 
 | Date | Milestone |
 |---|---|
@@ -36,7 +36,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 
 **Decisions (by Mon Jan 4)**
 - [x] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula. (done 2026-12-16)
-- [x] Choose the plans and prices: one plan, CyberDrill Pro, at $9.99 a month or $99 a year (done 2026-12-16).
+- [x] Choose the plans and prices: one plan, HackLynx Pro, at $9.99 a month or $99 a year (done 2026-12-16).
 - [x] No free trial and no launch offer: the free tier is the trial (done 2026-12-16).
 - [x] Free tier: phase 1 of every path (its lessons, diagrams, projects and simulations) is free; everything after phase 1 needs Pro (done 2026-12-16).
 - [x] Payment provider: Stripe Managed Payments, so Stripe is the seller of record and handles sales tax, VAT, fraud and chargebacks; checkout uses Stripe's hosted Checkout (done 2026-12-16).
@@ -44,16 +44,16 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] The Interview Academy is all Pro (done 2026-12-16).
 - [x] Refunds: cancel anytime, no refunds; Pro stays active until the end of the period already paid (done 2026-12-16).
 - [x] Sales tax is added on top of the $9.99 and $99 prices where it applies (Stripe prices are tax-exclusive); Stripe Managed Payments collects it (done 2026-12-16).
-- [x] Open a separate Stripe account for CyberDrill under your existing Stripe login, activate it and turn on Managed Payments (done 2026-12-16; Stripe's "Get Stripe Verified" step is still optional and open).
+- [x] Open a separate Stripe account for HackLynx under your existing Stripe login, activate it and turn on Managed Payments (done 2026-12-16; Stripe's "Get Stripe Verified" step is still optional and open).
 - [x] In Vercel, add the Stripe test key for checkout, `STRIPE_SECRET_KEY` (done 2026-12-16).
 - [x] Stripe webhooks (sandbox for Preview, live for Production) to `/api/stripe/webhook`, with `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SECRET_KEY` in Vercel (done 2026-12-16).
 
 **Payments and subscriptions (by Fri Jan 15)**
-- [x] Pricing page: CyberDrill Pro at $9.99 a month or $99 a year, what it includes, and what is free. Its Pro button says "Coming soon" until checkout works. (done 2026-12-16)
+- [x] Pricing page: HackLynx Pro at $9.99 a month or $99 a year, what it includes, and what is free. Its Pro button says "Coming soon" until checkout works. (done 2026-12-16)
 - [x] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro. (done 2026-12-16)
 - [x] Sign-in gate: signed-out visitors cannot open path, module, lesson or project pages; they are sent to log in, then back. Only the public pages are in the sitemap. The /projects catalog shows them titles only. (done 2026-12-16)
 - [x] [accounts-ux] Checkout: from the pricing page to a paid subscription, using Stripe's hosted Checkout with Managed Payments. With test keys on the live site only the owner's accounts can check out. (done 2026-12-16 in the owner's session with Claude)
-- [x] Create the CyberDrill Pro product, its monthly and yearly prices and the customer portal in Stripe test mode, matching `lib/pricing.ts`, and mail the owner the two price ids to add in Vercel as `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`. (done 2026-12-16; the owner added both in Vercel)
+- [x] Create the HackLynx Pro product, its monthly and yearly prices and the customer portal in Stripe test mode, matching `lib/pricing.ts`, and mail the owner the two price ids to add in Vercel as `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`. (done 2026-12-16; the owner added both in Vercel)
 - [x] [accounts-ux] Subscription records: the Stripe webhook (`app/api/stripe/webhook`) keeps each account's plan, status and renewal date in `public.subscriptions`. (done 2026-12-16 in the owner's session with Claude)
 - [x] Paywall on paid lessons: a free account sees a Pro notice instead of the lesson; phase 1 stays open. Pro is decided in `lib/access.ts`. (done 2026-12-16)
 - [x] Paywall on paid simulations and projects. (done 2026-12-16)
@@ -78,7 +78,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 
 ## Accounts and UX
 
-- [ ] Read the Supabase security and performance advisors and fix every warning in the CyberDrill project with a reviewed migration (row level security on every table learners' data is in).
+- [ ] Read the Supabase security and performance advisors and fix every warning in the HackLynx project with a reviewed migration (row level security on every table learners' data is in).
 - [ ] Walk the journey from the homepage to sign-up, email confirmation and the first phase 1 lesson on a phone and a desktop; fix what is confusing or broken.
 - [ ] When a free account reaches Pro content, the lock explains what Pro adds and how to get back to free lessons, with no dead ends.
 - [x] Friendly errors and empty states for every account page: wrong password, expired reset link, unconfirmed email, no progress yet.
@@ -94,7 +94,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 
 Money matters go to the owner by mail.
 
-- [x] Write `docs/finance/stripe-setup.md`: a checklist of every Stripe setting CyberDrill needs (product, two prices, customer portal, emails, statement descriptor, Managed Payments, payouts), with where each is in the Stripe Dashboard. No figures.
+- [x] Write `docs/finance/stripe-setup.md`: a checklist of every Stripe setting HackLynx needs (product, two prices, customer portal, emails, statement descriptor, Managed Payments, payouts), with where each is in the Stripe Dashboard. No figures.
 - [x] Mail the owner the steps to create a restricted Stripe key for the CPA, and to add it to the CPA's own cloud environment (never in the repository or in Vercel). (done 2026-12-16: the owner got these steps from Claude instead; the key is a network secret)
 - [x] Write `docs/finance/tax-calendar.md`: US estimated tax dates, the 1099-K, records to keep, and what to ask a licensed CPA. Mail reminders two weeks before each date. (done 2026-12-16)
 - [x] Write `docs/finance/costs.md`: each service the business uses, its plan, its published price and its limits, and when to upgrade.
@@ -255,7 +255,7 @@ After this, take the modules in order: the lowest-numbered module whose lessons 
 
 Website fixes go to accounts and UX (Jordan); new features to the owner's sessions.
 
-- [x] Build the About page (`app/about/page.tsx`, now a placeholder) from the facts in `AGENTS.md` and `lib/home-content.ts`: what CyberDrill teaches and how (Learn, Practice, Projects). No invented team, history, numbers or testimonials.
+- [x] Build the About page (`app/about/page.tsx`, now a placeholder) from the facts in `AGENTS.md` and `lib/home-content.ts`: what HackLynx teaches and how (Learn, Practice, Projects). No invented team, history, numbers or testimonials.
 
 ## Visuals
 

@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { path, phase, module: moduleSlug } = await params;
   const found = findModule(path, phase, moduleSlug);
   if (!found) notFound();
-  const pathTitle = getCurriculum(path)?.title ?? "CyberDrill";
+  const pathTitle = getCurriculum(path)?.title ?? "HackLynx";
   return {
     ...pageMeta(
       `Module ${found.module.number}. ${found.module.title}`,

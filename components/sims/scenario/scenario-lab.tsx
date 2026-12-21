@@ -242,7 +242,7 @@ export function ScenarioLab({ path, module, project: projectSlug, title, eyebrow
           <p className="text-xs text-[#b4bac6]">{eyebrow}</p>
           <h1 className="truncate text-sm font-semibold">{title}</h1>
         </div>
-        <p className="text-xs text-[#b4bac6]">CyberDrill scenario lab · not affiliated with any vendor</p>
+        <p className="text-xs text-[#b4bac6]">HackLynx scenario lab · not affiliated with any vendor</p>
         <button type="button" onClick={reset} className="inline-flex h-8 items-center gap-1 rounded border border-white/25 px-2 text-xs outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#9ecbff]">
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           Start again

@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/journey/page-header";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "CyberDrill teaches IT and cybersecurity through lessons, a simulated Windows Server, and realistic IT tickets.",
+    "HackLynx teaches IT and cybersecurity through lessons, a simulated Windows Server, and realistic IT tickets.",
   alternates: { canonical: "/about" },
 };
 
@@ -44,8 +44,8 @@ export default function AboutPage() {
   return (
     <div className="space-y-12">
       <PageHeader
-        title="About CyberDrill"
-        description="CyberDrill teaches IT and cybersecurity through lessons, a simulated Windows Server, and realistic IT tickets."
+        title="About HackLynx"
+        description="HackLynx teaches IT and cybersecurity through lessons, a simulated Windows Server, and realistic IT tickets."
       />
 
       <section aria-labelledby="how-heading" className="space-y-5">
@@ -86,10 +86,10 @@ export default function AboutPage() {
 
       <section aria-labelledby="expect-heading" className="max-w-2xl space-y-3">
         <h2 id="expect-heading" className="text-xl font-semibold tracking-tight">
-          What CyberDrill is not
+          What HackLynx is not
         </h2>
         <p className="text-sm leading-6 text-muted">
-          CyberDrill is not a certification program and does not replace accredited degrees or industry
+          HackLynx is not a certification program and does not replace accredited degrees or industry
           certifications. It focuses on practical job skills, and it does not guarantee interviews, employment or
           specific outcomes.
         </p>

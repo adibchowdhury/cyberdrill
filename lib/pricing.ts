@@ -1,9 +1,9 @@
 import { curriculumList } from "@/lib/path/data";
 import { hasLessonContent } from "@/lib/path/lessons";
 
-/** CyberDrill's one paid plan. Set by the owner on 2026-12-16 (docs/agents/backlog.md, "Owner launch work"). */
+/** HackLynx's one paid plan. Set by the owner on 2026-12-16 (docs/agents/backlog.md, "Owner launch work"). */
 export const PRO_PLAN = {
-  name: "CyberDrill Pro",
+  name: "HackLynx Pro",
   monthly: "$9.99",
   yearly: "$99",
   yearlyPerMonth: "$8.25",

@@ -93,7 +93,7 @@ export function createWindowsServer2025(): MachineState {
 export const windowsServer2025 = {
   id: MACHINE_ID,
   wallpaper: "/sim/wallpapers/default.png",
-  administratorPassword: "CyberDrill!2026",
+  administratorPassword: "HackLynx!2026",
   create: createWindowsServer2025,
 };
 

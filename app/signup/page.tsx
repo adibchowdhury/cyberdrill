@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/journey/page-header";
 
 export const metadata: Metadata = {
   title: "Sign up",
-  description: "Create a CyberDrill account with your email and password.",
+  description: "Create a HackLynx account with your email and password.",
 };
 
 export default function SignupPage() {

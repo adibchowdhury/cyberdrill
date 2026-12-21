@@ -63,7 +63,7 @@ SEE ALSO
 
        should give you access to the complete manual.
 
-(CyberDrill simulation: a shortened copy of the tar(1) page.)
+(HackLynx simulation: a shortened copy of the tar(1) page.)
 `;
 
 const RSYNC = `NAME
@@ -95,7 +95,7 @@ OPTIONS SUMMARY
 SEE ALSO
        rsync-ssl(1), rsyncd.conf(5), rrsync(1)
 
-(CyberDrill simulation: a shortened copy of the rsync(1) page.)
+(HackLynx simulation: a shortened copy of the rsync(1) page.)
 `;
 
 const LS = `NAME
@@ -118,7 +118,7 @@ DESCRIPTION
        -R, --recursive
               list subdirectories recursively
 
-(CyberDrill simulation: a shortened copy of the ls(1) page.)
+(HackLynx simulation: a shortened copy of the ls(1) page.)
 `;
 
 const PASSWD_1 = `NAME
@@ -133,7 +133,7 @@ DESCRIPTION
 SEE ALSO
        passwd(5)
 
-(CyberDrill simulation: a shortened copy of the passwd(1) page.)
+(HackLynx simulation: a shortened copy of the passwd(1) page.)
 `;
 
 const PASSWD_5 = `NAME
@@ -153,7 +153,7 @@ DESCRIPTION
 SEE ALSO
        passwd(1)
 
-(CyberDrill simulation: a shortened copy of the passwd(5) page.)
+(HackLynx simulation: a shortened copy of the passwd(5) page.)
 `;
 
 export const MANUAL: ManualPage[] = [
@@ -197,7 +197,7 @@ const entryLine = (page: ManualPage) => `${`${page.name} (${page.section})`.padE
 const byName = (a: ManualPage, b: ManualPage) => (a.name === b.name ? SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) : a.name < b.name ? -1 : 1);
 
 function pageText(page: ManualPage) {
-  return page.body ?? `NAME\n       ${page.name} - ${page.description}\n\n(CyberDrill simulation: only the NAME of this page is shown.)\n`;
+  return page.body ?? `NAME\n       ${page.name} - ${page.description}\n\n(HackLynx simulation: only the NAME of this page is shown.)\n`;
 }
 
 /** `man [section] page...` and `man -k` / `man -f`. Without a terminal pager the whole page is printed, as man does when piped. */

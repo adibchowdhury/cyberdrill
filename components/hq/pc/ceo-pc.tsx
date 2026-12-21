@@ -271,7 +271,7 @@ export function CeoPc({
       </div>
       {/* the bezel's bottom edge, with the way back */}
       <div className="flex h-9 shrink-0 items-center justify-center gap-4 text-[11px] text-[#8a8a8a]">
-        <span className="tracking-[0.3em] uppercase">CyberDrill</span>
+        <span className="tracking-[0.3em] uppercase">HackLynx</span>
         <button
           type="button"
           onClick={onLeave}

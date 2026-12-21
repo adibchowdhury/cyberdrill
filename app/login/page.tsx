@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/journey/page-header";
 
 export const metadata: Metadata = {
   title: "Log in",
-  description: "Log in to CyberDrill with your email and password.",
+  description: "Log in to HackLynx with your email and password.",
 };
 
 export default function LoginPage() {
@@ -15,7 +15,7 @@ export default function LoginPage() {
         <PageHeader
           eyebrow="Account"
           title="Log in"
-          description="Use the email and password for your CyberDrill account."
+          description="Use the email and password for your HackLynx account."
         />
         <Suspense fallback={<p className="mt-6 text-sm text-muted">Loading sign-in…</p>}>
           <AuthForm mode="login" />

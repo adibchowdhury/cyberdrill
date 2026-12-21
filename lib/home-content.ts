@@ -69,7 +69,7 @@ export const pricing = {
     items: ["Phase 1 of every learning path", "Lessons, diagrams and IT-ticket projects", "Windows Server simulations in phase 1"],
   },
   pro: {
-    plan: "CyberDrill Pro",
+    plan: "HackLynx Pro",
     price: "$9.99/month",
     yearly: "or $99/year (save 17%)",
     description: "Every path, every module",
@@ -86,14 +86,14 @@ export const faq = [
       "Some foundational IT or cybersecurity knowledge is helpful for technical training. Our public career exploration tools are designed for anyone considering the field.",
   },
   {
-    question: "Is CyberDrill a certification program?",
+    question: "Is HackLynx a certification program?",
     answer:
-      "No. CyberDrill focuses on practical job skills and documented experience. It does not replace accredited degrees or industry certifications.",
+      "No. HackLynx focuses on practical job skills and documented experience. It does not replace accredited degrees or industry certifications.",
   },
   {
-    question: "Will CyberDrill help me get a job?",
+    question: "Will HackLynx help me get a job?",
     answer:
-      "CyberDrill is designed to strengthen practical skills and career confidence, but does not guarantee interviews, employment, or specific outcomes.",
+      "HackLynx is designed to strengthen practical skills and career confidence, but does not guarantee interviews, employment, or specific outcomes.",
   },
   {
     question: "Do I need my own computer?",

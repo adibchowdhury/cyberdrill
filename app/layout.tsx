@@ -27,8 +27,8 @@ const display = Bebas_Neue({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
-    default: "CyberDrill",
-    template: "%s · CyberDrill",
+    default: "HackLynx",
+    template: "%s · HackLynx",
   },
   description:
     "Identify skill gaps, practice the work of a cybersecurity role, and demonstrate those abilities.",

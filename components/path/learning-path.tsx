@@ -106,7 +106,7 @@ export function LearningPath({
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-surface p-4">
               <p className="flex items-center gap-2 text-sm text-foreground">
                 <Lock className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.75} aria-hidden="true" />
-                Phase {phase.number} is part of CyberDrill Pro. Your free account includes phase 1.
+                Phase {phase.number} is part of HackLynx Pro. Your free account includes phase 1.
               </p>
               <Link href="/pricing" className={`text-sm font-semibold text-accent hover:underline ${focusRing}`}>
                 See Pro pricing

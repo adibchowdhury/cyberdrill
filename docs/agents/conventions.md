@@ -1,6 +1,6 @@
 # Agent conventions
 
-Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the agents work without talking to each other, and let the manager check their work.
+Every HackLynx agent follows these rules on top of `AGENTS.md`. They let the agents work without talking to each other, and let the manager check their work.
 
 ## Project sprint (from Saturday 19 December 2026, 3:45 PM Central, until its list is done)
 

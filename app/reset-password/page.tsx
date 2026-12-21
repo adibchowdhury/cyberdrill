@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Reset password",
-  description: "Choose a new password for your CyberDrill account.",
+  description: "Choose a new password for your HackLynx account.",
 };
 
 export const instant = false;
@@ -29,7 +29,7 @@ export default async function ResetPasswordPage() {
         <PageHeader
           eyebrow="Account"
           title="Reset password"
-          description="Choose a new password for your CyberDrill account."
+          description="Choose a new password for your HackLynx account."
         />
         <ResetPasswordForm />
       </section>

@@ -6,7 +6,7 @@ export function siteUrl() {
 }
 
 export function pageMeta(title: string, description: string): Metadata {
-  const fullTitle = `${title} | CyberDrill`;
+  const fullTitle = `${title} | HackLynx`;
   return {
     title,
     description,

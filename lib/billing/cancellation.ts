@@ -33,23 +33,23 @@ export function cancellationEmail(row: Pick<Cancelling, "status" | "current_peri
   const date = accessEndDate(row.current_period_end);
   const ends =
     row.status === "canceled" && (!date || new Date(row.current_period_end as string) <= new Date())
-      ? "Your CyberDrill Pro access has ended."
+      ? "Your HackLynx Pro access has ended."
       : date
         ? `You keep Pro until ${date} (UTC). It will not renew, and you will not be charged again.`
         : "It will not renew, and you will not be charged again.";
   return {
-    subject: "Your CyberDrill Pro subscription is cancelled",
+    subject: "Your HackLynx Pro subscription is cancelled",
     text: [
       "Hello,",
       "",
-      "This confirms that your CyberDrill Pro subscription has been cancelled.",
+      "This confirms that your HackLynx Pro subscription has been cancelled.",
       ends,
       "",
       "Your account and saved progress stay as they are, and free lessons remain open. You can subscribe again any time from the Pricing page.",
       "",
       `If you did not cancel, or you have a question, reply to this email or write to ${SUPPORT_EMAIL}.`,
       "",
-      "CyberDrill",
+      "HackLynx",
     ].join("\n"),
   };
 }

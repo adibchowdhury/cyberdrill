@@ -2,9 +2,9 @@
 
 Written by an AI agent, not a licensed CPA, and this is a general checklist, not tax advice. Check dates and rules with a licensed CPA or enrolled agent, because they depend on the owner's situation and the state they live in. This file holds no financial figures, and neither should anything else in this public repository.
 
-## How CyberDrill's money is taxed (general picture)
+## How HackLynx's money is taxed (general picture)
 
-- CyberDrill Pro is sold through Stripe Managed Payments. Stripe is the merchant of record: it collects and remits sales tax and VAT on the sale.
+- HackLynx Pro is sold through Stripe Managed Payments. Stripe is the merchant of record: it collects and remits sales tax and VAT on the sale.
 - What Stripe pays out to the owner is business income. For one owner with no company, it usually goes on Schedule C of their personal federal return, and self-employment tax usually applies. Ask a licensed professional to confirm.
 - Costs of running the business (hosting, database, AI services, domain, software) are usually deductible business expenses. Keep the receipts.
 
@@ -24,7 +24,7 @@ The owner's state may also have income tax, estimated payments and a business re
 
 ## Records to keep
 
-- One separate bank account used only for CyberDrill. Payouts go in, business costs come out. Do not mix personal spending into it.
+- One separate bank account used only for HackLynx. Payouts go in, business costs come out. Do not mix personal spending into it.
 - A receipt or invoice for every business expense, saved as a file (PDF or photo) with the date, vendor and what it was for.
 - Stripe's monthly payout reports and the year-end Form 1099-K. Stripe Dashboard → Reports.
 - Subscription and refund records stay in Stripe. The site does not need to copy them.

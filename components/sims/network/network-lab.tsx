@@ -19,13 +19,13 @@ type Line = { prompt: string; command: string; output: string };
 
 type DeviceTab = { id: DeviceId; label: string; detail: string; banner: string };
 
-const PC_BANNER = "Microsoft Windows [Version 10.0.26100]\nThis is a CyberDrill simulation of a command prompt, not a real PC.";
-const PS_BANNER = "Windows PowerShell\nThis is a CyberDrill simulation of a PowerShell prompt, not a real PC.";
-const SWITCH_BANNER = "SW1 console. This is a CyberDrill simulation of a switch command line, not a real device.\nUser Access Verification: no password is set in this lab.";
+const PC_BANNER = "Microsoft Windows [Version 10.0.26100]\nThis is a HackLynx simulation of a command prompt, not a real PC.";
+const PS_BANNER = "Windows PowerShell\nThis is a HackLynx simulation of a PowerShell prompt, not a real PC.";
+const SWITCH_BANNER = "SW1 console. This is a HackLynx simulation of a switch command line, not a real device.\nUser Access Verification: no password is set in this lab.";
 
 const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
   "slow-flat": [
-    { id: "pc-a", label: "PC-A", detail: "Windows PC, 10.0.10.57", banner: "Microsoft Windows [Version 10.0.26100]\nThis is a CyberDrill simulation of a command prompt, not a real PC." },
+    { id: "pc-a", label: "PC-A", detail: "Windows PC, 10.0.10.57", banner: "Microsoft Windows [Version 10.0.26100]\nThis is a HackLynx simulation of a command prompt, not a real PC." },
     { id: "sw1", label: "SW1", detail: "Switch, 8 FastEthernet ports", banner: SWITCH_BANNER },
   ],
   layers: [
@@ -33,7 +33,7 @@ const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
       id: user.id as DeviceId,
       label: user.name,
       detail: `${user.person}'s Windows PC`,
-      banner: `Microsoft Windows [Version 10.0.26100]\nThis is a CyberDrill simulation of a command prompt, not a real PC. ${user.person} reported: ${user.complaint}`,
+      banner: `Microsoft Windows [Version 10.0.26100]\nThis is a HackLynx simulation of a command prompt, not a real PC. ${user.person} reported: ${user.complaint}`,
     })),
     { id: "sw1" as DeviceId, label: "SW1", detail: "Switch, 8 FastEthernet ports", banner: SWITCH_BANNER },
   ],
@@ -43,29 +43,29 @@ const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
   ],
   dns: [
     { id: "pc-a", label: "PC-A", detail: "Reception Windows PC, 10.0.10.57", banner: `${PC_BANNER}\nWindows PowerShell session as ana. Mira reported: "Websites will not open and \\\\files01 is not found."` },
-    { id: "dns1", label: "DNS1", detail: "Windows Server with the DNS role, 10.0.10.5", banner: "Windows Server [Version 10.0.20348]\nThis is a CyberDrill simulation of an administrator PowerShell session on the DNS server, not a real server." },
+    { id: "dns1", label: "DNS1", detail: "Windows Server with the DNS role, 10.0.10.5", banner: "Windows Server [Version 10.0.20348]\nThis is a HackLynx simulation of an administrator PowerShell session on the DNS server, not a real server." },
   ],
   dhcp: [
     { id: "pc-f3", label: "PC-F3", detail: "Floor 3 Windows PC, VLAN 30", banner: `${PC_BANNER}\nWindows PowerShell session as sam. This PC is set to get its address automatically.` },
-    { id: "dhcp1", label: "DHCP1", detail: "Windows Server with the DHCP role, 10.20.10.10", banner: "Windows Server [Version 10.0.20348]\nThis is a CyberDrill simulation of an administrator PowerShell session on the DHCP server, not a real server." },
-    { id: "r1", label: "R1", detail: "Router, gateway for Floor 3", banner: "R1 console. This is a CyberDrill simulation of a router command line, not a real device.\nUser Access Verification: no password is set in this lab." },
+    { id: "dhcp1", label: "DHCP1", detail: "Windows Server with the DHCP role, 10.20.10.10", banner: "Windows Server [Version 10.0.20348]\nThis is a HackLynx simulation of an administrator PowerShell session on the DHCP server, not a real server." },
+    { id: "r1", label: "R1", detail: "Router, gateway for Floor 3", banner: "R1 console. This is a HackLynx simulation of a router command line, not a real device.\nUser Access Verification: no password is set in this lab." },
   ],
   nat: [
-    { id: "gw1", label: "GW1", detail: "Office router, inside GigabitEthernet0/0 and outside GigabitEthernet0/1", banner: "GW1 console. This is a CyberDrill simulation of a router command line, not a real device.\nUser Access Verification: no password is set in this lab." },
+    { id: "gw1", label: "GW1", detail: "Office router, inside GigabitEthernet0/0 and outside GigabitEthernet0/1", banner: "GW1 console. This is a HackLynx simulation of a router command line, not a real device.\nUser Access Verification: no password is set in this lab." },
     { id: "pc-a", label: "PC-A", detail: "Reception PC inside the office", banner: PS_BANNER },
     { id: "pc-b", label: "PC-B", detail: "Sales PC inside the office", banner: PS_BANNER },
     { id: "remote-pc", label: "REMOTE-PC", detail: "A laptop on the internet", banner: `${PS_BANNER}\nThis laptop is outside the office, on the internet.` },
   ],
   mgmt: [
-    { id: "rtr1", label: "RTR1", detail: "Office router, management address 10.0.0.2", banner: "RTR1 console. This is a CyberDrill simulation of a router command line, not a real device.\nUser Access Verification: no password is set in this lab." },
-    { id: "syslog1", label: "SYSLOG1", detail: "Linux syslog server, 10.0.0.20", banner: "SYSLOG1: Linux server collecting network device logs in /var/log/network.log.\nThis is a CyberDrill simulation of a Linux shell, not a real server. Its clock is correct." },
+    { id: "rtr1", label: "RTR1", detail: "Office router, management address 10.0.0.2", banner: "RTR1 console. This is a HackLynx simulation of a router command line, not a real device.\nUser Access Verification: no password is set in this lab." },
+    { id: "syslog1", label: "SYSLOG1", detail: "Linux syslog server, 10.0.0.20", banner: "SYSLOG1: Linux server collecting network device logs in /var/log/network.log.\nThis is a HackLynx simulation of a Linux shell, not a real server. Its clock is correct." },
   ],
   switch: [
-    { id: "sw2", label: "SWITCH", detail: "New access switch, console", banner: "Switch console. This is a CyberDrill simulation of a switch command line, not a real device.\nYou are connected to the console port. No login or enable password is asked in this lab." },
+    { id: "sw2", label: "SWITCH", detail: "New access switch, console", banner: "Switch console. This is a HackLynx simulation of a switch command line, not a real device.\nYou are connected to the console port. No login or enable password is asked in this lab." },
     { id: "admin-pc", label: "ADMIN-PC", detail: "Administrator Windows PC, 192.168.1.50", banner: `${PS_BANNER}\nThis PC is on the management network, 192.168.1.0/24. Use ping, ssh user@address and telnet address to test the switch.` },
   ],
   device: [
-    { id: "r1", label: "R1", detail: "Inherited router, console", banner: "Router console. This is a CyberDrill simulation of a router command line, not a real device.\nYou are connected to the console port. No login is required in this lab." },
+    { id: "r1", label: "R1", detail: "Inherited router, console", banner: "Router console. This is a HackLynx simulation of a router command line, not a real device.\nYou are connected to the console port. No login is required in this lab." },
   ],
 };
 
@@ -176,7 +176,7 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
           <p className="text-xs text-[#b4bac6]">{eyebrow}</p>
           <h1 className="truncate text-sm font-semibold">{title}</h1>
         </div>
-        <p className="text-xs text-[#b4bac6]">CyberDrill simulation · not affiliated with Cisco or Microsoft</p>
+        <p className="text-xs text-[#b4bac6]">HackLynx simulation · not affiliated with Cisco or Microsoft</p>
         <button type="button" onClick={reset} className="inline-flex h-8 items-center gap-1 rounded border border-white/25 px-2 text-xs outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#9ecbff]">
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           Reset network

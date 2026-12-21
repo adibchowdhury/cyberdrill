@@ -2,20 +2,20 @@
 
 Written by an AI agent, not a licensed CPA. Stripe's Dashboard changes its layout from time to time: if a menu name below has moved, search the Dashboard for the setting's name. Check anything tax- or legal-related with a licensed professional.
 
-No figures belong in this file. Amounts below are CyberDrill's published list prices from `lib/pricing.ts`.
+No figures belong in this file. Amounts below are HackLynx's published list prices from `lib/pricing.ts`.
 
 Do everything in **test mode** first (the "Test mode" switch in the Dashboard), then repeat the product, prices and portal in live mode when the owner is ready to launch.
 
 ## 1. Account
 
-- [ ] A separate Stripe account for CyberDrill exists (Dashboard → account name menu → New account) and is activated.
+- [ ] A separate Stripe account for HackLynx exists (Dashboard → account name menu → New account) and is activated.
 - [ ] Business details are filled in truthfully (Settings → Business → Business details). Ask a licensed CPA or attorney first if unsure whether to form an LLC or get an EIN.
 - [ ] **Managed Payments** is on (Settings → Payments → Managed Payments, or search "Managed Payments"). Stripe is then the seller of record and collects and remits sales tax and VAT. Stripe reviews the business before approving.
 - [ ] Two-step authentication is on for the owner's login (Settings → Personal details → Security).
 
 ## 2. Product and prices
 
-- [ ] Product **CyberDrill Pro** exists (Product catalog → Add product). Name and description match the pricing page.
+- [ ] Product **HackLynx Pro** exists (Product catalog → Add product). Name and description match the pricing page.
 - [ ] Monthly price: the monthly amount in `lib/pricing.ts`, USD, recurring every 1 month.
 - [ ] Yearly price: the yearly amount in `lib/pricing.ts`, USD, recurring every 1 year.
 - [ ] Tax behavior on both prices follows Managed Payments' guidance (usually exclusive of tax).
@@ -28,11 +28,11 @@ Do everything in **test mode** first (the "Test mode" switch in the Dashboard), 
 Settings → Billing → Customer portal.
 
 - [ ] Customers can **cancel subscriptions**, set to cancel at the **end of the billing period** (no immediate cancellation, no refund prorations).
-- [ ] Customers can **switch plans** between CyberDrill Pro monthly and yearly.
+- [ ] Customers can **switch plans** between HackLynx Pro monthly and yearly.
 - [ ] Customers can **update payment methods**.
 - [ ] Invoice history is visible.
 - [ ] Business information (name, links to the Terms and Privacy policy) is filled in.
-- [ ] Default return link points to the CyberDrill dashboard.
+- [ ] Default return link points to the HackLynx dashboard.
 
 ## 4. Emails
 
@@ -41,7 +41,7 @@ Settings → Billing → Subscriptions and emails.
 - [ ] Email customers about successful payments (receipts).
 - [ ] Failed-payment emails and retries are on (Smart Retries).
 - [ ] Upcoming-renewal reminders are on.
-- [ ] Emails come from a CyberDrill-branded name (Settings → Branding: name, icon, colors).
+- [ ] Emails come from a HackLynx-branded name (Settings → Branding: name, icon, colors).
 
 ## 5. Statement descriptor
 
@@ -49,8 +49,8 @@ Settings → Billing → Subscriptions and emails.
 
 ## 6. Checkout
 
-- [ ] Stripe-hosted Checkout is used (no card fields on CyberDrill's own pages).
-- [ ] Success and cancel return URLs point at CyberDrill pages (set in code by Jordan, `accounts-ux`).
+- [ ] Stripe-hosted Checkout is used (no card fields on HackLynx's own pages).
+- [ ] Success and cancel return URLs point at HackLynx pages (set in code by Jordan, `accounts-ux`).
 - [ ] The terms of service link is set (Settings → Public details) and the no-refunds, cancel-anytime wording matches the Terms.
 
 ## 7. Webhooks

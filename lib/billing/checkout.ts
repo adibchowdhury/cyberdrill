@@ -12,7 +12,7 @@ export function priceIdFor(plan: Plan, env: Record<string, string | undefined>) 
 
 /**
  * The form body for a Stripe Checkout Session: a subscription, paid on
- * Stripe's hosted page (card details never reach CyberDrill), through Managed
+ * Stripe's hosted page (card details never reach HackLynx), through Managed
  * Payments. The account id travels as the client reference and as metadata so
  * the webhook can find the account.
  */

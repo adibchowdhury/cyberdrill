@@ -10702,7 +10702,7 @@ export const scenarioProjects: ScenarioProject[] = [
         title: "Candidate background",
         kind: "note",
         body:
-          "Two years on an IT help desk (accounts, patching, basic hardening). Completed the CyberDrill course. Has a home lab on their own computer. No security job yet. Budget for one exam this year.",
+          "Two years on an IT help desk (accounts, patching, basic hardening). Completed the HackLynx course. Has a home lab on their own computer. No security job yet. Budget for one exam this year.",
       },
       {
         id: "drafts",

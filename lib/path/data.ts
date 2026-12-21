@@ -49,7 +49,7 @@ export type Project = {
   brief?: ProjectBrief;
 };
 
-/** Free modules are open with a free account; Pro modules need CyberDrill Pro. */
+/** Free modules are open with a free account; Pro modules need HackLynx Pro. */
 export type Tier = "free" | "pro";
 
 export type Module = {

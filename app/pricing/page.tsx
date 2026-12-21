@@ -79,7 +79,7 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
     },
     {
       question: "Who handles my payment?",
-      answer: "Payments are processed by Stripe on its secure checkout page. CyberDrill never sees or stores your card details.",
+      answer: "Payments are processed by Stripe on its secure checkout page. HackLynx never sees or stores your card details.",
     },
     {
       question: "What if a module is not written yet?",

@@ -6,7 +6,7 @@ import { OPERATOR, SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "What CyberDrill collects about you, why, who it is shared with, how long it is kept, and the choices and rights you have.",
+  description: "What HackLynx collects about you, why, who it is shared with, how long it is kept, and the choices and rights you have.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -28,7 +28,7 @@ export default function PrivacyPage() {
     <div className="max-w-3xl space-y-10">
       <PageHeader
         title="Privacy Policy"
-        description="What CyberDrill collects, why, who it is shared with, and the choices you have. We keep it short and we collect as little as we can."
+        description="What HackLynx collects, why, who it is shared with, and the choices you have. We keep it short and we collect as little as we can."
       />
       <p className="text-sm text-muted">Last updated December 17, 2026.</p>
 
@@ -36,11 +36,11 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>We collect your email address and password to run your account, and the progress you make so it can follow you between devices.</li>
           <li>We do not sell your personal information, and we do not use advertising or analytics trackers on the site.</li>
-          <li>Card details are handled by our payment provider, Stripe. They never reach CyberDrill&apos;s own servers.</li>
-          <li>CyberDrill is not for children under 13, and we do not knowingly collect their information.</li>
+          <li>Card details are handled by our payment provider, Stripe. They never reach HackLynx&apos;s own servers.</li>
+          <li>HackLynx is not for children under 13, and we do not knowingly collect their information.</li>
         </ul>
         <p>
-          CyberDrill is run by {OPERATOR.description}, who is responsible for your personal information. For any privacy question or request, email{" "}
+          HackLynx is run by {OPERATOR.description}, who is responsible for your personal information. For any privacy question or request, email{" "}
           <a href={supportMailto("Privacy request")} className={link}>
             {SUPPORT_EMAIL}
           </a>
@@ -90,7 +90,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section id="share" title="4. Who we share it with">
-        <p>We share personal information only with the providers that help us run CyberDrill, and only what they need:</p>
+        <p>We share personal information only with the providers that help us run HackLynx, and only what they need:</p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <strong>Supabase</strong> provides sign-in and the database that holds your account and saved progress. It also sends our account emails.
@@ -185,7 +185,7 @@ export default function PrivacyPage() {
 
       <Section id="children" title="8. Children">
         <p>
-          CyberDrill is not directed at children under 13, and you must be at least 13 to create an account. If you believe a child under 13 has given us
+          HackLynx is not directed at children under 13, and you must be at least 13 to create an account. If you believe a child under 13 has given us
           personal information, email{" "}
           <a href={supportMailto("Child account")} className={link}>
             {SUPPORT_EMAIL}
@@ -203,7 +203,7 @@ export default function PrivacyPage() {
 
       <Section id="changes" title="10. Changes to this policy">
         <p>
-          We may update this policy as CyberDrill changes. We will post the new version here with a new date and, for important changes, tell account holders
+          We may update this policy as HackLynx changes. We will post the new version here with a new date and, for important changes, tell account holders
           by email or in the service. See also our{" "}
           <Link href="/terms" className={link}>
             Terms of Service

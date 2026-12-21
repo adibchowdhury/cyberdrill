@@ -59,7 +59,7 @@ export function CloudSimulator({ path, phase, module, project, title, eyebrow, b
       <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#2a3140] px-4 py-1">
         <span className="inline-flex items-center gap-2 font-semibold">
           <ShieldCheck className="h-5 w-5 text-[#60a5fa]" aria-hidden="true" />
-          CyberDrill
+          HackLynx
         </span>
         <h1 className="text-sm font-semibold">{title}</h1>
         <p className="hidden text-sm text-[#a1a1aa] min-[1100px]:block">{eyebrow}</p>
@@ -92,7 +92,7 @@ export function CloudSimulator({ path, phase, module, project, title, eyebrow, b
         ) : null}
       </div>
       <p className="shrink-0 border-t border-[#2a3140] px-4 py-1 text-center text-[11px] text-[#a1a1aa]">
-        CyberDrill simulation. This is not a real cloud account and is not affiliated with Microsoft or Amazon.
+        HackLynx simulation. This is not a real cloud account and is not affiliated with Microsoft or Amazon.
       </p>
     </div>
   );
