@@ -76,7 +76,7 @@ jobs:
           gh pr list --base main --state open --limit 200 \
             --json number,headRefName,title,createdAt,isDraft \
             --jq 'sort_by(.createdAt) | .[] | select(.isDraft | not)
-                  | select(.headRefName | test("^agent/[a-z-]+/sprint-[A-Z]-P[0-9]+$"))
+                  | select(.headRefName | test("^agent/[a-z-]+/sprint-[A-Z]-[PHF][0-9]+$"))
                   | "\(.number)\t\(.headRefName)\t\(.title)"' > "$RUNNER_TEMP/prs.tsv"
           echo "Open sprint pull requests: $(wc -l < "$RUNNER_TEMP/prs.tsv")"
 
@@ -85,7 +85,7 @@ jobs:
           : > "$RUNNER_TEMP/candidates"  # conflicting pull requests whose own CI passed, oldest first
           while IFS=$'\t' read -r n branch title; do
             agent=$(echo "$branch" | cut -d/ -f2)
-            path=$(echo "$branch" | sed -E 's/.*sprint-([A-Z])-P.*/\1/')
+            path=$(echo "$branch" | sed -E 's/.*sprint-([A-Z])-[PHF].*/\1/')
             case "$title" in
               "[$agent] "*) ;;
               *) echo "#$n: title does not start with [$agent], skipped"; continue ;;

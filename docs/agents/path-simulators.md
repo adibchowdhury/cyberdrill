@@ -11,7 +11,7 @@ The shared playbook for the four path simulator engineers. Each one builds a wor
 
 The curriculum developer of your path writes the lessons. You turn them into hands-on projects. A project only ever asks the learner to do what that module's lessons taught.
 
-Every module gets a real-world project. When a module's lessons teach something the learner can do in your simulator, the project is a simulation. When they do not (a module about concepts, planning or choosing between options), the project is a **scenario lab** instead (see "Scenario labs"). No module stays Coming Soon because it does not fit a simulator.
+Every module gets a real-world, hands-on project: the learner does the work the module teaches in your simulator, and the checks read the state their actions produced. When the simulator cannot do it yet, grow the simulator. Modules about planning, design or concepts are done, not described (see "What counts as hands-on" in `docs/agents/project-sprint.md`). Scenario labs (question-style tickets) are being retired: never write a new one.
 
 Read `AGENTS.md`, `docs/agents/conventions.md` and this file first, and follow them, including the live status file. Use your agent id for your branches (`agent/<id>/...`), pull request titles (`[<id>] ...`), status file and run logs.
 
@@ -32,7 +32,7 @@ First follow "One run at a time" and "Do not outrun the owner" in the convention
 1. **Rebase and fix feedback first.** Rebase any of your pull requests that conflict with `main` and push. If one has a `CHANGES NEEDED` review file for its current head commit, fix it on the same branch and push. Each counts as one of your tasks.
 2. **Pick the task.** First, the oldest open request addressed to you in `agent-reports/requests/`. Otherwise, the first unchecked item in your backlog section with no open pull request. When your section has no unchecked item left, take the **next module in order**: the lowest-numbered module in your path whose lesson file is on `main` (`content/lessons/<path>/<NN>-<slug>.md`), whose project is not yet `"available"` in the curriculum JSON, and that has no open pull request. Launch modules come first (see the "Launch" section of the backlog). If no module has merged lessons without a project, log "nothing to do" (waiting on lessons) and stop.
 3. **Read before building.** The module's whole lesson file, its project brief in `lib/path/curricula/<path>.json`, your simulator's existing code and tests, and how the Windows simulator does the same thing.
-4. **Simulation or scenario lab?** If the brief can be done for real with the commands, screens or tools the module's lessons teach, build a simulation (step 5). If not, build a scenario lab (see "Scenario labs") and say why in the pull request.
+4. **Choose the hands-on form.** Decide what the learner will operate: commands, consoles, a topology they build, logs they search, rules they edit, resources they create. If your simulator lacks it, add it in this pull request. If the module has an old scenario lab, reuse its story and remove its entry (see "Scenario labs").
 5. **Build** the smallest simulation that lets a learner complete the project brief for real: the devices, commands, screens, state changes and checks it needs. Match how the real tools behave (output format, errors, defaults), as the lessons describe them. Every task the ticket checks must use something the module's lessons teach. If the brief asks for something the lessons do not cover, build what the lessons support, say so in the pull request, and file a request to your path's curriculum developer.
 6. **Test.** Add tests for every new command and behavior: a learner completing the project, a learner making the common mistakes the lessons warn about, and state surviving a reload.
 7. **Make it live.** Set that module's `project.status` to `"available"` in the curriculum JSON (change no other field there) and tick its backlog item if it has one.
@@ -42,9 +42,11 @@ First follow "One run at a time" and "Do not outrun the owner" in the convention
 
 Repeat steps 2 to 9 for up to three tasks a run, each on its own branch from `main` with its own pull request. Write one run log entry that lists every task.
 
-## Scenario labs
+## Scenario labs (retired)
 
-A scenario lab is a hands-on ticket without a simulator: a realistic workplace situation (the ticket, the people, the evidence such as an email, a log excerpt, a floor plan or a table of requirements) and a set of parts the learner completes and the site checks automatically. It proves the learner can apply the module, not just recall it.
+Scenario labs are being replaced by hands-on projects (`docs/agents/project-sprint.md`). Do not write new ones. When you rebuild a module, delete its entry from the path's scenario lab file and its tests; the engine stays until the last one is gone. What follows describes the existing labs.
+
+A scenario lab is a ticket without a simulator: a realistic workplace situation (the ticket, the people, the evidence such as an email, a log excerpt, a floor plan or a table of requirements) and a set of parts the learner completes and the site checks automatically. It proves the learner can apply the module, not just recall it.
 
 - **Kinds of part:** choose one answer, choose several, put steps in order, fill in a table by picking a value for each cell, and label a picture or diagram by picking a label for each marked spot. No free-text answers are scored.
 - **Checking:** each part has one correct answer defined in the project. The learner may try again as often as they like. After a correct answer, show a short explanation of why, tied to the lesson that taught it. The project is complete only when every part is correct. Never show a score that was not earned.
@@ -55,7 +57,7 @@ A scenario lab is a hands-on ticket without a simulator: a realistic workplace s
 
 ## Rules
 
-- **Never fake a check.** A task is complete only when the learner's actions changed the simulated state the way the real tool would. If a project cannot be done honestly in your simulator, build a scenario lab for it instead.
+- **Never fake a check.** A task is complete only when the learner's actions changed the simulated state the way the real tool would. If a project cannot be done honestly in your simulator yet, grow the simulator until it can.
 - **The foundation comes first.** Your first backlog item builds the simulator itself together with its first working project, so it can be tested and reviewed as something a learner can use. Keep it small; grow the simulator project by project.
 - **No real systems.** Everything runs in the browser. No network calls, no real cloud accounts, no real shells, no code that runs what the learner types outside the simulation.
 - **Brands.** Name real products, services and commands the way the lessons do, but never copy a company's logos, icon artwork, screenshots or trade dress. Every simulator shows a small "HackLynx simulation" label and says it is not affiliated with the vendor.
