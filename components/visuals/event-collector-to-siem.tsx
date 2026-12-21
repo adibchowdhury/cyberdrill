@@ -22,7 +22,7 @@ const links: MapLink[] = [
 
 const zones: MapZone[] = [
   { label: "Source servers", tone: "lan", wide: { x: 14, y: 14, w: 330, h: 392 }, narrow: { x: 8, y: 8, w: 324, h: 215 } },
-  { label: "Logging tier", tone: "lan2", wide: { x: 380, y: 100, w: 350, h: 200 }, narrow: { x: 8, y: 235, w: 324, h: 215 } },
+  { label: "Logging tier", tone: "lan2", wide: { x: 380, y: 100, w: 350, h: 200 }, narrow: { x: 8, y: 235, w: 324, h: 245 } },
 ];
 
 const flows: MapFlow[] = [
@@ -48,7 +48,7 @@ export function EventCollectorToSiem() {
       flows={flows}
       tags={tags}
       loop={13}
-      size={{ wide: [740, 420], narrow: [340, 470] }}
+      size={{ wide: [740, 420], narrow: [340, 500] }}
     />
   );
 }

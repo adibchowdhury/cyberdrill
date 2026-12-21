@@ -33,7 +33,7 @@ const flows: MapFlow[] = [
 ];
 
 const tags: MapTag[] = [
-  { node: "org", text: "Policy: allowed regions", place: "right", color: COLORS.blue, from: 0, to: 14, narrowShift: { x: 0, y: 0 } },
+  { node: "org", text: "Policy: allowed regions", place: "right", color: COLORS.blue, from: 0, to: 14, narrowShift: { x: -45, y: -34 } },
   { node: "sub", text: "inherits policy", place: "right", color: COLORS.blue, from: 4, to: 8 },
   { node: "sub", text: "inherits policy", place: "right", color: COLORS.green, from: 12.5, to: 16 },
 ];
