@@ -609,4 +609,65 @@ test("module 2 mistakes do not pass", () => {
   assert.equal(whoDone(bad)[5], false);
 });
 
+// ---- Module 4: Choose a Region for a New App ----
+const region = findCloudProject("cloud-administration", "cloud-foundations", "regions-and-availability-zones", "choose-a-region-for-a-new-app");
+assert.ok(region, "module 4 project registered");
+const regionFresh = () => region!.create();
+const regionDone = (state: CloudState) => region!.tasks.map((task) => task.check(state));
+const REGION_NOTES = `Region choice: the shop runs in uksouth (London) because most customers are in the UK, so latency is lowest, and it keeps customer data in the UK, which meets the residency rule.\nRecovery: ukwest is the paired region. Zones are only inside one region, so losing a whole region needs a second region.\nRTO is a few hours of downtime. RPO is a few minutes of orders, so the database must replicate often.\n`;
+const regionBuild = (state: CloudState) =>
+  run(
+    state,
+    "bash",
+    "az login",
+    "az account set --subscription Contoso-Prod",
+    "az account list-locations --output table",
+    "az group list --output table",
+    "az policy assignment create --name uk-eu-only --policy allowed-locations --params \"uksouth ukwest northeurope westeurope\"",
+    "az group create --name rg-shop --location uksouth",
+    "az vm create --resource-group rg-shop --name vm-shop-1 --image Ubuntu2204 --zone 1 --admin-username azureuser --generate-ssh-keys",
+    "az vm create --resource-group rg-shop --name vm-shop-2 --image Ubuntu2204 --zone 2 --admin-username azureuser --generate-ssh-keys",
+    "az storage account create --name stshopphotos01 --resource-group rg-shop --sku Standard_GRS",
+  );
+
+test("module 4 starts with the agency's draft and nothing done", () => {
+  assert.deepEqual(regionDone(regionFresh()), [false, false, false, false, false, false, false, false]);
+  assert.match(regionFresh().files["first-draft-layout.txt"], /eastus/);
+});
+
+test("module 4 completes when the learner builds the shop and writes the decision", () => {
+  let state = regionBuild(regionFresh());
+  state.history.forEach((entry) => assert.equal(entry.ok, true, entry.input + " -> " + entry.output));
+  assert.deepEqual(regionDone(state).slice(0, 5), [true, true, true, true, true]);
+  state = applyAction(state, { type: "file.save", name: "region-decision.txt", content: REGION_NOTES });
+  assert.deepEqual(regionDone(state), [true, true, true, true, true, true, true, true]);
+  assert.match(run(state, "bash", "az vm list --resource-group rg-shop --output table").history.at(-1)!.output, /vm-shop-2\s.*2/);
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(regionDone(reloaded!), [true, true, true, true, true, true, true, true]);
+});
+
+test("module 4 mistakes do not pass", () => {
+  const base = run(regionFresh(), "bash", "az login", "az account set --subscription Contoso-Prod");
+  // A policy that allows the United States, or a policy without uksouth, is not the UK and EU rule.
+  assert.equal(regionDone(run(base, "bash", "az policy assignment create --name p --policy allowed-locations --params \"uksouth eastus\""))[1], false);
+  assert.equal(regionDone(run(base, "bash", "az policy assignment create --name p --policy allowed-locations --params \"northeurope westeurope\""))[1], false);
+  // With the policy in place the portal default region is refused.
+  let state = run(base, "bash", "az policy assignment create --name p --policy allowed-locations --params \"uksouth ukwest\"", "az group create --name rg-shop --location eastus");
+  assert.equal(last(state).ok, false);
+  assert.match(last(state).output, /RequestDisallowedByPolicy/);
+  // Both web servers in zone 1 is not high availability. A zone cannot be used in ukwest, and a zone must be 1, 2 or 3.
+  state = run(base, "bash", "az group create --name rg-shop --location uksouth", "az vm create -g rg-shop -n vm-shop-1 --zone 1 --admin-username a --generate-ssh-keys", "az vm create -g rg-shop -n vm-shop-2 --zone 1 --admin-username a --generate-ssh-keys");
+  assert.equal(regionDone(state)[3], false);
+  state = run(state, "bash", "az vm create -g rg-shop -n vm-x --location ukwest --zone 1 --admin-username a --generate-ssh-keys");
+  assert.equal(last(state).ok, false);
+  assert.match(last(state).output, /does not support availability zones/);
+  assert.equal(run(state, "bash", "az vm create -g rg-shop -n vm-y --zone 4 --admin-username a --generate-ssh-keys").history.at(-1)!.ok, false);
+  // Locally redundant photo storage is not copied to the pair.
+  state = run(base, "bash", "az group create --name rg-shop --location uksouth", "az storage account create --name stshopphotos01 --resource-group rg-shop");
+  assert.equal(regionDone(state)[4], false);
+  // Notes that treat zones as disaster recovery, or leave out the objectives.
+  const bad = applyAction(base, { type: "file.save", name: "region-decision.txt", content: "We picked eastus because it is the default.\nZones are our disaster recovery.\n" });
+  assert.deepEqual(regionDone(bad).slice(5), [false, false, false]);
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);

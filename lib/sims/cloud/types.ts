@@ -46,6 +46,8 @@ export type CloudVm = {
   vnet: string | null;
   subnet: string | null;
   powerState: PowerState;
+  /** Availability zone ("1", "2" or "3"). Absent for a VM that is not pinned to a zone. */
+  zone?: string;
 };
 
 export type StorageContainer = { name: string; publicAccess: "none" | "blob" };
