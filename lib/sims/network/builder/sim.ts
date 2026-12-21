@@ -5,7 +5,8 @@ import { arpPasses, deniedDevices } from "./security";
 import { effectiveCfg, lagBlocks } from "./lag";
 import { inStorm, isErrDisabled, macOf, stpBlocks } from "./stp";
 import { parseVlanList } from "./vlanlist";
-import type { BDevice, BuilderState, Cable, Iface } from "./types";
+import { decide } from "./firewall";
+import type { BDevice, BuilderState, Cable, Iface, ProbeResult, Proto } from "./types";
 
 /** Everything here reads the learner's topology and answers the way the real network would. */
 
@@ -183,6 +184,7 @@ export type Outcome =
   | { kind: "no-route"; at: string; atIp: string; hops: Hop[] }
   | { kind: "host-unreachable"; at: string; atIp: string; hops: Hop[] }
   | { kind: "ttl-expired"; at: string; atIp: string; hops: Hop[] }
+  | { kind: "blocked"; at: string; hops: Hop[] }
   | { kind: "timeout"; hops: Hop[] };
 
 export type Hop = { device: string; name: string; ip: string };
@@ -190,7 +192,16 @@ export type Hop = { device: string; name: string; ip: string };
 const MAX_HOPS = 30;
 
 /** Sends a packet from `from` towards `dst`, following the cabling, VLANs, gateways and routes. */
-export function send(state: BuilderState, fromId: string, dst: number, ttl = 128, ctx: { srcIp?: number } = {}): Outcome {
+export type SendContext = {
+  srcIp?: number;
+  /** What the packet carries, for firewall rules. Defaults to ICMP, as a ping. */
+  proto?: Proto;
+  port?: number;
+  /** A reply to a connection the firewall already let through: stateful firewalls pass it. */
+  established?: boolean;
+};
+
+export function send(state: BuilderState, fromId: string, dst: number, ttl = 128, ctx: SendContext = {}): Outcome {
   const origin = getDevice(state, fromId);
   if (!origin) return { kind: "no-link" };
   const hops: Hop[] = [];
@@ -250,6 +261,10 @@ export function send(state: BuilderState, fromId: string, dst: number, ttl = 128
     if (next.id === at.id) return { kind: "timeout", hops };
     // A router or firewall that receives the packet and does not own it forwards it, using up one hop of its time to live.
     if (isL3(next.kind) && !owns(next, target)) {
+      // A firewall with a rule list checks new traffic passing through; replies to allowed connections go back.
+      if (next.rules && !ctx.established && !decide(next.rules, { proto: ctx.proto ?? "icmp", src: ctx.srcIp ?? via.ip, dst: target, port: ctx.port }).allowed) {
+        return { kind: "blocked", at: next.name, hops };
+      }
       ttlLeft -= 1;
       hops.push({ device: next.id, name: next.name, ip: formatIp(arrivedOn.ip) });
       if (ttlLeft <= 0) return { kind: "ttl-expired", at: next.name, atIp: formatIp(arrivedOn.ip), hops };
@@ -280,8 +295,26 @@ export function pingResult(state: BuilderState, fromId: string, dst: number): Pi
   const forward = send(state, fromId, dst, 128, ctx);
   const srcIp = ctx.srcIp === undefined ? "" : formatIp(ctx.srcIp);
   if (forward.kind !== "reply" || ctx.srcIp === undefined) return { forward, back: null, ok: false, srcIp };
-  const back = send(state, forward.destination, ctx.srcIp);
+  const back = send(state, forward.destination, ctx.srcIp, 128, { established: true });
   return { forward, back, ok: back.kind === "reply", srcIp };
+}
+
+export type ProbeOutcome = { result: ProbeResult; srcIp: string };
+
+/**
+ * A port test from a host: the request has to cross the firewalls' rules, the destination has to be
+ * listening, and the reply has to find its way home. A drop anywhere looks the same as silence.
+ */
+export function probe(state: BuilderState, fromId: string, dst: number, proto: "tcp" | "udp", port: number): ProbeOutcome {
+  const ctx: SendContext = { proto, port };
+  const forward = send(state, fromId, dst, 128, ctx);
+  const srcIp = ctx.srcIp === undefined ? "" : formatIp(ctx.srcIp);
+  if (forward.kind !== "reply" || ctx.srcIp === undefined) return { result: "silent", srcIp };
+  const back = send(state, forward.destination, ctx.srcIp, 128, { established: true });
+  if (back.kind !== "reply") return { result: "silent", srcIp };
+  const server = getDevice(state, forward.destination);
+  const listening = !!server?.services?.some((service) => service.proto === proto && service.port === port);
+  return { result: listening ? "open" : "closed", srcIp };
 }
 
 /** Round trip time that grows with the number of routers crossed, so a longer path looks longer. */

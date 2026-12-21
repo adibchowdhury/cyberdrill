@@ -27,6 +27,8 @@ export type StartDevice = {
   dhcpClient?: boolean;
   dhcpServer?: BDevice["dhcpServer"];
   spoofs?: string;
+  services?: BDevice["services"];
+  rules?: BDevice["rules"];
 };
 
 export type StartCable = { type: CableType; a: [string, string]; b: [string, string] };
@@ -47,6 +49,8 @@ export function makeDevice(spec: StartDevice, fixed: boolean): BDevice {
     routes: spec.routes ?? [],
     ...(spec.dyn ? { dyn: structuredClone(spec.dyn) } : {}),
     vlans: spec.kind === "switch" ? { "1": "default", ...(spec.vlans ?? {}) } : {},
+    ...(spec.services ? { services: spec.services } : {}),
+    ...(spec.rules ? { rules: spec.rules } : {}),
     session: { mode: "user", iface: null },
     ...(spec.ipv6Routing ? { ipv6Routing: true } : {}),
     ...(spec.mac ? { mac: spec.mac } : {}),
@@ -69,6 +73,7 @@ export function createBuilder(project: string, devices: StartDevice[], cables: S
     cables: cables.map((cable, index) => ({ id: `c${index + 1}`, type: cable.type, a: { device: cable.a[0], port: cable.a[1] }, b: { device: cable.b[0], port: cable.b[1] } })),
     nextId: devices.length + cables.length + 1,
     tests: [],
+    probes: [],
     history: {},
     ticket: { collapsed: false },
   };

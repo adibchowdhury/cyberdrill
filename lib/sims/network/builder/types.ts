@@ -126,6 +126,17 @@ export type HostApp = {
 
 export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan" | "config-arp-nac" | "config-router";
 // A session on an `interface range` keeps its ports in `session.iface`, joined with commas.
+export type Proto = "tcp" | "udp" | "icmp";
+
+/** A port a server answers on. */
+export type Service = { proto: "tcp" | "udp"; port: number };
+
+/** An address match in a firewall rule: any address, or a network (a host is a /32). */
+export type NetMatch = { any: true } | { any: false; ip: string; prefix: number };
+
+/** One line of a firewall's rule list. A rule with no port matches every port; proto `ip` matches every protocol. */
+export type AclRule = { action: "permit" | "deny"; proto: Proto | "ip"; src: NetMatch; dst: NetMatch; port?: number; remark?: string };
+
 
 export type BDevice = {
   id: string;
@@ -169,11 +180,19 @@ export type BDevice = {
   unmanaged?: boolean;
   /** True for devices the scenario places that the learner cannot remove. */
   fixed: boolean;
+  /** Servers: the ports that answer. A host with no list answers on nothing. */
+  services?: Service[];
+  /** Firewalls: the rule list for traffic passing through, checked top to bottom, with an implicit deny at the end. No list means the firewall passes everything. */
+  rules?: AclRule[];
 };
 
 export type Cable = { id: string; type: CableType; a: { device: string; port: string }; b: { device: string; port: string } };
 
 export type PingRecord = { from: string; to: string; ok: boolean };
+
+/** What a port test from one host to another found: the port answered (`open`), the host answered but nothing listens (`closed`), or nothing came back (`silent`). */
+export type ProbeResult = "open" | "closed" | "silent";
+export type ProbeRecord = { from: string; to: string; proto: "tcp" | "udp"; port: number; result: ProbeResult };
 
 export type BuilderState = {
   version: number;
@@ -185,6 +204,8 @@ export type BuilderState = {
   tests: PingRecord[];
   /** What the learner's application tests showed, oldest first (curl, Test-NetConnection, openssl). */
   probes?: string[];
+  /** Every port test the learner ran with Test-NetConnection or portqry, the latest per host pair and port. */
+  probes?: ProbeRecord[];
   /** Lines entered per device, newest last, for the up-arrow key. */
   history: Record<string, string[]>;
   ticket: { collapsed: boolean };
