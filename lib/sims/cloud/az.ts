@@ -4,6 +4,7 @@ import { QueryError, runQuery } from "./query";
 import type { Json } from "./query";
 import { canonicalColumn, normalizeCommand, splitOutsideQuotes, tokenize } from "./shell";
 import { USER_NAME } from "./data";
+import { runAzService } from "./az-services";
 import type { CloudLock, CloudResource, CloudState, ExportRecord } from "./types";
 
 export type CommandResult = { state: CloudState; output: string; ok: boolean };
@@ -119,15 +120,20 @@ export function applyTagOperation(state: CloudState, target: Taggable, operation
   return { ...state, resourceGroups: state.resourceGroups.map((item, index) => (index === target.index ? { ...item, tags } : item)) };
 }
 
-type Parsed = { positional: string[]; options: Map<string, string>; flags: Set<string>; unknown: string[]; tags: string[] | null };
+type Parsed = { positional: string[]; options: Map<string, string>; flags: Set<string>; unknown: string[]; tags: string[] | null; multi: Map<string, string[]> };
 
-const VALUE_OPTIONS: Record<string, string> = { "-o": "output", "--output": "output", "--query": "query", "-g": "resource-group", "--resource-group": "resource-group", "--subscription": "subscription", "-s": "subscription", "-l": "location", "--location": "location", "--name": "name", "-n": "name", "--resource-id": "resource-id", "--operation": "operation", "--lock-type": "lock-type", "-t": "lock-type", "--notes": "notes" };
+const VALUE_OPTIONS: Record<string, string> = {
+  "-o": "output", "--output": "output", "--query": "query", "-g": "resource-group", "--resource-group": "resource-group", "--subscription": "subscription", "-s": "subscription", "-l": "location", "--location": "location", "--name": "name", "-n": "name", "--resource-id": "resource-id", "--operation": "operation", "--lock-type": "lock-type", "-t": "lock-type", "--notes": "notes",
+  "--vnet-name": "vnet-name", "--subnet": "subnet", "--subnet-name": "subnet-name", "--remote-vnet": "remote-vnet", "--nsg-name": "nsg-name", "--priority": "priority", "--direction": "direction", "--access": "access", "--protocol": "protocol", "--network-security-group": "network-security-group",
+  "--size": "size", "--image": "image", "--admin-username": "admin-username", "--admin-password": "admin-password", "--sku": "sku", "--access-tier": "access-tier", "--account-name": "account-name", "--public-access": "public-access",
+  "--assignee": "assignee", "--role": "role", "--scope": "scope", "--policy": "policy", "--params": "params", "--scopes": "scopes", "--condition": "condition", "--severity": "severity", "--resource": "resource", "--metric": "metric", "--vnet-resource-group": "vnet-resource-group", "--effect": "effect",
+};
 /** Options that take any number of `key[=value]` words. */
-const TAG_OPTIONS = new Set(["--tags"]);
-const FLAG_OPTIONS = new Set(["--yes", "-y", "--use-device-code", "--help", "-h", "--only-show-errors", "--debug", "--verbose"]);
+const TAG_OPTIONS = new Set(["--tags", "--address-prefixes", "--subnet-prefixes", "--source-address-prefixes", "--destination-address-prefixes", "--destination-port-ranges"]);
+const FLAG_OPTIONS = new Set(["--generate-ssh-keys", "--all", "--include-inherited", "--yes", "-y", "--use-device-code", "--help", "-h", "--only-show-errors", "--debug", "--verbose"]);
 
 function parseArgs(words: string[]): Parsed {
-  const parsed: Parsed = { positional: [], options: new Map(), flags: new Set(), unknown: [], tags: null };
+  const parsed: Parsed = { positional: [], options: new Map(), flags: new Set(), unknown: [], tags: null, multi: new Map() };
   for (let index = 0; index < words.length; index += 1) {
     const word = words[index];
     const equals = word.startsWith("--") ? word.indexOf("=") : -1;
@@ -139,7 +145,9 @@ function parseArgs(words: string[]): Parsed {
         values.push(words[index + 1]);
         index += 1;
       }
-      parsed.tags = [...(parsed.tags ?? []), ...values];
+      const multiKey = name.slice(2);
+      parsed.multi.set(multiKey, [...(parsed.multi.get(multiKey) ?? []), ...values]);
+      if (multiKey === "tags") parsed.tags = [...(parsed.tags ?? []), ...values];
     } else if (name in VALUE_OPTIONS) {
       const value = equals > 0 ? word.slice(equals + 1) : words[index + 1];
       if (value === undefined || (equals < 0 && value.startsWith("-") && value.length > 1 && !/^-\d/.test(value))) {
@@ -355,7 +363,18 @@ export function runAz(state: CloudState, line: string, redirect: string | null =
     const filtered = Boolean(groupName || location);
     return finish(data, group === "vm" ? VM_COLUMNS : RESOURCE_COLUMNS, state, group === "resource" ? (rows) => exportRecord(line, format, query, rows, state.cli.subscriptionId, filtered, ["name", "resourcegroup", "location", "type"]) : undefined);
   }
-  return fail(state, `az: '${verbs.join(" ")}' is not in the sim's command list. Try: az login, az account show|list|set, az group list|show|delete, az resource list, az vm list, az tag update, az lock create|list|delete.`);
+  if (parsed.unknown.length) return fail(state, `az: error: unrecognized arguments: ${parsed.unknown.join(" ")}`);
+  const service = runAzService({
+    state,
+    verbs,
+    options: parsed.options,
+    flags: parsed.flags,
+    multi: parsed.multi,
+    finish: (data, columns, next) => finish(data, columns, next ?? state),
+    fail: (message) => fail(state, message),
+  });
+  if (service) return service;
+  return fail(state, `az: '${verbs.join(" ")}' is not in the sim's command list. Try: az login, az account show|list|set|list-locations, az group list|show|create|delete, az resource list, az network vnet|nsg ..., az vm create|list|show|start|stop|deallocate|resize, az storage account|container ..., az role assignment ..., az policy assignment ..., az monitor metrics ..., az monitor activity-log list, az consumption usage list, az tag update, az lock create|list|delete.`);
 }
 
 export function splitRedirect(line: string): { command: string; redirect: string | null } {

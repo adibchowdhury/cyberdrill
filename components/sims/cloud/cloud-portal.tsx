@@ -1,16 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Boxes, Download, FileText, FolderOpen, Home, KeyRound, List, Search, X } from "lucide-react";
+import { Activity, Bell, Boxes, Download, FileText, FolderOpen, HardDrive, Home, KeyRound, List, Network, Receipt, Search, Server, ShieldAlert, ShieldCheck, Users, X } from "lucide-react";
 import type { CloudAction, CloudResource, CloudState } from "@/lib/sims/cloud/types";
+import { CostView, IamView, MonitorView, NsgBlade, NsgsView, PolicyView, StorageBlade, StorageView, VmBlade, VmsView, VnetBlade, VnetsView } from "./cloud-services";
+import type { OpenBlade } from "./cloud-services";
 
-export type PortalView = "home" | "groups" | "resources" | "subscriptions" | "notes";
+export type PortalView = "home" | "groups" | "resources" | "subscriptions" | "vms" | "vnets" | "nsgs" | "storage" | "iam" | "policy" | "monitor" | "cost" | "notes";
 
 const MENU: { view: PortalView; label: string; icon: typeof Home }[] = [
   { view: "home", label: "Home", icon: Home },
   { view: "groups", label: "Resource groups", icon: FolderOpen },
   { view: "resources", label: "All resources", icon: Boxes },
   { view: "subscriptions", label: "Subscriptions", icon: KeyRound },
+  { view: "vms", label: "Virtual machines", icon: Server },
+  { view: "vnets", label: "Virtual networks", icon: Network },
+  { view: "nsgs", label: "Network security groups", icon: ShieldCheck },
+  { view: "storage", label: "Storage accounts", icon: HardDrive },
+  { view: "iam", label: "Access control (IAM)", icon: Users },
+  { view: "policy", label: "Policy", icon: ShieldAlert },
+  { view: "monitor", label: "Monitor", icon: Activity },
+  { view: "cost", label: "Cost Management", icon: Receipt },
   { view: "notes", label: "Notes", icon: FileText },
 ];
 
@@ -26,23 +36,40 @@ export function CloudPortal({
   state,
   dispatch,
   notesFile,
+  notesHint,
   view,
   setView,
 }: {
   state: CloudState;
   dispatch: (action: CloudAction) => void;
   notesFile: string;
+  notesHint?: string;
   view: PortalView;
   setView: (view: PortalView) => void;
 }) {
   const [blade, setBlade] = useState<CloudResource | null>(null);
+  const [typedBlade, setTypedBlade] = useState<{ kind: "vnet" | "nsg" | "vm" | "storage"; name: string; sub: string } | null>(null);
+  const [sub, setSub] = useState(state.cli.subscriptionId);
+  const openTyped: OpenBlade = (kind, name, subscriptionId) => setTypedBlade({ kind, name, sub: subscriptionId });
   const [search, setSearch] = useState("");
   const [bellOpen, setBellOpen] = useState(false);
   const [filterGroup, setFilterGroup] = useState<string | null>(null);
   const matches = search.trim() ? state.resources.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 6) : [];
 
+  function openResource(item: CloudResource) {
+    const kind = item.type === "Microsoft.Compute/virtualMachines" ? "vm" : item.type === "Microsoft.Network/virtualNetworks" ? "vnet" : item.type === "Microsoft.Network/networkSecurityGroups" ? "nsg" : item.type === "Microsoft.Storage/storageAccounts" ? "storage" : null;
+    if (kind) {
+      setBlade(null);
+      setTypedBlade({ kind, name: item.name, sub: item.subscriptionId });
+    } else {
+      setTypedBlade(null);
+      setBlade(item);
+    }
+  }
+
   function open(next: PortalView) {
     setBlade(null);
+    setTypedBlade(null);
     setView(next);
   }
 
@@ -71,7 +98,7 @@ export function CloudPortal({
                     type="button"
                     className="flex w-full flex-col px-3 py-1.5 text-left text-sm outline-none hover:bg-[#f3f2f1] focus-visible:bg-[#f3f2f1]"
                     onClick={() => {
-                      setBlade(item);
+                      openResource(item);
                       setSearch("");
                     }}
                   >
@@ -84,6 +111,16 @@ export function CloudPortal({
           ) : null}
         </div>
         <div className="relative ml-auto flex items-center gap-3">
+          <label className="sr-only" htmlFor="portal-subscription">
+            Subscription
+          </label>
+          <select id="portal-subscription" value={sub} onChange={(event) => setSub(event.target.value)} className="h-7 max-w-[10rem] rounded bg-white px-1 text-xs text-[#201f1e] outline-none focus-visible:ring-2 focus-visible:ring-[#60cdff]">
+            {state.subscriptions.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
           <button type="button" aria-label={`Notifications, ${state.notifications.length} new`} aria-expanded={bellOpen} className="relative rounded p-1 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#60cdff]" onClick={() => setBellOpen(!bellOpen)}>
             <Bell className="h-4 w-4" aria-hidden="true" />
             {state.notifications.length ? <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#f7630c]" aria-hidden="true" /> : null}
@@ -115,8 +152,8 @@ export function CloudPortal({
             <button
               key={item.view}
               type="button"
-              aria-current={view === item.view && !blade ? "page" : undefined}
-              className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0078d4] ${view === item.view && !blade ? "bg-[#eff6fc] font-semibold text-[#005a9e]" : "hover:bg-[#f3f2f1]"}`}
+              aria-current={view === item.view && !blade && !typedBlade ? "page" : undefined}
+              className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0078d4] ${view === item.view && !blade && !typedBlade ? "bg-[#eff6fc] font-semibold text-[#005a9e]" : "hover:bg-[#f3f2f1]"}`}
               onClick={() => open(item.view)}
             >
               <item.icon className="h-4 w-4" aria-hidden="true" />
@@ -138,8 +175,17 @@ export function CloudPortal({
             </select>
           </div>
           {blade ? <ResourceBlade resource={blade} state={state} onClose={() => setBlade(null)} /> : null}
-          {!blade && view === "home" ? <HomeView state={state} open={open} /> : null}
-          {!blade && view === "groups" ? (
+          <TypedBlade current={typedBlade} state={state} dispatch={dispatch} onClose={() => setTypedBlade(null)} />
+          {!blade && !typedBlade && view === "vms" ? <VmsView state={state} dispatch={dispatch} sub={sub} open={openTyped} /> : null}
+          {!blade && !typedBlade && view === "vnets" ? <VnetsView state={state} dispatch={dispatch} sub={sub} open={openTyped} /> : null}
+          {!blade && !typedBlade && view === "nsgs" ? <NsgsView state={state} dispatch={dispatch} sub={sub} open={openTyped} /> : null}
+          {!blade && !typedBlade && view === "storage" ? <StorageView state={state} dispatch={dispatch} sub={sub} open={openTyped} /> : null}
+          {!blade && !typedBlade && view === "iam" ? <IamView state={state} dispatch={dispatch} sub={sub} /> : null}
+          {!blade && !typedBlade && view === "policy" ? <PolicyView state={state} dispatch={dispatch} sub={sub} /> : null}
+          {!blade && !typedBlade && view === "monitor" ? <MonitorView state={state} dispatch={dispatch} sub={sub} /> : null}
+          {!blade && !typedBlade && view === "cost" ? <CostView state={state} sub={sub} /> : null}
+          {!blade && !typedBlade && view === "home" ? <HomeView state={state} open={open} /> : null}
+          {!blade && !typedBlade && view === "groups" ? (
             <section className="p-4" aria-labelledby="portal-groups">
               <h2 id="portal-groups" className="text-xl font-semibold">
                 Resource groups
@@ -177,7 +223,7 @@ export function CloudPortal({
               </div>
             </section>
           ) : null}
-          {!blade && view === "resources" ? (
+          {!blade && !typedBlade && view === "resources" ? (
             <section className="p-4" aria-labelledby="portal-resources">
               <h2 id="portal-resources" className="text-xl font-semibold">
                 All resources
@@ -211,7 +257,7 @@ export function CloudPortal({
                       .map((item) => (
                         <tr key={`${item.subscriptionId}/${item.name}`}>
                           <td className={td}>
-                            <button type="button" className="text-[#005a9e] underline outline-none focus-visible:ring-2 focus-visible:ring-[#0078d4]" onClick={() => setBlade(item)}>
+                            <button type="button" className="text-[#005a9e] underline outline-none focus-visible:ring-2 focus-visible:ring-[#0078d4]" onClick={() => openResource(item)}>
                               {item.name}
                             </button>
                           </td>
@@ -226,7 +272,7 @@ export function CloudPortal({
               </div>
             </section>
           ) : null}
-          {!blade && view === "subscriptions" ? (
+          {!blade && !typedBlade && view === "subscriptions" ? (
             <section className="p-4" aria-labelledby="portal-subs">
               <h2 id="portal-subs" className="text-xl font-semibold">
                 Subscriptions
@@ -253,11 +299,29 @@ export function CloudPortal({
               </div>
             </section>
           ) : null}
-          {!blade && view === "notes" ? <NotesView key={notesFile} state={state} dispatch={dispatch} file={notesFile} /> : null}
+          {!blade && !typedBlade && view === "notes" ? <NotesView key={notesFile} state={state} dispatch={dispatch} file={notesFile} hint={notesHint} /> : null}
         </main>
       </div>
     </div>
   );
+}
+
+function TypedBlade({ current, state, dispatch, onClose }: { current: { kind: "vnet" | "nsg" | "vm" | "storage"; name: string; sub: string } | null; state: CloudState; dispatch: (action: CloudAction) => void; onClose: () => void }) {
+  if (!current) return null;
+  if (current.kind === "vnet") {
+    const item = state.vnets.find((entry) => entry.name === current.name && entry.subscriptionId === current.sub);
+    return item ? <VnetBlade item={item} state={state} dispatch={dispatch} onClose={onClose} /> : null;
+  }
+  if (current.kind === "nsg") {
+    const item = state.nsgs.find((entry) => entry.name === current.name && entry.subscriptionId === current.sub);
+    return item ? <NsgBlade item={item} state={state} dispatch={dispatch} onClose={onClose} /> : null;
+  }
+  if (current.kind === "vm") {
+    const item = state.vms.find((entry) => entry.name === current.name && entry.subscriptionId === current.sub);
+    return item ? <VmBlade item={item} state={state} dispatch={dispatch} onClose={onClose} /> : null;
+  }
+  const item = state.storage.find((entry) => entry.name === current.name && entry.subscriptionId === current.sub);
+  return item ? <StorageBlade item={item} state={state} dispatch={dispatch} onClose={onClose} /> : null;
 }
 
 function HomeView({ state, open }: { state: CloudState; open: (view: PortalView) => void }) {
@@ -267,7 +331,7 @@ function HomeView({ state, open }: { state: CloudState; open: (view: PortalView)
         Welcome to the Cloud Portal
       </h2>
       <p className="mt-2 max-w-prose text-sm text-[#323130]">
-        You can look around here, but the weekly inventory has to be repeatable. Use the terminal at the bottom to build it, and write down what you ran on the Notes page.
+        Browse and change resources here, or use the terminal at the bottom: both work on the same subscription, so a resource made in one shows up in the other. Write your notes on the Notes page.
       </p>
       <ul className="mt-4 grid max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
         {MENU.filter((item) => item.view !== "home").map((item) => (
@@ -322,7 +386,7 @@ function ResourceBlade({ resource, state, onClose }: { resource: CloudResource; 
   );
 }
 
-function NotesView({ state, dispatch, file }: { state: CloudState; dispatch: (action: CloudAction) => void; file: string }) {
+function NotesView({ state, dispatch, file, hint }: { state: CloudState; dispatch: (action: CloudAction) => void; file: string; hint?: string }) {
   const saved = state.files[file] ?? "";
   const [text, setText] = useState(saved);
   return (
@@ -330,7 +394,7 @@ function NotesView({ state, dispatch, file }: { state: CloudState; dispatch: (ac
       <h2 id="portal-notes" className="text-xl font-semibold">
         Notes: {file}
       </h2>
-      <p className="mt-1 text-sm text-[#323130]">A runbook note for whoever runs this next Monday: what the command does, the exact command, the subscription, and what the output means.</p>
+      <p className="mt-1 text-sm text-[#323130]">{hint ?? "A runbook note for whoever runs this next Monday: what the command does, the exact command, the subscription, and what the output means."}</p>
       <label className="sr-only" htmlFor="notes-text">
         Contents of {file}
       </label>

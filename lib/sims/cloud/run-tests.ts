@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { applyAction } from "./engine";
+import { canDo } from "./ops";
 import { acceptSavedCloud } from "./persistence";
 import { findCloudProject } from "./projects";
 import { runQuery } from "./query";
@@ -369,6 +370,197 @@ test("saved states from before locks existed still load", () => {
   const accepted = acceptSavedCloud(old);
   assert.ok(accepted);
   assert.deepEqual(accepted!.locks, []);
+});
+
+// ---------- Foundation: networking, compute, storage, access, policy, monitoring, cost ----------
+
+const boardProject = findCloudProject("cloud-administration", "cloud-foundations", "what-is-cloud-computing", "explain-the-cloud-to-the-board");
+assert.ok(boardProject, "A-H1 project registered");
+const board = () => boardProject!.create();
+const boardDone = (state: CloudState) => boardProject!.tasks.map((task) => task.check(state));
+const IN = (state: CloudState, ...lines: string[]) => run(state, "bash", ...lines);
+const signedIn = () => IN(fresh(), "az login", "az account set -s Contoso-Prod");
+
+test("a resource group, network and subnet made in the shell appear in inventory and activity log", () => {
+  let state = IN(signedIn(), "az group create -n rg-lab -l westeurope --tags owner=alex", "az network vnet create -g rg-lab -n vnet-lab --address-prefixes 10.30.0.0/16 --subnet-name snet-a --subnet-prefixes 10.30.1.0/24");
+  assert.equal(state.history.at(-2)!.ok, true);
+  assert.equal(last(state).ok, true);
+  state = IN(state, "az resource list -g rg-lab -o tsv --query [].name", "az network vnet subnet create -g rg-lab --vnet-name vnet-lab -n snet-b --address-prefixes 10.30.2.0/24", "az network vnet subnet list -g rg-lab --vnet-name vnet-lab -o tsv --query [].name", "az monitor activity-log list -g rg-lab -o tsv --query [].operationName");
+  assert.equal(state.history.at(-4)!.output, "vnet-lab");
+  assert.equal(state.history.at(-2)!.output, "snet-a\nsnet-b");
+  assert.match(last(state).output, /Create subnet/);
+});
+
+test("subnets must fit the address space, not overlap and not be tiny", () => {
+  const base = IN(signedIn(), "az group create -n rg-lab -l westeurope", "az network vnet create -g rg-lab -n vnet-lab --address-prefixes 10.30.0.0/16 --subnet-name snet-a --subnet-prefixes 10.30.1.0/24");
+  assert.match(last(IN(base, "az network vnet subnet create -g rg-lab --vnet-name vnet-lab -n bad --address-prefixes 192.168.0.0/24")).output, /NetcfgSubnetRangeOutsideVnet/);
+  assert.match(last(IN(base, "az network vnet subnet create -g rg-lab --vnet-name vnet-lab -n bad --address-prefixes 10.30.1.128/25")).output, /overlaps subnet 'snet-a'/);
+  assert.match(last(IN(base, "az network vnet subnet create -g rg-lab --vnet-name vnet-lab -n bad --address-prefixes 10.30.9.0/30")).output, /too small/);
+  assert.match(last(IN(base, "az network vnet create -g rg-lab -n vnet-two --address-prefixes 10.30.0.0/33")).output, /InvalidAddressPrefixFormat/);
+});
+
+test("peering needs non-overlapping networks and connects once both directions exist", () => {
+  let state = IN(signedIn(), "az network vnet create -g rg-network -n vnet-hub --address-prefixes 10.40.0.0/16", "az network vnet create -g rg-network -n vnet-clash --address-prefixes 10.10.0.0/20");
+  state = IN(state, "az network vnet peering create -g rg-network -n hub-to-clash --vnet-name vnet-hub --remote-vnet vnet-clash");
+  assert.equal(last(state).ok, true);
+  state = IN(state, "az network vnet peering create -g rg-network -n prod-to-clash --vnet-name vnet-prod --remote-vnet vnet-clash");
+  assert.match(last(state).output, /VnetAddressSpacesOverlap/);
+  state = IN(state, "az network vnet peering create -g rg-network -n prod-to-hub --vnet-name vnet-prod --remote-vnet vnet-hub", "az network vnet peering list -g rg-network --vnet-name vnet-prod -o tsv --query [].peeringState");
+  assert.equal(last(state).output, "Initiated");
+  state = IN(state, "az network vnet peering create -g rg-network -n hub-to-prod --vnet-name vnet-hub --remote-vnet vnet-prod", "az network vnet peering list -g rg-network --vnet-name vnet-prod -o tsv --query [].peeringState");
+  assert.equal(last(state).output, "Connected");
+});
+
+test("NSG rules need unique names and priorities per direction, and show in the NSG", () => {
+  let state = IN(signedIn(), "az network nsg rule create -g rg-network --nsg-name nsg-prod -n allow-ssh --priority 110 --access Allow --protocol Tcp --destination-port-ranges 22 --source-address-prefixes 10.10.0.0/16");
+  assert.equal(last(state).ok, true);
+  assert.match(last(IN(state, "az network nsg rule create -g rg-network --nsg-name nsg-prod -n other --priority 110 --protocol Tcp --destination-port-ranges 80")).output, /SecurityRuleConflict/);
+  assert.match(last(IN(state, "az network nsg rule create -g rg-network --nsg-name nsg-prod -n allow-ssh --priority 120")).output, /SecurityRuleExists/);
+  assert.match(last(IN(state, "az network nsg rule create -g rg-network --nsg-name nsg-prod -n low --priority 50")).output, /SecurityRuleInvalidPriority/);
+  state = IN(state, "az network nsg rule list -g rg-network --nsg-name nsg-prod -o tsv --query [].name", "az network nsg rule delete -g rg-network --nsg-name nsg-prod -n allow-ssh", "az network nsg rule list -g rg-network --nsg-name nsg-prod -o tsv --query [].name");
+  assert.equal(state.history.at(-3)!.output, "allow-https\nallow-ssh");
+  assert.equal(last(state).output, "allow-https");
+});
+
+test("VMs need a network in the same region with the subnet, and the Windows name limit applies", () => {
+  const base = IN(signedIn(), "az group create -n rg-vm -l westeurope");
+  assert.match(last(IN(base, "az vm create -g rg-vm -n vm-a --image Ubuntu2204 --admin-username azureuser")).output, /needs --generate-ssh-keys/);
+  assert.match(last(IN(base, "az vm create -g rg-vm -n vm-a --image Ubuntu2204 --admin-username azureuser --generate-ssh-keys --vnet-name vnet-prod --subnet nope --vnet-resource-group rg-network")).output, /Subnet 'nope' was not found/);
+  assert.match(last(IN(base, "az vm create -g rg-vm -n vm-a -l northeurope --image Ubuntu2204 --admin-username azureuser --generate-ssh-keys --vnet-name vnet-prod --subnet snet-web")).output, /same region/);
+  assert.match(last(IN(base, "az vm create -g rg-vm -n a-very-long-windows-name --image Win2022Datacenter --admin-username azureadmin --admin-password Pa55w0rd-Sim!")).output, /15 characters or fewer/);
+  const made = IN(base, "az vm create -g rg-vm -n vm-a --image Ubuntu2204 --admin-username azureuser --generate-ssh-keys --vnet-name vnet-prod --subnet snet-web --size Standard_B1s", "az vm list -g rg-vm -o tsv --query [].name", "az vm show -g rg-vm -n vm-a --query powerState -o tsv");
+  assert.equal(made.history.at(-3)!.ok, true);
+  assert.equal(made.history.at(-2)!.output, "vm-a");
+  assert.equal(last(made).output, "VM running");
+});
+
+test("storage accounts: global names, access tier, containers", () => {
+  let state = IN(signedIn(), "az storage account create -g rg-web -n Bad_Name");
+  assert.match(last(state).output, /AccountNameInvalid/);
+  state = IN(state, "az storage account create -g rg-web -n stwebprod01");
+  assert.match(last(state).output, /StorageAccountAlreadyTaken/);
+  state = IN(state, "az storage account create -g rg-web -n stlogs2026 --sku Standard_LRS --access-tier Cool", "az storage container create --account-name stlogs2026 -n app-logs", "az storage container create --account-name stlogs2026 -n app-logs", "az storage account update -g rg-web -n stlogs2026 --access-tier Hot", "az storage account show -g rg-web -n stlogs2026 --query accessTier -o tsv");
+  assert.equal(state.history.at(-3)!.ok, false);
+  assert.match(state.history.at(-3)!.output, /ContainerAlreadyExists/);
+  assert.equal(last(state).output, "Hot");
+  assert.equal(state.storage.find((item) => item.name === "stlogs2026")!.containers.length, 1);
+});
+
+test("role assignments change what a person may do at each scope", () => {
+  const rgWeb = "/subscriptions/5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10/resourceGroups/rg-web";
+  const rgData = "/subscriptions/5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10/resourceGroups/rg-data";
+  const priya = "priya.shah@contoso.example";
+  let state = signedIn();
+  assert.equal(canDo(state, priya, "Microsoft.Compute/virtualMachines/write", rgWeb), false);
+  assert.equal(canDo(state, priya, "Microsoft.Compute/virtualMachines/read", rgWeb), true);
+  state = IN(state, `az role assignment create --assignee ${priya} --role "Virtual Machine Contributor" --scope ${rgWeb}`);
+  assert.equal(last(state).ok, true);
+  assert.equal(canDo(state, priya, "Microsoft.Compute/virtualMachines/write", rgWeb), true);
+  assert.equal(canDo(state, priya, "Microsoft.Compute/virtualMachines/write", rgData), false);
+  assert.equal(canDo(state, priya, "Microsoft.Network/virtualNetworks/write", rgWeb), false);
+  assert.match(last(IN(state, `az role assignment create --assignee ${priya} --role Wizard`)).output, /RoleDefinitionDoesNotExist/);
+  assert.match(last(IN(state, "az role assignment create --assignee nobody@contoso.example --role Reader")).output, /Cannot find user/);
+  state = IN(state, `az role assignment list --assignee ${priya} --all -o tsv --query [].roleDefinitionName`, `az role assignment delete --assignee ${priya} --role "Virtual Machine Contributor" --scope ${rgWeb}`);
+  assert.equal(state.history.at(-2)!.output, "Reader\nVirtual Machine Contributor");
+  assert.equal(canDo(state, priya, "Microsoft.Compute/virtualMachines/write", rgWeb), false);
+});
+
+test("policy denies resources outside the allowed locations and without the required tag", () => {
+  let state = IN(signedIn(), "az policy assignment create --name locs --policy allowed-locations --params \"westeurope uksouth\"", "az group create -n rg-us -l eastus");
+  assert.match(last(state).output, /RequestDisallowedByPolicy/);
+  state = IN(state, "az policy assignment create --name need-owner --policy require-tag --params owner", "az storage account create -g rg-web -n stnotag2026");
+  assert.match(last(state).output, /tag 'owner' is missing/);
+  state = IN(state, "az storage account create -g rg-web -n sttagged2026 --tags owner=alex", "az policy assignment list -o tsv --query [].name");
+  assert.equal(state.history.at(-2)!.ok, true);
+  assert.equal(last(state).output, "locs\nneed-owner");
+});
+
+test("metric alerts, metrics and the activity log", () => {
+  const vmId = "/subscriptions/5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10/resourceGroups/rg-web/providers/Microsoft.Compute/virtualMachines/vm-web-01";
+  let state = IN(signedIn(), `az monitor metrics alert create -g rg-web -n cpu-high --scopes ${vmId} --condition "avg Percentage CPU > 80" --severity 2`);
+  assert.equal(last(state).ok, true);
+  assert.match(last(IN(state, `az monitor metrics alert create -g rg-web -n bad --scopes ${vmId} --condition "avg Nonsense > 5"`)).output, /InvalidCondition/);
+  state = IN(state, "az monitor metrics alert list -g rg-web -o tsv --query [].name", `az monitor metrics list --resource ${vmId} --metric "Percentage CPU"`, "az vm deallocate -g rg-web -n vm-web-01", `az monitor metrics list --resource ${vmId} --metric "Percentage CPU" --query value`);
+  assert.equal(state.history.at(-4)!.output, "cpu-high");
+  assert.match(state.history.at(-3)!.output, /"average"/);
+  assert.match(last(state).output, /"timeseries": \[\]/);
+});
+
+test("the portal form runs the same operation as the shell, and the shell sees it", () => {
+  let state = signedIn();
+  state = applyAction(state, { type: "portal.op", op: "group.create", params: { name: "rg-portal", location: "uksouth", subscription: "5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10" } });
+  state = applyAction(state, { type: "portal.op", op: "storage.create", params: { name: "stportal2026", "resource-group": "rg-portal", sku: "Standard_LRS" } });
+  state = IN(state, "az storage account list -g rg-portal -o tsv --query [].name");
+  assert.equal(last(state).output, "stportal2026");
+  const failed = applyAction(state, { type: "portal.op", op: "storage.create", params: { name: "stportal2026", "resource-group": "rg-portal" } });
+  assert.match(failed.notifications.at(-1)!, /^Failed: .*StorageAccountAlreadyTaken/);
+});
+
+test("cost view: deallocating stops compute, stopping does not", () => {
+  const stopped = IN(board(), "az login", "az vm stop -g rg-dev-sandbox -n vm-test-01", "az consumption usage list -o tsv --query [].meterName");
+  assert.match(last(stopped).output, /Compute \(Standard_D4s_v5\)/);
+  const deallocated = IN(board(), "az login", "az vm deallocate -g rg-dev-sandbox -n vm-test-01", "az consumption usage list -o tsv --query [].meterName");
+  assert.doesNotMatch(last(deallocated).output, /Compute/);
+  assert.match(last(deallocated).output, /Managed disk/);
+});
+
+test("A-H1 board project: the whole job, step by step", () => {
+  let state = board();
+  assert.deepEqual(boardDone(state), [false, false, false, false, false, false]);
+  state = IN(state, "az login", "az account set -s Contoso-Prod");
+  assert.deepEqual(boardDone(state).slice(0, 2), [true, false]);
+  state = IN(state, "az resource list -o table");
+  assert.equal(boardDone(state)[1], true);
+  const notes = [
+    "| Resource type | Model | Who manages what |",
+    "| Virtual machine (Microsoft.Compute/virtualMachines) | IaaS | We patch and secure the operating system; Azure runs the hardware |",
+    "| SQL database (Microsoft.Sql) | PaaS | Azure manages the operating system, patching and platform; we manage the data and access |",
+    "| Storage account (Microsoft.Storage) | IaaS | |",
+    "| Virtual network (Microsoft.Network/virtualNetworks) | IaaS | |",
+  ].join("\n");
+  state = applyAction(state, { type: "file.save", name: "board-notes.md", content: notes });
+  assert.deepEqual(boardDone(state).slice(2, 4), [true, true]);
+  state = IN(state, "az account set -s Contoso-Dev", "az vm deallocate -g rg-dev-sandbox -n vm-test-01");
+  assert.equal(boardDone(state)[4], true);
+  assert.equal(boardDone(state)[5], false);
+  state = IN(state, "az consumption usage list -o table");
+  assert.deepEqual(boardDone(state), [true, true, true, true, true, true]);
+});
+
+test("A-H1 board project: the mistakes the lessons warn about do not pass", () => {
+  const base = IN(board(), "az login");
+  // Listing the dev subscription is not the production inventory.
+  assert.equal(boardDone(IN(base, "az resource list"))[1], false);
+  // Stopping the VM (or shutting it down inside Windows) is still billed.
+  const stopped = IN(base, "az vm stop -g rg-dev-sandbox -n vm-test-01", "az consumption usage list");
+  assert.equal(boardDone(stopped)[4], false);
+  assert.equal(boardDone(stopped)[5], false);
+  // The cost view before deallocating still shows the compute charge.
+  const before = IN(base, "az consumption usage list", "az vm deallocate -g rg-dev-sandbox -n vm-test-01");
+  assert.equal(boardDone(before)[5], false);
+  const save = (content: string) => boardDone(applyAction(base, { type: "file.save", name: "board-notes.md", content }));
+  // SQL as IaaS, VM as PaaS, or two models on one line, do not count.
+  assert.equal(save("Virtual machine: PaaS\nSQL database: IaaS\nStorage account: IaaS\nVirtual network: IaaS")[2], false);
+  assert.equal(save("Virtual machine and SQL database: IaaS or PaaS\nStorage account: IaaS\nVirtual network: IaaS")[2], false);
+  // A responsibility line that blames the wrong party does not count.
+  assert.equal(save("Virtual machine: IaaS, Azure patches the operating system\nSQL database: PaaS, we patch it")[3], false);
+});
+
+test("A-H1 board project: state survives a reload", () => {
+  const state = IN(board(), "az login", "az account set -s Contoso-Prod", "az resource list", "az vm deallocate -g rg-dev-sandbox -n vm-test-01 --subscription Contoso-Dev");
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
+  assert.ok(reloaded);
+  assert.deepEqual(boardDone(reloaded!), boardDone(state));
+  assert.equal(reloaded!.vms.find((vm) => vm.name === "vm-test-01")!.powerState, "stopped");
+});
+
+test("saved states from before the foundation still load with empty services", () => {
+  const old = JSON.parse(JSON.stringify(fresh())) as Record<string, unknown>;
+  for (const key of ["vnets", "nsgs", "vms", "storage", "roleAssignments", "policies", "alerts", "activity"]) delete old[key];
+  const accepted = acceptSavedCloud(old);
+  assert.ok(accepted);
+  assert.deepEqual(accepted!.vms, []);
+  assert.deepEqual(accepted!.activity, []);
 });
 
 console.log(`cloud simulator: ${passed} tests passed`);

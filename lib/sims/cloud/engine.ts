@@ -1,6 +1,7 @@
 import { runAz, splitRedirect } from "./az";
 import type { CommandResult } from "./az";
 import { runPowerShell } from "./powershell";
+import { runOp } from "./ops";
 import { tokenize } from "./shell";
 import type { CloudAction, CloudState, ShellKind } from "./types";
 
@@ -22,7 +23,7 @@ function bashBuiltin(state: CloudState, line: string): CommandResult | null {
     return { state, output: state.files[file].replace(/\n$/, ""), ok: true };
   }
   if (name === "pwd") return { state, output: "/home/alex", ok: true };
-  if (name === "help") return { state, output: "This terminal understands: az (login, account, group, resource, vm, tag, lock), ls, cat <file>, clear.\nTip: add --help to an az command.", ok: true };
+  if (name === "help") return { state, output: "This terminal understands: az (login, account, group, resource, network, vm, storage, role, policy, monitor, consumption, tag, lock), ls, cat <file>, clear.\nTip: add --help to an az command.", ok: true };
   return null;
 }
 
@@ -70,6 +71,12 @@ export function applyAction(state: CloudState, action: CloudAction): CloudState 
     }
     case "notifications.clear":
       return { ...state, notifications: [] };
+    case "portal.op": {
+      const result = runOp(state, action.op, action.params);
+      if (result.ok) return result.state;
+      const message = `Failed: ${result.error.split("\n")[0]}`;
+      return { ...state, notifications: [...state.notifications, message].slice(-20) };
+    }
   }
 }
 

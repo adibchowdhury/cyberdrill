@@ -17,6 +17,63 @@ export type LockLevel = "CanNotDelete" | "ReadOnly";
 /** A management lock on a resource group (the scope the lessons use). */
 export type CloudLock = { name: string; level: LockLevel; resourceGroup: string; subscriptionId: string; notes: string };
 
+export type Subnet = { name: string; prefix: string; nsg: string | null };
+export type Peering = { name: string; remoteVnet: string; state: "Initiated" | "Connected" };
+/** A virtual network. It also has an entry in `resources`, so inventory commands list it. */
+export type CloudVnet = { name: string; resourceGroup: string; subscriptionId: string; location: string; addressSpace: string[]; subnets: Subnet[]; peerings: Peering[] };
+
+export type NsgRule = {
+  name: string;
+  priority: number;
+  direction: "Inbound" | "Outbound";
+  access: "Allow" | "Deny";
+  protocol: "Tcp" | "Udp" | "Icmp" | "*";
+  source: string;
+  destinationPort: string;
+  destination: string;
+};
+export type CloudNsg = { name: string; resourceGroup: string; subscriptionId: string; location: string; rules: NsgRule[] };
+
+export type PowerState = "running" | "stopped" | "deallocated";
+export type CloudVm = {
+  name: string;
+  resourceGroup: string;
+  subscriptionId: string;
+  location: string;
+  size: string;
+  os: "Linux" | "Windows";
+  adminUser: string;
+  vnet: string | null;
+  subnet: string | null;
+  powerState: PowerState;
+};
+
+export type StorageContainer = { name: string; publicAccess: "none" | "blob" };
+export type CloudStorage = {
+  name: string;
+  resourceGroup: string;
+  subscriptionId: string;
+  location: string;
+  sku: string;
+  accessTier: "Hot" | "Cool";
+  containers: StorageContainer[];
+};
+
+export type RoleAssignment = { id: string; principal: string; role: string; scope: string };
+export type PolicyAssignment = { name: string; definition: "allowed-locations" | "require-tag"; scope: string; effect: "Deny" | "Audit"; parameter: string };
+export type MetricAlert = {
+  name: string;
+  resourceGroup: string;
+  subscriptionId: string;
+  target: string;
+  metric: string;
+  operator: "GreaterThan" | "LessThan";
+  threshold: number;
+  severity: number;
+  enabled: boolean;
+};
+export type ActivityEvent = { seq: number; subscriptionId: string; caller: string; operation: string; resourceId: string; status: "Succeeded" | "Failed" };
+
 export type ShellKind = "bash" | "powershell";
 
 export type HistoryEntry = { shell: ShellKind; input: string; output: string; ok: boolean };
@@ -45,6 +102,15 @@ export type CloudState = {
   resources: CloudResource[];
   /** Locks on resource groups. Saved states from before locks existed have none. */
   locks: CloudLock[];
+  /** Networking, compute, storage, access, policy and monitoring state. Saved states from before these existed have none. */
+  vnets: CloudVnet[];
+  nsgs: CloudNsg[];
+  vms: CloudVm[];
+  storage: CloudStorage[];
+  roleAssignments: RoleAssignment[];
+  policies: PolicyAssignment[];
+  alerts: MetricAlert[];
+  activity: ActivityEvent[];
   cli: Session;
   powershell: Session;
   /** Files the learner can see in the terminal and the notes app, keyed by file name. */
@@ -58,4 +124,6 @@ export type CloudAction =
   | { type: "shell.run"; shell: ShellKind; line: string }
   | { type: "file.save"; name: string; content: string }
   | { type: "portal.export" }
-  | { type: "notifications.clear" };
+  | { type: "notifications.clear" }
+  /** A portal form submit: runs the same operation the matching `az` command runs. */
+  | { type: "portal.op"; op: string; params: Record<string, string> };
