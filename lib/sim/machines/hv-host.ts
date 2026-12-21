@@ -32,3 +32,22 @@ export const hvHost = {
   administratorPassword: windowsServer2025.administratorPassword,
   create: createHvHost,
 };
+
+export const HV_HOST01_HOSTNAME = "HV-HOST01";
+
+// HV-HOST01: the first Hyper-V host for the replication project. The same hardware as HQ-HV01, with its replica partner,
+// HV-HOST02, that is not yet set up to receive replication.
+export function createHvHost01(): MachineState {
+  const state = createHvHost();
+  state.hostname = HV_HOST01_HOSTNAME;
+  state.env.COMPUTERNAME = HV_HOST01_HOSTNAME;
+  state.hyperv!.replicaHost = { name: "HV-HOST02", receiving: false, auth: "Kerberos", firewallRuleEnabled: false };
+  return state;
+}
+
+export const hvHost01 = {
+  id: "hv-host01",
+  wallpaper: windowsServer2025.wallpaper,
+  administratorPassword: windowsServer2025.administratorPassword,
+  create: createHvHost01,
+};

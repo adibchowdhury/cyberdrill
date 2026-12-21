@@ -773,7 +773,22 @@ export type HyperVMachine = {
   path: string;
   disks: string[];
   checkpoints: HyperVCheckpoint[];
+  replication?: HyperVReplication;
 };
+// Hyper-V Replica on the primary side: where the VM replicates to and how far along it is.
+export type HyperVReplication = {
+  replicaServer: string;
+  port: number;
+  auth: "Kerberos" | "Certificate";
+  frequencySec: 30 | 300 | 900;
+  state: "ReadyForInitialReplication" | "Replicating";
+  // A test failover copy is running on the replica host right now.
+  testActive: boolean;
+  // How many test failovers have been started and then cleaned up with Stop-VMFailover.
+  testsCompleted: number;
+};
+// The partner host (for example HV-HOST02), whose receiving side is set up from the primary with -ComputerName or -CimSession.
+export type HyperVReplicaHost = { name: string; receiving: boolean; auth: "Kerberos" | "Certificate"; firewallRuleEnabled: boolean };
 export type HyperVDisk = { path: string; type: "Dynamic" | "Fixed" | "Differencing"; size: number; fileSize: number };
 export type HyperVState = {
   host: { logicalProcessors: number; memoryCapacity: number; virtualMachinePath: string; virtualHardDiskPath: string };
@@ -781,6 +796,7 @@ export type HyperVState = {
   switches: HyperVSwitch[];
   vms: HyperVMachine[];
   disks: HyperVDisk[];
+  replicaHost?: HyperVReplicaHost;
 };
 
 // Windows deployment on one server: Windows Deployment Services (image store, PXE answer policy, boot and install
