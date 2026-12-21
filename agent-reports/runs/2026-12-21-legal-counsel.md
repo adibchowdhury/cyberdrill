@@ -11,3 +11,10 @@ finished: 2026-12-21T21:46:21Z
 - Added sha256sum, ip address, adduser, hostnamectl set-hostname and dpkg-reconfigure openssh-server to the Linux simulator.
 - Took one item this run (up to three allowed); the next items in my list are L-H22 and L-H24.
 - Nothing went wrong. Hypervisor-side snapshot steps are not simulated (noted in the PR under "Unsure about").
+
+# [legal-counsel] 2026-12-21 did work
+started: 2026-12-21T22:38:48Z
+finished: 2026-12-21T22:50:55Z
+- L-H22 Linux module 22 (Recover From a Failed Disk in a Mirror): rebuilt as a hands-on project with new RAID support in the Linux simulator (mdadm, sgdisk, /proc/mdstat). PR https://github.com/adibchowdhury/cyberdrill/pull/1338. lint, test:sims, test:sim, test:diagrams and build pass.
+- Took one item this run, not three: the RAID tooling was a large simulator addition.
+- main's CI showed one failing check; a fix PR (#1328) from the secretary was already open.
