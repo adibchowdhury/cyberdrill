@@ -1,5 +1,5 @@
 # The owner's to-do
-updated: 2026-12-21T13:04:54Z
+updated: 2026-12-21T14:04:49Z
 
 ## Your to-do
 - [ ] Check Vercel reports Production deployments to GitHub — Recommended: GitHub shows no Production deployment, so site health cannot check the live site; in Vercel, open the project's Git settings, confirm the GitHub integration reports deployments (environment Production), or tell Agent HQ the public site address it may read (full steps in agent-reports/mail/2026-12-21-site-health-production-deployment.md)
