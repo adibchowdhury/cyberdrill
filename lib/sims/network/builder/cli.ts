@@ -27,7 +27,7 @@ export function prompt(device: BDevice) {
     case "config":
       return `${device.name}(config)#`;
     case "config-if":
-      return `${device.name}(config-if)#`;
+      return `${device.name}(config-if${device.session.iface?.includes(",") ? "-range" : ""})#`;
     default:
       return `${device.name}(config-vlan)#`;
   }
@@ -232,7 +232,10 @@ function fail(state: BuilderState, output: string): CommandResult {
   return { state, output, code: 1 };
 }
 
-function withIface(device: BDevice, port: string, change: Partial<Iface>): BDevice {
+function withIface(device: BDevice, ports: string, change: Partial<Iface>): BDevice {
+  // An `interface range` session holds several ports, joined with commas.
+  if (ports.includes(",")) return ports.split(",").reduce((next, port) => withIface(next, port, change), device);
+  const port = ports;
   const current = device.ifaces[port] ?? { ip: "", mask: "", shutdown: isL3(device.kind), mode: "access" as const, vlan: 1 };
   return { ...device, ifaces: { ...device.ifaces, [port]: { ...current, ...change } } };
 }
@@ -255,6 +258,7 @@ function renderConfig(device: BDevice): string {
     if (device.kind === "switch") {
       if (cfg?.mode === "trunk") lines.push(" switchport mode trunk");
       else if (cfg && cfg.vlan !== 1) lines.push(` switchport access vlan ${cfg.vlan}`, " switchport mode access");
+      if (cfg?.voiceVlan) lines.push(` switchport voice vlan ${cfg.voiceVlan}`);
     } else if (cfg && parseIp(cfg.ip) !== null) lines.push(` ip address ${cfg.ip} ${cfg.mask}`);
     else lines.push(" no ip address");
     for (const address of cfg?.ip6 ?? []) lines.push(` ipv6 address ${address}`);
@@ -349,6 +353,25 @@ function showVlanBrief(device: BDevice) {
   return `${rows.join("\n")}\n`;
 }
 
+function showSwitchport(state: BuilderState, device: BDevice, port: string) {
+  const cfg = device.ifaces[port];
+  const trunk = cfg?.mode === "trunk";
+  const hasLink = linkUp(state, { device: device.id, port });
+  const up = !cfg?.shutdown;
+  const lines = [
+    `Name: ${shortPort(port)}`,
+    "Switchport: Enabled",
+    `Administrative Mode: ${trunk ? "trunk" : "static access"}`,
+    `Operational Mode: ${up && hasLink ? (trunk ? "trunk" : "static access") : "down"}`,
+    "Administrative Trunking Encapsulation: dot1q",
+    `Negotiation of Trunking: ${trunk ? "On" : "Off"}`,
+    `Access Mode VLAN: ${cfg?.vlan ?? 1} (${device.vlans[String(cfg?.vlan ?? 1)] ?? "VLAN does not exist"})`,
+    "Trunking Native Mode VLAN: 1 (default)",
+    `Voice VLAN: ${cfg?.voiceVlan ? `${cfg.voiceVlan}${device.vlans[String(cfg.voiceVlan)] ? ` (${device.vlans[String(cfg.voiceVlan)]})` : ""}` : "none"}`,
+  ];
+  return `${lines.join("\n")}\n`;
+}
+
 function showInterfacesStatus(state: BuilderState, device: BDevice) {
   const rows = ["Port      Status       Vlan       Duplex  Speed Type"];
   for (const port of portsOf("switch")) {
@@ -397,9 +420,17 @@ const patterns: Pattern[] = [
   { words: ["hostname", "<name>"], modes: ["config"], run: (s, d, a) => ok(s, { ...d, name: a[0] }) },
   { words: ["show", "running-config"], modes: ["privileged"], run: (s, d) => ({ state: s, output: `Building configuration...\n\nCurrent configuration:\n${renderConfig(d)}\n`, code: 0 }) },
   // routers and firewalls
-  { words: ["interface", "<if>"], modes: ["config", "config-if"], kinds: ["l3", "switch"], run: (s, d, a) => {
+  { words: ["interface", "<if>"], modes: ["config", "config-if", "config-vlan"], kinds: ["l3", "switch"], run: (s, d, a) => {
     const port = portFor(d, a[0]);
     return port ? ok(s, setSession(d, "config-if", port)) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["interface", "range", "<if>", "-", "<if>"], modes: ["config", "config-if", "config-vlan"], kinds: ["switch"], run: (s, d, a) => {
+    const first = portFor(d, a[0]);
+    const lastText = /^\d+$/.test(a[1]) ? a[0].replace(/\d+$/, a[1]) : a[1];
+    const last = portFor(d, lastText);
+    const ports = portsOf(d.kind);
+    if (!first || !last || ports.indexOf(first) > ports.indexOf(last) || first.replace(/\d+$/, "") !== last.replace(/\d+$/, "")) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, setSession(d, "config-if", ports.slice(ports.indexOf(first), ports.indexOf(last) + 1).join(",")));
   } },
   { words: ["ip", "address", "<ip>", "<mask>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => {
     if (prefixOf(a[1]) === null) return fail(s, "% Invalid input detected at '^' marker.\n");
@@ -446,7 +477,7 @@ const patterns: Pattern[] = [
   { words: ["ping", "<v6>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosPing6(s, d, a[0]) },
   { words: ["ping", "ipv6", "<v6>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosPing6(s, d, a[0]) },
   // switches
-  { words: ["vlan", "<n>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+  { words: ["vlan", "<n>"], modes: ["config", "config-vlan"], kinds: ["switch"], run: (s, d, a) => {
     const id = Number(a[0]);
     if (id < 1 || id > 4094) return fail(s, "% Invalid input detected at '^' marker.\n");
     const known = d.vlans[a[0]];
@@ -462,6 +493,17 @@ const patterns: Pattern[] = [
     const next = withIface({ ...d, vlans: created ? { ...d.vlans, [a[0]]: `VLAN${a[0].padStart(4, "0")}` } : d.vlans }, d.session.iface!, { vlan: id });
     return ok(s, next, created ? `% Access VLAN does not exist. Creating vlan ${a[0]}\n` : "");
   } },
+  { words: ["switchport", "voice", "vlan", "<n>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    const id = Number(a[0]);
+    if (id < 1 || id > 4094) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, withIface(d, d.session.iface!, { voiceVlan: id }));
+  } },
+  { words: ["no", "switchport", "voice", "vlan"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { voiceVlan: undefined })) },
+  { words: ["show", "interfaces", "<if>", "switchport"], modes: SHOW, kinds: ["switch"], run: (s, d, a) => {
+    const port = portFor(d, a[0]);
+    return port ? { state: s, output: showSwitchport(s, d, port), code: 0 } : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["copy", "running-config", "startup-config"], modes: ["privileged"], run: (s) => ({ state: s, output: "Destination filename [startup-config]? \nBuilding configuration...\n[OK]\n", code: 0 }) },
   { words: ["show", "vlan", "brief"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showVlanBrief(d), code: 0 }) },
   { words: ["show", "interfaces", "status"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showInterfacesStatus(s, d), code: 0 }) },
 ];

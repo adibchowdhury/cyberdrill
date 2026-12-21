@@ -23,9 +23,10 @@ import { mountTheNewDataDiskPermanently } from "./mount-the-new-data-disk-perman
 import { recoverNfsClientsThatHangOnLs } from "./recover-nfs-clients-that-hang-on-ls";
 import { standUpATrainingLabVm } from "./stand-up-a-training-lab-vm";
 import { diagnoseAMisbehavingNetworkCard } from "./diagnose-a-misbehaving-network-card";
+import { setUpAndProveANightlyBackup } from "./set-up-and-prove-a-nightly-backup";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds, growAFullVolumeWithoutDowntime, pickADistributionForASmallOfficeServer, mountTheNewDataDiskPermanently, recoverNfsClientsThatHangOnLs, standUpATrainingLabVm, diagnoseAMisbehavingNetworkCard];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer, stopThePayrollApiFromRestartingEvery30Seconds, growAFullVolumeWithoutDowntime, pickADistributionForASmallOfficeServer, mountTheNewDataDiskPermanently, recoverNfsClientsThatHangOnLs, standUpATrainingLabVm, diagnoseAMisbehavingNetworkCard, setUpAndProveANightlyBackup];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;

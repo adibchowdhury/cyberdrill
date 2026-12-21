@@ -21,11 +21,14 @@ export type Iface = {
   ip6?: string[];
   /** Routers and firewalls: Router Advertisements are not sent on this interface. */
   raSuppress?: boolean;
+  /** Switch access ports: the voice VLAN an attached IP phone tags its traffic with. */
+  voiceVlan?: number;
 };
 
 export type Route = { network: string; mask: string; next: string };
 
 export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan";
+// A session on an `interface range` keeps its ports in `session.iface`, joined with commas.
 
 export type BDevice = {
   id: string;

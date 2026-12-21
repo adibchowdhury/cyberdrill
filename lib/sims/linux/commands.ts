@@ -10,6 +10,7 @@ import { runSystemctl, runSystemdAnalyze } from "./systemd";
 import { runApropos, runMan, runWhatis } from "./manual";
 import { LVM_COMMANDS, runLvmCommand } from "./lvm";
 import { HW_COMMANDS, hwJournal, runHardwareCommand } from "./hardware";
+import { BACKUP_COMMANDS, runBackupCommand } from "./backup";
 import { NFS_COMMANDS, nfsMountLines, runNfsCommand } from "./nfs";
 import { MOUNT_COMMANDS, runMountCommand } from "./mounts";
 import { LAB_COMMANDS, runLabCommand, runSetHostname } from "./lab";
@@ -43,6 +44,7 @@ export const PROGRAMS = [
   "ping", "awk", "nfsstat", "rpcinfo", "showmount",
   "sha256sum", "ip",
   "lspci", "lsusb", "lscpu", "lsmod", "modinfo",
+  "tar", "rsync", "ssh-keygen", "ssh-copy-id", "flock",
 ];
 /** Administration commands that live in /usr/sbin. */
 const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut"];
@@ -74,6 +76,19 @@ function dateString(utc: boolean) {
   const two = (n: number) => String(n).padStart(2, "0");
   void utc;
   return `${days[CLOCK.getUTCDay()]} ${months[CLOCK.getUTCMonth()]} ${pad(String(CLOCK.getUTCDate()), 2)} ${two(CLOCK.getUTCHours())}:${two(CLOCK.getUTCMinutes())}:${two(CLOCK.getUTCSeconds())} UTC ${CLOCK.getUTCFullYear()}`;
+}
+
+/** The `date +FORMAT` conversions that scripts use most. */
+function dateFormat(format: string) {
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const two = (n: number) => String(n).padStart(2, "0");
+  const y = CLOCK.getUTCFullYear();
+  const mo = two(CLOCK.getUTCMonth() + 1);
+  const d = two(CLOCK.getUTCDate());
+  const time = `${two(CLOCK.getUTCHours())}:${two(CLOCK.getUTCMinutes())}:${two(CLOCK.getUTCSeconds())}`;
+  const table: Record<string, string> = { F: `${y}-${mo}-${d}`, Y: String(y), y: String(y).slice(2), m: mo, d, e: String(CLOCK.getUTCDate()).padStart(2, " "), H: two(CLOCK.getUTCHours()), M: two(CLOCK.getUTCMinutes()), S: two(CLOCK.getUTCSeconds()), T: time, A: days[CLOCK.getUTCDay()], a: days[CLOCK.getUTCDay()].slice(0, 3), B: months[CLOCK.getUTCMonth()], b: months[CLOCK.getUTCMonth()].slice(0, 3), s: String(Math.floor(CLOCK.getTime() / 1000)), Z: "UTC", "%": "%", n: "\n", j: String(Math.floor((CLOCK.getTime() - Date.UTC(y, 0, 0)) / 86_400_000)).padStart(3, "0"), u: String(CLOCK.getUTCDay() || 7), w: String(CLOCK.getUTCDay()) };
+  return format.replace(/%([A-Za-z%])/g, (whole, key: string) => table[key] ?? whole);
 }
 
 /** Splits arguments into short flags, long flags and operands. Everything after `--` is an operand. */
@@ -1039,6 +1054,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return ok(`${state.cwd}\n`);
     case "date": {
       const { flags, operands } = parse(args);
+      if (operands.length === 1 && operands[0].startsWith("+")) return ok(`${dateFormat(operands[0].slice(1))}\n`);
       if (operands.length) return fail(`date: invalid date '${operands[0].replace(/^\+/, "")}'\n`);
       return ok(`${dateString(flags.has("u"))}\n`);
     }
@@ -1247,6 +1263,10 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       if (HW_COMMANDS.includes(name)) {
         const hw = runHardwareCommand(state, name, args);
         if (hw) return hw;
+      }
+      if (BACKUP_COMMANDS.includes(name)) {
+        const backup = runBackupCommand(ctx, name, args);
+        if (backup) return backup;
       }
       if (NFS_COMMANDS.includes(name)) {
         const nfs = runNfsCommand(ctx, name, args);

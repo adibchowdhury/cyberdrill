@@ -48,7 +48,7 @@ export function RegionFailoverFrontDoor() {
       flows={flows}
       tags={tags}
       loop={15.5}
-      size={{ wide: [750, 360], narrow: [340, 500] }}
+      size={{ wide: [750, 360], narrow: [340, 540] }}
     />
   );
 }

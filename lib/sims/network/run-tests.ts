@@ -3,6 +3,7 @@ import "./builder/run-builder-tests";
 import "./builder/run-subnet-tests";
 import "./builder/run-cabling-tests";
 import "./builder/run-ipv6-tests";
+import "./builder/run-vlan-tests";
 import { ADDRESS_DEVICES, broadcastOf, evaluate, parseIp, prefixOf, setAddress } from "./addressing";
 import { createMachine, linkState, prompt, runCommand } from "./engine";
 import { setFinding } from "./layers";

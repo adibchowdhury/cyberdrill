@@ -49,6 +49,8 @@ function solveAll(project: ScenarioProject, start = createScenarioState()) {
 
 test("every path has a scenario projects file and the registry finds the first lab", () => {
   assert.ok(findScenarioProject("network-engineering", "ipv4-addressing", "nope") === null);
+  // Rebuilt as a hands-on project in the network builder.
+  assert.equal(findScenarioProject("network-engineering", "vlans", "separate-departments-with-vlans"), null);
   assert.equal(findScenarioProject("linux-administration", "physical-layer-and-cabling", "wire-a-new-office-floor"), null);
   // Rebuilt as a hands-on project in the network builder.
   assert.equal(findScenarioProject("network-engineering", "physical-layer-and-cabling", "wire-a-new-office-floor"), null);
@@ -351,19 +353,6 @@ test("VMware lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("old"), ["sql", "app", "file", "web"]), false);
   assert.equal(isCorrect(part("retire"), "b"), false);
 
-});
-
-test("VLAN lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("network-engineering", "vlans", "separate-departments-with-vlans")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Same-switch is not same-VLAN, a trunk is not a voice port, and VLAN 1 is not a place for unused ports.
-  assert.equal(isCorrect(part("why"), "b"), false);
-  assert.equal(isCorrect(part("voice"), { pc: "dataUntagged", phone: "voiceTagged", mode: "trunk" }), false);
-  assert.equal(isCorrect(part("unused"), "a"), false);
-  assert.equal(isCorrect(part("wrongports"), ["a", "b", "c", "d", "e"]), false);
-  // Saving comes last, not first.
-  assert.equal(isCorrect(part("steps"), ["save", "vlan", "range", "access"]), false);
 });
 
 test("spanning tree lab: the mistakes the lessons warn about are rejected", () => {
