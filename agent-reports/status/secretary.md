@@ -1,7 +1,7 @@
 # [secretary] finished
-started: 2026-12-21T07:08:38Z
-updated: 2026-12-21T07:08:38Z
-finished: 2026-12-21T07:08:38Z
+started: 2026-12-21T09:04:19Z
+updated: 2026-12-21T09:04:19Z
+finished: 2026-12-21T09:04:19Z
 task: Risky pull request merge
 
-- 2026-12-21T07:08:38Z Merged #1301 (weekly dependency update) after reading the diff; PR #1208 is moot (W-P38 already available on main); sprint list complete; to-do list unchanged
+- 2026-12-21T09:04:19Z No risky pull requests open (#1302, #1303 conflict and are superseded by merged #1304; #1305 and #1208 have no risky files); all 416 projects available, sprint list complete; main CI green; to-do list unchanged
