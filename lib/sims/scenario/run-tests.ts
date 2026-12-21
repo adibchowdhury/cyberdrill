@@ -48,9 +48,11 @@ function solveAll(project: ScenarioProject, start = createScenarioState()) {
 }
 
 test("every path has a scenario projects file and the registry finds the first lab", () => {
-  assert.ok(findScenarioProject("network-engineering", "how-networks-work", "map-how-data-moves-in-an-office"));
-  assert.equal(findScenarioProject("network-engineering", "how-networks-work", "nope"), null);
-  assert.equal(findScenarioProject("linux-administration", "how-networks-work", "map-how-data-moves-in-an-office"), null);
+  assert.ok(findScenarioProject("network-engineering", "subnetting", "subnet-a-growing-company"));
+  assert.equal(findScenarioProject("network-engineering", "subnetting", "nope"), null);
+  assert.equal(findScenarioProject("linux-administration", "subnetting", "subnet-a-growing-company"), null);
+  // Rebuilt as a hands-on project in the network builder, so it is no longer a scenario lab.
+  assert.equal(findScenarioProject("network-engineering", "how-networks-work", "map-how-data-moves-in-an-office"), null);
 });
 
 for (const project of allScenarioProjects) {
