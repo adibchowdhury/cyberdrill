@@ -1,8 +1,6 @@
-# [security] finished
-started: 2026-12-21T21:46:46Z
-updated: 2026-12-21T21:56:07Z
-finished: 2026-12-21T21:56:07Z
-task: Rebuilding Linux module 25 project (L-H25) as hands-on
+# [security] working
+started: 2026-12-21T22:47:56Z
+updated: 2026-12-21T22:47:56Z
+task: Rebuilding Cybersecurity module 9 project (C-H9) as hands-on
 
-- 2026-12-21T21:47:00Z Cybersecurity foundation C-F1 not merged yet, so took the first open Linux item (L-H25)
-- 2026-12-21T21:56:07Z Opened PR #1326 (L-H25, hands-on). Lint, test:sims, test:sim, test:diagrams and build pass
+- 2026-12-21T22:47:56Z Main CI red from region-failover diagram; fix already open (#1328 by secretary). Starting C-H9.
