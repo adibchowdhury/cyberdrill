@@ -89,3 +89,14 @@ health: green - main (d16e6ac) CI success; build passes with no warnings; npm au
 
 ## For the owner
 - The deployments API returns nothing, so the live site (headers, certificate, response times) cannot be checked. Link a Production deployment to GitHub or tell me the address to use.
+
+# [site-health] 2026-12-21 09:56 did work
+started: 2026-12-21T09:56:01Z
+finished: 2026-12-21T09:56:25Z
+health: amber - main CI green, but the live site cannot be checked (no Production deployment readable on GitHub)
+- main status success. Weekly dependency PR #1301 is merged. Security checks (npm audit, Dependabot) already done earlier today, so skipped.
+- Closed my redundant PR #1303 (main was fixed by #1304).
+- Request 2026-12-20 diagram-e2e-375px-timeouts is still marked taken for #1295; no change by me.
+
+## For the owner
+- The deployments API returns nothing for Production, so headers, certificate and response times are not checked. Link a Production deployment to GitHub or tell me the address to use.
