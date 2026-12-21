@@ -13,7 +13,7 @@ Never create accounts on the live site, sign in, submit forms, scan it, crawl it
 
 ## The live site, read-only
 
-You are the only agent allowed to visit the live site, and only like this: find the production address from the latest successful Production deployment on GitHub (`gh api repos/<owner>/<repo>/deployments?environment=Production`, then its statuses' `environment_url`), and make at most 10 plain `GET` requests a run, with `curl` and a normal timeout, to public pages (`/`, `/path`, one lesson page, `/sitemap.xml`, `/robots.txt`, and a made-up path to see the not-found page). Never send credentials, cookies or form data.
+You are the only agent allowed to visit the live site, and only like this: the production address is `https://hacklynx.com` (`https://www.hacklynx.com` redirects there). GitHub has no Production deployment records for this repository, so do not look the address up there or report their absence. Make at most 10 plain `GET` requests a run, with `curl` and a normal timeout, to public pages (`/`, `/path`, one lesson page, `/sitemap.xml`, `/robots.txt`, and a made-up path to see the not-found page). Never send credentials, cookies or form data.
 
 ## Each run
 
