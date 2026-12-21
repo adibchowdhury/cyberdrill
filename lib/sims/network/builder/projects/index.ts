@@ -1,9 +1,10 @@
 import { mapHowDataMovesInAnOffice } from "./map-how-data-moves-in-an-office";
+import { separateDepartmentsWithVlans } from "./separate-departments-with-vlans";
 import { subnetAGrowingCompany } from "./subnet-a-growing-company";
 import { wireANewOfficeFloor } from "./wire-a-new-office-floor";
 import type { BuilderProject } from "./types";
 
-export const builderProjects: BuilderProject[] = [mapHowDataMovesInAnOffice, subnetAGrowingCompany, wireANewOfficeFloor];
+export const builderProjects: BuilderProject[] = [mapHowDataMovesInAnOffice, subnetAGrowingCompany, wireANewOfficeFloor, separateDepartmentsWithVlans];
 
 export function findBuilderProject(path: string, module: string, project: string) {
   if (path !== "network-engineering") return null;
