@@ -45,3 +45,15 @@ finished: 2026-12-21T04:56:55Z
 
 ## For the owner
 - Same as earlier: the deployments API returns nothing, so the live site was not visited.
+
+## 2026-12-21T05:56:41Z site-health run
+
+health: amber - main CI green and npm audit clean, but the live site still cannot be checked (no Production deployment readable)
+started: 2026-12-21T05:55:57Z
+finished: 2026-12-21T05:56:41Z
+- Sprint list complete (all 295 items available on main); normal duties apply.
+- main status success; npm audit 0 vulnerabilities; Dependabot: 4 alerts, all fixed, none open.
+- No pull request: weekly dependency update waits for Monday in Central time (still Sunday there).
+
+## For the owner
+- The deployments API returns nothing, so the live site was not visited.
