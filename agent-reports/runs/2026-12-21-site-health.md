@@ -122,3 +122,16 @@ health: amber - main and CI green, npm audit clean (0 vulnerabilities), 0 open D
 
 ## For the owner
 - No Production deployment is recorded on GitHub, so the live site cannot be health-checked. If the site is deployed through Vercel only, the address needs to be recorded as a GitHub deployment, or tell Zara where to find it.
+
+## 2026-12-21T12:57:58Z site-health run
+
+health: amber - main CI green, npm audit clean, build clean; live site still not checkable (no Production deployment readable)
+started: 2026-12-21T12:56:06Z
+finished: 2026-12-21T12:57:58Z
+- Sprint is finished, so normal duties. main status success (Lint, test and build, merge-bot pass). npm audit: 0 vulnerabilities. npm run build: no warnings, 4224 pages.
+- Monday dependency update: no minor or patch updates available (npm outdated shows only three 0.187 to 0.188, a 0.x minor, left alone, and majors). No pull request. Request 2026-12-20 diagram e2e timeouts: its PR #1295 is merged.
+- Sitemap lists only existing public pages. Not re-run today: link scan, Dependabot/code-scanning alerts (API not queried).
+- Filed mail: agent-reports/mail/2026-12-21-site-health-production-deployment.md
+
+## For the owner
+- Restore the Production deployment record (or give the site address); see the mail above. Majors waiting: eslint 10, typescript 7, @types/node 26, three 0.188 (0.x minor, may break).
