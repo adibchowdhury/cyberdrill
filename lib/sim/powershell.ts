@@ -15,6 +15,7 @@ import { pkiStatement } from "./pki";
 import { adcsStatement } from "./adcs";
 import { hybridStatement } from "./hybrid";
 import { intuneStatement } from "./intune";
+import { exchangeStatement } from "./exchange";
 import { hyperVStatement } from "./hyperv";
 import { clusterStatement } from "./cluster";
 import { iscsiStatement, syncIscsi } from "./iscsi";
@@ -332,6 +333,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.intune) {
     const managed = intuneStatement(state, statement);
     if (managed) return { state: managed.state, cwd: ctx.cwd, lines: managed.lines, actions: [] };
+  }
+  if (state.exchange) {
+    const mailed = exchangeStatement(state, statement);
+    if (mailed) return { state: mailed.state, cwd: ctx.cwd, lines: mailed.lines, actions: [] };
   }
   if (state.adcs) {
     const hardened = adcsStatement(state, statement, ctx.now.toISOString(), ctx.cwd);
