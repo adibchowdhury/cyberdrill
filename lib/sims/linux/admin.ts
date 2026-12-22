@@ -148,6 +148,7 @@ export function runSudo(ctx: Ctx, args: string[]): Result {
   const depth = state.shells?.length ?? 0;
   const cwd = state.cwd;
   const umask = state.umask;
+  const boots = state.boots?.length ?? 0;
   state.user = target;
   state.vars.HOME = { value: account.home, exported: home?.exported ?? true };
   // sudoers sets umask 0022 by default and keeps the stricter of that and the caller's umask.
@@ -161,6 +162,8 @@ export function runSudo(ctx: Ctx, args: string[]): Result {
     } else {
       state.user = before;
       if (home) state.vars.HOME = home;
+      // A reboot ends the session: the learner logs in again in their own home, not the target user's.
+      if ((state.boots?.length ?? 0) > boots) state.cwd = home?.value ?? `/home/${before}`;
     }
     if (umask === undefined) delete state.umask;
     else state.umask = umask;
