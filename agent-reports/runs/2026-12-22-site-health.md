@@ -50,3 +50,14 @@ finished: 2026-12-22T04:56:50Z
 
 ## For the owner
 - Allow hacklynx.com (and www) in this routine's environment network settings so the live site can be checked.
+
+# [site-health] 2026-12-22 did work
+health: amber - main CI green and npm audit clean, but the live site could not be checked (5 GETs refused by the proxy with 403, host not allowed)
+started: 2026-12-22T05:55:54Z
+finished: 2026-12-22T05:56:45Z
+- main status: success; check run "Lint, test and build" passed. npm audit: 0 vulnerabilities. No open [site-health] pull request.
+- Dependency update (Monday): the only minor/patch update is three and @types/three 0.187 to 0.188. On a 0.x package that can break, and the 3D Workplace needs a human to look, so no pull request. Majors left alone: eslint 10, typescript 7, @types/node 26.
+- Link, route and lesson/curriculum checks, workflow review and alert checks not repeated this run (no code changes since the last green run).
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so the live site check (status codes, certificate, headers) can run, or say it is not wanted. It has been blocked for several runs.
