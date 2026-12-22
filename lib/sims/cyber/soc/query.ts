@@ -5,10 +5,11 @@ export const FIELDS: Record<LogSource, string[]> = {
   linux_auth: ["action", "user", "src_ip", "src_port", "method", "invalid", "program"],
   windows_security: ["event_id", "user", "src_ip", "logon_type", "process", "parent", "service", "encryption", "task"],
   firewall: ["action", "src_ip", "dst_ip", "dst_port", "proto"],
-  proxy: ["src_ip", "user", "url_host", "method", "status", "day"],
+  proxy: ["src_ip", "user", "url_host", "url_path", "method", "status", "day"],
   dns: ["src_ip", "query", "rcode"],
   zeek_conn: ["uid", "src_ip", "dst_ip", "dst_port", "proto", "service", "duration", "orig_bytes", "resp_bytes", "gap"],
   zeek_ssl: ["uid", "src_ip", "dst_ip", "server_name", "version", "ja4"],
+  hr_app: ["action", "outcome", "user", "src_ip", "records"],
 };
 const COMMON = ["source", "host", "hour"];
 

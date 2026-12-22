@@ -9,11 +9,12 @@ import { lockDownTheAwsRootAccount } from "./lock-down-the-aws-root-account";
 import { mapWhoSecuresWhat } from "./map-who-secures-what";
 import { onboardTheNewStarters } from "./onboard-the-new-starters";
 import { tidyAnUntaggedSubscription } from "./tidy-an-untagged-subscription";
+import { removeAPasswordFromAScript } from "./remove-a-password-from-a-script";
 import { requireMfaForAdmins } from "./require-mfa-for-admins";
 import { investigateASuspiciousSignIn } from "./investigate-a-suspicious-sign-in";
 import type { CloudProject } from "./types";
 
-const projects: CloudProject[] = [explainTheCloudToTheBoard, chooseARegionForANewApp, mapWhoSecuresWhat, listResourcesWithoutThePortal, tidyAnUntaggedSubscription, connectToANewServer, estimateTheMonthlyCost, explainTheAccessModel, onboardTheNewStarters, fixExcessPermissions, lockDownTheAwsRootAccount, requireMfaForAdmins, investigateASuspiciousSignIn];
+const projects: CloudProject[] = [explainTheCloudToTheBoard, chooseARegionForANewApp, mapWhoSecuresWhat, listResourcesWithoutThePortal, tidyAnUntaggedSubscription, connectToANewServer, estimateTheMonthlyCost, explainTheAccessModel, onboardTheNewStarters, fixExcessPermissions, lockDownTheAwsRootAccount, requireMfaForAdmins, removeAPasswordFromAScript, investigateASuspiciousSignIn];
 
 export function findCloudProject(path: string, phase: string, module: string, project: string) {
   return projects.find((item) => item.path === path && item.phase === phase && item.module === module && item.slug === project) ?? null;

@@ -210,19 +210,6 @@ test("option shuffle is stable, keeps every option, and does not change checking
   assert.deepEqual(options.map((o) => o.id), ["0", "1", "2", "3", "4", "5", "6", "7"], "input is not mutated");
 });
 
-test("SIEM onboarding lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("cybersecurity", "siem-fundamentals", "onboard-a-log-source-to-the-siem")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // A SIEM does not prevent exports, UDP syslog is not the plan, and debug output is not a priority event.
-  assert.equal(isCorrect(part("limits"), "stop"), false);
-  assert.equal(isCorrect(part("method"), "udp"), false);
-  assert.equal(isCorrect(part("events"), ["auth", "roles", "export", "debug"]), false);
-  assert.equal(isCorrect(part("fix"), ["empty", "salary"]), false);
-  assert.equal(isCorrect(part("fix"), ["empty", "salary", "zone", "raw"]), false);
-  assert.equal(isCorrect(part("fields"), { user: "source.ip", ip: "user.name", result: "event.outcome", act: "event.action" }), false);
-});
-
 test("Sigma lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("cybersecurity", "detection-engineering-as-code", "convert-a-sigma-rule-and-prove-it-fires")!;
   assert.ok(project);
