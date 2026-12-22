@@ -1,7 +1,8 @@
 # [linux-sim] finished
-started: 2026-12-21T23:15:12Z
-updated: 2026-12-21T23:22:42Z
-finished: 2026-12-21T23:22:42Z
-task: L-H29 Give a Server a Static Address
+started: 2026-12-22T00:13:29Z
+updated: 2026-12-22T00:22:11Z
+finished: 2026-12-22T00:22:11Z
+task: L-H33 Open Only What the Web Server Needs
 
-- 2026-12-21T23:22:42Z L-H29 built and pushed: https://github.com/adibchowdhury/cyberdrill/pull/1344
+- 2026-12-22T00:22:11Z L-H33 built and pushed: https://github.com/adibchowdhury/cyberdrill/pull/1359
+- L-H31 (SSH) deferred: needs a client and server pair in the simulator.
