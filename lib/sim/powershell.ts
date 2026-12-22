@@ -8,6 +8,7 @@ import { hardeningStatement } from "./hardening";
 import { forestStatement } from "./forest";
 import { fwStatement } from "./fw";
 import { alStatement } from "./applocker";
+import { vulnStatement } from "./vuln";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
@@ -279,6 +280,10 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.vuln) {
+    const scanned = vulnStatement(state, statement, ctx.now.toISOString());
+    if (scanned) return { state: scanned.state, cwd: ctx.cwd, lines: scanned.lines, actions: [] };
+  }
   if (state.defender) {
     const guarded = defenderStatement(state, statement, ctx.now.toISOString());
     if (guarded) return { state: guarded.state, cwd: ctx.cwd, lines: guarded.lines, actions: [] };

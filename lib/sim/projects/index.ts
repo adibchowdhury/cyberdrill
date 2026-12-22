@@ -51,6 +51,7 @@ import { configureAndVerifyEndpointProtection } from "./configure-and-verify-end
 import { lockDownServerNetworkAccess } from "./lock-down-server-network-access";
 import { hardenAServerToABaseline } from "./harden-a-server-to-a-baseline";
 import { blockUnapprovedSoftware } from "./block-unapproved-software";
+import { runAVulnerabilityManagementCycle } from "./run-a-vulnerability-management-cycle";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -106,6 +107,7 @@ const projects: SimProject[] = [
   closeACertificateTemplateHole,
   secureAccountsAfterAnAudit,
   blockUnapprovedSoftware,
+  runAVulnerabilityManagementCycle,
   connectOnPremisesAdToTheCloud,
 ];
 
