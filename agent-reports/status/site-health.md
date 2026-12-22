@@ -1,6 +1,7 @@
-# [site-health] working
+# [site-health] finished
 started: 2026-12-22T00:57:00Z
-updated: 2026-12-22T00:57:00Z
-task: Rebuilding N-H20 Network module 20 (link aggregation) as hands-on
+updated: 2026-12-22T01:35:00Z
+finished: 2026-12-22T01:35:00Z
+task: Rebuilt N-H20 Network module 20 as hands-on (PR #1369)
 
-- 2026-12-22T00:57:00Z Started the run; main CI pending, no site-health feedback pending (PR #1340 open, no review)
+- 2026-12-22T01:35:00Z Opened PR #1369; all checks pass; live site blocked by network policy
