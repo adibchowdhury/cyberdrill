@@ -1,4 +1,5 @@
 import { formatIp, networkOf, parseIp } from "../addressing";
+import { bgpConfigLines, bgpRoutes, policyConfigLines, showBgpProtocols } from "./bgp";
 import { isL3 } from "./catalog";
 import { eigrpConfigLines, eigrpRoutes, showEigrpProtocols } from "./eigrp";
 import { addressed, getDevice, l2Peers, linkUp } from "./sim";
@@ -15,7 +16,7 @@ export const RIP_DISTANCE = 120;
 export const OSPF_HELLO = 10;
 export const OSPF_DEAD = 40;
 
-export type DynRoute = { protocol: "O" | "R" | "D"; network: number; prefix: number; next: string; metric: number; distance: number; port: string };
+export type DynRoute = { protocol: "O" | "R" | "D" | "B"; network: number; prefix: number; next: string; metric: number; distance: number; port: string };
 
 type Part = { port: string; ip: number; prefix: number; passive: boolean; area: string };
 type Edge = { from: string; fromPort: string; to: string; toPort: string; toIp: number };
@@ -208,8 +209,8 @@ export function dynamicRoutes(state: BuilderState, deviceId: string): DynRoute[]
   if (hit) return hit;
   const device = getDevice(state, deviceId);
   let routes: DynRoute[] = [];
-  if (device && isL3(device.kind) && device.dyn && (device.dyn.ospf || device.dyn.rip || device.dyn.eigrp)) {
-    const all = [...(device.dyn.eigrp ? eigrpRoutes(state, device) : []), ...(device.dyn.ospf ? routesFor(state, device, "ospf") : []), ...(device.dyn.rip ? routesFor(state, device, "rip") : [])];
+  if (device && isL3(device.kind) && device.dyn && (device.dyn.ospf || device.dyn.rip || device.dyn.eigrp || device.dyn.bgp)) {
+    const all = [...(device.dyn.bgp ? bgpRoutes(state, device) : []), ...(device.dyn.eigrp ? eigrpRoutes(state, device) : []), ...(device.dyn.ospf ? routesFor(state, device, "ospf") : []), ...(device.dyn.rip ? routesFor(state, device, "rip") : [])];
     const chosen = new Map<string, DynRoute>();
     for (const route of all) {
       const key = `${route.network}/${route.prefix}`;
@@ -260,6 +261,11 @@ export function showProtocols(state: BuilderState, device: BDevice): string {
   if (eigrp.length) {
     if (lines.length) lines.push("");
     lines.push(...eigrp);
+  }
+  const bgp = showBgpProtocols(state, device);
+  if (bgp.length) {
+    if (lines.length) lines.push("");
+    lines.push(...bgp);
   }
   const rip = device.dyn?.rip;
   if (rip) {
@@ -335,7 +341,7 @@ export function showRipDatabase(state: BuilderState, device: BDevice): string {
 
 /** The `router ...` sections of the running configuration. */
 export function dynConfigLines(device: BDevice): string[] {
-  const lines: string[] = [];
+  const lines: string[] = [...policyConfigLines(device)];
   const ospf = device.dyn?.ospf;
   if (ospf) {
     lines.push(`router ospf ${ospf.pid}`);
@@ -348,6 +354,7 @@ export function dynConfigLines(device: BDevice): string[] {
     lines.push("!");
   }
   lines.push(...eigrpConfigLines(device));
+  lines.push(...bgpConfigLines(device));
   const rip = device.dyn?.rip;
   if (rip) {
     lines.push("router rip", ` version ${rip.version}`);

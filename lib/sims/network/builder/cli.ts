@@ -3,6 +3,7 @@ import { fullPortName, isHost, isL3, portsOf, shortPort } from "./catalog";
 import { channelName, defaultSpeed, groupsOf, logLinesLag, methodOf, METHODS, selectMember, showLacpNeighbor, showLoadBalance, showPortChannel, showSummary, usesIp } from "./lag";
 import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parseIp6, parsePrefix6, ping6, send6, sameNet6, networkOf6, slaacAddresses, ZONE } from "./ipv6";
 import type { Ping6Result } from "./ipv6";
+import { showBgpNeighbour, showBgpPrefix, showBgpSummary, showBgpTable, showPrefixLists, showRouteMaps } from "./bgp";
 import { showEigrpNeighbours, showEigrpTopology } from "./eigrp";
 import { dynConfigLines, showOspfInterface, showOspfInterfaceBrief, showOspfNeighbour, showProtocols, showRipDatabase, routeLines, validWildcard } from "./dynroute";
 import { runAppCommand } from "./apps";
@@ -12,7 +13,7 @@ import { ALL_VLANS, formatVlanList, parseVlanList } from "./vlanlist";
 import { DEFAULT_PRIORITY, inStorm, isErrDisabled, logLines, macOf, showInconsistentPorts, showSpanningTree, showSpanningTreeSummary, showSpanningTreeVlan, stpAnalysis, vlansOf } from "./stp";
 import { WELL_KNOWN, formatRule, parseRule } from "./firewall";
 import type { Outcome, PingResult } from "./sim";
-import type { BDevice, BuilderState, CommandResult, Iface, ProbeResult } from "./types";
+import type { BDevice, BgpNeighbour, BuilderState, CommandResult, Iface, PrefixEntry, ProbeResult, RouteMapEntry } from "./types";
 
 function replaceDevice(state: BuilderState, device: BDevice): BuilderState {
   return { ...state, devices: state.devices.map((item) => (item.id === device.id ? device : item)) };
@@ -106,6 +107,8 @@ export function prompt(device: BDevice) {
       return `${device.name}(config-arp-nac)#`;
     case "config-router":
       return `${device.name}(config-router)#`;
+    case "config-route-map":
+      return `${device.name}(config-route-map)#`;
     default:
       return `${device.name}(config-vlan)#`;
   }
@@ -315,6 +318,7 @@ const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
   "<mac>": (token) => normaliseMac(token),
   "<dec>": (token) => (/^\d{1,3}(\.\d{1,2})?$/.test(token) && Number(token) <= 100 ? token : null),
   "<word>": (token) => (/^[A-Za-z0-9-]+$/.test(token) ? token : null),
+  "<cidr>": (token) => (/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(token) && parseIp(token.split("/")[0]) !== null && Number(token.split("/")[1]) <= 32 ? token : null),
   "<name>": (token) => (/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(token) ? token : null),
   "<addr>": (token) => (/^[0-9a-fA-F.:]+$/.test(token) ? token : null),
   "<if>": (token) => token,
@@ -450,7 +454,7 @@ function showIpInterfaceBrief(state: BuilderState, device: BDevice) {
   return `${rows.join("\n")}\n`;
 }
 
-function showIpRouteProtocol(device: BDevice, state: BuilderState, code: "D" | "O") {
+function showIpRouteProtocol(device: BDevice, state: BuilderState, code: "D" | "O" | "B") {
   const rows = routeLines(state, device).filter((line) => line.startsWith(`${code} `));
   return rows.length ? `${rows.join("\n")}\n` : "";
 }
@@ -459,7 +463,7 @@ function showIpRoute(device: BDevice, state: BuilderState) {
   // A switch that has not been told to route has no routing table, only a default gateway setting.
   if (device.kind === "switch" && !device.ipRouting) return "Default gateway is not set\n\nHost               Gateway           Last Use    Total Uses  Interface\nICMP redirect cache is empty\n";
   const gateway = device.routes.find((route) => route.network === "0.0.0.0");
-  const rows = ["Codes: C - connected, S - static, R - RIP, O - OSPF, D - EIGRP", "", `Gateway of last resort is ${gateway ? `${gateway.next} to network 0.0.0.0` : "not set"}`, ""];
+  const rows = ["Codes: C - connected, S - static, R - RIP, B - BGP, O - OSPF, D - EIGRP", "", `Gateway of last resort is ${gateway ? `${gateway.next} to network 0.0.0.0` : "not set"}`, ""];
   const live = addressed(device).filter((owner) => linkUp(state, { device: device.id, port: owner.port }));
   for (const owner of live) rows.push(`C    ${formatIp(networkOf(owner.ip, owner.prefix))}/${owner.prefix} is directly connected, ${owner.port}`);
   const installed = new Set<string>();
@@ -710,14 +714,155 @@ function setAllowed(state: BuilderState, device: BDevice, change: (now: number[]
   return ok(state, next);
 }
 
+// ---------------------------------------------------------------- BGP, prefix lists and route maps
+
+const GLOBAL_CFG: Mode[] = ["config", "config-if", "config-router", "config-route-map"];
+const bgpOf = (d: BDevice) => (d.session.iface === "bgp" ? d.dyn?.bgp : undefined);
+const BAD = "% Invalid input detected at '^' marker.\n";
+const asnOk = (text: string) => Number(text) >= 1 && Number(text) <= 4294967295;
+const withBgp = (d: BDevice, bgp: NonNullable<BDevice["dyn"]>["bgp"]): BDevice => ({ ...d, dyn: { ...d.dyn, bgp } });
+
+function setNeighbour(s: BuilderState, d: BDevice, ip: string, change: (current: BgpNeighbour | undefined) => BgpNeighbour | undefined): CommandResult {
+  const bgp = bgpOf(d);
+  if (!bgp) return fail(s, BAD);
+  const current = bgp.neighbours.find((item) => item.ip === ip);
+  const next = change(current);
+  const rest = bgp.neighbours.filter((item) => item.ip !== ip);
+  return ok(s, withBgp(d, { ...bgp, neighbours: next ? [...rest, next].sort((x, y) => (parseIp(x.ip)! >>> 0) - (parseIp(y.ip)! >>> 0)) : rest }));
+}
+
+function mapEntry(d: BDevice): { name: string; seq: number } | null {
+  if (d.session.mode !== "config-route-map" || !d.session.iface) return null;
+  const [name, seq] = d.session.iface.split("|");
+  return { name, seq: Number(seq) };
+}
+
+function changeMapEntry(s: BuilderState, d: BDevice, change: (entry: RouteMapEntry) => RouteMapEntry): CommandResult {
+  const at = mapEntry(d);
+  if (!at) return fail(s, BAD);
+  const policy = d.policy ?? { prefixLists: {}, routeMaps: {} };
+  const entries = (policy.routeMaps[at.name] ?? []).map((entry) => (entry.seq === at.seq ? change(entry) : entry));
+  return ok(s, { ...d, policy: { ...policy, routeMaps: { ...policy.routeMaps, [at.name]: entries } } });
+}
+
+function addPrefixLine(s: BuilderState, d: BDevice, name: string, seqText: string | null, action: "permit" | "deny", cidr: string, tail: string[]): CommandResult {
+  const [network, lenText] = cidr.split("/");
+  const len = Number(lenText);
+  let ge: number | undefined;
+  let le: number | undefined;
+  for (let index = 0; index < tail.length; index += 2) {
+    const value = Number(tail[index + 1]);
+    if (value < len || value > 32) return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (tail[index] === "ge") ge = value;
+    else le = value;
+  }
+  if (ge !== undefined && le !== undefined && ge > le) return fail(s, BAD);
+  const policy = d.policy ?? { prefixLists: {}, routeMaps: {} };
+  const list = policy.prefixLists[name] ?? [];
+  // Without `seq` IOS numbers the line 5 more than the last one (the first is 5).
+  const seq = seqText !== null ? Number(seqText) : (list.length ? Math.max(...list.map((entry) => entry.seq)) : 0) + 5;
+  if (list.some((entry) => entry.seq === seq)) return fail(s, `% Prefix-list ${name} seq ${seq} already exists\n`);
+  const entry: PrefixEntry = { seq, action, network: formatIp(networkOf(parseIp(network)!, len)), len, ...(ge !== undefined ? { ge } : {}), ...(le !== undefined ? { le } : {}) };
+  return ok(s, { ...d, policy: { ...policy, prefixLists: { ...policy.prefixLists, [name]: [...list, entry].sort((x, y) => x.seq - y.seq) } } });
+}
+
+const PREFIX_TAILS: string[][] = [[], ["le", "<n>"], ["ge", "<n>"], ["ge", "<n>", "le", "<n>"]];
+const bgpPatterns: Pattern[] = [
+  { words: ["router", "bgp", "<big>"], modes: GLOBAL_CFG, kinds: ["l3"], run: (s, d, a) => {
+    if (!asnOk(a[0])) return fail(s, BAD);
+    const asn = Number(a[0]);
+    if (d.dyn?.bgp && d.dyn.bgp.asn !== asn) return fail(s, `BGP is already running; AS is ${d.dyn.bgp.asn}\n`);
+    return ok(s, setSession(withBgp(d, d.dyn?.bgp ?? { asn, neighbours: [], networks: [] }), "config-router", "bgp"));
+  } },
+  { words: ["no", "router", "bgp", "<big>"], modes: ["config"], kinds: ["l3"], run: (s, d) => ok(s, withBgp(d, undefined)) },
+  { words: ["bgp", "router-id", "<ip>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const bgp = bgpOf(d);
+    return bgp ? ok(s, withBgp(d, { ...bgp, routerId: a[0] })) : fail(s, BAD);
+  } },
+  { words: ["neighbor", "<ip>", "remote-as", "<big>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    if (!asnOk(a[1])) return fail(s, BAD);
+    if (Number(a[1]) === bgpOf(d)?.asn) return fail(s, "% iBGP peering is not part of this lab: use the AS number of the other network\n");
+    // Typing remote-as again changes the neighbour's AS and keeps its route maps.
+    return setNeighbour(s, d, a[0], (current) => ({ ...current, ip: a[0], remoteAs: Number(a[1]) }));
+  } },
+  { words: ["no", "neighbor", "<ip>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => setNeighbour(s, d, a[0], () => undefined) },
+  { words: ["neighbor", "<ip>", "route-map", "<name>", "in"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) =>
+    bgpOf(d)?.neighbours.some((item) => item.ip === a[0]) ? setNeighbour(s, d, a[0], (current) => ({ ...current!, routeMapIn: a[1] })) : fail(s, `% Specify remote-as or peer-group commands first\n`) },
+  { words: ["neighbor", "<ip>", "route-map", "<name>", "out"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) =>
+    bgpOf(d)?.neighbours.some((item) => item.ip === a[0]) ? setNeighbour(s, d, a[0], (current) => ({ ...current!, routeMapOut: a[1] })) : fail(s, `% Specify remote-as or peer-group commands first\n`) },
+  { words: ["no", "neighbor", "<ip>", "route-map", "<name>", "in"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => setNeighbour(s, d, a[0], (current) => (current ? { ...current, routeMapIn: undefined } : current)) },
+  { words: ["no", "neighbor", "<ip>", "route-map", "<name>", "out"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => setNeighbour(s, d, a[0], (current) => (current ? { ...current, routeMapOut: undefined } : current)) },
+  { words: ["network", "<ip>", "mask", "<mask>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const bgp = bgpOf(d);
+    if (!bgp) return fail(s, BAD);
+    if (bgp.networks.some((item) => item.network === a[0] && item.mask === a[1])) return ok(s, d);
+    return ok(s, withBgp(d, { ...bgp, networks: [...bgp.networks, { network: a[0], mask: a[1] }] }));
+  } },
+  { words: ["no", "network", "<ip>", "mask", "<mask>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const bgp = bgpOf(d);
+    return bgp ? ok(s, withBgp(d, { ...bgp, networks: bgp.networks.filter((item) => !(item.network === a[0] && item.mask === a[1])) })) : fail(s, BAD);
+  } },
+  // route maps and prefix lists
+  ...(["permit", "deny"] as const).map((action): Pattern => ({ words: ["route-map", "<name>", action, "<n>"], modes: GLOBAL_CFG, kinds: ["l3"], run: (s, d, a) => {
+    const seq = Number(a[1]);
+    const policy = d.policy ?? { prefixLists: {}, routeMaps: {} };
+    const entries = policy.routeMaps[a[0]] ?? [];
+    const next = entries.some((entry) => entry.seq === seq) ? entries.map((entry) => (entry.seq === seq ? { ...entry, action } : entry)) : [...entries, { seq, action }].sort((x, y) => x.seq - y.seq);
+    return ok(s, setSession({ ...d, policy: { ...policy, routeMaps: { ...policy.routeMaps, [a[0]]: next } } }, "config-route-map", `${a[0]}|${seq}`));
+  } })),
+  { words: ["no", "route-map", "<name>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => {
+    const policy = d.policy ?? { prefixLists: {}, routeMaps: {} };
+    const { [a[0]]: _removed, ...rest } = policy.routeMaps;
+    void _removed;
+    return ok(s, { ...d, policy: { ...policy, routeMaps: rest } });
+  } },
+  { words: ["match", "ip", "address", "prefix-list", "<name>"], modes: ["config-route-map"], kinds: ["l3"], run: (s, d, a) => changeMapEntry(s, d, (entry) => ({ ...entry, matchPrefixList: a[0] })) },
+  { words: ["set", "local-preference", "<big>"], modes: ["config-route-map"], kinds: ["l3"], run: (s, d, a) => Number(a[0]) > 4294967295 ? fail(s, BAD) : changeMapEntry(s, d, (entry) => ({ ...entry, localPref: Number(a[0]) })) },
+  ...Array.from({ length: 6 }, (_, index): Pattern => ({ words: ["set", "as-path", "prepend", ...Array<string>(index + 1).fill("<big>")], modes: ["config-route-map"], kinds: ["l3"], run: (s, d, a) =>
+    a.every(asnOk) ? changeMapEntry(s, d, (entry) => ({ ...entry, prepend: a.map(Number) })) : fail(s, BAD) })),
+  { words: ["no", "set", "local-preference"], modes: ["config-route-map"], kinds: ["l3"], run: (s, d) => changeMapEntry(s, d, (entry) => ({ ...entry, localPref: undefined })) },
+  { words: ["no", "set", "as-path", "prepend"], modes: ["config-route-map"], kinds: ["l3"], run: (s, d) => changeMapEntry(s, d, (entry) => ({ ...entry, prepend: undefined })) },
+  { words: ["no", "match", "ip", "address", "prefix-list"], modes: ["config-route-map"], kinds: ["l3"], run: (s, d) => changeMapEntry(s, d, (entry) => ({ ...entry, matchPrefixList: undefined })) },
+  ...(["permit", "deny"] as const).flatMap((action) =>
+    PREFIX_TAILS.flatMap((tail) => [
+      { words: ["ip", "prefix-list", "<name>", "seq", "<n>", action, "<cidr>", ...tail], modes: GLOBAL_CFG, kinds: ["l3"], run: (s: BuilderState, d: BDevice, a: string[]) => addPrefixLine(s, d, a[0], a[1], action, a[2], tail.map((word, index) => (word === "<n>" ? a[3 + tail.slice(0, index).filter((item) => item === "<n>").length] : word))) },
+      { words: ["ip", "prefix-list", "<name>", action, "<cidr>", ...tail], modes: GLOBAL_CFG, kinds: ["l3"], run: (s: BuilderState, d: BDevice, a: string[]) => addPrefixLine(s, d, a[0], null, action, a[1], tail.map((word, index) => (word === "<n>" ? a[2 + tail.slice(0, index).filter((item) => item === "<n>").length] : word))) },
+    ] as Pattern[]),
+  ),
+  { words: ["no", "ip", "prefix-list", "<name>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => {
+    const policy = d.policy ?? { prefixLists: {}, routeMaps: {} };
+    const { [a[0]]: _removed, ...rest } = policy.prefixLists;
+    void _removed;
+    return ok(s, { ...d, policy: { ...policy, prefixLists: rest } });
+  } },
+  { words: ["clear", "ip", "bgp", "*"], modes: ["privileged"], kinds: ["l3"], run: (s) => ({ state: s, output: "", code: 0 }) },
+  { words: ["clear", "ip", "bgp", "<ip>"], modes: ["privileged"], kinds: ["l3"], run: (s) => ({ state: s, output: "", code: 0 }) },
+  { words: ["clear", "ip", "bgp", "<ip>", "soft"], modes: ["privileged"], kinds: ["l3"], run: (s) => ({ state: s, output: "", code: 0 }) },
+  { words: ["clear", "ip", "bgp", "<ip>", "soft", "in"], modes: ["privileged"], kinds: ["l3"], run: (s) => ({ state: s, output: "", code: 0 }) },
+  { words: ["clear", "ip", "bgp", "<ip>", "soft", "out"], modes: ["privileged"], kinds: ["l3"], run: (s) => ({ state: s, output: "", code: 0 }) },
+  { words: ["show", "ip", "bgp"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showBgpTable(s, d), code: 0 }) },
+  { words: ["show", "ip", "bgp", "summary"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showBgpSummary(s, d), code: 0 }) },
+  { words: ["show", "ip", "bgp", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => ({ state: s, output: showBgpPrefix(s, d, a[0]), code: 0 }) },
+  { words: ["show", "ip", "bgp", "<cidr>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => ({ state: s, output: showBgpPrefix(s, d, a[0].split("/")[0], a[0].split("/")[1]), code: 0 }) },
+  { words: ["show", "ip", "bgp", "neighbors", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => ({ state: s, output: showBgpNeighbour(s, d, a[0]), code: 0 }) },
+  { words: ["show", "ip", "bgp", "neighbors", "<ip>", "advertised-routes"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => ({ state: s, output: showBgpNeighbour(s, d, a[0], "advertised-routes"), code: 0 }) },
+  { words: ["show", "ip", "bgp", "neighbors", "<ip>", "routes"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => ({ state: s, output: showBgpNeighbour(s, d, a[0], "routes"), code: 0 }) },
+  { words: ["show", "ip", "route", "bgp"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpRouteProtocol(d, s, "B"), code: 0 }) },
+  { words: ["show", "route-map"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showRouteMaps(d), code: 0 }) },
+  { words: ["show", "route-map", "<name>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => ({ state: s, output: showRouteMaps(d, a[0]), code: 0 }) },
+  { words: ["show", "ip", "prefix-list"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showPrefixLists(d), code: 0 }) },
+  { words: ["show", "ip", "prefix-list", "<name>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => ({ state: s, output: showPrefixLists(d, a[0]), code: 0 }) },
+];
+
 const patterns: Pattern[] = [
+  ...bgpPatterns,
   { words: ["enable"], modes: ["user"], run: (s, d) => ok(s, setSession(d, "privileged")) },
   { words: ["disable"], modes: ["privileged"], run: (s, d) => ok(s, setSession(d, "user")) },
   { words: ["configure", "terminal"], modes: ["privileged"], run: (s, d) => ok(s, setSession(d, "config"), "Enter configuration commands, one per line.  End with CNTL/Z.\n") },
   { words: ["exit"], modes: ["user", "privileged"], run: (s) => ({ state: s, output: "", code: 0 }) },
   { words: ["exit"], modes: ["config"], run: (s, d) => ok(s, setSession(d, "privileged")) },
-  { words: ["exit"], modes: ["config-if", "config-vlan", "config-arp-nac", "config-router"], run: (s, d) => ok(s, setSession(d, "config")) },
-  { words: ["end"], modes: ["config", "config-if", "config-vlan", "config-arp-nac", "config-router"], run: (s, d) => ok(s, setSession(d, "privileged")) },
+  { words: ["exit"], modes: ["config-if", "config-vlan", "config-arp-nac", "config-router", "config-route-map"], run: (s, d) => ok(s, setSession(d, "config")) },
+  { words: ["end"], modes: ["config", "config-if", "config-vlan", "config-arp-nac", "config-router", "config-route-map"], run: (s, d) => ok(s, setSession(d, "privileged")) },
   { words: ["hostname", "<name>"], modes: ["config"], run: (s, d, a) => ok(s, { ...d, name: a[0] }) },
   { words: ["show", "running-config"], modes: ["privileged"], run: (s, d) => ({ state: s, output: `Building configuration...\n\nCurrent configuration:\n${renderConfig(d)}\n`, code: 0 }) },
   // routers and firewalls
@@ -1287,6 +1432,6 @@ export function runDeviceCommand(state: BuilderState, id: string, line: string):
   if (device.unmanaged) return { state, output: `${device.name} is an unmanaged switch. It has no command line and no spanning tree settings: it passes frames and BPDUs between its ports.\n`, code: 1 };
   const result = isHost(device.kind) ? runHost(state, device, line) : runIos(state, device, line);
   // A switch reacts by itself: sticky ports learn what is behind them and a violation shuts the port.
-  const typing = !isHost(device.kind) && ["config", "config-if", "config-vlan", "config-arp-nac", "config-router"].includes(result.state.devices.find((item) => item.id === id)?.session.mode ?? "user");
+  const typing = !isHost(device.kind) && ["config", "config-if", "config-vlan", "config-arp-nac", "config-router", "config-route-map"].includes(result.state.devices.find((item) => item.id === id)?.session.mode ?? "user");
   return { ...result, state: refreshSecurity(result.state, !typing) };
 }

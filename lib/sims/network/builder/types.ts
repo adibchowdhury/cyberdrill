@@ -70,7 +70,19 @@ export type DynConfig = {
   /** EIGRP: autonomous system number, `network` statements, passive interfaces and `eigrp stub` (connected, summary or both). */
   eigrp?: { asn: number; networks: { network: string; wildcard: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; stub?: string };
   rip?: { version: 1 | 2; networks: string[]; passive: string[] };
+  /** BGP: the local AS, `network` statements and the configured neighbours (eBGP only in this lab). */
+  bgp?: BgpConfig;
 };
+
+export type BgpNeighbour = { ip: string; remoteAs: number; routeMapIn?: string; routeMapOut?: string };
+export type BgpConfig = { asn: number; routerId?: string; neighbours: BgpNeighbour[]; networks: { network: string; mask: string }[] };
+
+/** One line of a prefix list: `ip prefix-list NAME seq 5 permit 198.51.100.0/24 [ge n] [le n]`. */
+export type PrefixEntry = { seq: number; action: "permit" | "deny"; network: string; len: number; ge?: number; le?: number };
+/** One sequence of a route map: what it matches and which attributes it sets. */
+export type RouteMapEntry = { seq: number; action: "permit" | "deny"; matchPrefixList?: string; localPref?: number; prepend?: number[] };
+/** Routing policy: prefix lists and route maps by name. */
+export type Policy = { prefixLists: Record<string, PrefixEntry[]>; routeMaps: Record<string, RouteMapEntry[]> };
 
 export type PortSecurity = {
   max: number;
@@ -130,7 +142,7 @@ export type HostApp = {
   trustsIntermediate?: boolean;
 };
 
-export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan" | "config-arp-nac" | "config-router";
+export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan" | "config-arp-nac" | "config-router" | "config-route-map";
 // A session on an `interface range` keeps its ports in `session.iface`, joined with commas.
 export type Proto = "tcp" | "udp" | "icmp";
 
@@ -162,8 +174,10 @@ export type BDevice = {
   session: { mode: CliMode; iface: string | null };
   /** Routers and firewalls: `ipv6 unicast-routing` is on, so they forward IPv6 and send Router Advertisements. */
   ipv6Routing?: boolean;
-  /** Routers: OSPF and RIP configuration. */
+  /** Routers: OSPF, EIGRP, RIP and BGP configuration. */
   dyn?: DynConfig;
+  /** Routers: prefix lists and route maps. */
+  policy?: Policy;
   /** Services and certificates on a Windows host (projects that test application protocols). */
   app?: HostApp;
   /** Switches: the bridge MAC address used in the spanning tree election, such as `00a0.c900.0105`. */
