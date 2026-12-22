@@ -10,6 +10,7 @@ import "./soc/failed-logons-tests";
 import "./soc/zeek-tests";
 import "./soc/ids-tests";
 import "./lab/tests";
+import "./edr/tests";
 import "./physical/tests";
 import "./access/tests";
 import "./attack-map/tests";

@@ -5,7 +5,8 @@ import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parse
 import type { Ping6Result } from "./ipv6";
 import { showBgpNeighbour, showBgpPrefix, showBgpSummary, showBgpTable, showPrefixLists, showRouteMaps } from "./bgp";
 import { showEigrpNeighbours, showEigrpTopology } from "./eigrp";
-import { dynamicRoutes, dynConfigLines, showOspfInterface, showOspfInterfaceBrief, showOspfNeighbour, showProtocols, showRipDatabase, routeLines, validWildcard } from "./dynroute";
+import { authInterfaceLines, showOspfAreas, showOspfDatabase } from "./ospfarea";
+import { dynamicRoutes, dynConfigLines, showOspfInterface, showOspfInterfaceBrief, showOspfNeighbour, showProtocols, showRipDatabase, routeLines, routerId, validWildcard } from "./dynroute";
 import { runAppCommand } from "./apps";
 import { eigrpMetricFromValues } from "./redist";
 import { globalSecurityLines, normaliseMac, portSecurityLines, refreshSecurity, releaseLease, renewLease, secOf, securityLogLines, showArpAcl, showArpInspection, showMacAddressTable, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface, showSnooping, showSnoopingBinding, showStormControl, windowsMac } from "./security";
@@ -15,7 +16,7 @@ import { DEFAULT_PRIORITY, inStorm, isErrDisabled, logLines, macOf, showInconsis
 import { WELL_KNOWN, formatRule, parseRule } from "./firewall";
 import { addVrfRoute, defineVrf, hasVrf, installedGlobalRoutes, removeVrf, removeVrfRoute, showIpRouteVrf, showIpVrfInterfaces, showVrf, vrfConfigLines, vrfRouteLines, vrfsOf } from "./vrf";
 import type { Outcome, PingResult } from "./sim";
-import type { BDevice, BgpNeighbour, Redistribute, BuilderState, CommandResult, Iface, PrefixEntry, ProbeResult, RouteMapEntry } from "./types";
+import type { BDevice, BgpNeighbour, OspfArea, Redistribute, BuilderState, CommandResult, Iface, PrefixEntry, ProbeResult, RouteMapEntry } from "./types";
 
 function replaceDevice(state: BuilderState, device: BDevice): BuilderState {
   return { ...state, devices: state.devices.map((item) => (item.id === device.id ? device : item)) };
@@ -324,6 +325,7 @@ const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
   "<dec>": (token) => (/^\d{1,3}(\.\d{1,2})?$/.test(token) && Number(token) <= 100 ? token : null),
   "<word>": (token) => (/^[A-Za-z0-9-]+$/.test(token) ? token : null),
   "<cidr>": (token) => (/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(token) && parseIp(token.split("/")[0]) !== null && Number(token.split("/")[1]) <= 32 ? token : null),
+  "<key>": (token) => (token.length >= 1 && token.length <= 80 ? token : null),
   "<name>": (token) => (/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(token) ? token : null),
   "<addr>": (token) => (/^[0-9a-fA-F.:]+$/.test(token) ? token : null),
   "<if>": (token) => token,
@@ -439,6 +441,7 @@ function renderConfig(device: BDevice): string {
     if (cfg?.ospfDead !== undefined) lines.push(` ip ospf dead-interval ${cfg.ospfDead}`);
     if (cfg?.mtu !== undefined) lines.push(` mtu ${cfg.mtu}`);
     if (cfg?.ospfMtuIgnore) lines.push(" ip ospf mtu-ignore");
+    lines.push(...authInterfaceLines(device, port));
     if (cfg?.shutdown) lines.push(" shutdown");
     lines.push("!");
   }
@@ -470,7 +473,7 @@ function showIpInterfaceBrief(state: BuilderState, device: BDevice) {
 }
 
 function showIpRouteProtocol(device: BDevice, state: BuilderState, code: "D" | "O" | "B") {
-  const rows = routeLines(state, device).filter((line) => line.startsWith(`${code} `));
+  const rows = routeLines(state, device).filter((line) => line.startsWith(code));
   return rows.length ? `${rows.join("\n")}\n` : "";
 }
 
@@ -766,9 +769,9 @@ function orderings<T>(items: T[]): T[][] {
   return out;
 }
 
-function runRedistribute(state: BuilderState, device: BDevice, into: "ospf" | "eigrp", source: "ospf" | "eigrp", id: number, options: RedistOption[], args: string[]): CommandResult {
+function runRedistribute(state: BuilderState, device: BDevice, into: "ospf" | "eigrp", source: "ospf" | "eigrp" | "static", id: number, options: RedistOption[], args: string[]): CommandResult {
   const cfg = into === "ospf" ? device.dyn?.ospf : device.dyn?.eigrp;
-  if (device.session.iface !== into || !cfg || source === into || id < 1 || id > 65535) return fail(state, BAD);
+  if (device.session.iface !== into || !cfg || source === into || (source !== "static" && (id < 1 || id > 65535))) return fail(state, BAD);
   const next: Redistribute = { source, id };
   const rest = [...args];
   for (const option of options) {
@@ -811,6 +814,57 @@ function redistributePatterns(): Pattern[] {
   };
   make("ospf", "eigrp");
   make("eigrp", "ospf");
+  // `redistribute static` takes no process number: the static routes of the router go into OSPF as external routes.
+  for (const options of orderings(["subnets", "metric", "metric-type", "tag", "route-map"] as RedistOption[])) {
+    out.push({ words: ["redistribute", "static", ...options.flatMap((option) => OPTION_WORDS[option])], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => runRedistribute(s, d, "ospf", "static", 0, options, a) });
+  }
+  out.push({ words: ["no", "redistribute", "static"], modes: ["config-router"], kinds: ["l3"], run: (s, d) => {
+    const cfg = d.dyn?.ospf;
+    if (d.session.iface !== "ospf" || !cfg) return fail(s, BAD);
+    return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...cfg, redistribute: (cfg.redistribute ?? []).filter((item) => item.source !== "static") } } });
+  } });
+  return out;
+}
+
+
+/** `area <id> ...` under `router ospf`: stub and NSSA types, ranges and authentication. */
+function areaPatterns(): Pattern[] {
+  const edit = (s: BuilderState, d: BDevice, id: string, change: (area: OspfArea) => OspfArea | null): CommandResult => {
+    const ospf = d.dyn?.ospf;
+    if (d.session.iface !== "ospf" || !ospf || !/^\d+$/.test(id) || Number(id) > 4294967295) return fail(s, BAD);
+    const next = change({ ...(ospf.areas?.[id] ?? {}) });
+    if (!next) return fail(s, "% Area 0 cannot be a stub or NSSA area.\n");
+    const areas = { ...(ospf.areas ?? {}), [id]: next };
+    if (!areas[id].type && !areas[id].ranges?.length && !areas[id].auth) delete areas[id];
+    return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, areas } } });
+  };
+  const typed = (words: string[], make: (area: OspfArea) => OspfArea): Pattern => ({
+    words: ["area", "<n>", ...words],
+    modes: ["config-router"],
+    kinds: ["l3"],
+    run: (s, d, a) => edit(s, d, a[0], (area) => (a[0] === "0" ? null : make(area))),
+  });
+  const out: Pattern[] = [
+    typed(["stub"], (area) => ({ ...area, type: "stub", noSummary: undefined, defaultOriginate: undefined })),
+    typed(["stub", "no-summary"], (area) => ({ ...area, type: "stub", noSummary: true, defaultOriginate: undefined })),
+    typed(["nssa"], (area) => ({ ...area, type: "nssa", noSummary: undefined, defaultOriginate: undefined })),
+    typed(["nssa", "no-summary"], (area) => ({ ...area, type: "nssa", noSummary: true, defaultOriginate: undefined })),
+    typed(["nssa", "default-information-originate"], (area) => ({ ...area, type: "nssa", noSummary: undefined, defaultOriginate: true })),
+    typed(["nssa", "default-information-originate", "no-summary"], (area) => ({ ...area, type: "nssa", noSummary: true, defaultOriginate: true })),
+    typed(["nssa", "no-summary", "default-information-originate"], (area) => ({ ...area, type: "nssa", noSummary: true, defaultOriginate: true })),
+    { words: ["no", "area", "<n>", "stub"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => edit(s, d, a[0], (area) => ({ ...area, type: undefined, noSummary: undefined, defaultOriginate: undefined })) },
+    { words: ["no", "area", "<n>", "nssa"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => edit(s, d, a[0], (area) => ({ ...area, type: undefined, noSummary: undefined, defaultOriginate: undefined })) },
+    { words: ["area", "<n>", "range", "<ip>", "<mask>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+      const length = prefixOf(a[2]);
+      const base = parseIp(a[1]);
+      if (length === null || base === null || networkOf(base, length) !== (base >>> 0)) return fail(s, BAD);
+      return edit(s, d, a[0], (area) => ({ ...area, ranges: [...(area.ranges ?? []).filter((item) => item.network !== a[1]), { network: a[1], mask: a[2] }] }));
+    } },
+    { words: ["no", "area", "<n>", "range", "<ip>", "<mask>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => edit(s, d, a[0], (area) => ({ ...area, ranges: (area.ranges ?? []).filter((item) => item.network !== a[1]) })) },
+    { words: ["area", "<n>", "authentication"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => edit(s, d, a[0], (area) => ({ ...area, auth: "simple" })) },
+    { words: ["area", "<n>", "authentication", "message-digest"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => edit(s, d, a[0], (area) => ({ ...area, auth: "md5" })) },
+    { words: ["no", "area", "<n>", "authentication"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => edit(s, d, a[0], (area) => ({ ...area, auth: undefined })) },
+  ];
   return out;
 }
 
@@ -1208,6 +1262,26 @@ const patterns: Pattern[] = [
   { words: ["no", "ip", "ospf", "hello-interval"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfHello: undefined })) },
   { words: ["no", "ip", "ospf", "dead-interval"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfDead: undefined })) },
   { words: ["no", "ip", "ospf", "cost"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfCost: undefined })) },
+  // OSPF area types, summaries and authentication
+  ...areaPatterns(),
+  { words: ["ip", "ospf", "authentication"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfAuth: "simple" })) },
+  { words: ["ip", "ospf", "authentication", "message-digest"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfAuth: "md5" })) },
+  { words: ["ip", "ospf", "authentication", "null"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfAuth: "none" })) },
+  { words: ["no", "ip", "ospf", "authentication"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfAuth: undefined })) },
+  { words: ["ip", "ospf", "authentication-key", "<key>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => (a[0].length > 8 ? fail(s, "% Invalid input detected at '^' marker.\n") : ok(s, withIface(d, d.session.iface!, { ospfPassword: a[0] }))) },
+  { words: ["no", "ip", "ospf", "authentication-key"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfPassword: undefined })) },
+  { words: ["ip", "ospf", "message-digest-key", "<n>", "md5", "<key>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => {
+    const id = Number(a[0]);
+    if (id < 1 || id > 255) return fail(s, BAD);
+    const others = d.ifaces[d.session.iface!]?.ospfMd5 ?? [];
+    return ok(s, withIface(d, d.session.iface!, { ospfMd5: [...others.filter((item) => item.id !== id), { id, key: a[1] }].sort((x, y) => x.id - y.id) }));
+  } },
+  { words: ["no", "ip", "ospf", "message-digest-key", "<n>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => {
+    const others = d.ifaces[d.session.iface!]?.ospfMd5 ?? [];
+    return ok(s, withIface(d, d.session.iface!, { ospfMd5: others.filter((item) => item.id !== Number(a[0])) }));
+  } },
+  { words: ["show", "ip", "ospf"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showOspfAreas(s, d, routerId(d)), code: 0 }) },
+  { words: ["show", "ip", "ospf", "database"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showOspfDatabase(s, d), code: 0 }) },
   { words: ["show", "ip", "protocols"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showProtocols(s, d) || "*** IP Routing is NSF aware ***\n", code: 0 }) },
   { words: ["show", "ip", "ospf", "neighbor"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showOspfNeighbour(s, d), code: 0 }) },
   { words: ["show", "ip", "ospf", "interface", "brief"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showOspfInterfaceBrief(s, d), code: 0 }) },

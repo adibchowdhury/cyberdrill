@@ -63,18 +63,31 @@ export type Iface = {
   /** Routers: the interface MTU in bytes (`mtu` or `ip mtu`; unset means 1500), and `ip ospf mtu-ignore`. */
   mtu?: number;
   ospfMtuIgnore?: boolean;
+  /** Routers: OSPF authentication on this interface (`ip ospf authentication [message-digest|null]`), the simple password and the MD5 keys. */
+  ospfAuth?: "none" | "simple" | "md5";
+  ospfPassword?: string;
+  ospfMd5?: { id: number; key: string }[];
+};
+
+/** Per-area OSPF settings: the area type (`area N stub|nssa [no-summary]`), summaries (`area N range`) and area-wide authentication. */
+export type OspfArea = {
+  type?: "stub" | "nssa";
+  noSummary?: boolean;
+  defaultOriginate?: boolean;
+  ranges?: { network: string; mask: string }[];
+  auth?: "simple" | "md5";
 };
 
 /**
  * `redistribute <source> <id> ...` under `router ospf` or `router eigrp`. `metric` is the seed: the OSPF cost, or the EIGRP
  * composite worked out from the five `metric` values (bandwidth, delay, reliability, load, MTU). `type1` is `metric-type 1`.
  */
-export type Redistribute = { source: "ospf" | "eigrp"; id: number; subnets?: boolean; metric?: number; metricText?: string; type1?: boolean; routeMap?: string; tag?: number };
+export type Redistribute = { source: "ospf" | "eigrp" | "static"; id: number; subnets?: boolean; metric?: number; metricText?: string; type1?: boolean; routeMap?: string; tag?: number };
 
 /** Dynamic routing configured on a router: OSPF and RIP. */
 export type DynConfig = {
   /** `passiveDefault` is `passive-interface default`: every interface is passive except those in `active` (`no passive-interface`). */
-  ospf?: { pid: number; networks: { network: string; wildcard: string; area: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; routerId?: string; refBw?: number; distance?: number; redistribute?: Redistribute[] };
+  ospf?: { pid: number; networks: { network: string; wildcard: string; area: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; routerId?: string; refBw?: number; distance?: number; redistribute?: Redistribute[]; areas?: Record<string, OspfArea> };
   /** EIGRP: autonomous system number, `network` statements, passive interfaces and `eigrp stub` (connected, summary or both). */
   eigrp?: { asn: number; networks: { network: string; wildcard: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; stub?: string; redistribute?: Redistribute[]; defaultMetric?: { value: number; text: string } };
   rip?: { version: 1 | 2; networks: string[]; passive: string[] };
