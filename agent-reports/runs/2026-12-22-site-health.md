@@ -74,3 +74,14 @@ health: amber - main CI green (Vercel success), build, lint and npm audit clean,
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy so Zara can check the live site (it has been blocked in every run today), or tell me the check is not wanted.
+
+# [site-health] 2026-12-22 did work
+health: amber - main CI green (Vercel status success), but the live site could not be checked (3 GETs refused by the proxy with 403, host not allowed)
+started: 2026-12-22T07:56:30Z
+finished: 2026-12-22T08:00:00Z
+- main status success; check run "Lint, test and build" passed. No open [site-health] pull request and no feedback to fix.
+- npm audit, alerts and workflow review not repeated (done earlier today); no pull request this run.
+- Mailed the owner (normal) about allowing hacklynx.com in the routine's network settings.
+
+## For the owner
+- Allow hacklynx.com and www.hacklynx.com in this routine's network settings (see mail).
