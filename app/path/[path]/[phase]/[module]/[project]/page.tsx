@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { ProjectBrief } from "@/components/path/project-brief";
 import { RecordVisit } from "@/components/path/record-visit";
 import { pageMeta } from "@/lib/site";
-import { findModuleProject, getCurriculum, phasePath, projectPath } from "@/lib/path/data";
+import { findModuleProject, getCurriculum, nextModuleOf, phasePath, projectPath } from "@/lib/path/data";
 import { learningPaths } from "@/lib/path/paths";
 import { findPathSimulator } from "@/lib/sims/registry";
 
@@ -69,6 +69,7 @@ async function ProjectDetails({ params }: { params: Promise<Params> }) {
     );
   }
   if (project.status === "available" && sim) {
+    const following = nextModuleOf(pathSlug, phase.slug, pathModule.slug);
     return (
       <>
         <RecordVisit href={href} label={`Project: ${project.title}`} projectSlug={project.slug} />
@@ -80,6 +81,7 @@ async function ProjectDetails({ params }: { params: Promise<Params> }) {
           title={project.title}
           eyebrow={`${phase.title} · Project`}
           backHref={phasePath(pathSlug, phase.slug)}
+          next={following ? { href: following.href, label: `Module ${following.module.number}: ${following.module.title}` } : undefined}
         />
       </>
     );

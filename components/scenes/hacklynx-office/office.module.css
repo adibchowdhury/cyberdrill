@@ -59,23 +59,9 @@
   box-shadow: 0 0 0 7px #6997ff80;
 }
 
-/* already read: still clickable, quieter */
+/* already read: still clickable, a little quieter */
 .pinDone {
-  background: #475569;
-  box-shadow: 0 0 0 4px #94a3b833, 0 3px 14px #1118;
-}
-
-/* a drop spot for the item the learner is holding */
-.pinDrop {
-  background: #15803d;
-  box-shadow: 0 0 0 5px #22c55e44, 0 3px 14px #1118;
-}
-
-.pinDrop:hover,
-.pinDrop:focus-visible,
-.pinDrop.pinActive {
-  background: #166534;
-  box-shadow: 0 0 0 8px #4ade8099;
+  opacity: 0.78;
 }
 
 @media (max-width: 650px) {
