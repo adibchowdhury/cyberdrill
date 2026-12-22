@@ -4864,3 +4864,168 @@ test("full disk: the common mistakes do not pass the checks", () => {
   assert.match(out("sudo journalctl --vacuum-time=2weeks", dkStart()), /freed 1\.1G/);
   assert.match(out("sudo journalctl --disk-usage", run(["sudo journalctl --vacuum-time=14d"], dkStart()).state), /take up \d+(\.\d)?M/);
 });
+
+
+// ---- shared folder project (REQ-3033) -----------------------------------------------------------------
+const shP = findLinuxProject("linux-administration", "file-sharing-with-nfs-and-samba", "share-a-folder-with-mixed-clients");
+const shStart = () => startingMachine(shP);
+const shStatus = (state: MachineState) => shP!.tasks.map((task) => task.check(state));
+const SH_READ = ["sudo exportfs -v", "cat /etc/exports", "ls -ld /srv/hr", "id alice", "sudo ufw status", "testparm -s"];
+const SH_FOLDER = ["sudo groupadd hr", "sudo usermod -aG hr alice", "sudo chgrp hr /srv/hr", "sudo chmod 2770 /srv/hr"];
+const SH_EXPORTS = ["echo '/srv/hr 192.168.10.0/24(rw,sync,no_subtree_check)' | sudo tee /etc/exports", "sudo exportfs -ra", "sudo systemctl enable --now nfs-server"];
+const SH_SAMBA = ["printf '\\n[hr]\\n   path = /srv/hr\\n   read only = no\\n   valid users = @hr\\n   hosts allow = 192.168.10.0/24\\n' | sudo tee -a /etc/samba/smb.conf", "testparm -s", "printf 'Pw123456\\nPw123456\\n' | sudo smbpasswd -s -a alice", "sudo systemctl enable --now smbd", "sudo systemctl restart smbd"];
+const SH_FIREWALL = ["sudo ufw allow from 192.168.10.0/24 to any port 2049 proto tcp", "sudo ufw allow from 192.168.10.0/24 to any port 445 proto tcp"];
+const SH_CLIENT = ["ssh reports01 sudo mount -t nfs4 files01:/srv/hr /mnt/hr", "ssh reports01 df -h /mnt/hr", "echo 'files01:/srv/hr /mnt/hr nfs4 rw,_netdev,nofail 0 0' | ssh reports01 sudo tee -a /etc/fstab"];
+const SH_PROVE = ["ssh reports01 smbclient //files01/hr -U alice%Pw123456 -c ls", "ssh reports01 smbclient //files01/hr -U bob%Fin2026! -c ls", "ssh reports01 nc -zv files01 445", "ssh reports01 nc -zv files01 2049", "ssh guest-pc nc -zv files01 445", "ssh guest-pc nc -zv files01 2049"];
+const SH_ALL = [...SH_READ, ...SH_FOLDER, ...SH_EXPORTS, ...SH_SAMBA, ...SH_FIREWALL, ...SH_CLIENT, ...SH_PROVE];
+
+test("shared folder: files01 starts with the draft export, Samba installed and nothing working", () => {
+  assert.ok(shP);
+  assert.deepEqual(shStatus(shStart()), [false, false, false, false, false, false, false, false, false, false, false, false, false]);
+  assert.equal(shStart().hostname, "files01");
+  // The space before the bracket gives the subnet the default (read-only) options and the read-write options to everyone.
+  const listing = out("sudo exportfs -v", shStart());
+  assert.match(listing, /^\/srv\/hr +\t192\.168\.10\.0\/24\(sync,wdelay,hide,no_subtree_check,sec=sys,ro,secure,root_squash,no_all_squash\)\n/);
+  assert.match(listing, /<world>\(sync,wdelay,hide,no_subtree_check,sec=sys,rw,secure,root_squash,no_all_squash\)/);
+  assert.match(run(["sudo exportfs -ra"], shStart()).state.share!.applied, /192\.168\.10\.0\/24 \(rw/);
+  assert.equal(run(["sudo exportfs -ra"], shStart()).out, "exportfs: No options for /srv/hr 192.168.10.0/24: suggest 192.168.10.0/24(sync) to avoid warning\n");
+  assert.match(out("ls -ld /srv/hr", shStart()), /^drwxr-xr-x 2 root +root/);
+  assert.equal(out("id alice", shStart()), "uid=1001(alice) gid=1001(alice) groups=1001(alice)\n");
+  assert.match(out("sudo ufw status", shStart()), /22\/tcp +ALLOW +192\.168\.10\.0\/24/);
+  assert.equal(out("systemctl is-active smbd nfs-server", shStart()), "active\ninactive\n");
+  assert.match(out("testparm -s", shStart()), /^Load smb config files from \/etc\/samba\/smb\.conf\nLoaded services file OK\.\n# Global parameters\n\[global\]\n\tworkgroup = WORKGROUP/);
+  assert.match(out("testparm", shStart()), /Press enter to see a dump/);
+  assert.match(out("cat hana-note.txt", shStart()), /REQ-3033 HR shared folder/);
+});
+
+test("shared folder: the whole job completes every task and survives a reload", () => {
+  const done = run(SH_ALL, shStart()).state;
+  assert.deepEqual(shStatus(done), [true, true, true, true, true, true, true, true, true, true, true, true, true]);
+  assert.match(out("sudo exportfs -v", done), /^\/srv\/hr +\t192\.168\.10\.0\/24\(sync,wdelay,hide,no_subtree_check,sec=sys,rw,secure,root_squash,no_all_squash\)\n$/);
+  assert.match(out("ls -ld /srv/hr", done), /^drwxrws--- 2 root +hr/);
+  assert.equal(out("ssh reports01 ls /mnt/hr", done), "README.txt\nheadcount-2026.csv\n");
+  assert.match(out("ssh reports01 df -h /mnt/hr", done), /files01:\/srv\/hr +49G +12G +35G +26% \/mnt\/hr/);
+  assert.match(out("ssh reports01 smbclient -L //files01 -U alice%Pw123456", done), /\thr +Disk/);
+  assert.match(out("ssh reports01 smbclient //files01/hr -U alice%Pw123456 -c ls", done), /headcount-2026\.csv +N +47/);
+  const restored = parseLinux(serializeLinux(done));
+  assert.ok(restored);
+  assert.deepEqual(shStatus(restored), [true, true, true, true, true, true, true, true, true, true, true, true, true]);
+  assert.match(out("ssh reports01 findmnt", restored), /\/mnt\/hr +files01:\/srv\/hr +nfs4 +rw,/);
+});
+
+test("shared folder: NFS mount failures follow the real cause", () => {
+  const mount = "ssh reports01 sudo mount -t nfs4 files01:/srv/hr /mnt/hr";
+  // The firewall drops port 2049, so the mount times out.
+  assert.equal(run([mount], shStart()).out, "mount.nfs4: Connection timed out\n");
+  // Firewall open but the server stopped (as the draft leaves it): connection refused.
+  const noServer = run([...SH_FIREWALL, mount], shStart());
+  assert.equal(noServer.out, "mount.nfs4: Connection refused\n");
+  // With the draft export applied, reports01 matches the subnet entry with default options: a read-only mount, not read-write.
+  const draft = run(["sudo systemctl start nfs-server", ...SH_FIREWALL, mount], shStart());
+  assert.equal(draft.code, 0);
+  assert.match(out("ssh reports01 findmnt", draft.state), /nfs4 +ro,/);
+  assert.equal(shStatus(run(["sudo systemctl start nfs-server", ...SH_FIREWALL, mount, "ssh reports01 df -h /mnt/hr"], shStart()).state)[9], false);
+  // A client that is not listed is refused by the server; a path that is not exported does not exist.
+  const other = run([...SH_EXPORTS, ...SH_FIREWALL, "echo '/srv/hr 10.9.9.0/24(rw,sync,no_subtree_check)' | sudo tee /etc/exports", "sudo exportfs -ra", mount], shStart());
+  assert.equal(other.out, "mount.nfs4: access denied by server while mounting files01:/srv/hr\n");
+  assert.equal(run(["sudo systemctl start nfs-server", ...SH_FIREWALL, "ssh reports01 sudo mount -t nfs4 files01:/srv/data /mnt/hr"], shStart()).out, "mount.nfs4: mounting files01:/srv/data failed, reason given by server: No such file or directory\n");
+  assert.equal(run(["sudo systemctl start nfs-server", ...SH_FIREWALL, "ssh reports01 sudo mount -t nfs4 nfs01:/srv/hr /mnt/hr"], shStart()).out, "mount.nfs4: Failed to resolve server nfs01: Name or service not known\n");
+  assert.equal(run(["sudo systemctl start nfs-server", ...SH_FIREWALL, "ssh reports01 mount -t nfs4 files01:/srv/hr /mnt/hr"], shStart()).out, "mount: /mnt/hr: must be superuser to use mount.\n");
+  assert.equal(run(["sudo systemctl start nfs-server", ...SH_FIREWALL, mount, mount], shStart()).out, "mount.nfs4: /mnt/hr is busy or already mounted\n");
+  // guest-pc has no NFS client.
+  assert.match(out("ssh guest-pc sudo mount -t nfs4 files01:/srv/hr /mnt/hr", shStart()), /you might need a \/sbin\/mount\.<type> helper/);
+});
+
+test("shared folder: the common mistakes do not pass", () => {
+  // Editing /etc/exports without exportfs -ra leaves the old table in force.
+  const unapplied = run(["echo '/srv/hr 192.168.10.0/24(rw,sync,no_subtree_check)' | sudo tee /etc/exports"], shStart());
+  assert.equal(shStatus(unapplied.state)[3], false);
+  assert.match(out("sudo exportfs -v", unapplied.state), /<world>/);
+  // The space before the bracket, no_root_squash, a wildcard client and async are all refused by the check.
+  for (const line of ["/srv/hr 192.168.10.0/24 (rw,sync,no_subtree_check)", "/srv/hr 192.168.10.0/24(rw,sync,no_root_squash)", "/srv/hr *(rw,sync,no_subtree_check)", "/srv/hr 192.168.10.0/24(rw,async)", "/srv/hr 192.168.10.0/24(ro,sync)", "/srv/hr 192.168.10.0/24(rw,sync,all_squash)"]) {
+    const state = run([`echo '${line}' | sudo tee /etc/exports`, "sudo exportfs -ra"], shStart()).state;
+    assert.equal(shStatus(state)[3], false, line);
+  }
+  // exportfs needs root and an existing folder.
+  assert.match(run(["exportfs -ra"], shStart()).out, /Permission denied/);
+  assert.match(out("sudo exportfs -ra", run(["echo '/srv/nope 192.168.10.0/24(rw)' | sudo tee /etc/exports"], shStart()).state), /Failed to stat \/srv\/nope: No such file or directory/);
+  // chmod 777 or leaving the folder with root throws the group restriction away.
+  assert.equal(shStatus(run(["sudo groupadd hr", "sudo usermod -aG hr alice", "sudo chgrp hr /srv/hr", "sudo chmod 777 /srv/hr"], shStart()).state)[2], false);
+  assert.equal(shStatus(run(["sudo groupadd hr", "sudo usermod -aG hr alice", "sudo chmod 2770 /srv/hr"], shStart()).state)[2], false);
+  assert.equal(shStatus(run([...SH_FOLDER, "sudo usermod -aG hr bob"], shStart()).state)[2], false);
+  // Opening the ports to everyone, or switching the firewall off, is not what the ticket asks.
+  assert.equal(shStatus(run(["sudo ufw allow 445/tcp", "sudo ufw allow 2049/tcp"], shStart()).state)[8], false);
+  assert.equal(shStatus(run(["sudo ufw disable"], shStart()).state)[8], false);
+  assert.equal(shStatus(run(["sudo ufw allow from 192.168.10.0/24 to any port 445 proto tcp"], shStart()).state)[8], false);
+  assert.equal(shStatus(run(SH_FIREWALL, shStart()).state)[8], true);
+  // A Samba section that is wide open, or one that was never loaded, does not pass.
+  const open = run(["printf '[hr]\\n   path = /srv/hr\\n   read only = no\\n   guest ok = yes\\n' | sudo tee -a /etc/samba/smb.conf", "testparm -s"], shStart()).state;
+  assert.equal(shStatus(open)[5], false);
+  const noRestart = run([SH_SAMBA[0], SH_SAMBA[1], SH_SAMBA[2]], shStart()).state;
+  assert.equal(shStatus(noRestart)[5], true);
+  assert.equal(shStatus(noRestart)[7], false);
+  const untested = run([SH_SAMBA[0]], shStart()).state;
+  assert.equal(shStatus(untested)[5], false);
+  // testparm reports a misspelled parameter, and a typo does not count as checked.
+  const typo = run(["printf '\\n[hr]\\n   path = /srv/hr\\n   reed only = no\\n' | sudo tee -a /etc/samba/smb.conf"], shStart());
+  assert.match(out("testparm -s", typo.state), /Unknown parameter encountered: "reed only"\nIgnoring unknown parameter "reed only"/);
+  // smbpasswd needs a Linux account, root, a matching pair of passwords and -s here.
+  assert.equal(out("printf 'x\\nx\\n' | sudo smbpasswd -s -a ghost", shStart()), "Failed to add entry for user ghost.\n");
+  assert.match(out("printf 'x\\ny\\n' | sudo smbpasswd -s -a alice", shStart()), /Mismatch - password unchanged/);
+  assert.match(out("printf 'x\\nx\\n' | smbpasswd -s -a alice", shStart()), /Only root can add or enable users/);
+  assert.equal(out("sudo smbpasswd -e alice", shStart()), "Failed to find entry for user alice.\n");
+  assert.equal(out("printf 'x\\nx\\n' | sudo smbpasswd -s -a alice", shStart()), "Added user alice.\n");
+  assert.equal(out("sudo smbpasswd -e bob", shStart()), "Enabled user bob.\n");
+});
+
+test("shared folder: Samba checks the password, the host, the group and the folder", () => {
+  const ready = run([...SH_FOLDER, ...SH_EXPORTS, ...SH_SAMBA, ...SH_FIREWALL], shStart()).state;
+  const smb = (who: string, line: string, state = ready) => out(`ssh ${who} smbclient //files01/${line}`, state);
+  assert.match(smb("reports01", "hr -U alice%Pw123456 -c ls"), /README\.txt/);
+  assert.equal(smb("reports01", "hr -U alice%wrong -c ls"), "session setup failed: NT_STATUS_LOGON_FAILURE\n");
+  assert.equal(smb("reports01", "hr -U nobody%x -c ls"), "session setup failed: NT_STATUS_LOGON_FAILURE\n");
+  assert.equal(smb("reports01", "hr -U bob%Fin2026! -c ls"), "tree connect failed: NT_STATUS_ACCESS_DENIED\n");
+  assert.equal(smb("reports01", "payroll -U alice%Pw123456 -c ls"), "tree connect failed: NT_STATUS_BAD_NETWORK_NAME\n");
+  assert.match(smb("reports01", "hr -U alice -c ls"), /cannot answer the password prompt/);
+  // From another network the firewall drops the connection before Samba is asked.
+  assert.equal(smb("guest-pc", "hr -U alice%Pw123456 -c ls"), "do_connect: Connection to files01 failed (Error NT_STATUS_IO_TIMEOUT)\n");
+  // With the firewall wide open, hosts allow still turns that network away.
+  const wide = run(["sudo ufw allow 445/tcp"], ready).state;
+  assert.equal(smb("guest-pc", "hr -U alice%Pw123456 -c ls", wide), "tree connect failed: NT_STATUS_ACCESS_DENIED\n");
+  // Samba stopped: connection refused. A configuration smbd has not reloaded is not served.
+  assert.equal(smb("reports01", "hr -U alice%Pw123456 -c ls", run(["sudo systemctl stop smbd"], ready).state), "do_connect: Connection to files01 failed (Error NT_STATUS_CONNECTION_REFUSED)\n");
+  const late = run([...SH_FOLDER, SH_SAMBA[0], SH_SAMBA[2], ...SH_FIREWALL], shStart()).state;
+  assert.equal(smb("reports01", "hr -U alice%Pw123456 -c ls", late), "tree connect failed: NT_STATUS_BAD_NETWORK_NAME\n");
+  // The folder's own permissions still apply: mode 700 for root locks alice out of the listing.
+  const locked = run(["sudo chmod 700 /srv/hr"], ready).state;
+  assert.equal(smb("reports01", "hr -U alice%Pw123456 -c ls", locked), "NT_STATUS_ACCESS_DENIED listing \\*\n");
+  // A user who is in hr but not in the Samba database cannot log in until smbpasswd -a.
+  const carol = run(["sudo useradd -m carol", "sudo usermod -aG hr carol"], ready).state;
+  assert.equal(smb("reports01", "hr -U carol%x -c ls", carol), "session setup failed: NT_STATUS_LOGON_FAILURE\n");
+});
+
+test("shared folder: proof needs the right client, the right order and both sides", () => {
+  const fixed = run([...SH_FOLDER, ...SH_EXPORTS, ...SH_SAMBA, ...SH_FIREWALL, ...SH_CLIENT], shStart()).state;
+  // Testing only alice, or only from the server, is not the proof.
+  assert.equal(shStatus(run(["ssh reports01 smbclient //files01/hr -U alice%Pw123456 -c ls"], fixed).state)[11], false);
+  assert.equal(shStatus(run(["ssh reports01 smbclient //files01/hr -U bob%Fin2026! -c ls"], fixed).state)[11], false);
+  assert.equal(shStatus(run(["ssh reports01 nc -zv files01 445", "ssh reports01 nc -zv files01 2049"], fixed).state)[12], false);
+  assert.equal(shStatus(run(SH_PROVE.slice(0, 4), fixed).state)[12], false);
+  assert.equal(shStatus(run(SH_PROVE, fixed).state)[12], true);
+  // Timeouts seen before the rules existed do not prove the limit.
+  const early = run(["ssh guest-pc nc -zv files01 445", "ssh guest-pc nc -zv files01 2049", ...SH_FOLDER, ...SH_EXPORTS, ...SH_SAMBA, ...SH_FIREWALL, "ssh reports01 nc -zv files01 445", "ssh reports01 nc -zv files01 2049"], shStart()).state;
+  assert.equal(shStatus(early)[12], false);
+  // A read-only fstab line, or one without _netdev and nofail, does not count.
+  const bad = (line: string) => shStatus(run([...SH_FOLDER, ...SH_EXPORTS, ...SH_FIREWALL, `echo '${line}' | ssh reports01 sudo tee -a /etc/fstab`], shStart()).state)[10];
+  assert.equal(bad("files01:/srv/hr /mnt/hr nfs4 rw 0 0"), false);
+  assert.equal(bad("files01:/srv/hr /mnt/hr nfs4 rw,_netdev 0 0"), false);
+  assert.equal(bad("files01:/srv/hr /mnt/hr nfs4 ro,_netdev,nofail 0 0"), false);
+  assert.equal(bad("files01:/srv/hr /mnt/hr nfs4 rw,_netdev,nofail 0 0"), true);
+  assert.match(out("ssh reports01 tee /etc/fstab", shStart()), /only tee -a \/etc\/fstab/);
+  assert.match(out("echo x | ssh reports01 tee -a /etc/fstab", shStart()), /Permission denied/);
+  // sudo mount -a on reports01 mounts what fstab lists.
+  const viaFstab = run([...SH_FOLDER, ...SH_EXPORTS, ...SH_FIREWALL, "echo 'files01:/srv/hr /mnt/hr nfs4 rw,_netdev,nofail 0 0' | ssh reports01 sudo tee -a /etc/fstab", "ssh reports01 sudo mount -a"], shStart()).state;
+  assert.match(out("ssh reports01 df -h /mnt/hr", viaFstab), /files01:\/srv\/hr/);
+  assert.equal(out("ssh reports01 sudo umount /mnt/hr", viaFstab), "");
+  assert.equal(viaFstab.share!.clientMount !== null, true);
+});
