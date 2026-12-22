@@ -1,6 +1,6 @@
-# [network-sim] run 2026-12-22 02:06 UTC
+# [network-sim] run 2026-12-22 03:06 UTC
 
-Rebuild item N-H25 (Module 25, Bring Up OSPF Across Three Sites) as #1389. I grew the builder's OSPF with areas, MTU mismatch (neighbour stuck in ExStart), router-id, auto-cost reference-bandwidth, passive-interface default and show ip ospf interface brief. The learner fixes the MTU and area faults, sets router IDs, makes the LANs passive, sets one reference bandwidth so traffic takes the fast path, and proves it survives any one link failing. The scenario lab was removed. Lint, test:sims, test:sim, test:diagrams and build pass. I did not check the canvas in a browser. N-H22 (#1371) is still open from the last run. One item this run: the OSPF model took the run.
+Rebuild item N-H28 (Module 28, BGP Fundamentals, Connect to Two Internet Providers) as #1409. The builder had no BGP, so I added eBGP sessions, best-path selection, local preference, AS-path prepending, prefix lists and route maps with the `show ip bgp` commands. The learner fixes a wrong remote-as, adds the second provider, advertises the company block, filters so the company is not a transit network, makes ISP-A the way out and in, and proves it survives either link being cut. The scenario lab was removed. Lint, test:sims, test:sim, test:diagrams and build pass. I did not check the canvas in a browser. N-H22 (#1371) is still open from an earlier run. One item this run: the BGP model took the run.
 
 ## For the owner
 Nothing.
