@@ -1,4 +1,5 @@
 import { topologyStatement } from "./adtopology";
+import { authStatement, isAuthSource } from "./auth";
 import { backupStatement } from "./backup";
 import { cmStatement } from "./cm";
 import { forestStatement } from "./forest";
@@ -269,6 +270,14 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.auth) {
+    const secured = authStatement(state, statement, ctx.now.toISOString(), "ps");
+    if (secured) return { state: secured.state, cwd: ctx.cwd, lines: secured.lines, actions: [] };
+    if (isAuthSource(state, statement)) {
+      const piped = runPipeline(state, ctx, statement);
+      return { state: piped.state, cwd: ctx.cwd, lines: piped.lines, actions: [] };
+    }
+  }
   if (state.backup) {
     const kept = backupStatement(state, statement, ctx.now.toISOString());
     if (kept) return { state: kept.state, cwd: ctx.cwd, lines: kept.lines, actions: [] };

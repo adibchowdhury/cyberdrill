@@ -1,4 +1,5 @@
 import { isTopologyNative, topologyStatement } from "./adtopology";
+import { authStatement } from "./auth";
 import { backupStatement, isBackupStatement } from "./backup";
 import { forestStatement, isForestNative } from "./forest";
 import { pkiStatement, isPkiNative } from "./pki";
@@ -61,6 +62,10 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
 } {
   const opened = resolveConsoleCommand(statement);
   if (opened) return { cwd, lines: [], actions: [], clear: false, exit: false, launch: opened };
+  if (state.auth) {
+    const secured = authStatement(state, statement, stamp, "cmd");
+    if (secured) return { cwd, lines: secured.lines, actions: [], clear: false, exit: false, state: secured.state };
+  }
   if (state.dns) {
     const named = dnsStatement(state, statement);
     if (named) return { cwd, lines: named.lines, actions: [], clear: false, exit: false, confirm: named.confirm, state: named.state };

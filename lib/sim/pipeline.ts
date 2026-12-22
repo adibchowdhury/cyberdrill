@@ -1,3 +1,4 @@
+import { authSource, isAuthSource } from "./auth";
 import { iisSource, isIisSource } from "./iis";
 import { applyFs, lookup, normalizePath, psFsError, readContent } from "./fs";
 import { padLeft, padRight, psTermError } from "./format";
@@ -713,8 +714,11 @@ function cellText(column: string, value: PsScalar | undefined, view: boolean) {
   return text(value);
 }
 
+const EVENT_VIEW = ["TimeCreated", "Id", "LevelDisplayName", "Message"];
+
 function defaultView(rows: Row[]) {
   const keys = Object.keys(rows[0]);
+  if (EVENT_VIEW.every((item) => keys.includes(item)) && keys.includes("ProviderName")) return EVENT_VIEW;
   if (HOTFIX_VIEW.every((item) => keys.includes(item))) return HOTFIX_VIEW;
   if (VOLUME_VIEW.every((item) => keys.includes(item))) return VOLUME_VIEW;
   if (keys.includes("Status") && keys.includes("Name") && keys.includes("DisplayName")) return ["Status", "Name", "DisplayName"];
@@ -985,6 +989,12 @@ function runFlow(state: MachineState, ctx: ShellContext, pipeline: string): { st
     const imported = importCsv(state, ctx, first.rest);
     if (typeof imported === "string") return imported;
     flow = imported.flow;
+  } else if (state.auth && isAuthSource(state, stages[0])) {
+    const source = authSource(state, stages[0], ctx.now.toISOString());
+    if (typeof source === "string") return source;
+    if (!source) return psTermError(first.raw);
+    current = source.state;
+    flow = { type: source.type, rows: source.rows };
   } else if (state.iis && isIisSource(state, stages[0])) {
     const source = iisSource(state, stages[0]);
     if (typeof source === "string") return source;
