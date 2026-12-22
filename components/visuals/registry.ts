@@ -99,6 +99,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "invoke-command-fanout": load(() => import("./invoke-command-fanout").then((mod) => mod.InvokeCommandFanout)),
   "static-server-address": load(() => import("./static-server-address").then((mod) => mod.StaticServerAddress)),
   "role-vs-feature": load(() => import("./role-vs-feature").then((mod) => mod.RoleVsFeature)),
+  "ad-delegated-reset": load(() => import("./ad-delegated-reset").then((mod) => mod.AdDelegatedReset)),
   "ad-dns-find-dc": load(() => import("./ad-dns-find-dc").then((mod) => mod.AdDnsFindDc)),
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),

@@ -204,6 +204,8 @@ foreach ($group in $user.MemberOf) {
 
 In a domain of any size, the administrator cannot do every password reset. **Delegation** lets you give a person or group a narrow set of rights over part of the directory, such as resetting passwords in one OU, without making them a domain administrator. It follows the principle of **least privilege**: give only what the job needs.
 
+{{visual:ad-delegated-reset}}
+
 ### Key ideas
 - Delegation is done on an OU (or the domain) by changing its **access control list (ACL)**, the list of who may do what to the objects inside.
 - The **Delegation of Control Wizard** in ADUC (right-click the OU, choose **Delegate Control**) offers common tasks, such as **Reset user passwords and force password change at next logon**, **Create, delete and manage user accounts** and **Modify the membership of a group**.
