@@ -56,6 +56,10 @@ jobs:
             exit 0
           fi
 
+          # Only pull requests from a branch in this repository, opened by the owner's account (which the agents
+          # use), are considered. The repository is public: anyone can open a pull request from a fork and name
+          # its branch like an agent's, and CI runs on it, so a branch name alone proves nothing.
+
           # Files a sprint pull request may change and the bot may merge. Anything else waits for the manager.
           allowed='^(lib/sims/|components/sims/|lib/sim/|components/sim/|lib/path/curricula/(windows-administration|network-engineering|linux-administration|cybersecurity|cloud-administration)\.json$)'
           risky='(pay|checkout|subscri|stripe|billing)'
@@ -74,8 +78,9 @@ jobs:
           }
 
           gh pr list --base main --state open --limit 200 \
-            --json number,headRefName,title,createdAt,isDraft \
+            --json number,headRefName,title,createdAt,isDraft,isCrossRepository,author \
             --jq 'sort_by(.createdAt) | .[] | select(.isDraft | not)
+                  | select(.isCrossRepository | not) | select(.author.login == "adibchowdhury")
                   | select(.headRefName | test("^agent/[a-z-]+/sprint-[A-Z]-[PHF][0-9]+$"))
                   | "\(.number)\t\(.headRefName)\t\(.title)"' > "$RUNNER_TEMP/prs.tsv"
           echo "Open sprint pull requests: $(wc -l < "$RUNNER_TEMP/prs.tsv")"
