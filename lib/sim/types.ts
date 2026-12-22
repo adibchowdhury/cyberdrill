@@ -827,6 +827,29 @@ export type CmItem = { name: string; script: string; expected: string };
 export type CmBaseline = { name: string; items: string[]; deployments: { collection: string; remediate: boolean }[] };
 export type CmState = { siteCode: string; nextCollection: number; devices: CmDevice[]; collections: CmCollection[]; apps: CmApp[]; deployments: CmDeployment[]; items: CmItem[]; baselines: CmBaseline[] };
 
+// Windows Server Update Services on the update server: target groups, how clients are assigned to them, the update catalog
+// and its approvals. Which computers have reported, and their group, come from the Group Policy each one has applied
+// (client-side targeting) or from the server's own assignments. Only machines with state.wsus use it.
+export type WsusUpdate = {
+  kb: string;
+  title: string;
+  classification: "Security Updates" | "Definition Updates" | "Upgrades";
+  declined: boolean;
+  approvals: { group: string; sequence: number; members: number }[];
+};
+export type WsusState = {
+  targetingMode: "Server" | "Client";
+  groups: string[];
+  assigned: Record<string, string>;
+  updates: WsusUpdate[];
+  nextApproval: number;
+  // Powershell variables the learner has set from the WSUS API (a server object or its configuration).
+  vars: Record<string, "server" | "config">;
+  pendingMode: Record<string, "Server" | "Client">;
+  // Computers that registered with the server long ago and have not reported since.
+  stale: { name: string; ip: string; lastReported: string; daysAgo: number }[];
+};
+
 export type HyperVSwitch = { name: string; type: "External" | "Internal" | "Private"; netAdapter: string | null; allowManagementOS: boolean };
 export type HyperVCheckpoint = { name: string; created: string };
 export type HyperVMachine = {
@@ -1097,6 +1120,7 @@ export type MachineState = {
   defender?: DefenderState;
   forest?: ForestState;
   cm?: CmState;
+  wsus?: WsusState;
   iis?: IisState;
 
   deploy?: DeployState;

@@ -1,6 +1,7 @@
 import { topologyStatement } from "./adtopology";
 import { backupStatement } from "./backup";
 import { cmStatement } from "./cm";
+import { wsusStatement } from "./wsus";
 import { defenderBlockedMessage, defenderStatement } from "./defender";
 import { forestStatement } from "./forest";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
@@ -336,6 +337,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.time) {
     const timed = timeStatement(state, statement, ctx.now.toISOString());
     if (timed) return { state: timed.state, cwd: ctx.cwd, lines: timed.lines, actions: [] };
+  }
+  if (state.wsus) {
+    const updated = wsusStatement(state, statement, ctx.now.toISOString(), ctx.cwd);
+    if (updated) return { state: updated.state, cwd: ctx.cwd, lines: updated.lines, actions: [] };
   }
   if (state.cm) {
     const managed = cmStatement(state, statement);
