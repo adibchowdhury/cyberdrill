@@ -374,10 +374,10 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
                 Submit project
               </button>
               {submitted && complete ? (
-                <p role="status" className="mt-2 flex items-center gap-3 text-sm font-semibold text-[#0b6a0b]">
+                <div role="status" className="mt-2 flex items-center gap-2 text-sm font-semibold text-[#0b6a0b]">
                   <Mascot mood="celebrate" size={48} />
-                  All tasks are complete. Nice work.
-                </p>
+                  <p>All tasks are complete. Nice work.</p>
+                </div>
               ) : null}
             </div>
           ) : null}
