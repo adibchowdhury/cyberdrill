@@ -1,5 +1,5 @@
 # The owner's to-do
-updated: 2026-12-22T12:04:06Z
+updated: 2026-12-22T13:04:31Z
 
 ## Your to-do
 - [ ] Review the pilot projects on the live site — Recommended: Cybersecurity round 2 (3D office, one task at a time, no report download) merged at 09:59 UTC, so review it again; the other pilots merged between 05:59 and 06:58 UTC; Network Engineering and Linux Administration round 2 are open as pull requests and will be reviewable once they merge; open each, work through it as a learner and tell the agents what to change (a request in Agent HQ). Network Engineering module 1: Map How Data Moves in an Office (https://hacklynx.com/path/network-engineering/networking-foundations/how-networks-work/map-how-data-moves-in-an-office); Cybersecurity module 1: Show the New Starters What We Protect (https://hacklynx.com/path/cybersecurity/security-foundations/what-cybersecurity-is/explain-security-to-a-new-hire); Cloud Administration module 1: Take Stock of Contoso's Cloud (https://hacklynx.com/path/cloud-administration/cloud-foundations/what-is-cloud-computing/explain-the-cloud-to-the-board). Linux Administration module 1: Pick a Distribution for a Small Office Server (https://hacklynx.com/path/linux-administration/linux-foundations/what-linux-is-and-where-it-runs/pick-a-distribution-for-a-small-office-server).
