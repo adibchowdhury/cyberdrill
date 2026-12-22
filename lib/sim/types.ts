@@ -955,6 +955,45 @@ export type AppLockerState = {
   blockedSeen: boolean;
 };
 
+// Vulnerability management from a scan server (only machines with state.vuln use it): six servers the scanner reaches,
+// the scan account, the scanner's credential store, the findings with their decisions, and every scan that was run.
+export type VulnHost = {
+  name: string;
+  ip: string;
+  // Remote addresses that inbound SMB (TCP 445) is allowed from; empty means nothing allows it.
+  smbFrom: string[];
+  regStartup: "Disabled" | "Manual" | "Automatic";
+  regRunning: boolean;
+  hotfixes: string[];
+  smb1: boolean;
+  restartPending: string[];
+  // Workgroup server with a local scan account (HQ-DB01): the account state lives here.
+  local?: { locked: boolean; password: string; tokenFilter: boolean };
+};
+export type VulnDecision = {
+  status: "Open" | "FalsePositive" | "Accepted" | "Closed";
+  reason?: string;
+  owner?: string;
+  review?: string;
+  control?: string;
+  action?: "First" | "Soon" | "Schedule";
+  verified?: boolean;
+};
+export type VulnScanHost = { host: string; credentialed: boolean; reason: string };
+export type VulnScan = { id: number; policy: string; at: number; hosts: VulnScanHost[]; findings: string[] };
+export type VulnState = {
+  scannerIp: string;
+  hosts: VulnHost[];
+  domainAdmins: string[];
+  scannerAdmins: string[];
+  // Password the domain account really has, and what the scanner has stored for each target.
+  stored: Record<string, string>;
+  decisions: Record<string, VulnDecision>;
+  scans: VulnScan[];
+  changes: number;
+  hotfixChecked: string[];
+};
+
 export type HyperVSwitch = { name: string; type: "External" | "Internal" | "Private"; netAdapter: string | null; allowManagementOS: boolean };
 export type HyperVCheckpoint = { name: string; created: string };
 export type HyperVMachine = {
@@ -1244,6 +1283,7 @@ export type MachineState = {
   cm?: CmState;
   fw?: FwState;
   applocker?: AppLockerState;
+  vuln?: VulnState;
   wsus?: WsusState;
   adcs?: AdcsState;
   hybrid?: HybridState;

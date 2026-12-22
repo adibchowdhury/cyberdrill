@@ -8429,3 +8429,166 @@ test("hybrid identity: the mistakes the lessons warn about do not pass", () => {
   assert.match(run(hyStart(), "ps", `Install-EntraConnect -OU "OU=Nope,DC=harborline,DC=local"`).text, /was not found/);
   assert.match(run(hySteps(hyStart(), [HY_INSTALL]), "ps", "Start-ADSyncSyncCycle").text, /PolicyType/);
 });
+
+// ---------------------------------------------------------------- Vulnerability management project (module 58)
+
+const VULN_PROJECT = ["windows-administration", "windows-security-administration", "vulnerability-management", "run-a-vulnerability-management-cycle"] as const;
+const vulnStart = () => findSimProject(...VULN_PROJECT)!.machine.create();
+const vulnSteps = (state: MachineState, lines: string[]) => lines.reduce((current, line) => run(current, "ps", line).state, state);
+const vulnTasks = (state: MachineState) => Object.fromEntries(findSimProject(...VULN_PROJECT)!.tasks.map((task) => [task.id, task.check(state)]));
+const VULN_SCAN = 'hlscan scan -Policy "Credentialed Patch Audit"';
+const VULN_NEW_PW = "N3w-Sc@n-Pass-77";
+const VULN_CREDS = [
+  'Invoke-Command -ComputerName HQ-FS01 -ScriptBlock { New-NetFirewallRule -DisplayName "Scanner SMB" -Direction Inbound -Protocol TCP -LocalPort 445 -RemoteAddress 192.168.50.20 -Action Allow }',
+  "Invoke-Command -ComputerName HQ-APP02 -ScriptBlock { Set-Service -Name RemoteRegistry -StartupType Manual; Start-Service -Name RemoteRegistry }",
+  `Invoke-Command -ComputerName HQ-DB01 -ScriptBlock { net user svc-scan ${VULN_NEW_PW} /active:yes; Set-ItemProperty -Path HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System -Name LocalAccountTokenFilterPolicy -Value 1 }`,
+  `hlscan set-credential -Target HQ-DB01 -Account svc-scan -Password ${VULN_NEW_PW}`,
+];
+const VULN_LEAST = ['Remove-ADGroupMember -Identity "Domain Admins" -Members svc-scan -Confirm:$false'];
+const VULN_VERIFY = [
+  "Invoke-Command -ComputerName HQ-DB01 -ScriptBlock { Get-HotFix }",
+  'hlscan finding F6 -Status FalsePositive -Reason "KB5088888 is installed on HQ-DB01 (Get-HotFix); the banner guess was wrong"',
+];
+const VULN_PRIORITY = ["hlscan priority F1 -Action First", "hlscan priority F2 -Action Soon", "hlscan priority F3 -Action Soon", "hlscan priority F4 -Action Schedule"];
+const VULN_ACCEPT = ['hlscan finding F5 -Status Accepted -Reason "Vendor does not allow patching" -Owner "Priya Raman" -Review 2027-06-30 -Control "Firewall rule: only the label PCs reach TCP 9100"'];
+const VULN_FIX = [
+  "Invoke-Command -ComputerName HQ-WEB01 -ScriptBlock { wusa C:\\Updates\\windows-KB5099001.msu /quiet /norestart }",
+  "Invoke-Command -ComputerName HQ-FS01 -ScriptBlock { wusa C:\\Updates\\windows-KB5099002.msu /quiet /norestart; Restart-Computer -Force }",
+  "Invoke-Command -ComputerName HQ-APP02 -ScriptBlock { Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force }",
+];
+const VULN_CLOSE = ["hlscan close F1", "hlscan close F2", "hlscan close F3"];
+
+function vulnDone() {
+  return vulnSteps(vulnStart(), [...VULN_CREDS, ...VULN_LEAST, VULN_SCAN, ...VULN_VERIFY, ...VULN_PRIORITY, ...VULN_ACCEPT, ...VULN_FIX, VULN_SCAN, ...VULN_CLOSE]);
+}
+
+test("vulnerability project is registered, starts with nothing done and the first scan fails on three servers", () => {
+  const state = vulnStart();
+  assert.equal(state.hostname, "SCAN01");
+  assert.deepEqual(Object.values(vulnTasks(state)), [false, false, false, false, false, false, false]);
+  assert.match(run(state, "ps", "Get-Content C:\\IT\\scan-notes.txt").text, /svc-scan/);
+  const scan = run(state, "ps", VULN_SCAN).text;
+  assert.match(scan, /HQ-WEB01\s+yes/);
+  assert.match(scan, /HQ-FS01\s+no\s+could not connect to ADMIN\$: TCP 445/);
+  assert.match(scan, /HQ-APP02\s+no\s+could not access the remote registry: service RemoteRegistry is Disabled/);
+  assert.match(scan, /HQ-DB01\s+no\s+logon failure: the scan account is locked out/);
+  // Missing updates that need a sign-in are not reported for the servers that failed, and the DB01 guess is.
+  const results = run(run(state, "ps", VULN_SCAN).state, "ps", "hlscan results").text;
+  assert.match(results, /F1/);
+  assert.doesNotMatch(results, /F2/);
+  assert.match(results, /F6\s+7\.8\s+HQ-DB01/);
+});
+
+test("vulnerability project: Test-NetConnection and the firewall rule follow the scanner's address", () => {
+  let state = vulnStart();
+  assert.match(run(state, "ps", "Test-NetConnection -ComputerName HQ-FS01 -Port 445").text, /TcpTestSucceeded : False/);
+  state = run(state, "ps", VULN_CREDS[0]).state;
+  assert.match(run(state, "ps", "Test-NetConnection -ComputerName HQ-FS01 -Port 445").text, /TcpTestSucceeded : True/);
+  assert.match(run(state, "ps", "Test-NetConnection -ComputerName HQ-WEB01 -Port 445").text, /TcpTestSucceeded : True/);
+  assert.match(run(state, "ps", "Invoke-Command -ComputerName HQ-NOPE -ScriptBlock { Get-HotFix }").text, /cannot be resolved/);
+});
+
+test("vulnerability project: the service, the local account and the registry value each unblock their server", () => {
+  let state = vulnStart();
+  assert.match(run(state, "ps", "Invoke-Command -ComputerName HQ-APP02 -ScriptBlock { Get-Service RemoteRegistry | Select-Object Status, StartType }").text, /Stopped\s+Disabled/);
+  assert.match(run(state, "ps", "Invoke-Command -ComputerName HQ-APP02 -ScriptBlock { Start-Service RemoteRegistry }").text, /cannot be started/);
+  state = vulnSteps(state, VULN_CREDS);
+  assert.match(run(state, "ps", "Invoke-Command -ComputerName HQ-APP02 -ScriptBlock { Get-Service RemoteRegistry | Select-Object Status, StartType }").text, /Running\s+Manual/);
+  const scan = run(state, "ps", VULN_SCAN);
+  assert.equal((scan.text.match(/\byes\b/g) ?? []).length, 6);
+  assert.equal(vulnTasks(scan.state).credentialed, true);
+});
+
+test("vulnerability project: unlocking HQ-DB01 without fixing the stored password locks it again", () => {
+  let state = run(vulnStart(), "ps", "Invoke-Command -ComputerName HQ-DB01 -ScriptBlock { net user svc-scan /active:yes }").state;
+  let scan = run(state, "ps", VULN_SCAN);
+  assert.match(scan.text, /HQ-DB01\s+no\s+logon failure: the stored password is wrong \(the account is now locked out\)/);
+  assert.match(run(scan.state, "ps", "Invoke-Command -ComputerName HQ-DB01 -ScriptBlock { net user svc-scan }").text, /Account active\s+Locked/);
+  // Fixing the password but not the UAC remote restriction still fails, with its own reason.
+  state = vulnSteps(vulnStart(), [`Invoke-Command -ComputerName HQ-DB01 -ScriptBlock { net user svc-scan ${VULN_NEW_PW} /active:yes }`, `hlscan set-credential -Target HQ-DB01 -Account svc-scan -Password ${VULN_NEW_PW}`]);
+  scan = run(state, "ps", VULN_SCAN);
+  assert.match(scan.text, /HQ-DB01\s+no\s+logon failure: UAC remote restrictions/);
+  assert.match(run(state, "ps", "Invoke-Command -ComputerName HQ-DB01 -ScriptBlock { net user svc-scan short }").text, /password policy/);
+});
+
+test("vulnerability project: opening SMB to everyone or leaving svc-scan a Domain Admin fails the least-privilege task", () => {
+  const wide = run(vulnStart(), "ps", 'Invoke-Command -ComputerName HQ-FS01 -ScriptBlock { New-NetFirewallRule -DisplayName "All SMB" -Direction Inbound -Protocol TCP -LocalPort 445 -Action Allow }').state;
+  const fixed = vulnSteps(wide, [...VULN_CREDS.slice(1), ...VULN_LEAST]);
+  assert.equal(vulnTasks(fixed).credentialed, false);
+  assert.equal(vulnTasks(vulnSteps(fixed, [VULN_SCAN])).credentialed, true);
+  assert.equal(vulnTasks(vulnSteps(fixed, [VULN_SCAN])).least, false);
+  const stillDa = vulnSteps(vulnStart(), VULN_CREDS);
+  assert.equal(vulnTasks(stillDa).least, false);
+  const auto = vulnSteps(vulnStart(), ["Invoke-Command -ComputerName HQ-APP02 -ScriptBlock { Set-Service -Name RemoteRegistry -StartupType Automatic }"]);
+  assert.equal(vulnTasks(vulnSteps(auto, [VULN_CREDS[0], ...VULN_CREDS.slice(2), ...VULN_LEAST])).least, false);
+  assert.match(run(vulnStart(), "ps", 'Remove-ADGroupMember -Identity "Domain Admins" -Members svc-scan').text, /-Confirm:\$false/);
+  assert.match(run(vulnSteps(vulnStart(), VULN_LEAST), "ps", 'Get-ADGroupMember "Domain Admins"').text, /Administrator/);
+  assert.doesNotMatch(run(vulnSteps(vulnStart(), VULN_LEAST), "ps", 'Get-ADGroupMember "Domain Admins"').text, /svc-scan/);
+});
+
+test("vulnerability project: a false positive is only verified after checking the server, and real findings are not dismissed", () => {
+  const base = vulnSteps(vulnStart(), VULN_CREDS);
+  const blind = run(base, "ps", 'hlscan finding F6 -Status FalsePositive -Reason "Looks wrong to me, mark it"').state;
+  assert.equal(vulnTasks(blind).verify, false);
+  assert.equal(vulnTasks(vulnSteps(base, VULN_VERIFY)).verify, true);
+  const dismissed = run(vulnSteps(base, VULN_VERIFY), "ps", 'hlscan finding F2 -Status FalsePositive -Reason "To make the report look clean"').state;
+  assert.equal(vulnTasks(dismissed).verify, false);
+  assert.match(run(base, "ps", 'hlscan finding F6 -Status FalsePositive').text, /reason is required/);
+  assert.match(run(base, "ps", "Invoke-Command -ComputerName HQ-DB01 -ScriptBlock { Get-HotFix }").text, /KB5088888/);
+});
+
+test("vulnerability project: priorities follow risk and CVSS alone fails", () => {
+  const base = vulnStart();
+  assert.equal(vulnTasks(vulnSteps(base, VULN_PRIORITY)).prioritize, true);
+  const byScore = vulnSteps(base, ["hlscan priority F1 -Action Soon", "hlscan priority F2 -Action Soon", "hlscan priority F3 -Action Soon", "hlscan priority F4 -Action First"]);
+  assert.equal(vulnTasks(byScore).prioritize, false);
+  assert.match(run(base, "ps", "hlscan priority F1 -Action Whenever").text, /First, Soon or Schedule/);
+  assert.match(run(base, "ps", "hlscan priority F9 -Action First").text, /no finding with id/);
+  assert.match(run(base, "ps", "hlscan show F4").text, /Isolated test VLAN/);
+});
+
+test("vulnerability project: a risk acceptance needs an owner, a control and a review date", () => {
+  const base = vulnStart();
+  assert.equal(vulnTasks(vulnSteps(base, VULN_ACCEPT)).accept, true);
+  assert.match(run(base, "ps", 'hlscan finding F5 -Status Accepted -Reason "Vendor says so"').text, /needs -Owner, -Review/);
+  assert.match(run(base, "ps", 'hlscan finding F5 -Status Accepted -Reason "Vendor says so" -Owner Priya -Review soon -Control "firewall"').text, /needs -Owner, -Review/);
+  assert.equal(vulnTasks(run(base, "ps", 'hlscan finding F5 -Status FalsePositive -Reason "Hide it so the report looks clean"').state).accept, false);
+});
+
+test("vulnerability project: the fixes need the right update on the right server, and the restart", () => {
+  let state = vulnSteps(vulnStart(), VULN_CREDS);
+  assert.match(run(state, "ps", "Invoke-Command -ComputerName HQ-WEB01 -ScriptBlock { wusa C:\\Updates\\windows-KB5099002.msu /quiet /norestart }").text, /not applicable/);
+  state = run(state, "ps", VULN_FIX[1].replace("; Restart-Computer -Force", "")).state;
+  assert.match(run(state, "ps", "Invoke-Command -ComputerName HQ-FS01 -ScriptBlock { Get-HotFix }").text, /KB5099002/);
+  assert.match(run(state, "ps", VULN_FIX[1].replace("; Restart-Computer -Force", "")).text, /already installed/);
+  assert.equal(vulnTasks(vulnSteps(state, [VULN_FIX[0], VULN_FIX[2]])).fix, false);
+  assert.equal(vulnTasks(vulnSteps(state, VULN_FIX)).fix, true);
+  assert.match(run(vulnStart(), "ps", "Invoke-Command -ComputerName HQ-APP02 -ScriptBlock { Set-SmbServerConfiguration -EnableSMB1Protocol $false }").text, /-Force/);
+  assert.match(run(vulnStart(), "ps", "Invoke-Command -ComputerName HQ-APP02 -ScriptBlock { Get-SmbServerConfiguration | Select-Object EnableSMB1Protocol }").text, /True/);
+});
+
+test("vulnerability project: a network-only rescan hides findings and cannot close them", () => {
+  const fixed = vulnSteps(vulnStart(), [...VULN_CREDS, ...VULN_LEAST, ...VULN_FIX]);
+  const light = run(fixed, "ps", 'hlscan scan -Policy "Basic Network Scan"');
+  assert.match(light.text, /network-only scan/);
+  assert.match(run(light.state, "ps", "hlscan close F2").text, /cannot close/);
+  assert.equal(vulnTasks(light.state).rescan, false);
+  // A credentialed scan before the fixes still reports them, so they cannot be closed.
+  const early = vulnSteps(vulnStart(), [...VULN_CREDS, ...VULN_LEAST, VULN_SCAN]);
+  assert.match(run(early, "ps", "hlscan close F2").text, /still reports it/);
+  // Changes after the scan make it stale.
+  const stale = vulnSteps(vulnSteps(early, VULN_FIX), [VULN_SCAN]);
+  assert.match(run(vulnSteps(stale, ['Invoke-Command -ComputerName HQ-WEB01 -ScriptBlock { Restart-Computer -Force }']), "ps", "hlscan close F1").text, /rescan with the same policy/);
+  assert.match(run(stale, "ps", "hlscan close F9").text, /no finding with id/);
+});
+
+test("vulnerability project is completed by the full cycle and the result survives a reload", () => {
+  const done = vulnDone();
+  assert.deepEqual(Object.values(vulnTasks(done)), [true, true, true, true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(vulnTasks(reloaded)), [true, true, true, true, true, true, true]);
+  const results = run(done, "ps", "hlscan results").text;
+  assert.doesNotMatch(results, /\nF[123]\s/);
+  assert.match(results, /F4\s+9\.8\s+LAB-TEST01/);
+  assert.match(results, /F5\s+9\.0\s+HQ-OLD01\s+No\s+Internal \(shipping label printing\)\s+Accepted/);
+});
