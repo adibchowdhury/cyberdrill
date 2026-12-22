@@ -1,7 +1,4 @@
-# [legal-counsel] finished
-started: 2026-12-22T17:38:09Z
-updated: 2026-12-22T17:38:54Z
-finished: 2026-12-22T17:38:54Z
-task: IP/trademark audit, no changes
-
-- 2026-12-22T17:38:54Z Audit complete, nothing to change
+# [legal-counsel] working
+started: 2026-12-22T18:38:20Z
+updated: 2026-12-22T18:38:20Z
+task: audit pricing/signup/terms consistency after free-for-now (#1444)
