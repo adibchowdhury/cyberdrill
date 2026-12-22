@@ -164,3 +164,15 @@ health: amber - main is green (CI and Vercel success), but the live site could n
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy so Zara can check the live site (status codes, certificate, headers), or tell me the check is not wanted.
+
+# [site-health] 2026-12-22 did work
+started: 2026-12-22T15:55:48Z
+finished: 2026-12-22T15:56:27Z
+health: amber - main CI green and Vercel status success, npm audit clean, but the live site could not be checked (5 GETs to hacklynx.com refused by the agent proxy, HTTP 403, no response data)
+- Checked main: Lint, test and build success; Vercel success. npm audit: 0 vulnerabilities. Dependabot: 0 open alerts. Secret scanning alerts not readable through this proxy.
+- Workflows: ci.yml (contents: read) and merge-bot.yml (contents/pull-requests/actions: write) use only actions/checkout@v4 and actions/setup-node@v4; nothing to change.
+- Request 2026-12-20-site-health-diagram-e2e-375px-timeouts: PR #1295 is merged; the manager can set it done.
+- No site-health pull request open; no code fix needed. Dependency update day is Monday, so none today.
+
+## For the owner
+- Allow hacklynx.com in this routine's network policy (open mail 2026-12-22-site-health-allow-live-site).
