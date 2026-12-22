@@ -3,6 +3,7 @@
 import { EVERYTHING_FREE } from "@/lib/access-rules";
 import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { CloseIcon } from "@/components/icons";
 import { AccountDropdown } from "@/components/layout/account-dropdown";
 import { isCurrent } from "@/components/layout/nav-state";
@@ -70,8 +71,9 @@ export function MobileMenu({
 
   if (!open) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 lg:hidden">
+  // Rendered on the body: the home page header has a transform, which would trap a fixed panel inside it.
+  return createPortal(
+    <div id="mobile-navigation" className="fixed inset-0 z-50 lg:hidden">
       <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/60" onClick={() => onClose(true)} />
       <div
         ref={dialog}
@@ -130,7 +132,7 @@ export function MobileMenu({
               >
                 Dashboard
               </Link>
-              <AccountDropdown email={email} />
+              <AccountDropdown email={email} placement="above" onNavigate={() => onClose(false)} />
             </div>
           ) : (
             <div className="flex flex-col gap-2">
@@ -144,6 +146,7 @@ export function MobileMenu({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

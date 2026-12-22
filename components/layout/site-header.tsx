@@ -98,9 +98,7 @@ export function SiteHeader({ email }: { email: string | null }) {
           Menu
         </button>
       </PageContainer>
-      <div id="mobile-navigation">
-        <MobileMenu open={open} onClose={closeMenu} pathname={pathname} email={email} />
-      </div>
+      <MobileMenu open={open} onClose={closeMenu} pathname={pathname} email={email} />
     </>
   );
 }
