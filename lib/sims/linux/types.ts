@@ -235,6 +235,8 @@ export type MachineState = {
   share?: ShareState;
   /** The hardening project's listeners, sshd's loaded settings and the verification runs. */
   harden?: HardenState;
+  /** The SSH server on web01: the settings sshd has loaded and the login tests, when the SSH project uses them. */
+  sshlab?: SshLabState;
   /** The server's clock, when a project uses it. */
   time?: TimeState;
   /** Name resolution tests and cache flushes, when the DNS project uses them. */
@@ -415,4 +417,11 @@ export type HardenState = {
   rows: { proto: "tcp" | "udp"; addr: string; port: number; proc: string; pid: number; service: string; socket?: string }[];
   /** Each verification command run (sshd -T, ss -tulpn, ufw status): whether the state it showed met the baseline, and the length of the command log. */
   proofs: { kind: "ssh" | "ports" | "firewall"; ok: boolean; at: number }[];
+};
+
+/** The SSH project: sshd's loaded settings (the text `sshd -T` printed at the last reload), every `ssh` login test, and every `sshd -T` run. `at` is the length of the command log when it ran. */
+export type SshLabState = {
+  loaded: string;
+  tests: { user: string; pubkey: boolean; password: boolean; result: "ok" | "denied" | "prompt"; cfg: string; at: number }[];
+  proofs: { text: string; at: number }[];
 };

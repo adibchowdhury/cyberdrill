@@ -63,12 +63,18 @@ export type Iface = {
   ospfMtuIgnore?: boolean;
 };
 
+/**
+ * `redistribute <source> <id> ...` under `router ospf` or `router eigrp`. `metric` is the seed: the OSPF cost, or the EIGRP
+ * composite worked out from the five `metric` values (bandwidth, delay, reliability, load, MTU). `type1` is `metric-type 1`.
+ */
+export type Redistribute = { source: "ospf" | "eigrp"; id: number; subnets?: boolean; metric?: number; metricText?: string; type1?: boolean; routeMap?: string; tag?: number };
+
 /** Dynamic routing configured on a router: OSPF and RIP. */
 export type DynConfig = {
   /** `passiveDefault` is `passive-interface default`: every interface is passive except those in `active` (`no passive-interface`). */
-  ospf?: { pid: number; networks: { network: string; wildcard: string; area: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; routerId?: string; refBw?: number; distance?: number };
+  ospf?: { pid: number; networks: { network: string; wildcard: string; area: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; routerId?: string; refBw?: number; distance?: number; redistribute?: Redistribute[] };
   /** EIGRP: autonomous system number, `network` statements, passive interfaces and `eigrp stub` (connected, summary or both). */
-  eigrp?: { asn: number; networks: { network: string; wildcard: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; stub?: string };
+  eigrp?: { asn: number; networks: { network: string; wildcard: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; stub?: string; redistribute?: Redistribute[]; defaultMetric?: { value: number; text: string } };
   rip?: { version: 1 | 2; networks: string[]; passive: string[] };
   /** BGP: the local AS, `network` statements and the configured neighbours (eBGP only in this lab). */
   bgp?: BgpConfig;
@@ -80,7 +86,7 @@ export type BgpConfig = { asn: number; routerId?: string; neighbours: BgpNeighbo
 /** One line of a prefix list: `ip prefix-list NAME seq 5 permit 198.51.100.0/24 [ge n] [le n]`. */
 export type PrefixEntry = { seq: number; action: "permit" | "deny"; network: string; len: number; ge?: number; le?: number };
 /** One sequence of a route map: what it matches and which attributes it sets. */
-export type RouteMapEntry = { seq: number; action: "permit" | "deny"; matchPrefixList?: string; localPref?: number; prepend?: number[] };
+export type RouteMapEntry = { seq: number; action: "permit" | "deny"; matchPrefixList?: string; matchTag?: number; setTag?: number; localPref?: number; prepend?: number[] };
 /** Routing policy: prefix lists and route maps by name. */
 export type Policy = { prefixLists: Record<string, PrefixEntry[]>; routeMaps: Record<string, RouteMapEntry[]> };
 

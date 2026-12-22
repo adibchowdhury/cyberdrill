@@ -64,6 +64,24 @@ export function prefixListPermits(entries: PrefixEntry[] | undefined, network: n
 
 type Verdict = { permit: boolean; entry?: RouteMapEntry };
 
+/**
+ * Runs a route map on a route being redistributed: the first sequence whose `match ip address prefix-list` and `match tag`
+ * both apply decides. A route that matches no sequence is denied (the implicit deny at the end). A name with no route map
+ * behind it redistributes nothing.
+ */
+export function redistributeVerdict(device: BDevice, name: string | undefined, network: number, prefix: number, tag: number): Verdict {
+  if (!name) return { permit: true };
+  const map = device.policy?.routeMaps[name];
+  // A name with no route map behind it redistributes nothing.
+  if (!map || !map.length) return { permit: false };
+  for (const entry of [...map].sort((x, y) => x.seq - y.seq)) {
+    if (entry.matchPrefixList !== undefined && !prefixListPermits(device.policy?.prefixLists[entry.matchPrefixList], network, prefix)) continue;
+    if (entry.matchTag !== undefined && entry.matchTag !== tag) continue;
+    return { permit: entry.action === "permit", entry };
+  }
+  return { permit: false };
+}
+
 /** Runs a route map: the first sequence whose match applies decides. A name with no route map behind it passes everything. */
 function runRouteMap(device: BDevice, name: string | undefined, network: number, prefix: number): Verdict {
   if (!name) return { permit: true };
@@ -389,7 +407,9 @@ export function showRouteMaps(device: BDevice, name?: string): string {
     for (const entry of [...entries].sort((x, y) => x.seq - y.seq)) {
       lines.push(`route-map ${mapName}, ${entry.action}, sequence ${entry.seq}`, "  Match clauses:");
       if (entry.matchPrefixList) lines.push(`    ip address prefix-lists: ${entry.matchPrefixList}`);
+      if (entry.matchTag !== undefined) lines.push(`    tag ${entry.matchTag}`);
       lines.push("  Set clauses:");
+      if (entry.setTag !== undefined) lines.push(`    tag ${entry.setTag}`);
       if (entry.localPref !== undefined) lines.push(`    local-preference ${entry.localPref}`);
       if (entry.prepend?.length) lines.push(`    as-path prepend ${entry.prepend.join(" ")}`);
       lines.push("  Policy routing matches: 0 packets, 0 bytes");
@@ -423,6 +443,8 @@ export function policyConfigLines(device: BDevice): string[] {
     for (const entry of [...entries].sort((x, y) => x.seq - y.seq)) {
       lines.push(`route-map ${name} ${entry.action} ${entry.seq}`);
       if (entry.matchPrefixList) lines.push(` match ip address prefix-list ${entry.matchPrefixList}`);
+      if (entry.matchTag !== undefined) lines.push(` match tag ${entry.matchTag}`);
+      if (entry.setTag !== undefined) lines.push(` set tag ${entry.setTag}`);
       if (entry.localPref !== undefined) lines.push(` set local-preference ${entry.localPref}`);
       if (entry.prepend?.length) lines.push(` set as-path prepend ${entry.prepend.join(" ")}`);
       lines.push("!");
