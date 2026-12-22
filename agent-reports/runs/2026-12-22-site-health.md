@@ -139,3 +139,15 @@ finished: 2026-12-22T12:57:24Z
 
 ## For the owner
 - Allow hacklynx.com and www.hacklynx.com in this routine's network settings (mail already open).
+
+# [site-health] 2026-12-22 did work
+started: 2026-12-22T13:55:53Z
+finished: 2026-12-22T13:56:14Z
+health: amber - main CI and Vercel status green, but the live site could not be checked (hacklynx.com blocked by this environment's network policy, 5 GETs refused with 403 from the proxy)
+- main: "Lint, test and build" success, Vercel status success.
+- npm audit (production): 0 vulnerabilities. Dependabot alerts: 0 open. Code scanning and secret scanning alerts are not readable with this access.
+- All 194 distinct {{visual:id}} ids in lessons are registered in components/visuals/registry.ts.
+- No open [site-health] pull requests; no pull request this run (no fixes needed).
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so the live-site checks (status, certificate, headers) can run, or tell me they are not wanted.
