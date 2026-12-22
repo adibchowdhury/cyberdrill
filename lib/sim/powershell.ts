@@ -5,6 +5,7 @@ import { wsusStatement } from "./wsus";
 import { accountSecStatement } from "./accountsec";
 import { defenderBlockedMessage, defenderStatement } from "./defender";
 import { hardeningStatement } from "./hardening";
+import { platSecStatement } from "./platsec";
 import { forestStatement } from "./forest";
 import { fwStatement } from "./fw";
 import { alStatement } from "./applocker";
@@ -282,6 +283,10 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
   if (state.defender) {
     const guarded = defenderStatement(state, statement, ctx.now.toISOString());
+    if (guarded) return { state: guarded.state, cwd: ctx.cwd, lines: guarded.lines, actions: [] };
+  }
+  if (state.platsec) {
+    const guarded = platSecStatement(state, statement);
     if (guarded) return { state: guarded.state, cwd: ctx.cwd, lines: guarded.lines, actions: [] };
   }
   if (state.hardening) {

@@ -2,6 +2,7 @@ import { isTopologyNative, topologyStatement } from "./adtopology";
 import { backupStatement, isBackupStatement } from "./backup";
 import { defenderBlockedMessage } from "./defender";
 import { hardeningStatement, isHardeningStatement } from "./hardening";
+import { isPlatSecNative, platSecStatement } from "./platsec";
 import { forestStatement, isForestNative } from "./forest";
 import { pkiStatement, isPkiNative } from "./pki";
 import { adcsStatement, isAdcsNative } from "./adcs";
@@ -80,6 +81,10 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
     statement = rewriteSharePaths(state, statement);
   }
   const words = tokenize(statement);
+  if (isPlatSecNative(state, statement)) {
+    const result = platSecStatement(state, statement);
+    if (result) return { cwd, lines: result.lines, actions: [], clear: false, exit: false, state: result.state };
+  }
   if (/^reg(\.exe)?$/i.test(words[0] ?? "")) {
     const result = regCommand(state, words.slice(1), cwd, stamp);
     return { cwd, lines: result.lines, actions: [], clear: false, exit: false, state: result.state };
