@@ -1,4 +1,5 @@
-# [legal-counsel] working
-started: 2026-12-22T11:38:05Z
-updated: 2026-12-22T11:38:05Z
-task: checking own PR feedback, legal reviews
+# [legal-counsel] finished
+started: 2026-12-22T11:42:06Z
+updated: 2026-12-22T11:42:06Z
+finished: 2026-12-22T11:42:06Z
+task: Terms early-access audit - opened #1454

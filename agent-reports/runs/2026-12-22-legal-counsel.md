@@ -19,3 +19,8 @@ finished: 2026-12-22T07:38:46Z
 - Audited IP: runtime dependencies are mainstream permissively licensed packages (Next.js, React, three, react-three, Supabase, Vercel Analytics, lucide); no copyleft packages in package.json. Not checked with a licence scanner (no node_modules in this run).
 - Bundled media (public/models/agents/*.glb, public/sounds/typing.mp3, public/videos/cybersecurity.mp4) has no licence or provenance note in the repo. Cannot verify the source. Low urgency: owner should confirm they made or licensed these; a licensed attorney should confirm if any came from a third party.
 - Project pilot: no project work done, per conventions.
+
+## Run 2026-12-22T11:42:06Z (subscriptions and honest marketing audit)
+- No open agent PR touches legal files; none to review. No requests to legal-counsel; backlog all ticked.
+- Audit: after "free for now" (#1444) the Terms never mentioned free early access. Opened #1454 (Terms, early-access paragraph, conditional on the flag). Pricing page and homepage wording match the flag. Mailed the owner a summary.
+- Not a licensed attorney; questions for a lawyer listed in the PR. Pilot: no project work.
