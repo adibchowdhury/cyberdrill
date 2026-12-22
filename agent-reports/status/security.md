@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-22T09:47:24Z
-updated: 2026-12-22T09:47:24Z
-finished: 2026-12-22T09:47:24Z
-task: Checked #1442, #1443, #1445 (ok); audited security headers (ok).
+# [security] working
+started: 2026-12-22T10:47:09Z
+updated: 2026-12-22T10:47:09Z
+task: Checking merged PRs #1446, #1448
 
-- 2026-12-22T09:47:24Z Finished the run
+- 2026-12-22T10:47:09Z Started the run
