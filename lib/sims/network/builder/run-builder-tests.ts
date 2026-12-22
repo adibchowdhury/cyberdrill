@@ -182,7 +182,7 @@ test("a router with no route answers net unreachable, and show ip route lists co
   assert.match(cli(noDefault, pc.id, ["tracert 198.51.100.25"]).out, /reports: Destination net unreachable/);
   const route = cli(state, "r1", ["enable", "show ip route"]).out;
   assert.match(route, /C\s+10\.1\.1\.0\/24 is directly connected, GigabitEthernet0\/0/);
-  assert.match(route, /S\s+0\.0\.0\.0\/0 \[1\/0\] via 203\.0\.113\.1/);
+  assert.match(route, /S\*?\s+0\.0\.0\.0\/0 \[1\/0\] via 203\.0\.113\.1/);
 });
 
 test("router command line: modes, abbreviations, errors, ping and the interface brief", () => {

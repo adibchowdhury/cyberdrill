@@ -1,3 +1,4 @@
+import { connectOnPremisesAdToTheCloud } from "./connect-on-premises-ad-to-the-cloud";
 import { closeACertificateTemplateHole } from "./close-a-certificate-template-hole";
 import { secureAccountsAfterAnAudit } from "./secure-accounts-after-an-audit";
 import { addABranchOfficeDomainController } from "./add-a-branch-office-domain-controller";
@@ -103,6 +104,7 @@ const projects: SimProject[] = [
   hardenAServerToABaseline,
   closeACertificateTemplateHole,
   secureAccountsAfterAnAudit,
+  connectOnPremisesAdToTheCloud,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

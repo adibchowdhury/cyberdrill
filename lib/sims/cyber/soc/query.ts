@@ -5,12 +5,12 @@ export const FIELDS: Record<LogSource, string[]> = {
   linux_auth: ["action", "user", "src_ip", "src_port", "method", "invalid", "program"],
   windows_security: ["event_id", "user", "src_ip", "logon_type", "process", "parent", "service", "encryption", "task"],
   firewall: ["action", "src_ip", "dst_ip", "dst_port", "proto"],
-  proxy: ["src_ip", "user", "url_host", "method", "status"],
+  proxy: ["src_ip", "user", "url_host", "method", "status", "day"],
   dns: ["src_ip", "query", "rcode"],
   zeek_conn: ["uid", "src_ip", "dst_ip", "dst_port", "proto", "service", "duration", "orig_bytes", "resp_bytes", "gap"],
   zeek_ssl: ["uid", "src_ip", "dst_ip", "server_name", "version", "ja4"],
 };
-const COMMON = ["source", "host"];
+const COMMON = ["source", "host", "hour"];
 
 export type QueryResult =
   | { ok: false; error: string }
@@ -34,6 +34,8 @@ function wildcard(pattern: string) {
 function fieldValue(event: LogEvent, field: string) {
   if (field === "source") return event.source;
   if (field === "host") return event.host;
+  // Every event has an hour (00 to 23), so a search can bucket by it like a time chart.
+  if (field === "hour") return String(Math.floor(event.ts / 3600)).padStart(2, "0");
   return event.fields[field];
 }
 
@@ -44,7 +46,7 @@ const clock = (ts: number) => `${String(Math.floor(ts / 3600)).padStart(2, "0")}
  *   source=linux_auth action=failed | stats count by src_ip | sort -count | head 5
  * Terms before the first pipe are ANDed. `field=value` and `field!=value` accept * wildcards, a bare word
  * searches the raw line, and quotes hold spaces. After a pipe: stats count [by field], sort [-]field,
- * head N, table a,b,c, dedup field.
+ * head N, table a,b,c, dedup field, lookup table field (adds the table's columns, such as a department).
  */
 export function runQuery(scenario: SocScenario, query: string): QueryResult {
   const text = query.trim();
@@ -133,8 +135,18 @@ export function runQuery(scenario: SocScenario, query: string): QueryResult {
         seen.add(key);
         return true;
       });
+    } else if (name === "lookup") {
+      const table = parts[1]?.toLowerCase();
+      const key = parts[2]?.toLowerCase();
+      if (!table || !key || rows) return { ok: false, error: "Use: lookup <table> <field> on events, for example lookup hr_users user" };
+      const data = scenario.lookups?.[table];
+      if (!data) return { ok: false, error: `Unknown lookup table "${parts[1]}". Tables: ${Object.keys(scenario.lookups ?? {}).join(", ") || "none"}.` };
+      events = events.map((event) => {
+        const extra = data[(fieldValue(event, key) ?? "").toLowerCase()];
+        return extra ? { ...event, fields: { ...event.fields, ...extra } } : event;
+      });
     } else {
-      return { ok: false, error: `Unknown command "${parts[0]}". Supported: stats count by, sort, head, table, dedup.` };
+      return { ok: false, error: `Unknown command "${parts[0]}". Supported: stats count by, sort, head, table, dedup, lookup.` };
     }
   }
   if (columns && rows) return { ok: true, kind: "table", columns, rows, matched, summary };
