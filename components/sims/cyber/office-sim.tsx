@@ -261,19 +261,23 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
               </>
             )}
           </section>
+          {gentle.length > 0 ? (
+            <section aria-label="Notes" className="rounded-lg border border-warning/50 bg-surface p-3" role="status">
+              {gentle.map((note) => (
+                <p key={note.id} className="mb-1 text-sm text-warning last:mb-0">
+                  {note.text}
+                </p>
+              ))}
+            </section>
+          ) : null}
           <section aria-label="Tray" className="rounded-lg border border-line bg-surface p-3">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Property tags</h2>
             <TrayRow items={TAGS} locked={now !== 0 && now !== -1} state={state} armed={armed} onArm={arm} onTakeBack={(id) => attempt({ type: "unplace", item: id })} onDown={onTrayPointerDown} onMove={onTrayPointerMove} onUp={onTrayPointerUp} />
             <h2 className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">Safeguards</h2>
             <TrayRow items={CONTROL_ITEMS} locked={now >= 0 && now < 2} state={state} armed={armed} onArm={arm} onTakeBack={(id) => attempt({ type: "unplace", item: id })} onDown={onTrayPointerDown} onMove={onTrayPointerMove} onUp={onTrayPointerUp} />
           </section>
-          {effects.length > 0 || gentle.length > 0 ? (
+          {effects.length > 0 ? (
             <section aria-label="What changed" className="rounded-lg border border-line bg-surface p-3" role="status">
-              {gentle.map((note) => (
-                <p key={note.id} className="mb-1 text-sm text-warning">
-                  {note.text}
-                </p>
-              ))}
               {effects.map((effect) => (
                 <p key={effect.id} className="mb-1 text-xs text-muted">
                   {effect.text}
