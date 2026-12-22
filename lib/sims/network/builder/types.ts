@@ -66,7 +66,9 @@ export type Iface = {
 /** Dynamic routing configured on a router: OSPF and RIP. */
 export type DynConfig = {
   /** `passiveDefault` is `passive-interface default`: every interface is passive except those in `active` (`no passive-interface`). */
-  ospf?: { pid: number; networks: { network: string; wildcard: string; area: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; routerId?: string; refBw?: number };
+  ospf?: { pid: number; networks: { network: string; wildcard: string; area: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; routerId?: string; refBw?: number; distance?: number };
+  /** EIGRP: autonomous system number, `network` statements, passive interfaces and `eigrp stub` (connected, summary or both). */
+  eigrp?: { asn: number; networks: { network: string; wildcard: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; stub?: string };
   rip?: { version: 1 | 2; networks: string[]; passive: string[] };
 };
 

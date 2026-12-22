@@ -3,6 +3,7 @@ import { fullPortName, isHost, isL3, portsOf, shortPort } from "./catalog";
 import { channelName, defaultSpeed, groupsOf, logLinesLag, methodOf, METHODS, selectMember, showLacpNeighbor, showLoadBalance, showPortChannel, showSummary, usesIp } from "./lag";
 import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parseIp6, parsePrefix6, ping6, send6, sameNet6, networkOf6, slaacAddresses, ZONE } from "./ipv6";
 import type { Ping6Result } from "./ipv6";
+import { showEigrpNeighbours, showEigrpTopology } from "./eigrp";
 import { dynConfigLines, showOspfInterface, showOspfInterfaceBrief, showOspfNeighbour, showProtocols, showRipDatabase, routeLines, validWildcard } from "./dynroute";
 import { runAppCommand } from "./apps";
 import { globalSecurityLines, normaliseMac, portSecurityLines, refreshSecurity, releaseLease, renewLease, secOf, securityLogLines, showArpAcl, showArpInspection, showMacAddressTable, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface, showSnooping, showSnoopingBinding, showStormControl, windowsMac } from "./security";
@@ -449,11 +450,16 @@ function showIpInterfaceBrief(state: BuilderState, device: BDevice) {
   return `${rows.join("\n")}\n`;
 }
 
+function showIpRouteProtocol(device: BDevice, state: BuilderState, code: "D" | "O") {
+  const rows = routeLines(state, device).filter((line) => line.startsWith(`${code} `));
+  return rows.length ? `${rows.join("\n")}\n` : "";
+}
+
 function showIpRoute(device: BDevice, state: BuilderState) {
   // A switch that has not been told to route has no routing table, only a default gateway setting.
   if (device.kind === "switch" && !device.ipRouting) return "Default gateway is not set\n\nHost               Gateway           Last Use    Total Uses  Interface\nICMP redirect cache is empty\n";
   const gateway = device.routes.find((route) => route.network === "0.0.0.0");
-  const rows = ["Codes: C - connected, S - static, R - RIP, O - OSPF", "", `Gateway of last resort is ${gateway ? `${gateway.next} to network 0.0.0.0` : "not set"}`, ""];
+  const rows = ["Codes: C - connected, S - static, R - RIP, O - OSPF, D - EIGRP", "", `Gateway of last resort is ${gateway ? `${gateway.next} to network 0.0.0.0` : "not set"}`, ""];
   const live = addressed(device).filter((owner) => linkUp(state, { device: device.id, port: owner.port }));
   for (const owner of live) rows.push(`C    ${formatIp(networkOf(owner.ip, owner.prefix))}/${owner.prefix} is directly connected, ${owner.port}`);
   const installed = new Set<string>();
@@ -748,6 +754,56 @@ const patterns: Pattern[] = [
     return ok(s, setSession({ ...d, dyn: { ...d.dyn, ospf: d.dyn?.ospf ?? { pid, networks: [], passive: [] } } }, "config-router", "ospf"));
   } },
   { words: ["router", "rip"], modes: ["config", "config-if", "config-router"], kinds: ["l3"], run: (s, d) => ok(s, setSession({ ...d, dyn: { ...d.dyn, rip: d.dyn?.rip ?? { version: 1, networks: [], passive: [] } } }, "config-router", "rip")) },
+  { words: ["router", "eigrp", "<n>"], modes: ["config", "config-if", "config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const asn = Number(a[0]);
+    if (asn < 1 || asn > 65535) return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (d.dyn?.eigrp && d.dyn.eigrp.asn !== asn) return fail(s, "% Only one EIGRP process runs in this lab.\n");
+    return ok(s, setSession({ ...d, dyn: { ...d.dyn, eigrp: d.dyn?.eigrp ?? { asn, networks: [], passive: [] } } }, "config-router", "eigrp"));
+  } },
+  { words: ["no", "router", "eigrp", "<n>"], modes: ["config"], kinds: ["l3"], run: (s, d) => ok(s, { ...d, dyn: { ...d.dyn, eigrp: undefined } }) },
+  { words: ["network", "<ip>", "<wild>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const eigrp = d.dyn?.eigrp;
+    if (d.session.iface !== "eigrp" || !eigrp) return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (eigrp.networks.some((item) => item.network === a[0] && item.wildcard === a[1])) return ok(s, d);
+    return ok(s, { ...d, dyn: { ...d.dyn, eigrp: { ...eigrp, networks: [...eigrp.networks, { network: a[0], wildcard: a[1] }] } } });
+  } },
+  { words: ["no", "network", "<ip>", "<wild>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const eigrp = d.dyn?.eigrp;
+    if (d.session.iface !== "eigrp" || !eigrp) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, eigrp: { ...eigrp, networks: eigrp.networks.filter((item) => !(item.network === a[0] && item.wildcard === a[1])) } } });
+  } },
+  { words: ["eigrp", "stub"], modes: ["config-router"], kinds: ["l3"], run: (s, d) => {
+    const eigrp = d.dyn?.eigrp;
+    if (d.session.iface !== "eigrp" || !eigrp) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, eigrp: { ...eigrp, stub: "connected summary" } } });
+  } },
+  { words: ["eigrp", "stub", "connected"], modes: ["config-router"], kinds: ["l3"], run: (s, d) => {
+    const eigrp = d.dyn?.eigrp;
+    if (d.session.iface !== "eigrp" || !eigrp) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, eigrp: { ...eigrp, stub: "connected" } } });
+  } },
+  { words: ["no", "eigrp", "stub"], modes: ["config-router"], kinds: ["l3"], run: (s, d) => {
+    const eigrp = d.dyn?.eigrp;
+    if (d.session.iface !== "eigrp" || !eigrp) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, eigrp: { ...eigrp, stub: undefined } } });
+  } },
+  { words: ["distance", "<n>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const ospf = d.dyn?.ospf;
+    const value = Number(a[0]);
+    if (d.session.iface !== "ospf" || !ospf || value < 1 || value > 255) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, distance: value } } });
+  } },
+  { words: ["no", "distance", "<n>"], modes: ["config-router"], kinds: ["l3"], run: (s, d) => {
+    const ospf = d.dyn?.ospf;
+    if (d.session.iface !== "ospf" || !ospf) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, distance: undefined } } });
+  } },
+  { words: ["show", "ip", "eigrp", "neighbors"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showEigrpNeighbours(s, d), code: 0 }) },
+  { words: ["show", "ip", "eigrp", "neighbors", "detail"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showEigrpNeighbours(s, d, true), code: 0 }) },
+  { words: ["show", "ip", "eigrp", "topology"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showEigrpTopology(s, d), code: 0 }) },
+  { words: ["show", "ip", "eigrp", "topology", "all-links"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showEigrpTopology(s, d, true), code: 0 }) },
+  { words: ["show", "ip", "route", "eigrp"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpRouteProtocol(d, s, "D"), code: 0 }) },
+  { words: ["show", "ip", "route", "ospf"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpRouteProtocol(d, s, "O"), code: 0 }) },
   { words: ["no", "router", "ospf", "<n>"], modes: ["config"], kinds: ["l3"], run: (s, d) => ok(s, { ...d, dyn: { ...d.dyn, ospf: undefined } }) },
   { words: ["no", "router", "rip"], modes: ["config"], kinds: ["l3"], run: (s, d) => ok(s, { ...d, dyn: { ...d.dyn, rip: undefined } }) },
   { words: ["network", "<ip>", "<wild>", "area", "<n>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
@@ -780,22 +836,26 @@ const patterns: Pattern[] = [
   { words: ["passive-interface", "default"], modes: ["config-router"], kinds: ["l3"], run: (s, d) => {
     const ospf = d.dyn?.ospf;
     if (d.session.iface === "ospf" && ospf) return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, passiveDefault: true, passive: [], active: [] } } });
+    const eigrp = d.dyn?.eigrp;
+    if (d.session.iface === "eigrp" && eigrp) return ok(s, { ...d, dyn: { ...d.dyn, eigrp: { ...eigrp, passiveDefault: true, passive: [], active: [] } } });
     const rip = d.dyn?.rip;
     return d.session.iface === "rip" && rip ? ok(s, { ...d, dyn: { ...d.dyn, rip: { ...rip, passive: addressed(d).map((owner) => owner.port) } } }) : fail(s, "% Invalid input detected at '^' marker.\n");
   } },
   { words: ["passive-interface", "<if>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
     const port = portFor(d, a[0]);
-    const cfg = d.session.iface === "ospf" ? d.dyn?.ospf : d.dyn?.rip;
+    const cfg = d.session.iface === "ospf" ? d.dyn?.ospf : d.session.iface === "eigrp" ? d.dyn?.eigrp : d.dyn?.rip;
     if (!port || !cfg) return fail(s, "% Invalid input detected at '^' marker.\n");
     if (d.session.iface === "ospf" && d.dyn?.ospf?.passiveDefault) return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...d.dyn.ospf, active: (d.dyn.ospf.active ?? []).filter((item) => item !== port) } } });
+    if (d.session.iface === "eigrp" && d.dyn?.eigrp?.passiveDefault) return ok(s, { ...d, dyn: { ...d.dyn, eigrp: { ...d.dyn.eigrp, active: (d.dyn.eigrp.active ?? []).filter((item) => item !== port) } } });
     if (cfg.passive.includes(port)) return ok(s, d);
     return ok(s, { ...d, dyn: { ...d.dyn, [d.session.iface!]: { ...cfg, passive: [...cfg.passive, port] } } });
   } },
   { words: ["no", "passive-interface", "<if>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
     const port = portFor(d, a[0]);
-    const cfg = d.session.iface === "ospf" ? d.dyn?.ospf : d.dyn?.rip;
+    const cfg = d.session.iface === "ospf" ? d.dyn?.ospf : d.session.iface === "eigrp" ? d.dyn?.eigrp : d.dyn?.rip;
     if (!port || !cfg) return fail(s, "% Invalid input detected at '^' marker.\n");
     if (d.session.iface === "ospf" && d.dyn?.ospf?.passiveDefault) return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...d.dyn.ospf, active: [...new Set([...(d.dyn.ospf.active ?? []), port])] } } });
+    if (d.session.iface === "eigrp" && d.dyn?.eigrp?.passiveDefault) return ok(s, { ...d, dyn: { ...d.dyn, eigrp: { ...d.dyn.eigrp, active: [...new Set([...(d.dyn.eigrp.active ?? []), port])] } } });
     return ok(s, { ...d, dyn: { ...d.dyn, [d.session.iface!]: { ...cfg, passive: cfg.passive.filter((item) => item !== port) } } });
   } },
   { words: ["router-id", "<ip>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {

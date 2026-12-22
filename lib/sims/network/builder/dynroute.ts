@@ -1,5 +1,6 @@
 import { formatIp, networkOf, parseIp } from "../addressing";
 import { isL3 } from "./catalog";
+import { eigrpConfigLines, eigrpRoutes, showEigrpProtocols } from "./eigrp";
 import { addressed, getDevice, l2Peers, linkUp } from "./sim";
 import type { BDevice, BuilderState } from "./types";
 
@@ -14,7 +15,7 @@ export const RIP_DISTANCE = 120;
 export const OSPF_HELLO = 10;
 export const OSPF_DEAD = 40;
 
-export type DynRoute = { protocol: "O" | "R"; network: number; prefix: number; next: string; metric: number; distance: number; port: string };
+export type DynRoute = { protocol: "O" | "R" | "D"; network: number; prefix: number; next: string; metric: number; distance: number; port: string };
 
 type Part = { port: string; ip: number; prefix: number; passive: boolean; area: string };
 type Edge = { from: string; fromPort: string; to: string; toPort: string; toIp: number };
@@ -188,7 +189,7 @@ function routesFor(state: BuilderState, origin: BDevice, protocol: Protocol): Dy
       if (protocol === "rip" && router.dyn!.rip!.version === 1 && part.prefix !== classfulPrefix(part.ip)) continue;
       const metric = protocol === "ospf" ? distance + cost(router, part.port) : distance;
       if (protocol === "rip" && metric > 15) continue;
-      const route: DynRoute = { protocol: protocol === "ospf" ? "O" : "R", network, prefix: part.prefix, next: formatIp(hop.next), metric, distance: protocol === "ospf" ? OSPF_DISTANCE : RIP_DISTANCE, port: hop.port };
+      const route: DynRoute = { protocol: protocol === "ospf" ? "O" : "R", network, prefix: part.prefix, next: formatIp(hop.next), metric, distance: protocol === "ospf" ? origin.dyn!.ospf!.distance ?? OSPF_DISTANCE : RIP_DISTANCE, port: hop.port };
       const current = best.get(key);
       if (!current || route.metric < current.metric) best.set(key, route);
     }
@@ -207,8 +208,8 @@ export function dynamicRoutes(state: BuilderState, deviceId: string): DynRoute[]
   if (hit) return hit;
   const device = getDevice(state, deviceId);
   let routes: DynRoute[] = [];
-  if (device && isL3(device.kind) && device.dyn && (device.dyn.ospf || device.dyn.rip)) {
-    const all = [...(device.dyn.ospf ? routesFor(state, device, "ospf") : []), ...(device.dyn.rip ? routesFor(state, device, "rip") : [])];
+  if (device && isL3(device.kind) && device.dyn && (device.dyn.ospf || device.dyn.rip || device.dyn.eigrp)) {
+    const all = [...(device.dyn.eigrp ? eigrpRoutes(state, device) : []), ...(device.dyn.ospf ? routesFor(state, device, "ospf") : []), ...(device.dyn.rip ? routesFor(state, device, "rip") : [])];
     const chosen = new Map<string, DynRoute>();
     for (const route of all) {
       const key = `${route.network}/${route.prefix}`;
@@ -253,7 +254,12 @@ export function showProtocols(state: BuilderState, device: BDevice): string {
     for (const item of ospf.networks) lines.push(`    ${item.network} ${item.wildcard} area ${item.area}`);
     lines.push("  Passive Interface(s):", ...passiveList(device).map((port) => `    ${port}`), "  Routing Information Sources:", "    Gateway         Distance      Last Update");
     for (const edge of neighboursOf(state, device, "ospf")) lines.push(`    ${formatIp(edge.toIp)}`.padEnd(20) + `${OSPF_DISTANCE}      00:00:12`);
-    lines.push(`  Distance: (default is ${OSPF_DISTANCE})`);
+    lines.push(ospf.distance !== undefined ? `  Distance: (default is ${OSPF_DISTANCE}), intra-area ${ospf.distance} inter-area ${ospf.distance} external ${ospf.distance}` : `  Distance: (default is ${OSPF_DISTANCE})`);
+  }
+  const eigrp = showEigrpProtocols(state, device);
+  if (eigrp.length) {
+    if (lines.length) lines.push("");
+    lines.push(...eigrp);
   }
   const rip = device.dyn?.rip;
   if (rip) {
@@ -338,8 +344,10 @@ export function dynConfigLines(device: BDevice): string[] {
     for (const item of ospf.networks) lines.push(` network ${item.network} ${item.wildcard} area ${item.area}`);
     if (ospf.passiveDefault) lines.push(" passive-interface default");
     for (const port of ospf.passiveDefault ? ospf.active ?? [] : ospf.passive) lines.push(ospf.passiveDefault ? ` no passive-interface ${port}` : ` passive-interface ${port}`);
+    if (ospf.distance !== undefined) lines.push(` distance ${ospf.distance}`);
     lines.push("!");
   }
+  lines.push(...eigrpConfigLines(device));
   const rip = device.dyn?.rip;
   if (rip) {
     lines.push("router rip", ` version ${rip.version}`);
