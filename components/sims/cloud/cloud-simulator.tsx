@@ -19,7 +19,7 @@ const chromeButton = "inline-flex h-8 items-center rounded border border-[#2e2e3
 export function CloudSimulator({ path, phase, module, project, title, eyebrow, backHref }: SimulatorProps) {
   const definition = useMemo(() => findCloudProject(path, phase, module, project), [path, phase, module, project]);
   const [state, setState] = useState<CloudState | null>(null);
-  const [view, setView] = useState<PortalView>("home");
+  const [view, setView] = useState<PortalView>(definition?.map ? "map" : "home");
   const [ticketOpen, setTicketOpen] = useState(true);
   const [saved, setSaved] = useState<"saved" | "not-saved">("saved");
 
@@ -55,7 +55,7 @@ export function CloudSimulator({ path, phase, module, project, title, eyebrow, b
     if (!definition || !window.confirm("Reset this project? Your progress will be erased and the subscription will start fresh.")) return;
     clearCloudState(path, project);
     setState(definition.create());
-    setView("home");
+    setView(definition.map ? "map" : "home");
   }
 
   if (!definition) return <p className="p-6 text-sm">This project is not available.</p>;
@@ -86,7 +86,7 @@ export function CloudSimulator({ path, phase, module, project, title, eyebrow, b
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-[3]">
-            <CloudPortal state={state} dispatch={dispatch} notesFile={definition.notesFile} notesHint={definition.notesHint} view={view} setView={setView} />
+            <CloudPortal state={state} dispatch={dispatch} notesFile={definition.notesFile} notesHint={definition.notesHint} mapSubs={definition.map?.subscriptions ?? null} view={view} setView={setView} />
           </div>
           <div className="h-[38%] min-h-[11rem] shrink-0 border-t border-[#2a3140]">
             <CloudTerminal state={state} dispatch={dispatch} />

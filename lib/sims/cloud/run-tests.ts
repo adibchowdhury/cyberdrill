@@ -3,6 +3,8 @@ import { applyAction } from "./engine";
 import { canDo } from "./ops";
 import { acceptSavedCloud } from "./persistence";
 import { lockedOutBy, signInRows } from "./entra-ca";
+import { buildMap, buildReport, totalCost } from "./map";
+import { DEV_ID as DEV_SUB, PROD_ID as PROD_SUB } from "./data";
 import { findCloudProject } from "./projects";
 import { runQuery } from "./query";
 import type { Json } from "./query";
@@ -505,54 +507,96 @@ test("cost view: deallocating stops compute, stopping does not", () => {
   assert.match(last(deallocated).output, /Managed disk/);
 });
 
-test("A-H1 board project: the whole job, step by step", () => {
+const PRODSUB = "/subscriptions/5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10";
+const idOf = (group: string, type: string, name: string) => `${PRODSUB}/resourceGroups/${group}/providers/${type}/${name}`;
+const tagCmd = (id: string, model: string) => `az tag update --resource-id ${id} --operation Merge --tags model=${model}`;
+const IAAS_TAGS = [
+  tagCmd(idOf("rg-web", "Microsoft.Compute/virtualMachines", "vm-web-01"), "IaaS"),
+  tagCmd(idOf("rg-web", "Microsoft.Compute/virtualMachines", "vm-web-02"), "IaaS"),
+  tagCmd(idOf("rg-network", "Microsoft.Network/virtualNetworks", "vnet-prod"), "IaaS"),
+  tagCmd(idOf("rg-web", "Microsoft.Storage/storageAccounts", "stwebprod01"), "IaaS"),
+];
+const SQL_ID = idOf("rg-data", "Microsoft.Sql/servers", "sql-contoso-prod");
+
+test("A-P1 board project: the whole job, step by step", () => {
   let state = board();
-  assert.deepEqual(boardDone(state), [false, false, false, false, false, false]);
+  assert.deepEqual(boardDone(state), [false, false, false, false, false, false, false]);
   state = IN(state, "az login", "az account set -s Contoso-Prod");
   assert.deepEqual(boardDone(state).slice(0, 2), [true, false]);
   state = IN(state, "az resource list -o table");
   assert.equal(boardDone(state)[1], true);
-  const notes = [
-    "| Resource type | Model | Who manages what |",
-    "| Virtual machine (Microsoft.Compute/virtualMachines) | IaaS | We patch and secure the operating system; Azure runs the hardware |",
-    "| SQL database (Microsoft.Sql) | PaaS | Azure manages the operating system, patching and platform; we manage the data and access |",
-    "| Storage account (Microsoft.Storage) | IaaS | |",
-    "| Virtual network (Microsoft.Network/virtualNetworks) | IaaS | |",
-  ].join("\n");
-  state = applyAction(state, { type: "file.save", name: "board-notes.md", content: notes });
+  state = IN(state, ...IAAS_TAGS);
+  assert.deepEqual(boardDone(state).slice(2, 4), [true, false]);
+  state = IN(state, tagCmd(SQL_ID, "PaaS"));
   assert.deepEqual(boardDone(state).slice(2, 4), [true, true]);
-  state = IN(state, "az account set -s Contoso-Dev", "az vm deallocate -g rg-dev-sandbox -n vm-test-01");
+  state = IN(state, "az vm resize -g rg-web -n vm-web-01 --size Standard_D2s_v5");
   assert.equal(boardDone(state)[4], true);
-  assert.equal(boardDone(state)[5], false);
+  state = IN(state, "az account set -s Contoso-Dev", "az vm deallocate -g rg-dev-sandbox -n vm-test-01");
+  assert.equal(boardDone(state)[5], true);
+  assert.equal(boardDone(state)[6], false);
   state = IN(state, "az consumption usage list -o table");
-  assert.deepEqual(boardDone(state), [true, true, true, true, true, true]);
+  assert.deepEqual(boardDone(state), [true, true, true, true, true, true, true]);
 });
 
-test("A-H1 board project: the mistakes the lessons warn about do not pass", () => {
+test("A-P1 board project: the mistakes the lessons warn about do not pass, with a gentle note", () => {
   const base = IN(board(), "az login");
+  const task = (id: string) => boardProject!.tasks.find((item) => item.id === id)!;
   // Listing the dev subscription is not the production inventory.
   assert.equal(boardDone(IN(base, "az resource list"))[1], false);
   // Stopping the VM (or shutting it down inside Windows) is still billed.
   const stopped = IN(base, "az vm stop -g rg-dev-sandbox -n vm-test-01", "az consumption usage list");
-  assert.equal(boardDone(stopped)[4], false);
   assert.equal(boardDone(stopped)[5], false);
+  assert.equal(boardDone(stopped)[6], false);
+  assert.match(task("deallocate").note!(stopped)!, /Stopped is not deallocated/);
   // The cost view before deallocating still shows the compute charge.
   const before = IN(base, "az consumption usage list", "az vm deallocate -g rg-dev-sandbox -n vm-test-01");
-  assert.equal(boardDone(before)[5], false);
-  const save = (content: string) => boardDone(applyAction(base, { type: "file.save", name: "board-notes.md", content }));
-  // SQL as IaaS, VM as PaaS, or two models on one line, do not count.
-  assert.equal(save("Virtual machine: PaaS\nSQL database: IaaS\nStorage account: IaaS\nVirtual network: IaaS")[2], false);
-  assert.equal(save("Virtual machine and SQL database: IaaS or PaaS\nStorage account: IaaS\nVirtual network: IaaS")[2], false);
-  // A responsibility line that blames the wrong party does not count.
-  assert.equal(save("Virtual machine: IaaS, Azure patches the operating system\nSQL database: PaaS, we patch it")[3], false);
+  assert.equal(boardDone(before)[6], false);
+  // A VM labelled PaaS, and a SQL server labelled IaaS, are wrong; the note says why without the answer.
+  const web = idOf("rg-web", "Microsoft.Compute/virtualMachines", "vm-web-01");
+  const wrongVm = IN(IN(base, "az account set -s Contoso-Prod"), tagCmd(web, "PaaS"));
+  assert.equal(task("label-iaas").check(wrongVm), false);
+  assert.match(task("label-iaas").note!(wrongVm)!, /vm-web-01 is tagged PaaS/);
+  const wrongSql = IN(IN(base, "az account set -s Contoso-Prod"), tagCmd(SQL_ID, "IaaS"));
+  assert.equal(task("label-paas").check(wrongSql), false);
+  assert.match(task("label-paas").note!(wrongSql)!, /sql-contoso-prod is tagged IaaS/);
+  // Lower case is not one of the three models.
+  const lower = IN(IN(base, "az account set -s Contoso-Prod"), tagCmd(web, "iaas"));
+  assert.match(task("label-iaas").note!(lower)!, /exactly IaaS, PaaS or SaaS/);
+  // Labelling only some of the IaaS resources is not done.
+  assert.equal(task("label-iaas").check(IN(IN(base, "az account set -s Contoso-Prod"), IAAS_TAGS[0], IAAS_TAGS[1])), false);
+  // The wrong size does not count.
+  const wrongSize = IN(IN(base, "az account set -s Contoso-Prod"), "az vm resize -g rg-web -n vm-web-01 --size Standard_D4s_v5");
+  assert.equal(task("scale-up").check(wrongSize), false);
+  assert.match(task("scale-up").note!(wrongSize)!, /Standard_D2s_v5/);
 });
 
-test("A-H1 board project: state survives a reload", () => {
-  const state = IN(board(), "az login", "az account set -s Contoso-Prod", "az resource list", "az vm deallocate -g rg-dev-sandbox -n vm-test-01 --subscription Contoso-Dev");
+test("A-P1 board project: the live map and the report come from the simulation state", () => {
+  const start = board();
+  const before = buildMap(start, PROD_SUB);
+  assert.equal(before.flatMap((group) => group.nodes).length, 11);
+  assert.ok(before.flatMap((group) => group.nodes).every((node) => node.model === null));
+  let state = IN(start, "az login", "az account set -s Contoso-Prod", ...IAAS_TAGS, tagCmd(SQL_ID, "PaaS"), "az vm resize -g rg-web -n vm-web-01 --size Standard_D2s_v5");
+  const after = buildMap(state, PROD_SUB).flatMap((group) => group.nodes);
+  assert.equal(after.find((node) => node.name === "vm-web-01")!.model, "IaaS");
+  assert.equal(after.find((node) => node.name === "sql-contoso-prod")!.model, "PaaS");
+  assert.ok(totalCost(buildMap(state, PROD_SUB)) > totalCost(before));
+  state = IN(state, "az account set -s Contoso-Dev", "az vm deallocate -g rg-dev-sandbox -n vm-test-01");
+  const dev = buildMap(state, DEV_SUB).flatMap((group) => group.nodes);
+  assert.equal(dev.find((node) => node.name === "vm-test-01")!.power, "deallocated");
+  assert.ok(totalCost(buildMap(state, DEV_SUB)) < totalCost(buildMap(start, DEV_SUB)));
+  const report = buildReport({ title: "T", ticketId: "REQ-3001", from: "Hannah", before: start, after: state, tasks: [{ title: "x", done: true }], subscriptionIds: [PROD_SUB, DEV_SUB] });
+  assert.match(report, /\| vm-web-01 \| Virtual machine \| - to IaaS \| Standard_B2s to Standard_D2s_v5 \|/);
+  assert.match(report, /\| vm-test-01 \| Virtual machine \| - \| Standard_D4s_v5 \| stopped to deallocated \|/);
+  assert.match(report, /az vm resize -g rg-web -n vm-web-01/);
+});
+
+test("A-P1 board project: state survives a reload", () => {
+  const state = IN(board(), "az login", "az account set -s Contoso-Prod", "az resource list", ...IAAS_TAGS, "az account set -s Contoso-Dev", "az vm deallocate -g rg-dev-sandbox -n vm-test-01");
   const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
   assert.ok(reloaded);
   assert.deepEqual(boardDone(reloaded!), boardDone(state));
-  assert.equal(reloaded!.vms.find((vm) => vm.name === "vm-test-01")!.powerState, "stopped");
+  assert.equal(boardDone(reloaded!)[2], true);
+  assert.equal(reloaded!.vms.find((vm) => vm.name === "vm-test-01")!.powerState, "deallocated");
 });
 
 test("saved states from before the foundation still load with empty services", () => {
