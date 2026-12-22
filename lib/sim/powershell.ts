@@ -4,6 +4,7 @@ import { cmStatement } from "./cm";
 import { wsusStatement } from "./wsus";
 import { defenderBlockedMessage, defenderStatement } from "./defender";
 import { forestStatement } from "./forest";
+import { fwStatement } from "./fw";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
@@ -341,6 +342,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.wsus) {
     const updated = wsusStatement(state, statement, ctx.now.toISOString(), ctx.cwd);
     if (updated) return { state: updated.state, cwd: ctx.cwd, lines: updated.lines, actions: [] };
+  }
+  if (state.fw) {
+    const walled = fwStatement(state, statement);
+    if (walled) return { state: walled.state, cwd: ctx.cwd, lines: walled.lines, actions: [] };
   }
   if (state.cm) {
     const managed = cmStatement(state, statement);

@@ -7677,3 +7677,150 @@ test("patch management: a learner completing every part finishes the project and
   assert.match(run(reloaded, "ps", "Get-WsusUpdate -Classification Security").text, /Test, Pilot, Broad/);
   assert.match(run(reloaded, "ps", "Get-WsusServer").text, /TargetingMode\s+: Client/);
 });
+
+// ---------------------------------------------------------------- Windows Firewall project (module 52)
+
+const FW_PROJECT = ["windows-administration", "windows-security-administration", "windows-firewall", "lock-down-server-network-access"] as const;
+const FW_GPO = "corp.example.com\\Server Firewall Policy";
+
+function fwSteps(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => run(current, "ps", line).state, state);
+}
+
+function fwTasks(state: MachineState) {
+  const project = findSimProject(...FW_PROJECT)!;
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const FW_EXPORT = ['netsh advfirewall export "C:\\Backup\\before.wfw"'];
+const FW_PROFILES = ["Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True -LogBlocked True -LogMaxSizeKilobytes 16384"];
+const FW_RULES = [
+  'Disable-NetFirewallRule -DisplayName "Remote Desktop - User Mode (TCP-In)"',
+  'Disable-NetFirewallRule -DisplayName "File and Printer Sharing (SMB-In)"',
+  'New-NetFirewallRule -DisplayName "HQ-FS01 SMB from staff" -Direction Inbound -Protocol TCP -LocalPort 445 -RemoteAddress 192.168.10.0/24,192.168.30.0/24 -Action Allow -Profile Domain',
+  'Remove-NetFirewallRule -DisplayName "Legacy backup agent (old product, uninstalled)"',
+];
+const FW_POLICY = [
+  `$gpo = Open-NetGPO -PolicyStore "${FW_GPO}"`,
+  'New-NetFirewallRule -DisplayName "SMB from staff" -Direction Inbound -Protocol TCP -LocalPort 445 -RemoteAddress 192.168.10.0/24,192.168.30.0/24 -Action Allow -Profile Domain -GPOSession $gpo',
+  'New-NetFirewallRule -DisplayName "RDP from admin subnet" -Direction Inbound -Protocol TCP -LocalPort 3389 -RemoteAddress 192.168.20.0/24 -Action Allow -Profile Domain -GPOSession $gpo',
+  "Set-NetFirewallProfile -Profile Domain -LogBlocked True -GPOSession $gpo",
+  "Save-NetGPO -GPOSession $gpo",
+  "gpupdate /force",
+];
+const FW_VERIFY = ["Get-NetFirewallRule -PolicyStore ActiveStore | Where-Object Enabled -eq True | Select-Object DisplayName, Direction, Action"];
+
+test("firewall project is registered and starts with nothing done", () => {
+  const project = findSimProject(...FW_PROJECT)!;
+  assert.ok(project);
+  const state = project.machine.create();
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.deepEqual(Object.values(fwTasks(state)), [false, false, false, false, false, false, false, false]);
+  assert.match(run(state, "ps", "Get-Content C:\\IT\\pen-test-summary.txt").text, /192\.168\.40\.0\/24/);
+});
+
+test("firewall: profiles show Public off and logging off, and Set-NetFirewallProfile changes them", () => {
+  const state = findSimProject(...FW_PROJECT)!.machine.create();
+  assert.match(run(state, "ps", "Get-NetFirewallProfile | Select-Object Name, Enabled, LogBlocked").text, /Public\s+False\s+False/);
+  assert.match(run(state, "ps", "Get-NetConnectionProfile").text, /NetworkCategory\s+: DomainAuthenticated/);
+  const fixed = fwSteps(state, FW_PROFILES);
+  const text = run(fixed, "ps", "Get-NetFirewallProfile | Select-Object Name, Enabled, LogBlocked, LogMaxSizeKilobytes").text;
+  assert.match(text, /Public\s+True\s+True\s+16384/);
+  assert.equal(fwTasks(fixed).profiles, true);
+  assert.equal(fwTasks(fixed).logging, true);
+  // Logging allowed traffic as well fills the disk: not accepted.
+  assert.equal(fwTasks(fwSteps(fixed, ["Set-NetFirewallProfile -Profile Domain -LogAllowed True"])).logging, false);
+  // Leaving one profile off is not enough.
+  assert.equal(fwTasks(fwSteps(fixed, ["Set-NetFirewallProfile -Profile Public -Enabled False"])).profiles, false);
+  assert.match(run(state, "ps", "Set-NetFirewallProfile -Enabled True").text, /mandatory parameters: Profile/);
+});
+
+test("firewall: rules can be listed, scoped, disabled and removed", () => {
+  const state = findSimProject(...FW_PROJECT)!.machine.create();
+  const listing = run(state, "ps", "Get-NetFirewallRule -Direction Inbound -Enabled True -Action Allow | Select-Object DisplayName, Profile").text;
+  assert.match(listing, /Legacy backup agent \(old product, uninstalled\)\s+Domain/);
+  assert.match(listing, /File and Printer Sharing \(SMB-In\)\s+Any/);
+  assert.match(run(state, "ps", 'Get-NetFirewallRule -DisplayName "HQ-FS01 RDP from admin subnet" | Get-NetFirewallAddressFilter').text, /RemoteAddress\s+: 192\.168\.20\.0\/24/);
+  assert.match(run(state, "ps", 'Get-NetFirewallRule -DisplayName "Nope"').text, /No MSFT_NetFirewallRule objects found/);
+  const added = run(state, "ps", 'New-NetFirewallRule -DisplayName "Block outbound to 203.0.113.50" -Direction Outbound -RemoteAddress 203.0.113.50 -Action Block');
+  assert.match(added.text, /DisplayName\s+: Block outbound to 203\.0\.113\.50/);
+  assert.match(run(added.state, "ps", 'Get-NetFirewallRule -DisplayName "Block outbound*" | Get-NetFirewallAddressFilter').text, /203\.0\.113\.50/);
+  assert.match(run(state, "ps", 'New-NetFirewallRule -DisplayName "x" -Direction Sideways').text, /Direction/);
+  assert.match(run(state, "ps", 'New-NetFirewallRule -DisplayName "x" -Protocol ICMPv4 -LocalPort 80').text, /TCP or UDP/);
+  const disabled = run(state, "ps", 'Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Disable-NetFirewallRule').state;
+  assert.match(run(disabled, "ps", 'Get-NetFirewallRule -DisplayName "Remote Desktop*" | Select-Object DisplayName, Enabled').text, /False/);
+  const gone = run(state, "ps", 'Remove-NetFirewallRule -DisplayName "Legacy backup agent (old product, uninstalled)"').state;
+  assert.doesNotMatch(run(gone, "ps", "Get-NetFirewallRule | Select-Object DisplayName").text, /Legacy backup/);
+});
+
+test("firewall: the common mistakes do not pass the checks", () => {
+  const state = findSimProject(...FW_PROJECT)!.machine.create();
+  // Adding the scoped SMB rule while the broad predefined one stays on still allows everyone.
+  const added = fwSteps(state, [FW_RULES[2]]);
+  assert.equal(fwTasks(added).smb, false);
+  assert.equal(fwTasks(fwSteps(added, [FW_RULES[1]])).smb, true);
+  // Scoping SMB to the wrong subnets, or to every profile, fails.
+  assert.equal(fwTasks(fwSteps(state, [FW_RULES[1], FW_RULES[2].replace("192.168.30.0/24", "192.168.40.0/24")])).smb, false);
+  assert.equal(fwTasks(fwSteps(state, [FW_RULES[1], FW_RULES[2].replace("-Profile Domain", "")])).smb, false);
+  // Disabling every Remote Desktop rule locks the admins out.
+  assert.equal(fwTasks(fwSteps(state, [FW_RULES[0]])).rdp, true);
+  assert.equal(fwTasks(fwSteps(state, [FW_RULES[0], 'Disable-NetFirewallRule -DisplayName "HQ-FS01 RDP from admin subnet"'])).rdp, false);
+  // Leaving the broad Remote Desktop rule on fails.
+  assert.equal(fwTasks(state).rdp, false);
+  // Disabling the legacy rule is not removing it.
+  assert.equal(fwTasks(fwSteps(state, ['Disable-NetFirewallRule -DisplayName "Legacy backup agent (old product, uninstalled)"'])).legacy, false);
+  // Exporting after a change is too late.
+  const late = fwSteps(state, [FW_PROFILES[0], ...FW_EXPORT]);
+  assert.equal(fwTasks(late).export, false);
+  assert.equal(fwTasks(fwSteps(state, FW_EXPORT)).export, true);
+});
+
+test("firewall: a GPO is only delivered after Save-NetGPO and gpupdate, and the active store shows it", () => {
+  const state = findSimProject(...FW_PROJECT)!.machine.create();
+  assert.match(run(state, "ps", 'Set-NetFirewallProfile -Profile Domain -LogBlocked True -GPOSession $gpo').text, /session is not open/);
+  assert.match(run(state, "ps", 'Open-NetGPO -PolicyStore "nonsense"').text, /not valid|^$/);
+  const authored = fwSteps(state, FW_POLICY.slice(0, 4));
+  assert.equal(fwTasks(authored).gpo, false);
+  const updatedUnsaved = fwSteps(authored, ["gpupdate /force"]);
+  assert.equal(fwTasks(updatedUnsaved).gpo, false);
+  const saved = fwSteps(authored, ["Save-NetGPO -GPOSession $gpo"]);
+  assert.equal(fwTasks(saved).gpo, false);
+  const applied = fwSteps(saved, ["gpupdate /force"]);
+  assert.equal(fwTasks(applied).gpo, true);
+  assert.equal(fwTasks(applied).active, false);
+  assert.match(run(applied, "ps", "gpupdate /force").text, /Computer Policy update has completed successfully/);
+  const active = run(applied, "ps", FW_VERIFY[0]);
+  assert.match(active.text, /SMB from staff\s+Inbound\s+Allow/);
+  assert.match(active.text, /RDP from admin subnet\s+Inbound\s+Allow/);
+  assert.equal(fwTasks(active.state).active, true);
+  // The same policy with no admin rule is the listed mistake.
+  const noAdmin = fwSteps(state, [FW_POLICY[0], FW_POLICY[1], FW_POLICY[3], ...FW_POLICY.slice(4)]);
+  assert.equal(fwTasks(noAdmin).gpo, false);
+  // A block-all rule in the GPO fails too.
+  const blockAll = fwSteps(state, [...FW_POLICY.slice(0, 4), 'New-NetFirewallRule -DisplayName "Block all" -Direction Inbound -Action Block -GPOSession $gpo', ...FW_POLICY.slice(4)]);
+  assert.equal(fwTasks(blockAll).gpo, false);
+  // A GPO without dropped-packet logging fails.
+  const noLog = fwSteps(state, [FW_POLICY[0], FW_POLICY[1], FW_POLICY[2], ...FW_POLICY.slice(4)]);
+  assert.equal(fwTasks(noLog).gpo, false);
+});
+
+test("firewall: netsh export writes a file and import restores the configuration", () => {
+  const state = findSimProject(...FW_PROJECT)!.machine.create();
+  const exported = run(state, "ps", FW_EXPORT[0]);
+  assert.match(exported.text, /Ok\./);
+  assert.ok(lookup(exported.state.fs, "C:\\Backup\\before.wfw").node);
+  assert.match(run(state, "ps", 'netsh advfirewall export "C:\\Nowhere\\x.wfw"').text, /cannot find the path/);
+  assert.match(run(state, "ps", 'netsh advfirewall import "C:\\Backup\\missing.wfw"').text, /cannot find the file/);
+  const changed = fwSteps(exported.state, [...FW_PROFILES, ...FW_RULES]);
+  const restored = run(changed, "ps", 'netsh advfirewall import "C:\\Backup\\before.wfw"').state;
+  assert.match(run(restored, "ps", "Get-NetFirewallProfile | Select-Object Name, Enabled").text, /Public\s+False/);
+  assert.match(run(restored, "ps", "Get-NetFirewallRule | Select-Object DisplayName").text, /Legacy backup agent/);
+});
+
+test("firewall: a learner completing every part finishes the project and keeps it after a reload", () => {
+  const done = fwSteps(findSimProject(...FW_PROJECT)!.machine.create(), [...FW_EXPORT, ...FW_PROFILES, ...FW_RULES, ...FW_POLICY, ...FW_VERIFY]);
+  assert.deepEqual(Object.values(fwTasks(done)), [true, true, true, true, true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(fwTasks(reloaded)), [true, true, true, true, true, true, true, true]);
+  assert.match(run(reloaded, "ps", "Get-NetFirewallProfile | Select-Object Name, LogBlocked").text, /Public\s+True/);
+});
