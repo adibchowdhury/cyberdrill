@@ -16,6 +16,7 @@ import "./drift/tests";
 import "./segment/tests";
 import "./byod/tests";
 import "./wifi/tests";
+import "./logreview/tests";
 import "./protocols/tests";
 import "./image/tests";
 import "./harden/tests";
