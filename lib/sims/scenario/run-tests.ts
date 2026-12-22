@@ -363,30 +363,6 @@ test("Database server lab: the mistakes the lessons warn about are rejected", ()
   assert.equal(isCorrect(part("maintenance"), ["a", "b", "c", "d", "e"]), false);
 });
 
-test("Authentication failure lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "windows-authentication", "trace-an-authentication-failure")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // The correct answers are accepted.
-  assert.equal(isCorrect(part("protocol"), "a"), true);
-  assert.equal(isCorrect(part("step"), "a"), true);
-  assert.equal(isCorrect(part("causes"), { c18: "pw", c25: "skew", c7: "spn" }), true);
-  assert.equal(isCorrect(part("ruledout"), ["a", "b", "c", "e"]), true);
-  assert.equal(isCorrect(part("order"), ["client", "dc", "acct", "fix", "purge"]), true);
-  assert.equal(isCorrect(part("fix"), "a"), true);
-  assert.equal(isCorrect(part("confirm"), "a"), true);
-  // NTLM guesses, a wrong flow step, ruling out the password change and mixed-up codes are wrong.
-  assert.equal(isCorrect(part("protocol"), "d"), false);
-  assert.equal(isCorrect(part("step"), "c"), false);
-  assert.equal(isCorrect(part("ruledout"), ["a", "b", "c", "d", "e"]), false);
-  assert.equal(isCorrect(part("causes"), { c18: "skew", c25: "pw", c7: "spn" }), false);
-  // Fixing before reading the evidence, resetting again and using an IP address are wrong.
-  assert.equal(isCorrect(part("order"), ["fix", "client", "dc", "acct", "purge"]), false);
-  assert.equal(isCorrect(part("fix"), "b"), false);
-  assert.equal(isCorrect(part("fix"), "c"), false);
-  assert.equal(isCorrect(part("confirm"), "c"), false);
-});
-
 test("cluster quorum lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "software-defined-datacenter-s2d-and-azure-local", "recover-from-lost-cluster-quorum")!;
   assert.ok(project);

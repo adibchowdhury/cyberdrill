@@ -23,6 +23,7 @@ import { createHvHost } from "./machines/hv-host";
 import { createClusterNode } from "./machines/cluster-node";
 import { createIscsiFileServer } from "./machines/iscsi-file-server";
 import { createBackupServer } from "./machines/backup-server";
+import { createAuthServer, ROTATED_PASSWORD, OLD_PASSWORD } from "./machines/auth-server";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
@@ -7308,4 +7309,214 @@ test("endpoint management: a learner completing every part finishes the project 
   const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
   assert.deepEqual(Object.values(cmTasks(reloaded)), [true, true, true, true, true]);
   assert.match(run(reloaded, "ps", "Get-CMApplicationDeployment").text, /Pilot - IT PCs\s+Required\s+1\s+1/);
+});
+
+// ---- Trace an Authentication Failure (module 50) ----
+
+const AUTH_PROJECT = ["windows-administration", "windows-security-administration", "windows-authentication", "trace-an-authentication-failure"] as const;
+const authTasks = (state: MachineState) => taskStates(findSimProject(...AUTH_PROJECT)!, state);
+const authStart = () => createAuthServer(now);
+const AUTH_DC_LOG = "Get-WinEvent -ComputerName HQ-DC01 -FilterHashtable @{LogName='Security'; Id=4768,4769,4771; StartTime=(Get-Date).AddHours(-96)} | Where-Object { $_.Message -match 'svc-backup' } | Select-Object TimeCreated, Id, Message -First 8";
+const AUTH_FS_LOG = "Get-WinEvent -ComputerName HQ-FS01 -FilterHashtable @{LogName='Security'; Id=4624} | Where-Object { $_.Message -match 'svc-backup' }";
+const AUTH_RULE_OUT = ["Get-ADUser svc-backup -Properties LockedOut, Enabled, PasswordExpired, PasswordLastSet", "setspn -L HQ-FS01", "setspn -X", "w32tm /stripchart /computer:HQ-DC01 /samples:1 /dataonly"];
+const AUTH_FIX = `schtasks /change /tn "Nightly-Backup" /ru CORP\\svc-backup /rp ${ROTATED_PASSWORD}`;
+const AUTH_RUN = "Start-ScheduledTask -TaskName Nightly-Backup";
+const AUTH_NOTES = 'Set-Content -Path C:\\IT\\INC-2046-notes.txt -Value "INC-2046: svc-backup uses Kerberos to HQ-FS01 by name. The AS exchange failed with event 4771 failure code 0x18 on HQ-DC01 because the Nightly-Backup task still held the old password after the rotation. Account, SPNs and clock were clean. Fixed by saving the current password in the task, then ran it: 4768, 4769 and a type 3 Kerberos 4624 on HQ-FS01."';
+const AUTH_ALL = [AUTH_DC_LOG, AUTH_FS_LOG, ...AUTH_RULE_OUT, AUTH_FIX, AUTH_RUN, AUTH_NOTES];
+const authRun = (state: MachineState, lines: string[]) => lines.reduce((current, line) => run(current, "ps", line).state, state);
+
+test("the authentication project starts with the task failing and nothing done", () => {
+  const state = authStart();
+  assert.equal(findSimProject(...AUTH_PROJECT)?.machine.id, "auth-backup-server");
+  assert.equal(Object.values(authTasks(state)).some(Boolean), false);
+  assert.equal(state.hostname, "HQ-BK01");
+  assert.match(run(state, "ps", "Get-ScheduledTaskInfo -TaskName Nightly-Backup").text, /LastTaskResult\s+: 2147943726/);
+  assert.match(run(state, "ps", "Get-Content C:\\IT\\Password-Rotation.txt").text, /Do not reset the password again/);
+  assert.match(run(state, "cmd", "type C:\\Scripts\\Nightly-Backup.cmd").text, /HQ-FS01\.corp\.example\.com/);
+});
+
+test("Get-WinEvent reads the Security log of each computer, filtered and piped", () => {
+  const state = authStart();
+  const dc = run(state, "ps", AUTH_DC_LOG);
+  assert.match(dc.text, /4771/);
+  assert.match(dc.text, /Failure Code: 0x18/);
+  assert.equal((dc.text.match(/Kerberos pre-authentication failed/g) ?? []).length, 3);
+  assert.doesNotMatch(dc.text, /jlee/);
+  assert.equal(authTasks(dc.state).step, true);
+  assert.equal(authTasks(dc.state).protocol, false);
+  const fs = run(state, "ps", AUTH_FS_LOG);
+  assert.match(fs.text, /Authentication Package: Kerberos/);
+  assert.match(fs.text, /Logon Type: 3/);
+  assert.equal(authTasks(fs.state).protocol, true);
+  // The local log of HQ-BK01 has the failed batch logons (type 4), the unknown computer is an RPC error.
+  assert.match(run(state, "ps", "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} | Where-Object { $_.Message -match 'svc-backup' }").text, /Logon Type: 4[\s\S]*Sub Status: 0xC000006A/);
+  assert.match(run(state, "ps", "Get-WinEvent -ComputerName HQ-NOPE -LogName Security").text, /RPC server is unavailable/);
+  assert.match(run(state, "ps", "Get-WinEvent -ComputerName HQ-DC01 -FilterHashtable @{LogName='Security'; Id=4740}").text, /No events were found/);
+  // The password rotation shows up as a 4724 and is older than every failure.
+  assert.match(run(state, "ps", "Get-WinEvent -ComputerName HQ-DC01 -FilterHashtable @{LogName='Security'; Id=4724}").text, /priya\.admin/);
+});
+
+test("the checks of the account, SPNs, clock and secure channel are real commands and are remembered", () => {
+  const state = authStart();
+  const account = run(state, "ps", AUTH_RULE_OUT[0]);
+  assert.match(account.text, /LockedOut\s+: False/);
+  assert.match(account.text, /PasswordExpired\s+: False/);
+  assert.match(account.text, /PasswordLastSet\s+: /);
+  assert.match(run(state, "ps", "Get-ADUser nobody").text, /Cannot find an object with identity: 'nobody'/);
+  const spns = run(state, "cmd", "setspn -L HQ-FS01");
+  assert.match(spns.text, /CN=HQ-FS01,OU=Servers,DC=corp,DC=example,DC=com/);
+  assert.match(spns.text, /cifs\/HQ-FS01\.corp\.example\.com/);
+  assert.match(run(state, "cmd", "setspn -F -X").text, /Checking forest[\s\S]*found 0 groups of duplicate SPNs/);
+  assert.match(run(state, "cmd", "setspn -L nobody").text, /Cannot find account nobody/);
+  assert.match(run(state, "cmd", "w32tm /stripchart /computer:HQ-DC01 /samples:1 /dataonly").text, /\+00\.0021000s/);
+  assert.match(run(state, "cmd", "nltest /dsgetdc:corp.example.com").text, /DC: \\\\HQ-DC01\.corp\.example\.com/);
+  assert.match(run(state, "cmd", "nltest /sc_verify:corp.example.com").text, /NERR_Success/);
+  assert.match(run(state, "ps", "Test-ComputerSecureChannel -Verbose").text, /True/);
+  assert.match(run(state, "ps", "Resolve-DnsName HQ-FS01.corp.example.com").text, /10\.10\.20\.20/);
+  const done = authRun(state, AUTH_RULE_OUT);
+  assert.equal(authTasks(done).ruledout, true);
+  assert.equal(authTasks(authRun(state, AUTH_RULE_OUT.slice(0, 3))).ruledout, false);
+});
+
+test("klist and a share listing show Kerberos by name and NTLM by IP address", () => {
+  let state = authStart();
+  assert.match(run(state, "cmd", "klist").text, /Cached Tickets: \(2\)[\s\S]*krbtgt\/CORP\.EXAMPLE\.COM/);
+  state = run(state, "cmd", "klist purge").state;
+  assert.match(run(state, "cmd", "klist").text, /Cached Tickets: \(0\)/);
+  const named = run(state, "cmd", "dir \\\\HQ-FS01.corp.example.com\\Backups");
+  assert.match(named.text, /Directory of \\\\HQ-FS01\.corp\.example\.com\\Backups/);
+  const after = run(named.state, "cmd", "klist").text;
+  assert.match(after, /Server: cifs\/HQ-FS01\.corp\.example\.com @ CORP\.EXAMPLE\.COM/);
+  assert.match(after, /Server: krbtgt\/CORP\.EXAMPLE\.COM/);
+  assert.match(run(named.state, "ps", "Get-WinEvent -ComputerName HQ-FS01 -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 1").text, /Account Name: Administrator[\s\S]*Authentication Package: Kerberos/);
+  const byIp = run(state, "cmd", "dir \\\\10.10.20.20\\Backups");
+  assert.match(byIp.text, /Directory of \\\\10\.10\.20\.20\\Backups/);
+  assert.match(run(byIp.state, "ps", "Get-WinEvent -ComputerName HQ-FS01 -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 1").text, /Account Name: Administrator[\s\S]*Authentication Package: NTLM/);
+  assert.match(run(byIp.state, "ps", "Get-WinEvent -ComputerName HQ-DC01 -FilterHashtable @{LogName='Security'; Id=4776} -MaxEvents 1").text, /Logon Account: Administrator/);
+  assert.match(run(state, "cmd", "dir \\\\HQ-NOPE\\Backups").text, /network path was not found/);
+});
+
+test("a learner who traces the failure and fixes the saved password passes every task", () => {
+  const done = authRun(authStart(), AUTH_ALL);
+  assert.deepEqual(authTasks(done), { step: true, protocol: true, ruledout: true, fix: true, confirm: true, record: true });
+  assert.match(run(done, "ps", "Get-ScheduledTaskInfo -TaskName Nightly-Backup").text, /LastTaskResult\s+: 0/);
+  const trail = run(done, "ps", "Get-WinEvent -ComputerName HQ-DC01 -FilterHashtable @{LogName='Security'; Id=4768,4769,4771} -MaxEvents 2").text;
+  assert.match(trail, /cifs\/HQ-FS01\.corp\.example\.com/);
+  assert.match(run(done, "ps", "Get-WinEvent -ComputerName HQ-FS01 -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 1").text, /svc-backup[\s\S]*Kerberos/);
+  // The three original failures are still in the log, and the password was not touched.
+  assert.equal((run(done, "ps", AUTH_DC_LOG).text.match(/Kerberos pre-authentication failed/g) ?? []).length, 3);
+  // schtasks /run does the same as Start-ScheduledTask, and Set-ScheduledTask can save the password too.
+  const viaCmd = run(authRun(authStart(), [AUTH_FIX]), "cmd", "schtasks /run /tn Nightly-Backup");
+  assert.match(viaCmd.text, /Attempted to run/);
+  assert.equal(viaCmd.state.auth!.lastRun!.ok, true);
+  const viaPs = authRun(authStart(), [`Set-ScheduledTask -TaskName Nightly-Backup -User CORP\\svc-backup -Password '${ROTATED_PASSWORD}'`, AUTH_RUN]);
+  assert.equal(viaPs.auth!.lastRun!.protocol, "Kerberos");
+});
+
+test("running the task before the fix fails at the first step and writes the same 4771 again", () => {
+  const failed = authRun(authStart(), [AUTH_RUN]);
+  assert.equal(failed.auth!.lastRun!.ok, false);
+  assert.equal(failed.tasks![0].lastResult, 0x8007052e);
+  assert.match(run(failed, "ps", "Get-WinEvent -ComputerName HQ-DC01 -FilterHashtable @{LogName='Security'; Id=4771} -MaxEvents 1").text, /svc-backup[\s\S]*0x18/);
+  // No service ticket request for the file server happened.
+  assert.doesNotMatch(run(failed, "ps", "Get-WinEvent -ComputerName HQ-DC01 -FilterHashtable @{LogName='Security'; Id=4769} -MaxEvents 1").text, /2026-03-15|3\/15\/2026/);
+  assert.equal(authTasks(failed).confirm, false);
+  // Saving the old password again, or a mistyped one, fixes nothing.
+  const typo = authRun(authStart(), [`schtasks /change /tn Nightly-Backup /ru CORP\\svc-backup /rp ${ROTATED_PASSWORD}x`, AUTH_RUN]);
+  assert.equal(authTasks(typo).confirm, false);
+  assert.equal(authTasks(typo).fix, false);
+  const old = authRun(authStart(), [`schtasks /change /tn Nightly-Backup /ru CORP\\svc-backup /rp ${OLD_PASSWORD}`, AUTH_RUN]);
+  assert.equal(authTasks(old).confirm, false);
+  // A change without a new password is rejected, and an unknown task is left to the normal Task Scheduler.
+  assert.match(run(authStart(), "cmd", "schtasks /change /tn Nightly-Backup").text, /Specify at least one option/);
+});
+
+test("resetting the password again destroys the evidence and does not pass", () => {
+  const reset = authRun(authStart(), [`Set-ADAccountPassword -Identity svc-backup -Reset -NewPassword (ConvertTo-SecureString "Another-Pass-2026!" -AsPlainText -Force)`]);
+  // The task still holds the old password, so it still fails; saving the new one works but the evidence is gone.
+  assert.equal(authRun(reset, [AUTH_RUN]).auth!.lastRun!.ok, false);
+  const fixedTask = authRun(reset, ["schtasks /change /tn Nightly-Backup /ru CORP\\svc-backup /rp Another-Pass-2026!", AUTH_RUN]);
+  assert.equal(fixedTask.auth!.lastRun!.ok, true);
+  assert.equal(authTasks(fixedTask).fix, false);
+  assert.equal(authTasks(fixedTask).confirm, false);
+  assert.match(run(authStart(), "ps", "Set-ADAccountPassword svc-backup -Reset -NewPassword (ConvertTo-SecureString 'weak' -AsPlainText -Force)").text, /does not meet the length, complexity/);
+});
+
+test("an IP address makes the job work through NTLM and does not pass", () => {
+  let state = authRun(authStart(), [AUTH_FIX]);
+  state = authRun(state, ['Set-Content -Path C:\\Scripts\\Nightly-Backup.cmd -Value "robocopy D:\\Data \\\\10.10.20.20\\Backups\\HQ-BK01 /MIR"', AUTH_RUN]);
+  assert.equal(state.auth!.lastRun!.ok, true);
+  assert.equal(state.auth!.lastRun!.protocol, "NTLM");
+  assert.match(run(state, "ps", "Get-WinEvent -ComputerName HQ-FS01 -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 1").text, /svc-backup[\s\S]*NTLM/);
+  assert.match(run(state, "ps", "Get-WinEvent -ComputerName HQ-DC01 -FilterHashtable @{LogName='Security'; Id=4776} -MaxEvents 1").text, /svc-backup/);
+  assert.equal(authTasks(state).fix, false);
+  assert.equal(authTasks(state).confirm, false);
+});
+
+test("a second cifs SPN on svc-backup breaks the ticket; setspn -S refuses it and setspn -D removes it", () => {
+  const spn = "cifs/HQ-FS01.corp.example.com";
+  assert.match(run(authStart(), "cmd", `setspn -S ${spn} CORP\\svc-backup`).text, /Duplicate SPN found, aborting operation!/);
+  let state = authRun(authStart(), [AUTH_FIX]);
+  state = run(state, "cmd", `setspn -A ${spn} CORP\\svc-backup`).state;
+  assert.match(run(state, "cmd", "setspn -X").text, /found 1 groups of duplicate SPNs/);
+  assert.match(run(state, "cmd", "setspn -X").text, /CN=svc-backup,OU=Service Accounts/);
+  state = authRun(state, [AUTH_RUN]);
+  assert.equal(state.auth!.lastRun!.ok, false);
+  assert.equal(state.tasks![0].lastResult, 16);
+  assert.match(run(state, "ps", "Get-WinEvent -ComputerName HQ-FS01 -FilterHashtable @{LogName='Security'; Id=4625} -MaxEvents 1").text, /KRB_AP_ERR_MODIFIED/);
+  assert.equal(authTasks(state).fix, false);
+  const cleaned = run(state, "cmd", `setspn -D ${spn} CORP\\svc-backup`).state;
+  assert.equal(run(cleaned, "cmd", "setspn -X").text.includes("found 0 groups"), true);
+  const rerun = authRun(cleaned, [AUTH_RUN]);
+  assert.equal(authTasks(rerun).confirm, true);
+});
+
+test("clock skew and a locked or disabled account fail with their own codes", () => {
+  const fixedPassword = authRun(authStart(), [AUTH_FIX]);
+  const skewed = structuredClone(fixedPassword);
+  skewed.auth!.clockOffset = 900;
+  const afterSkew = authRun(skewed, [AUTH_RUN]);
+  assert.equal(afterSkew.auth!.lastRun!.ok, false);
+  assert.match(run(afterSkew, "ps", "Get-WinEvent -ComputerName HQ-DC01 -FilterHashtable @{LogName='Security'; Id=4768} -MaxEvents 1").text, /0x25/);
+  assert.match(run(skewed, "cmd", "w32tm /stripchart /computer:HQ-DC01 /samples:1").text, /\+900\.0000000s/);
+  assert.equal(run(skewed, "cmd", "w32tm /resync").state.auth!.clockOffset, 0);
+  const locked = structuredClone(fixedPassword);
+  locked.auth!.accounts.find((item) => item.sam === "svc-backup")!.lockedOut = true;
+  const afterLock = authRun(locked, [AUTH_RUN]);
+  assert.match(run(afterLock, "ps", "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} -MaxEvents 1").text, /Sub Status: 0xC0000234/);
+  assert.match(run(locked, "ps", "Get-ADUser svc-backup -Properties LockedOut").text, /LockedOut\s+: True/);
+  assert.equal(authTasks(afterLock).fix, false);
+  assert.equal(authTasks(authRun(afterLock, ["Unlock-ADAccount -Identity svc-backup", AUTH_RUN])).confirm, true);
+  const disabled = structuredClone(fixedPassword);
+  disabled.auth!.accounts.find((item) => item.sam === "svc-backup")!.enabled = false;
+  assert.match(run(authRun(disabled, [AUTH_RUN]), "ps", "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} -MaxEvents 1").text, /Sub Status: 0xC0000072/);
+  assert.equal(authTasks(authRun(disabled, ["Enable-ADAccount svc-backup", AUTH_RUN])).confirm, true);
+});
+
+test("net use with explicit credentials shows the wrong password and the right one", () => {
+  const state = authStart();
+  const bad = run(state, "cmd", `net use \\\\HQ-FS01.corp.example.com\\Backups /user:CORP\\svc-backup ${OLD_PASSWORD}`);
+  assert.match(bad.text, /System error 1326 has occurred[\s\S]*user name or password is incorrect/);
+  const good = run(state, "cmd", `net use \\\\HQ-FS01.corp.example.com\\Backups /user:CORP\\svc-backup ${ROTATED_PASSWORD}`);
+  assert.match(good.text, /completed successfully/);
+  assert.match(run(good.state, "ps", "Get-WinEvent -ComputerName HQ-FS01 -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 1").text, /svc-backup[\s\S]*Kerberos/);
+});
+
+test("the record needs the confirmed fix and the right words", () => {
+  const fixed = authRun(authStart(), [AUTH_FIX, AUTH_RUN]);
+  assert.equal(authTasks(fixed).confirm, true);
+  assert.equal(authTasks(fixed).record, false);
+  const vague = authRun(fixed, ['Set-Content -Path C:\\IT\\INC-2046-notes.txt -Value "Fixed it, backups work again now and everything is fine."']);
+  assert.equal(authTasks(vague).record, false);
+  assert.equal(authTasks(authRun(fixed, [AUTH_NOTES])).record, true);
+  assert.equal(authTasks(authRun(authStart(), [AUTH_NOTES])).record, false);
+});
+
+test("the authentication state survives being saved and loaded", () => {
+  const done = JSON.parse(JSON.stringify(authRun(authStart(), AUTH_ALL))) as MachineState;
+  assert.deepEqual(authTasks(done), { step: true, protocol: true, ruledout: true, fix: true, confirm: true, record: true });
+  const mid = JSON.parse(JSON.stringify(authRun(authStart(), [AUTH_DC_LOG, AUTH_FIX]))) as MachineState;
+  assert.equal(authTasks(mid).step, true);
+  assert.equal(authTasks(mid).fix, true);
+  assert.equal(authTasks(authRun(mid, [AUTH_RUN])).confirm, true);
 });

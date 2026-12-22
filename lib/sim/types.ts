@@ -887,6 +887,40 @@ export type BackupState = {
   restores: { version: string; source: string; target: string; permissions: boolean }[];
 };
 
+// Windows authentication on one computer of a small domain: the accounts and the SPNs they hold, the Security log events of
+// each computer, the tickets this session holds, and the saved password of the Nightly-Backup scheduled task. Only machines
+// with state.auth use it.
+export type AuthAccount = {
+  sam: string;
+  kind: "user" | "computer";
+  dn: string;
+  enabled: boolean;
+  lockedOut: boolean;
+  passwordExpired: boolean;
+  passwordLastSet: string;
+  password: string;
+  memberOf: string;
+  spns: string[];
+};
+export type AuthEvent = { time: string; computer: string; id: number; level: "Information" | "Audit Success" | "Audit Failure"; message: string };
+export type AuthTicket = { client: string; server: string; start: string };
+export type AuthState = {
+  domain: string;
+  accounts: AuthAccount[];
+  hosts: { name: string; ip: string }[];
+  events: AuthEvent[];
+  tickets: AuthTicket[];
+  // Seconds this computer's clock is ahead of (+) or behind (-) the domain controller.
+  clockOffset: number;
+  taskPassword: string;
+  // When svc-backup's password was last set before the learner started: a second reset changes it.
+  rotatedAt: string;
+  // What the learner has looked at, so the checks can tell an investigation from a guess.
+  seen: { dcFailures: boolean; fsLogons: boolean; account: boolean; spn: boolean; clock: boolean };
+  // The last run of the Nightly-Backup task: whether it worked and which protocol the file server logon used.
+  lastRun: { time: string; ok: boolean; protocol: "Kerberos" | "NTLM" | "none"; target: string } | null;
+};
+
 // Windows deployment on one server: Windows Deployment Services (image store, PXE answer policy, boot and install
 // images), the WIM files DISM can read, images mounted for servicing, the reference computer's disk and the test laptop.
 export type WimImage = {
@@ -1052,6 +1086,7 @@ export type MachineState = {
   cluster?: ClusterState;
   iscsi?: IscsiState;
   backup?: BackupState;
+  auth?: AuthState;
   forest?: ForestState;
   cm?: CmState;
   iis?: IisState;
