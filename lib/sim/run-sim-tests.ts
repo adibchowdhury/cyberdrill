@@ -8011,3 +8011,168 @@ test("ad cs: a learner completing every part finishes the project and keeps it a
   // Breaking something afterwards takes the scan task back.
   assert.equal(caTasks(caSteps(done, ["Set-CertTemplate -Name WebServer-Old -ManagerApproval $false -EnrollGroup 'Domain Users' -Eku ServerAuth,ClientAuth"])).scan, false);
 });
+
+// ---------------------------------------------------------------- account security (module 51)
+
+const ACCT_PROJECT = ["windows-administration", "windows-security-administration", "account-security", "secure-accounts-after-an-audit"] as const;
+const ACCT_PASSWORD = "Set-ADDefaultDomainPasswordPolicy -Identity harborline.local -MinPasswordLength 14 -ComplexityEnabled $true";
+const ACCT_LOCKOUT = "Set-ADDefaultDomainPasswordPolicy -Identity harborline.local -LockoutThreshold 10 -LockoutDuration 00:15:00 -LockoutObservationWindow 00:15:00";
+const ACCT_ADMINS = [
+  "New-ADOrganizationalUnit -Name 'Admin Accounts' -Path 'DC=harborline,DC=local'",
+  ...["dchen", "rortiz"].flatMap((sam) => [
+    `New-ADUser -Name adm-${sam} -SamAccountName adm-${sam} -Path 'OU=Admin Accounts,DC=harborline,DC=local' -AccountPassword (ConvertTo-SecureString 'Tr1cky-Admin-Passphrase!' -AsPlainText -Force) -Enabled $true`,
+    `Add-ADGroupMember -Identity 'Domain Admins' -Members adm-${sam}`,
+    `Remove-ADGroupMember -Identity 'Domain Admins' -Members ${sam} -Confirm:$false`,
+  ]),
+];
+const ACCT_GMSA = [
+  "Add-KdsRootKey -EffectiveTime (Get-Date).AddHours(-10)",
+  "New-ADGroup -Name BackupServers -GroupScope Global -GroupCategory Security -Path 'OU=Groups,OU=Harborline,DC=harborline,DC=local'",
+  "Add-ADGroupMember -Identity BackupServers -Members 'HQ-BK01$','HQ-BK02$'",
+  "New-ADServiceAccount -Name gmsa-backup -DNSHostName gmsa-backup.harborline.local -PrincipalsAllowedToRetrieveManagedPassword BackupServers",
+  "Install-ADServiceAccount -Identity gmsa-backup",
+];
+const ACCT_RETIRE = [
+  'sc.exe config BackupAgent obj= "HARBORLINE\\gmsa-backup$"',
+  "Remove-ADGroupMember -Identity 'Domain Admins' -Members svc-backup -Confirm:$false",
+  "Disable-ADAccount -Identity svc-backup",
+];
+const ACCT_PSO = [
+  "New-ADFineGrainedPasswordPolicy -Name AdminPSO -Precedence 10 -MinPasswordLength 20 -ComplexityEnabled $true -PasswordHistoryCount 24 -MinPasswordAge 1.00:00:00 -MaxPasswordAge 365.00:00:00 -LockoutThreshold 10 -LockoutDuration 00:15:00 -LockoutObservationWindow 00:15:00 -ReversibleEncryptionEnabled $false",
+  "Add-ADFineGrainedPasswordPolicySubject -Identity AdminPSO -Subjects 'Domain Admins'",
+];
+const ACCT_NOTE = 'Set-Content C:\\Reports\\changes.txt "Password minimum 14, lockout after 10 for 15 minutes. Admin accounts adm-dchen, adm-rortiz. gmsa-backup replaces svc-backup. AdminPSO 20 characters."';
+
+function acctSteps(state: MachineState, steps: string[]) {
+  let current = state;
+  for (const step of steps) {
+    const result = run(current, "ps", step);
+    assert.doesNotMatch(result.text, /\bFAILED\b|Cannot find|already exists|Key does not exist|constraint|must be/, `${step} -> ${result.text}`);
+    current = result.state;
+  }
+  return current;
+}
+
+function acctTasks(state: MachineState) {
+  const project = findSimProject(...ACCT_PROJECT)!;
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+test("account security project starts with weak policy and nothing done", () => {
+  const project = findSimProject(...ACCT_PROJECT)!;
+  assert.ok(project);
+  const state = project.machine.create();
+  assert.equal(state.hostname, "HQ-BK01");
+  assert.deepEqual(Object.values(acctTasks(state)), [false, false, false, false, false, false, false]);
+  const policy = run(state, "ps", "Get-ADDefaultDomainPasswordPolicy").text;
+  assert.match(policy, /MinPasswordLength\s+: 7/);
+  assert.match(policy, /LockoutThreshold\s+: 0/);
+  assert.match(run(state, "ps", "Search-ADAccount -LockedOut").text, /tbrooks\s+True/);
+  assert.match(run(state, "ps", "Get-ADUser -Filter 'PasswordNeverExpires -eq $true' -Properties PasswordNeverExpires | Select-Object SamAccountName, Enabled").text, /svc-backup\s+True/);
+});
+
+test("account security: password and lockout policy are validated and saved", () => {
+  const state = findSimProject(...ACCT_PROJECT)!.machine.create();
+  assert.match(run(state, "ps", "Set-ADDefaultDomainPasswordPolicy -MinPasswordLength 14").text, /missing mandatory parameters: Identity/);
+  assert.match(run(state, "ps", "Set-ADDefaultDomainPasswordPolicy -Identity other.example -MinPasswordLength 14").text, /Cannot find an object/);
+  assert.match(run(state, "ps", "Set-ADDefaultDomainPasswordPolicy -Identity harborline.local -LockoutDuration 00:10:00").text, /observation window must be less than or equal/);
+  const length = acctSteps(state, [ACCT_PASSWORD]);
+  assert.equal(acctTasks(length).password, true);
+  assert.equal(acctTasks(length).lockout, false);
+  assert.match(run(length, "ps", "Get-ADDefaultDomainPasswordPolicy").text, /MinPasswordLength\s+: 14/);
+  const locked = acctSteps(length, [ACCT_LOCKOUT]);
+  assert.equal(acctTasks(locked).lockout, true);
+  assert.match(run(locked, "ps", "Get-ADDefaultDomainPasswordPolicy").text, /LockoutDuration\s+: 00:15:00/);
+  // A threshold of 0 (never lock) and a weak length do not pass.
+  assert.equal(acctTasks(acctSteps(state, ["Set-ADDefaultDomainPasswordPolicy -Identity harborline.local -MinPasswordLength 10"])).password, false);
+  assert.equal(acctTasks(acctSteps(state, ["Set-ADDefaultDomainPasswordPolicy -Identity harborline.local -LockoutThreshold 0 -LockoutDuration 00:15:00 -LockoutObservationWindow 00:15:00"])).lockout, false);
+  // Unlocking the account does not fix the policy, and works.
+  const unlocked = acctSteps(state, ["Unlock-ADAccount -Identity tbrooks"]);
+  assert.doesNotMatch(run(unlocked, "ps", "Search-ADAccount -LockedOut").text, /tbrooks/);
+  assert.match(run(state, "ps", "Unlock-ADAccount -Identity nobody").text, /Cannot find an object/);
+});
+
+test("account security: admins need separate accounts and the daily ones leave Domain Admins", () => {
+  const state = findSimProject(...ACCT_PROJECT)!.machine.create();
+  const added = acctSteps(state, ACCT_ADMINS.slice(0, 4));
+  assert.equal(acctTasks(added).admins, false);
+  const done = acctSteps(state, ACCT_ADMINS);
+  assert.equal(acctTasks(done).admins, true);
+  // Making admin accounts but leaving the daily ones as Domain Admins is the audit finding, not the fix.
+  const both = acctSteps(state, [ACCT_ADMINS[0], ACCT_ADMINS[1], ACCT_ADMINS[2], ACCT_ADMINS[4], ACCT_ADMINS[5]]);
+  assert.equal(acctTasks(both).admins, false);
+});
+
+test("account security: a gMSA needs a usable KDS key, its group, and the server in that group", () => {
+  const state = findSimProject(...ACCT_PROJECT)!.machine.create();
+  const create = "New-ADServiceAccount -Name gmsa-backup -DNSHostName gmsa-backup.harborline.local -PrincipalsAllowedToRetrieveManagedPassword BackupServers";
+  const group = "New-ADGroup -Name BackupServers -GroupScope Global -GroupCategory Security -Path 'OU=Groups,OU=Harborline,DC=harborline,DC=local'";
+  const withGroup = acctSteps(state, [group]);
+  assert.match(run(withGroup, "ps", create).text, /Key does not exist/);
+  // A key created without back-dating is not valid for ten hours.
+  const fresh = run(withGroup, "ps", "Add-KdsRootKey");
+  assert.match(fresh.text, /Guid/);
+  assert.match(run(fresh.state, "ps", create).text, /Key does not exist/);
+  const keyed = acctSteps(withGroup, [ACCT_GMSA[0]]);
+  assert.match(run(keyed, "ps", "New-ADServiceAccount -Name gmsa-backup -PrincipalsAllowedToRetrieveManagedPassword BackupServers").text, /DNSHostName/);
+  assert.match(run(keyed, "ps", "New-ADServiceAccount -Name gmsa-backup -DNSHostName gmsa-backup.harborline.local -PrincipalsAllowedToRetrieveManagedPassword Nope").text, /Cannot find an object/);
+  const created = acctSteps(keyed, [create]);
+  assert.match(run(created, "ps", "Get-ADServiceAccount gmsa-backup").text, /SamAccountName\s+: gmsa-backup\$/);
+  // This server is not in the group yet: install is refused and the test says False.
+  assert.match(run(created, "ps", "Install-ADServiceAccount -Identity gmsa-backup").text, /Access is denied/);
+  assert.match(run(created, "ps", "Test-ADServiceAccount -Identity gmsa-backup").text, /False/);
+  const member = acctSteps(created, ["Add-ADGroupMember -Identity BackupServers -Members 'HQ-BK01$','HQ-BK02$'", "Install-ADServiceAccount -Identity gmsa-backup"]);
+  assert.match(run(member, "ps", "Test-ADServiceAccount -Identity gmsa-backup").text, /True/);
+  assert.equal(acctTasks(member).gmsa, true);
+  assert.match(run(created, "ps", "Add-ADGroupMember -Identity BackupServers -Members 'NOPE$'").text, /Cannot find an object/);
+  // Only one backup server in the group is not enough for the project.
+  const one = acctSteps(created, ["Add-ADGroupMember -Identity BackupServers -Members 'HQ-BK01$'", "Install-ADServiceAccount -Identity gmsa-backup"]);
+  assert.equal(acctTasks(one).gmsa, false);
+});
+
+test("account security: the service moves to the gMSA and svc-backup is retired", () => {
+  const state = findSimProject(...ACCT_PROJECT)!.machine.create();
+  assert.match(run(state, "ps", 'sc.exe config BackupAgent obj= "HARBORLINE\\gmsa-backup$"').text, /1057/);
+  assert.match(run(state, "ps", "sc.exe qc BackupAgent").text, /svc-backup/);
+  const ready = acctSteps(state, ACCT_GMSA);
+  const moved = acctSteps(ready, [ACCT_RETIRE[0]]);
+  assert.match(run(moved, "ps", "sc.exe qc BackupAgent").text, /gmsa-backup\$/);
+  // Moving the service while leaving svc-backup as a Domain Admin does not finish the task.
+  assert.equal(acctTasks(moved).retire, false);
+  const retired = acctSteps(moved, ACCT_RETIRE.slice(1));
+  assert.equal(acctTasks(retired).retire, true);
+});
+
+test("account security: fine-grained policies resolve by precedence and only take users and groups", () => {
+  let state = acctSteps(findSimProject(...ACCT_PROJECT)!.machine.create(), ACCT_ADMINS);
+  assert.match(run(state, "ps", "New-ADFineGrainedPasswordPolicy -Name Weak -MinPasswordLength 20").text, /missing mandatory parameters: Precedence/);
+  assert.match(run(state, "ps", "Add-ADFineGrainedPasswordPolicySubject -Identity Nope -Subjects 'Domain Admins'").text, /Cannot find an object/);
+  state = acctSteps(state, [ACCT_PSO[0]]);
+  assert.match(run(state, "ps", ACCT_PSO[0]).text, /already exists/);
+  assert.match(run(state, "ps", "Add-ADFineGrainedPasswordPolicySubject -Identity AdminPSO -Subjects 'OU=Admin Accounts,DC=harborline,DC=local'").text, /organizational unit/);
+  assert.match(run(state, "ps", "Add-ADFineGrainedPasswordPolicySubject -Identity AdminPSO -Subjects BackupServers").text, /Cannot find|global security/);
+  // No subject yet: the admin falls back to the domain policy and nothing is returned.
+  assert.equal(run(state, "ps", "Get-ADUserResultantPasswordPolicy -Identity adm-dchen").text.trim(), "");
+  assert.equal(acctTasks(state).pso, false);
+  state = acctSteps(state, [ACCT_PSO[1]]);
+  assert.match(run(state, "ps", "Get-ADUserResultantPasswordPolicy -Identity adm-dchen").text, /MinPasswordLength\s+: 20/);
+  assert.equal(acctTasks(state).pso, true);
+  // A policy with only the length set keeps the weak defaults (no lockout) and fails.
+  const lengthOnly = acctSteps(acctSteps(findSimProject(...ACCT_PROJECT)!.machine.create(), ACCT_ADMINS), ["New-ADFineGrainedPasswordPolicy -Name AdminPSO -Precedence 10 -MinPasswordLength 20", ACCT_PSO[1]]);
+  assert.equal(acctTasks(lengthOnly).pso, false);
+  // Direct assignment beats a group, whatever the precedence.
+  const direct = acctSteps(state, ["New-ADFineGrainedPasswordPolicy -Name Weaker -Precedence 1 -MinPasswordLength 8", "Add-ADFineGrainedPasswordPolicySubject -Identity Weaker -Subjects adm-dchen"]);
+  assert.match(run(direct, "ps", "Get-ADUserResultantPasswordPolicy adm-dchen").text, /Name\s+: Weaker/);
+  assert.match(run(direct, "ps", "Get-ADFineGrainedPasswordPolicy -Identity AdminPSO").text, /AppliesTo\s+: \{Domain Admins\}/);
+});
+
+test("account security: a learner completing every part finishes the project and keeps it after a reload", () => {
+  const done = acctSteps(findSimProject(...ACCT_PROJECT)!.machine.create(), [ACCT_PASSWORD, ACCT_LOCKOUT, ...ACCT_ADMINS, ...ACCT_GMSA, ...ACCT_RETIRE, ...ACCT_PSO, ACCT_NOTE]);
+  assert.deepEqual(Object.values(acctTasks(done)), [true, true, true, true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(acctTasks(reloaded)), [true, true, true, true, true, true, true]);
+  assert.match(run(reloaded, "ps", "Test-ADServiceAccount gmsa-backup").text, /True/);
+  // A note that leaves out the changes is not documentation.
+  const empty = acctSteps(done, ['Set-Content C:\\Reports\\changes.txt "done"']);
+  assert.equal(acctTasks(empty).document, false);
+});

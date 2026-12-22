@@ -827,6 +827,30 @@ export type CmItem = { name: string; script: string; expected: string };
 export type CmBaseline = { name: string; items: string[]; deployments: { collection: string; remediate: boolean }[] };
 export type CmState = { siteCode: string; nextCollection: number; devices: CmDevice[]; collections: CmCollection[]; apps: CmApp[]; deployments: CmDeployment[]; items: CmItem[]; baselines: CmBaseline[] };
 
+// Account security on a domain-joined admin server: domain and fine-grained password policy, the KDS root key and group
+// managed service accounts. Users and groups live in the directory. Only machines with state.acctsec use it.
+export type PasswordSettings = {
+  minLength: number;
+  complexity: boolean;
+  history: number;
+  minAgeMinutes: number;
+  maxAgeMinutes: number;
+  lockoutThreshold: number;
+  lockoutDurationMinutes: number;
+  lockoutWindowMinutes: number;
+  reversible: boolean;
+};
+export type AccountSecState = {
+  policy: PasswordSettings;
+  psos: (PasswordSettings & { name: string; precedence: number; subjects: string[] })[];
+  kds: { id: string; effectiveHours: number }[];
+  gmsas: { name: string; dnsHostName: string; principals: string[]; installed: boolean }[];
+  // Computer accounts in each group (lower-cased group name), which the user lists in the directory do not hold.
+  computerMembers: Record<string, string[]>;
+  locked: string[];
+  neverExpires: string[];
+};
+
 // Windows Server Update Services on the update server: target groups, how clients are assigned to them, the update catalog
 // and its approvals. Which computers have reported, and their group, come from the Group Policy each one has applied
 // (client-side targeting) or from the server's own assignments. Only machines with state.wsus use it.
@@ -1173,6 +1197,7 @@ export type MachineState = {
   fw?: FwState;
   wsus?: WsusState;
   adcs?: AdcsState;
+  acctsec?: AccountSecState;
   iis?: IisState;
 
   deploy?: DeployState;
