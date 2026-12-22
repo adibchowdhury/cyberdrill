@@ -477,6 +477,71 @@ export function WallBoard({ position, rotation = 0, size = [1.2, 0.8], color = "
   );
 }
 
+/** A sofa whose seat faces local +z. */
+export function Sofa({ position, rotation = 0, color = "#64748b", length = 1.9 }: { position: V3; rotation?: number; color?: string; length?: number }) {
+  return (
+    <group position={position} rotation-y={rotation}>
+      <RoundedBox args={[length, 0.4, 0.8]} radius={0.05} position={[0, 0.25, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color={color} roughness={0.95} />
+      </RoundedBox>
+      <RoundedBox args={[length, 0.5, 0.2]} radius={0.05} position={[0, 0.65, -0.3]} castShadow>
+        <meshStandardMaterial color={color} roughness={0.95} />
+      </RoundedBox>
+      {[-1, 1].map((side) => (
+        <RoundedBox key={side} args={[0.18, 0.3, 0.8]} radius={0.05} position={[(side * (length - 0.18)) / 2, 0.55, 0]} castShadow>
+          <meshStandardMaterial color={color} roughness={0.95} />
+        </RoundedBox>
+      ))}
+    </group>
+  );
+}
+
+export function CoffeeTable({ position, size = [1.0, 0.55] }: { position: V3; size?: [number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
+        <boxGeometry args={[size[0], 0.04, size[1]]} />
+        <meshStandardMaterial color={OAK} roughness={0.5} />
+      </mesh>
+      {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => (
+        <mesh key={`${sx}${sz}`} position={[sx * (size[0] / 2 - 0.05), 0.2, sz * (size[1] / 2 - 0.05)]}>
+          <boxGeometry args={[0.04, 0.4, 0.04]} />
+          <meshStandardMaterial color="#27272a" />
+        </mesh>
+      )))}
+    </group>
+  );
+}
+
+export function Rug({ position, size, color }: { position: V3; size: [number, number]; color: string }) {
+  return (
+    <mesh position={position} rotation-x={-Math.PI / 2} receiveShadow>
+      <planeGeometry args={size} />
+      <meshStandardMaterial color={color} roughness={1} />
+    </mesh>
+  );
+}
+
+export function Crate({ position, size = [0.5, 0.4, 0.4], rotation = 0 }: { position: V3; size?: V3; rotation?: number }) {
+  return (
+    <mesh position={[position[0], position[1] + size[1] / 2, position[2]]} rotation-y={rotation} castShadow receiveShadow>
+      <boxGeometry args={size} />
+      <meshStandardMaterial color="#b08a5a" roughness={0.9} />
+    </mesh>
+  );
+}
+
+/** A name plate on a wall. `rotation` turns its face: 0 faces +z, pi/2 faces +x. */
+export function Sign({ position, rotation = 0, text, width = 1.1 }: { position: V3; rotation?: number; text: string; width?: number }) {
+  const label = useTextTexture(text, "#f4f4f5", "#27272a", 320, 72, "bold 36px system-ui, sans-serif");
+  return (
+    <mesh position={position} rotation-y={rotation}>
+      <planeGeometry args={[width, width * (72 / 320)]} />
+      <meshBasicMaterial map={label} toneMapped={false} />
+    </mesh>
+  );
+}
+
 /* ---------- people ---------- */
 
 const FIGURE = "/models/agents/base_figure.glb";
@@ -515,18 +580,18 @@ export function Person({ position, rotation = 0, shirt = "#4f46e5", trousers = "
         <primitive object={model} scale={0.5} />
         {vest ? (
           <>
-            <mesh position={[0, 1.06, 0]} castShadow>
-              <boxGeometry args={[0.46, 0.36, 0.3]} />
+            <mesh position={[0, 0.9, 0]} castShadow>
+              <boxGeometry args={[0.56, 0.4, 0.38]} />
               <meshStandardMaterial color="#f97316" roughness={0.7} />
             </mesh>
             {[-1, 1].map((side) => (
-              <mesh key={side} position={[side * 0.12, 1.06, 0.152]}>
-                <boxGeometry args={[0.05, 0.36, 0.005]} />
+              <mesh key={side} position={[side * 0.14, 0.9, 0.192]}>
+                <boxGeometry args={[0.06, 0.4, 0.005]} />
                 <meshStandardMaterial color="#e5e7eb" emissive="#e5e7eb" emissiveIntensity={0.4} />
               </mesh>
             ))}
-            <mesh position={[0, 0.95, 0.152]}>
-              <boxGeometry args={[0.46, 0.04, 0.005]} />
+            <mesh position={[0, 0.84, 0.192]}>
+              <boxGeometry args={[0.56, 0.05, 0.005]} />
               <meshStandardMaterial color="#e5e7eb" emissive="#e5e7eb" emissiveIntensity={0.4} />
             </mesh>
           </>
@@ -647,7 +712,7 @@ export function FloatLabel({ position, text, color }: { position: V3; text: stri
   });
   return (
     <group ref={sprite} position={position}>
-      <sprite scale={[0.8, 0.2, 1]}>
+      <sprite scale={[1.1, 0.28, 1]}>
         <spriteMaterial map={texture} toneMapped={false} depthTest={false} />
       </sprite>
     </group>
@@ -665,8 +730,8 @@ export function SlotMarker({ id, position, active, onChoose, onHover }: { id: st
   });
   return (
     <group position={position}>
+      {/* a generous invisible target around the marker, so a drop does not have to be exact */}
       <mesh
-        ref={pulse}
         userData={{ slotHit: id }}
         onClick={(event: ThreeEvent<MouseEvent>) => {
           event.stopPropagation();
@@ -678,6 +743,10 @@ export function SlotMarker({ id, position, active, onChoose, onHover }: { id: st
         }}
         onPointerOut={() => onHover(null)}
       >
+        <sphereGeometry args={[0.5, 12, 8]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <mesh ref={pulse}>
         <sphereGeometry args={[0.2, 20, 14]} />
         <meshStandardMaterial color={active ? "#22c55e" : "#38bdf8"} emissive={active ? "#22c55e" : "#38bdf8"} emissiveIntensity={active ? 1.2 : 0.7} transparent opacity={active ? 0.65 : 0.45} depthWrite={false} />
       </mesh>

@@ -52,6 +52,8 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
   const stateRef = useRef(state);
   const stage = useRef<StageHandle>(null);
   const drag = useRef<{ id: string; sx: number; sy: number; moved: boolean } | null>(null);
+  /** A drag ends with a click on the tray button; that click must not pick the item up again. */
+  const justDragged = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -164,12 +166,15 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
     setGhost(null);
     setHoverSlot(null);
     if (!current || !current.moved) return; // a plain click is handled by onClick
+    justDragged.current = true;
+    window.setTimeout(() => (justDragged.current = false), 300);
     const slotId = stage.current?.pickSlot(event.clientX, event.clientY);
     if (slotId) place(current.id, slotId);
     else setMessage("Drop it on one of the glowing spots in the office.");
   };
 
   const arm = (id: string) => {
+    if (justDragged.current) return;
     const reason = gate(definition, stateRef.current, { type: "place", item: id, slot: "" });
     if (reason) {
       setMessage(reason);

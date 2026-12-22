@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute } from "three";
 import type { ReactNode } from "react";
 import type { Ref } from "react";
-import { Beacon, Chair, Desk, DoorLeaf, FilingCabinet, FloatLabel, Floor, Interactive, Monitor, Person, Plant, ServerRack, Sideboard, SlotMarker, Skirting, Stage, Wall, WallBoard, useTextTexture } from "@/components/scenes/kit3d";
+import { Beacon, Chair, CoffeeTable, Crate, Rug, Sign, Sofa, Desk, DoorLeaf, FilingCabinet, FloatLabel, Floor, Interactive, Monitor, Person, Plant, ServerRack, Sideboard, SlotMarker, Skirting, Stage, Wall, WallBoard, useTextTexture } from "@/components/scenes/kit3d";
 import type { StageHandle, V3 } from "@/components/scenes/kit3d";
 import { OFFICE_SCENE } from "@/lib/sims/cyber/office/scenario";
 import type { FindingKind } from "@/lib/sims/cyber/office/types";
@@ -51,14 +52,14 @@ const slotAt = (id: string): V3 => {
 
 /** A property tag on a string, for the CIA task. */
 function PropertyTag({ at, text, color }: { at: V3; text: string; color: string }) {
-  const label = useTextTexture(text, "#ffffff", color, 320, 112, "bold 40px system-ui, sans-serif");
+  const label = useTextTexture(text, "#ffffff", color, 320, 112, "bold 32px system-ui, sans-serif");
   return (
     <group position={at}>
       <mesh position={[0, -0.12, 0]}>
         <cylinderGeometry args={[0.004, 0.004, 0.3, 4]} />
         <meshBasicMaterial color="#e5e7eb" />
       </mesh>
-      <sprite position={[0, 0.05, 0]} scale={[0.72, 0.25, 1]}>
+      <sprite position={[0, 0.08, 0]} scale={[1.15, 0.4, 1]}>
         <spriteMaterial map={label} toneMapped={false} depthTest={false} />
       </sprite>
     </group>
@@ -70,6 +71,30 @@ const TAG_TEXT: Record<string, [string, string]> = {
   "tag-integrity": ["INTEGRITY", "#0891b2"],
   "tag-availability": ["AVAILABILITY", "#16a34a"],
 };
+
+/** What the camera sees: a patch of the floor, and two lines back to the lens. */
+function ViewCone() {
+  const geometry = useMemo(() => {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute([0.2, 0.03, 4.75, 6.6, 0.03, 4.3, 6.6, 0.03, 7.8], 3));
+    return g;
+  }, []);
+  const rays = useMemo(() => {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute([0.25, 2.35, 4.7, 6.6, 0.03, 4.3, 0.25, 2.35, 4.7, 6.6, 0.03, 7.8], 3));
+    return g;
+  }, []);
+  return (
+    <group>
+      <mesh geometry={geometry}>
+        <meshBasicMaterial color="#38bdf8" transparent opacity={0.18} depthWrite={false} side={DoubleSide} toneMapped={false} />
+      </mesh>
+      <lineSegments geometry={rays}>
+        <lineBasicMaterial color="#38bdf8" transparent opacity={0.55} toneMapped={false} />
+      </lineSegments>
+    </group>
+  );
+}
 
 function Led({ position, color = "#22c55e", size = 0.012 }: { position: V3; color?: string; size?: number }) {
   return (
@@ -119,13 +144,6 @@ function Safeguard({ id, slot }: { id: string; slot: string }) {
               <meshStandardMaterial color="#09090b" metalness={0.7} roughness={0.15} />
             </mesh>
             <Led position={[-0.02, 0.075, 0]} color="#ef4444" size={0.015} />
-          </group>
-          {/* its view of the lobby */}
-          <group position={[0.2, -0.05, 0]} rotation-y={-0.75}>
-            <mesh position={[2.6, -1.2, 0]} rotation-z={Math.PI / 2 - 0.42} scale={[1, 1, 0.9]}>
-              <coneGeometry args={[1.75, 5.2, 4, 1, true]} />
-              <meshBasicMaterial color="#38bdf8" transparent opacity={0.13} depthWrite={false} side={2} toneMapped={false} />
-            </mesh>
           </group>
         </group>
       );
@@ -419,6 +437,17 @@ export function OfficeScene3D(props: Props) {
       <Plant position={[0.55, 0, 4.7]} scale={0.8} />
       <WallBoard position={[0.06, 1.55, 7.4]} rotation={Math.PI / 2} size={[1.0, 0.7]} text="STAFF NOTICES" />
 
+      <Rug position={[2.6, 0.012, 6.6]} size={[3.2, 1.6]} color="#94a3b8" />
+      <Sofa position={[2.3, 0, 7.5]} rotation={Math.PI} color="#475569" />
+      <CoffeeTable position={[2.3, 0, 6.75]} />
+      <Sign position={[3.2, 2.0, 0.07]} text="HR OFFICE" />
+      <Sign position={[8.0, 2.0, 0.07]} text="FINANCE" />
+      <Sign position={[1.0, 1.6, 4.07]} text="RECEPTION" width={1.0} />
+      <Sign position={[7.07, 1.7, 4.8]} rotation={Math.PI / 2} text="SERVER CUPBOARD" width={1.1} />
+      <WallBoard position={[0.06, 1.6, 2.9]} rotation={Math.PI / 2} size={[0.8, 0.55]} color="#bfdbfe" />
+      <Crate position={[9.5, 0, 4.7]} size={[0.6, 0.5, 0.5]} />
+      <Crate position={[9.55, 0.5, 4.7]} size={[0.45, 0.35, 0.4]} rotation={0.3} />
+
       {/* ---- Server cupboard ---- */}
       {interactive(
         "server-rack",
@@ -456,10 +485,12 @@ export function OfficeScene3D(props: Props) {
         return info && info.accepts.includes("control") ? <Safeguard key={item} id={item} slot={slot} /> : null;
       })}
 
+      {placements.camera === "c-lobby" ? <ViewCone /> : null}
+
       {/* the learner's own findings, floating over what they logged */}
       {labelsOn.map(([id, kind]) => {
         const top = TOP[id];
-        return top ? <FloatLabel key={id} position={[top[0], top[1] + (pointAt.some((p) => p.id === id) ? 0.5 : 0.2), top[2]]} text={kind === "threat" ? "THREAT" : "WEAKNESS"} color={kind === "threat" ? "#b91c1c" : "#c2410c"} /> : null;
+        return top ? <FloatLabel key={id} position={[top[0], top[1] + 0.75, top[2]]} text={kind === "threat" ? "THREAT" : "WEAKNESS"} color={kind === "threat" ? "#b91c1c" : "#c2410c"} /> : null;
       })}
 
       {/* what to click next */}
