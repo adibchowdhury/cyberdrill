@@ -1,8 +1,8 @@
 # [cloud-writer] finished
-started: 2026-12-22T00:25:25Z
-updated: 2026-12-22T00:30:12Z
-finished: 2026-12-22T00:30:12Z
+started: 2026-12-22T01:25:20Z
+updated: 2026-12-22T01:37:27Z
+finished: 2026-12-22T01:37:27Z
 
-task: A-H8 rebuild
+task: A-H10 rebuild
 
-- 2026-12-22T00:30:12Z Opened #1361: A-H8 Estimate the Monthly Cost (hands-on).
+- 2026-12-22T01:37:27Z Opened #1377: A-H10 Onboard the New Starters (hands-on).
