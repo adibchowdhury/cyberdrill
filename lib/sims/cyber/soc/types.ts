@@ -5,8 +5,8 @@
  */
 export const SOC_STATE_VERSION = 1;
 
-export type SocTab = "siem" | "alerts" | "packets" | "endpoint" | "firewall" | "findings";
-export const SOC_TABS: SocTab[] = ["siem", "alerts", "packets", "endpoint", "firewall", "findings"];
+export type SocTab = "siem" | "alerts" | "packets" | "endpoint" | "firewall" | "ids" | "findings";
+export const SOC_TABS: SocTab[] = ["siem", "alerts", "packets", "endpoint", "firewall", "ids", "findings"];
 
 export type LogSource = "linux_auth" | "windows_security" | "firewall" | "proxy" | "dns" | "zeek_conn" | "zeek_ssl";
 
@@ -66,6 +66,24 @@ export type FwRule = { id: number; action: "allow" | "deny"; proto: "tcp" | "udp
 /** A packet the firewall test sends through the rule table. */
 export type Probe = { id: string; label: string; proto: "tcp" | "udp"; src: string; dst: string; port: number };
 
+/** A place a sensor can be connected, with the traffic that crosses it. */
+export type IdsPoint = { id: string; label: string; detail: string; mbps: number };
+/** Traffic the company needs the sensors to see, and the points where it can be seen. */
+export type IdsFlow = { id: string; label: string; points: string[] };
+export type IdsPriority = "low" | "medium" | "high";
+export type IdsMode = "alert" | "drop";
+export type IdsRule = { sid: number; msg: string; priority: IdsPriority; mode: IdsMode; note: string };
+/** Alerts one rule raised from one source during the one-day trial. */
+export type IdsGroup = { id: string; sid: number; src: string; dst: string; count: number; /** Seconds the alerts were spread over. */ span: number; /** True when the alerts show something that really happened. */ real: boolean };
+export type IdsNet = { id: string; label: string };
+export type IdsScenario = { sensorMbps: number; maxSensors: number; points: IdsPoint[]; flows: IdsFlow[]; rules: IdsRule[]; groups: IdsGroup[]; nets: IdsNet[] };
+
+export type IdsEntryKind = "disable" | "suppress" | "threshold" | "priority";
+/** One line of the tuning record: what changed, on which rule, and why. */
+export type IdsEntry = { id: number; kind: IdsEntryKind; sid: number; /** Source address or CIDR, for a suppression. */ ip: string; /** Seconds, for a threshold of one alert per source. */ seconds: number; level: IdsPriority; reason: string };
+export type IdsSensor = { point: string; method: "span" | "tap" };
+export type IdsState = { sensors: IdsSensor[]; mgmt: string; entries: IdsEntry[]; nextEntryId: number; modes: Record<number, IdsMode>; message: string; /** The tuning the learner last replayed the trial with. */ replaySig: string | null };
+
 export type SocScenario = {
   host: string;
   hostIp: string;
@@ -78,6 +96,8 @@ export type SocScenario = {
   probes: Probe[];
   /** Asset inventory the analyst can read for context. */
   assets: { ip: string; name: string; note: string }[];
+  /** Sensors and rule tuning, for the IDS project. */
+  ids?: IdsScenario;
 };
 
 export type SearchSummary = {
@@ -115,6 +135,8 @@ export type SocState = {
   findings: Findings;
   note: string;
   completedAt: string | null;
+  /** Sensor and tuning work. Only the IDS project has it. */
+  ids?: IdsState;
 };
 
 export type NewRule = Omit<FwRule, "id"> & { position?: number };
@@ -130,6 +152,12 @@ export type SocAction =
   | { type: "rule.add"; rule: NewRule }
   | { type: "rule.delete"; id: number }
   | { type: "rule.move"; id: number; direction: "up" | "down" }
+  | { type: "ids.sensor"; point: string; method: "span" | "tap" | null }
+  | { type: "ids.mgmt"; net: string }
+  | { type: "ids.mode"; sid: number; mode: IdsMode }
+  | { type: "ids.entry.add"; kind: IdsEntryKind; sid: number; ip?: string; seconds?: number; level?: IdsPriority; reason: string }
+  | { type: "ids.entry.remove"; id: number }
+  | { type: "ids.replay" }
   | { type: "finding.set"; field: keyof Findings; value: string }
   | { type: "note.set"; value: string }
   | { type: "ticket.submit"; at: string }

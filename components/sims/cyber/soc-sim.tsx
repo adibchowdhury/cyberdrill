@@ -8,6 +8,7 @@ import { applyAction, probeResults } from "@/lib/sims/cyber/soc/engine";
 import { followStream, filterPackets } from "@/lib/sims/cyber/soc/packets";
 import { createBrowserStore } from "@/lib/sims/cyber/soc/persistence";
 import { FIELDS, runQuery } from "@/lib/sims/cyber/soc/query";
+import { IdsPanel } from "./ids-panel";
 import { Mascot } from "@/components/brand/mascot";
 import { VERDICTS } from "@/lib/sims/cyber/soc/types";
 import type { FindingsForm, SocAction, SocProject, SocState, SocTab, Verdict } from "@/lib/sims/cyber/soc/types";
@@ -15,7 +16,7 @@ import { whenProgressReady } from "@/lib/progress/account";
 
 const store = createBrowserStore();
 
-const TAB_LABELS: Record<SocTab, string> = { siem: "SIEM search", alerts: "Alert queue", packets: "Packet capture", endpoint: "Endpoint", firewall: "Firewall rules", findings: "Findings" };
+const TAB_LABELS: Record<SocTab, string> = { siem: "SIEM search", alerts: "Alert queue", packets: "Packet capture", endpoint: "Endpoint", firewall: "Firewall rules", ids: "Sensors and rules", findings: "Findings" };
 const MAX_ROWS = 200;
 
 const field = "w-full rounded border border-line bg-background px-2 py-1.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -118,6 +119,7 @@ export function SocWorkbench({ definition, title, eyebrow, backHref }: { definit
             {loaded && state.tab === "packets" ? <Packets definition={definition} state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "endpoint" ? <Endpoint definition={definition} state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "firewall" ? <Firewall definition={definition} state={state} dispatch={dispatch} /> : null}
+            {loaded && state.tab === "ids" && definition.scenario.ids ? <IdsPanel definition={definition} state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "findings" ? <Findings definition={definition} state={state} dispatch={dispatch} /> : null}
           </div>
         </main>
