@@ -1,9 +1,7 @@
-# [lesson-writer] finished
-started: 2026-12-22T05:02:17Z
-updated: 2026-12-22T05:09:16Z
-finished: 2026-12-22T05:09:16Z
-task: Windows lessons check (all 101 modules already have lesson files)
+# [lesson-writer] working
+started: 2026-12-22T06:05:05Z
+updated: 2026-12-22T06:05:05Z
+task: Diagram for Windows module 16
 
-- 2026-12-22T05:02:17Z Started the run
-- 2026-12-22T05:02:17Z Picked module: "Windows module 100: Enterprise Migrations"; opened PR #1433
-- 2026-12-22T05:09:16Z Found module 100 and 101 lessons were already on main (my missing-file check was wrong); closed PR #1433 unmerged. No lesson work left.
+- 2026-12-22T06:05:05Z Started the run
+- 2026-12-22T06:05:05Z Took 3 open diagram layout requests; all five diagrams pass at 1280px and 375px on main, so declined them as already fixed
