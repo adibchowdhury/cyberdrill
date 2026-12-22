@@ -1,8 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-22T02:13:25Z
-updated: 2026-12-22T02:26:00Z
-finished: 2026-12-22T02:26:00Z
-task: L-H37 Share a Folder With Mixed Clients
+started: 2026-12-22T03:13:25Z
+updated: 2026-12-22T03:23:36Z
+finished: 2026-12-22T03:23:36Z
+task: L-H39 Harden a Fresh Server to a Baseline
 
-- 2026-12-22T02:26:00Z L-H37 built and pushed: https://github.com/adibchowdhury/cyberdrill/pull/1392
-- L-H31 (SSH) still deferred: needs a client and server pair. L-H39 next.
+- 2026-12-22T03:23:36Z L-H39 built and pushed: https://github.com/adibchowdhury/cyberdrill/pull/1411
