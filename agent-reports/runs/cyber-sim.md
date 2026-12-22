@@ -24,3 +24,9 @@ finished: 2026-12-22T02:57:37Z
 - C-H30 module 30, fix gaps in our logging (logging standard as settings, near-miss replay): #1400
 - Each removes its scenario lab entry. Both PRs touch the shared project index, so the second to merge needs a rebase. Only two items this run; C-H36 next.
 - Nothing for the owner.
+
+# [cyber-sim] 2026-12-22 did work
+started: 2026-12-22T05:13:40Z
+finished: 2026-12-22T05:33:24Z
+- C-P1 pilot (Cybersecurity module 1): built the shared isometric scene kit (`components/scenes/`, `lib/scenes/`) and rebuilt the project as an office scene (tag assets, log weaknesses and a threat, drag layered safeguards, report from state). PR #1437, ready for review. Screenshots under `agent-reports/screens/C-P1/`. Lint, test:sims, test:sim, test:diagrams and build pass.
+- Not covered yet: likelihood/impact risk ranking (lesson 3). Screen reader not tested with real software.
