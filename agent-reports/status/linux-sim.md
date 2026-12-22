@@ -1,7 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-22T06:14:16Z
-updated: 2026-12-22T06:20:26Z
-finished: 2026-12-22T06:20:26Z
-task: L-P1 Linux module 1: Pick a Distribution for a Small Office Server (pilot)
+started: 2026-12-22T10:18:42Z
+updated: 2026-12-22T10:18:42Z
+finished: 2026-12-22T10:18:42Z
+task: L-P1 round 2 (pilot)
 
-- 2026-12-22T06:20:26Z L-P1 formatted HTML report, report dialog, keyboard pass, screenshots looked at; marked ready: https://github.com/adibchowdhury/cyberdrill/pull/1436
+- 2026-12-22T10:18:42Z Tasks unlock one at a time, download report removed: https://github.com/adibchowdhury/cyberdrill/pull/1451
