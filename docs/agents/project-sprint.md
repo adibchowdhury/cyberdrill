@@ -25,11 +25,16 @@ A project is the learner doing the real job in something that looks and behaves 
 - **Length:** no fixed length. A project is as big as its module's content needs; advanced modules get longer, more complex projects.
 - **Tasks link to lessons.** Every task has a "Review lesson" link to the lesson that teaches it, so the learner sees the project uses what they just learned. (The owner likes this; keep it.)
 - **One task at a time.** Tasks unlock in order. Only the current task can be worked on; later tasks show as locked until the one before is done, and the scene or tools only respond to what the current task needs (or say "Finish the current task first"). The very first screen makes the first step obvious: the current task is highlighted and the thing to click or open is pointed out. Nothing is all-enabled at once; the owner was confused at first by that.
-- **Layout.** The ticket and task card stays on the right. Any second text panel (a briefing, an inspector, notes, a details card) goes on the **left** side, never beside the task card on the right. Keep the screen uncluttered: the scene, desktop or tool in the middle is the main thing.
+- **Layout (owner, 22 December 2026, after C-P1 round 3).** The ticket card (the request, the task list with lesson links, progress and the lynx) is on the **left**. The scene, desktop or tool takes the rest of the width; nothing on the right. Inside the scene, one compact **"TASK N OF M" card** holds the current task's instruction, the text of whatever the learner just clicked (the inspector), and the items for this task (tags, equipment, buttons). There is no separate inspector or tray card.
+- **Only what the current task needs is on screen.** Tags, equipment and buttons for other tasks are hidden, not shown greyed out: when task 1 uses property tags, only the tags show; the safeguards appear when the task that uses them starts.
+- **Numbered pins** point at the things to click and keep their number. They never turn into check marks.
+- **Drop onto the thing itself.** Tags and equipment are dragged onto the object in the scene (the machine, the cabinet, the door), which highlights while hovered, never onto a pin or a marker circle.
+- **Top bar:** "Back to learning path", the project title, "Next module" (always there, also before the project is finished) and "Start over". No Briefing button (the ticket card is the briefing) and no "simulation, not affiliated" line.
+- **Office scenes use the HackLynx office kit** (`components/scenes/hacklynx-office/`, the owner's chosen look): reuse it and extend it in its style for other places. **No people**, unless a task is about a person (C-P1's visitor); the owner does not want "lego figures".
 - **Feedback:** live. Tasks tick off as soon as they become true. When a learner seems stuck on a task for a while, the HackLynx lynx (`components/brand/mascot.tsx`) offers a hint that points the way without giving the answer. Mistakes get a gentle correction: the task stays unticked with a short note on why, no drama.
 - **No downloadable report for now** (owner, 22 December 2026). When every task is done the ticket shows as complete and the lynx celebrates (`<Mascot mood="celebrate" />`). Do not add a "Download report" button; remove it from projects you rework.
 - **Never** a page of dropdowns, radio buttons or text boxes standing in for the work, and no multiple-choice project. A real product's own settings dialog or rule table is fine inside the simulated tool, because that is what the real job looks like; a form that replaces the tool is not.
-- **Same honesty rules:** never fake a check, every task uses only what the module's lessons teach, no real systems, the "HackLynx simulation" label, keyboard and screen-reader access (scene objects are buttons with names, and every drag has a keyboard way to do it).
+- **Same honesty rules:** never fake a check, every task uses only what the module's lessons teach, no real systems, keyboard and screen-reader access (scene objects are buttons with names, and every drag has a keyboard way to do it).
 
 Where `docs/agents/path-simulators.md` or an agent's own file says otherwise, this file wins.
 
@@ -61,8 +66,10 @@ The isometric scene kit is shared. `cyber-sim` builds it as part of C-P1, in `co
    - Every task is checked from what the learner did in the simulation.
    - Hints from the lynx after the learner is stuck; gentle notes on mistakes.
    - Tasks unlock one at a time, the first step is obvious, and each task links its lesson.
-   - The task card is on the right; any second text panel is on the left.
-   - 3D scenes match the `/hq` and `/workplace` art style (no flat shapes), where the project has a scene.
+   - The ticket card is on the left; the current task, inspector text and this task's items are in one card inside the scene; nothing on the right.
+   - Only the current task's items are on screen; pins keep their numbers; tags and equipment drop onto the object itself.
+   - Top bar has Next module and Start over; no Briefing button or "not affiliated" line.
+   - Office scenes use the HackLynx office kit, with no people unless a task is about one.
    - No download report button.
    - Keyboard and screen reader can complete it.
    - Screenshots looked at and linked.
@@ -83,5 +90,9 @@ The owner liked the exercise and that every task links its lesson. Rework "Show 
 4. **Move the second text card to the left.** The task card stays on the right; the inspector or briefing card moves to the left side.
 
 Keep everything else that works: the tasks, checks, hints, lesson links and tests. Update the screenshots under `agent-reports/screens/C-P1-r2/`. Do not change the other pilot projects; the owner will review them next.
+
+### C-P1 office kit and round 3 (owner, 22 December 2026) — done in the owner's session
+
+The owner's office kit replaced the scene and the staff figures were removed (PR #1468), then the layout above was applied to C-P1 in the owner's session. `cyber-sim` does no more C-P1 work unless asked.
 
 When the owner has approved the pilot, the approved projects become the patterns for the rest of the rebuild, and this file will list the next items.
