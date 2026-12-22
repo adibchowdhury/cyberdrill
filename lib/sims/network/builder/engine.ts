@@ -15,6 +15,7 @@ export type StartDevice = {
   ifaces?: Record<string, Partial<Iface>>;
   gateway?: string;
   routes?: BDevice["routes"];
+  dyn?: BDevice["dyn"];
   ipv6Routing?: boolean;
   app?: BDevice["app"];
   /** Switches: VLANs that exist from the start, id to name (VLAN 1 always exists). */
@@ -44,6 +45,7 @@ export function makeDevice(spec: StartDevice, fixed: boolean): BDevice {
     ifaces,
     gateway: spec.gateway ?? "",
     routes: spec.routes ?? [],
+    ...(spec.dyn ? { dyn: structuredClone(spec.dyn) } : {}),
     vlans: spec.kind === "switch" ? { "1": "default", ...(spec.vlans ?? {}) } : {},
     session: { mode: "user", iface: null },
     ...(spec.ipv6Routing ? { ipv6Routing: true } : {}),

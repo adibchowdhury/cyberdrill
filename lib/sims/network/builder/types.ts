@@ -54,6 +54,16 @@ export type Iface = {
   channel?: { group: number; mode: "active" | "passive" | "on" };
   /** Switch ports: `speed` in Mb/s. Missing means the port's own speed (100 on Fast Ethernet, 1000 on Gigabit). */
   speed?: number;
+  /** Routers: `ip ospf hello-interval` and `ip ospf dead-interval` in seconds, and `ip ospf cost`. Unset means the OSPF default. */
+  ospfHello?: number;
+  ospfDead?: number;
+  ospfCost?: number;
+};
+
+/** Dynamic routing configured on a router: OSPF (area 0 only) and RIP. */
+export type DynConfig = {
+  ospf?: { pid: number; networks: { network: string; wildcard: string; area: string }[]; passive: string[] };
+  rip?: { version: 1 | 2; networks: string[]; passive: string[] };
 };
 
 export type PortSecurity = {
@@ -114,7 +124,7 @@ export type HostApp = {
   trustsIntermediate?: boolean;
 };
 
-export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan" | "config-arp-nac";
+export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan" | "config-arp-nac" | "config-router";
 // A session on an `interface range` keeps its ports in `session.iface`, joined with commas.
 
 export type BDevice = {
@@ -135,6 +145,8 @@ export type BDevice = {
   session: { mode: CliMode; iface: string | null };
   /** Routers and firewalls: `ipv6 unicast-routing` is on, so they forward IPv6 and send Router Advertisements. */
   ipv6Routing?: boolean;
+  /** Routers: OSPF and RIP configuration. */
+  dyn?: DynConfig;
   /** Services and certificates on a Windows host (projects that test application protocols). */
   app?: HostApp;
   /** Switches: the bridge MAC address used in the spanning tree election, such as `00a0.c900.0105`. */

@@ -1,5 +1,6 @@
 import { formatIp, networkOf, parseIp, prefixOf } from "../addressing";
 import { isHost, isL3, needsCable, portsOf } from "./catalog";
+import { dynamicRoutes } from "./dynroute";
 import { arpPasses, deniedDevices } from "./security";
 import { effectiveCfg, lagBlocks } from "./lag";
 import { inStorm, isErrDisabled, macOf, stpBlocks } from "./stp";
@@ -216,10 +217,12 @@ export function send(state: BuilderState, fromId: string, dst: number, ttl = 128
         nextIp = gw;
       } else {
         // Router or firewall: longest matching static route, resolved to a connected next hop.
-        const candidates = at.routes
-          .map((route) => ({ route, net: parseIp(route.network), prefix: prefixOf(route.mask) ?? (route.mask === "0.0.0.0" ? 0 : null), next: parseIp(route.next) }))
+        const statics = at.routes.map((route) => ({ net: parseIp(route.network), prefix: prefixOf(route.mask) ?? (route.mask === "0.0.0.0" ? 0 : null), next: parseIp(route.next), distance: 1, metric: 0 }));
+        const learned = dynamicRoutes(state, at.id).map((route) => ({ net: route.network as number | null, prefix: route.prefix as number | null, next: parseIp(route.next), distance: route.distance, metric: route.metric }));
+        // The longest prefix wins; between equal prefixes the lower administrative distance (static 1, OSPF 110, RIP 120) wins.
+        const candidates = [...statics, ...learned]
           .filter((item) => item.net !== null && item.prefix !== null && item.next !== null && networkOf(target, item.prefix!) === networkOf(item.net!, item.prefix!))
-          .sort((x, y) => y.prefix! - x.prefix!);
+          .sort((x, y) => y.prefix! - x.prefix! || x.distance - y.distance || x.metric - y.metric);
         const hit = candidates.find((item) => connectedIface(state, at, item.next!));
         if (!hit) return { kind: "no-route", at: at.name, atIp: ingressIp(hops, at), hops };
         via = connectedIface(state, at, hit.next!)!;

@@ -3,6 +3,7 @@ import { fullPortName, isHost, isL3, portsOf, shortPort } from "./catalog";
 import { channelName, defaultSpeed, groupsOf, logLinesLag, methodOf, METHODS, selectMember, showLacpNeighbor, showLoadBalance, showPortChannel, showSummary, usesIp } from "./lag";
 import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parseIp6, parsePrefix6, ping6, send6, sameNet6, networkOf6, slaacAddresses, ZONE } from "./ipv6";
 import type { Ping6Result } from "./ipv6";
+import { dynConfigLines, showOspfInterface, showOspfNeighbour, showProtocols, showRipDatabase, routeLines, validWildcard } from "./dynroute";
 import { runAppCommand } from "./apps";
 import { globalSecurityLines, normaliseMac, portSecurityLines, refreshSecurity, releaseLease, renewLease, secOf, securityLogLines, showArpAcl, showArpInspection, showMacAddressTable, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface, showSnooping, showSnoopingBinding, showStormControl, windowsMac } from "./security";
 import { addressed, linkUp, nativeOf, operatingMode, pingResult, send } from "./sim";
@@ -35,6 +36,8 @@ export function prompt(device: BDevice) {
       return `${device.name}(config-if${device.session.iface?.includes(",") ? "-range" : ""})#`;
     case "config-arp-nac":
       return `${device.name}(config-arp-nac)#`;
+    case "config-router":
+      return `${device.name}(config-router)#`;
     default:
       return `${device.name}(config-vlan)#`;
   }
@@ -228,6 +231,7 @@ const SHOW: Mode[] = ["user", "privileged"];
 
 const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
   "<ip>": (token) => (parseIp(token) !== null ? token : null),
+  "<wild>": (token) => (validWildcard(token) ? token : null),
   "<mask>": (token) => (prefixOf(token) !== null || token === "0.0.0.0" ? token : null),
   "<v6>": (token) => (parseIp6(token) !== null && parseIp(token) === null && !token.includes("%") ? token : null),
   "<v6p>": (token) => (parsePrefix6(token) !== null ? token : null),
@@ -328,10 +332,14 @@ function renderConfig(device: BDevice): string {
     else lines.push(" no ip address");
     for (const address of cfg?.ip6 ?? []) lines.push(` ipv6 address ${address}`);
     if (cfg?.raSuppress) lines.push(" ipv6 nd ra suppress all");
+    if (cfg?.ospfCost !== undefined) lines.push(` ip ospf cost ${cfg.ospfCost}`);
+    if (cfg?.ospfHello !== undefined) lines.push(` ip ospf hello-interval ${cfg.ospfHello}`);
+    if (cfg?.ospfDead !== undefined) lines.push(` ip ospf dead-interval ${cfg.ospfDead}`);
     if (cfg?.shutdown) lines.push(" shutdown");
     lines.push("!");
   }
   for (const route of device.routes) lines.push(`ip route ${route.network} ${route.mask} ${route.next}`);
+  lines.push(...dynConfigLines(device));
   lines.push("end");
   return lines.join("\n");
 }
@@ -351,14 +359,21 @@ function showIpInterfaceBrief(state: BuilderState, device: BDevice) {
 
 function showIpRoute(device: BDevice, state: BuilderState) {
   const gateway = device.routes.find((route) => route.network === "0.0.0.0");
-  const rows = ["Codes: C - connected, S - static", "", `Gateway of last resort is ${gateway ? `${gateway.next} to network 0.0.0.0` : "not set"}`, ""];
+  const rows = ["Codes: C - connected, S - static, R - RIP, O - OSPF", "", `Gateway of last resort is ${gateway ? `${gateway.next} to network 0.0.0.0` : "not set"}`, ""];
   const live = addressed(device).filter((owner) => linkUp(state, { device: device.id, port: owner.port }));
   for (const owner of live) rows.push(`C    ${formatIp(networkOf(owner.ip, owner.prefix))}/${owner.prefix} is directly connected, ${owner.port}`);
+  const installed = new Set<string>();
   for (const route of device.routes) {
     const next = parseIp(route.next)!;
     // A static route is installed only while its next hop is on a working connected network.
-    if (live.some((owner) => networkOf(next, owner.prefix) === networkOf(owner.ip, owner.prefix))) rows.push(`S    ${route.network}/${prefixOf(route.mask) ?? 0} [1/0] via ${route.next}`);
+    if (live.some((owner) => networkOf(next, owner.prefix) === networkOf(owner.ip, owner.prefix))) {
+      rows.push(`S    ${route.network}/${prefixOf(route.mask) ?? 0} [1/0] via ${route.next}`);
+      installed.add(`${route.network}/${prefixOf(route.mask) ?? 0}`);
+    }
   }
+  // A learned route is hidden by a static route to the same network (administrative distance 1 beats 110 and 120).
+  const hidden = (line: string) => [...installed].some((key) => line.includes(` ${key} `));
+  for (const line of routeLines(state, device)) if (!hidden(line)) rows.push(line);
   return `${rows.join("\n")}\n`;
 }
 
@@ -601,12 +616,12 @@ const patterns: Pattern[] = [
   { words: ["configure", "terminal"], modes: ["privileged"], run: (s, d) => ok(s, setSession(d, "config"), "Enter configuration commands, one per line.  End with CNTL/Z.\n") },
   { words: ["exit"], modes: ["user", "privileged"], run: (s) => ({ state: s, output: "", code: 0 }) },
   { words: ["exit"], modes: ["config"], run: (s, d) => ok(s, setSession(d, "privileged")) },
-  { words: ["exit"], modes: ["config-if", "config-vlan", "config-arp-nac"], run: (s, d) => ok(s, setSession(d, "config")) },
-  { words: ["end"], modes: ["config", "config-if", "config-vlan", "config-arp-nac"], run: (s, d) => ok(s, setSession(d, "privileged")) },
+  { words: ["exit"], modes: ["config-if", "config-vlan", "config-arp-nac", "config-router"], run: (s, d) => ok(s, setSession(d, "config")) },
+  { words: ["end"], modes: ["config", "config-if", "config-vlan", "config-arp-nac", "config-router"], run: (s, d) => ok(s, setSession(d, "privileged")) },
   { words: ["hostname", "<name>"], modes: ["config"], run: (s, d, a) => ok(s, { ...d, name: a[0] }) },
   { words: ["show", "running-config"], modes: ["privileged"], run: (s, d) => ({ state: s, output: `Building configuration...\n\nCurrent configuration:\n${renderConfig(d)}\n`, code: 0 }) },
   // routers and firewalls
-  { words: ["interface", "<if>"], modes: ["config", "config-if", "config-vlan"], kinds: ["l3", "switch"], run: (s, d, a) => {
+  { words: ["interface", "<if>"], modes: ["config", "config-if", "config-vlan", "config-router"], kinds: ["l3", "switch"], run: (s, d, a) => {
     const port = portFor(d, a[0]);
     return port ? ok(s, setSession(d, "config-if", port)) : fail(s, "% Invalid input detected at '^' marker.\n");
   } },
@@ -630,6 +645,69 @@ const patterns: Pattern[] = [
     return ok(s, { ...d, routes: [...d.routes, { network: a[0], mask: a[1], next: a[2] }] });
   } },
   { words: ["no", "ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => ok(s, { ...d, routes: d.routes.filter((route) => !(route.network === a[0] && route.mask === a[1] && route.next === a[2])) }) },
+  // dynamic routing: OSPF (area 0) and RIP
+  { words: ["router", "ospf", "<n>"], modes: ["config", "config-if", "config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const pid = Number(a[0]);
+    if (pid < 1 || pid > 65535) return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (d.dyn?.ospf && d.dyn.ospf.pid !== pid) return fail(s, "% Only one OSPF process runs in this lab.\n");
+    return ok(s, setSession({ ...d, dyn: { ...d.dyn, ospf: d.dyn?.ospf ?? { pid, networks: [], passive: [] } } }, "config-router", "ospf"));
+  } },
+  { words: ["router", "rip"], modes: ["config", "config-if", "config-router"], kinds: ["l3"], run: (s, d) => ok(s, setSession({ ...d, dyn: { ...d.dyn, rip: d.dyn?.rip ?? { version: 1, networks: [], passive: [] } } }, "config-router", "rip")) },
+  { words: ["no", "router", "ospf", "<n>"], modes: ["config"], kinds: ["l3"], run: (s, d) => ok(s, { ...d, dyn: { ...d.dyn, ospf: undefined } }) },
+  { words: ["no", "router", "rip"], modes: ["config"], kinds: ["l3"], run: (s, d) => ok(s, { ...d, dyn: { ...d.dyn, rip: undefined } }) },
+  { words: ["network", "<ip>", "<wild>", "area", "<n>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    if (d.session.iface !== "ospf" || !d.dyn?.ospf) return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (a[2] !== "0") return fail(s, "% This lab simulates the backbone only: use area 0.\n");
+    const ospf = d.dyn.ospf;
+    if (ospf.networks.some((item) => item.network === a[0] && item.wildcard === a[1])) return ok(s, d);
+    return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, networks: [...ospf.networks, { network: a[0], wildcard: a[1], area: a[2] }] } } });
+  } },
+  { words: ["no", "network", "<ip>", "<wild>", "area", "<n>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const ospf = d.dyn?.ospf;
+    if (d.session.iface !== "ospf" || !ospf) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, networks: ospf.networks.filter((item) => !(item.network === a[0] && item.wildcard === a[1])) } } });
+  } },
+  { words: ["network", "<ip>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const rip = d.dyn?.rip;
+    if (d.session.iface !== "rip" || !rip) return fail(s, "% Incomplete command.\n");
+    return ok(s, rip.networks.includes(a[0]) ? d : { ...d, dyn: { ...d.dyn, rip: { ...rip, networks: [...rip.networks, a[0]] } } });
+  } },
+  { words: ["no", "network", "<ip>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const rip = d.dyn?.rip;
+    if (d.session.iface !== "rip" || !rip) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, rip: { ...rip, networks: rip.networks.filter((item) => item !== a[0]) } } });
+  } },
+  { words: ["version", "<n>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const rip = d.dyn?.rip;
+    if (d.session.iface !== "rip" || !rip || (a[0] !== "1" && a[0] !== "2")) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, rip: { ...rip, version: a[0] === "1" ? 1 : 2 } } });
+  } },
+  { words: ["passive-interface", "<if>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const port = portFor(d, a[0]);
+    const cfg = d.session.iface === "ospf" ? d.dyn?.ospf : d.dyn?.rip;
+    if (!port || !cfg) return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (cfg.passive.includes(port)) return ok(s, d);
+    return ok(s, { ...d, dyn: { ...d.dyn, [d.session.iface!]: { ...cfg, passive: [...cfg.passive, port] } } });
+  } },
+  { words: ["no", "passive-interface", "<if>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const port = portFor(d, a[0]);
+    const cfg = d.session.iface === "ospf" ? d.dyn?.ospf : d.dyn?.rip;
+    if (!port || !cfg) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, [d.session.iface!]: { ...cfg, passive: cfg.passive.filter((item) => item !== port) } } });
+  } },
+  { words: ["ip", "ospf", "hello-interval", "<n>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => ok(s, withIface(d, d.session.iface!, { ospfHello: Number(a[0]) })) },
+  { words: ["ip", "ospf", "dead-interval", "<n>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => ok(s, withIface(d, d.session.iface!, { ospfDead: Number(a[0]) })) },
+  { words: ["ip", "ospf", "cost", "<n>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => ok(s, withIface(d, d.session.iface!, { ospfCost: Number(a[0]) })) },
+  { words: ["no", "ip", "ospf", "hello-interval"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfHello: undefined })) },
+  { words: ["no", "ip", "ospf", "dead-interval"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfDead: undefined })) },
+  { words: ["no", "ip", "ospf", "cost"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfCost: undefined })) },
+  { words: ["show", "ip", "protocols"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showProtocols(s, d) || "*** IP Routing is NSF aware ***\n", code: 0 }) },
+  { words: ["show", "ip", "ospf", "neighbor"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showOspfNeighbour(s, d), code: 0 }) },
+  { words: ["show", "ip", "ospf", "interface", "<if>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => {
+    const port = portFor(d, a[0]);
+    return port ? { state: s, output: showOspfInterface(s, d, port), code: 0 } : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["show", "ip", "rip", "database"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showRipDatabase(s, d), code: 0 }) },
   { words: ["show", "ip", "interface", "brief"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpInterfaceBrief(s, d), code: 0 }) },
   { words: ["show", "ip", "route"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpRoute(d, s), code: 0 }) },
   { words: ["ping", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosPing(s, d, a[0]) },
@@ -971,6 +1049,6 @@ export function runDeviceCommand(state: BuilderState, id: string, line: string):
   if (device.unmanaged) return { state, output: `${device.name} is an unmanaged switch. It has no command line and no spanning tree settings: it passes frames and BPDUs between its ports.\n`, code: 1 };
   const result = isHost(device.kind) ? runHost(state, device, line) : runIos(state, device, line);
   // A switch reacts by itself: sticky ports learn what is behind them and a violation shuts the port.
-  const typing = !isHost(device.kind) && ["config", "config-if", "config-vlan", "config-arp-nac"].includes(result.state.devices.find((item) => item.id === id)?.session.mode ?? "user");
+  const typing = !isHost(device.kind) && ["config", "config-if", "config-vlan", "config-arp-nac", "config-router"].includes(result.state.devices.find((item) => item.id === id)?.session.mode ?? "user");
   return { ...result, state: refreshSecurity(result.state, !typing) };
 }
