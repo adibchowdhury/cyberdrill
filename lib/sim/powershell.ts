@@ -1,5 +1,6 @@
 import { topologyStatement } from "./adtopology";
 import { backupStatement } from "./backup";
+import { cmStatement } from "./cm";
 import { forestStatement } from "./forest";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { iisStatement, isIisSource } from "./iis";
@@ -328,6 +329,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.time) {
     const timed = timeStatement(state, statement, ctx.now.toISOString());
     if (timed) return { state: timed.state, cwd: ctx.cwd, lines: timed.lines, actions: [] };
+  }
+  if (state.cm) {
+    const managed = cmStatement(state, statement);
+    if (managed) return { state: managed.state, cwd: ctx.cwd, lines: managed.lines, actions: [] };
   }
   if (state.forest) {
     const recovered = forestStatement(state, statement, ctx.now.toISOString());

@@ -7142,3 +7142,170 @@ test("forest recovery: a learner completing every part finishes the project and 
   assert.deepEqual(Object.values(forestTasks(reloaded)), [true, true, true, true, true]);
   assert.match(run(reloaded, "ps", "Get-NetAdapter").text, /Disabled/);
 });
+
+// ---------------------------------------------------------------- Endpoint management project (module 49)
+
+const CM_PROJECT = ["windows-administration", "enterprise-infrastructure", "endpoint-management", "inventory-and-update-every-endpoint"] as const;
+const CM_QUERY = "select SMS_R_System.ResourceId from SMS_R_System where SMS_R_System.OperatingSystemNameandVersion like '%Workstation%'";
+const CM_DP = "HQ-CM01.corp.contoso.com";
+
+function cmSteps(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => run(current, "ps", line).state, state);
+}
+
+function cmTasks(state: MachineState) {
+  const project = findSimProject(...CM_PROJECT)!;
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const CM_CLIENT = ["Install-CMClient -DeviceName HQ-PC031 -SiteCode HQ1 -AlwaysInstallClient $true"];
+const CM_COLLECTION = [
+  'New-CMDeviceCollection -Name "All Workstations" -LimitingCollectionName "All Systems" -RefreshType Periodic',
+  `Add-CMDeviceCollectionQueryMembershipRule -CollectionName "All Workstations" -RuleName "Workstation OS" -QueryExpression "${CM_QUERY}"`,
+  'Invoke-CMCollectionUpdate -Name "All Workstations"',
+];
+const CM_APP = [
+  'New-CMApplication -Name "Contoso VPN Client" -Publisher "Contoso" -SoftwareVersion "5.2"',
+  'Add-CMMsiDeploymentType -ApplicationName "Contoso VPN Client" -ContentLocation "\\\\HQ-CM01\\Source\\VPN\\vpnclient.msi" -InstallationBehaviorType InstallForSystem',
+  `Start-CMContentDistribution -ApplicationName "Contoso VPN Client" -DistributionPointName "${CM_DP}"`,
+];
+const CM_PILOT = [
+  'New-CMDeviceCollection -Name "Pilot - IT PCs" -LimitingCollectionName "All Systems" -RefreshType Manual',
+  'Add-CMDeviceCollectionDirectMembershipRule -CollectionName "Pilot - IT PCs" -ResourceId 16777220',
+  'Invoke-CMCollectionUpdate -Name "Pilot - IT PCs"',
+  'New-CMApplicationDeployment -Name "Contoso VPN Client" -CollectionName "Pilot - IT PCs" -DeployAction Install -DeployPurpose Required',
+];
+const CM_WIDE = ['New-CMApplicationDeployment -Name "Contoso VPN Client" -CollectionName "All Workstations" -DeployAction Install -DeployPurpose Required'];
+const CM_BASELINE = [
+  'New-CMConfigurationItem -Name "BitLocker is on" -CreationType WindowsOS',
+  `Add-CMComplianceSettingScript -ConfigurationItemName "BitLocker is on" -ScriptText '(Get-BitLockerVolume -MountPoint "C:").ProtectionStatus -eq "On"' -ExpectedValue True`,
+  'New-CMBaseline -Name "Workstation BitLocker"',
+  'Set-CMBaseline -Name "Workstation BitLocker" -AddOSConfigurationItem "BitLocker is on"',
+  'Start-CMBaselineDeployment -Name "Workstation BitLocker" -CollectionName "All Workstations"',
+];
+
+test("endpoint management project is registered and starts with nothing done", () => {
+  const project = findSimProject(...CM_PROJECT)!;
+  assert.ok(project);
+  const state = project.machine.create();
+  assert.equal(state.hostname, "HQ-CM01");
+  assert.deepEqual(Object.values(cmTasks(state)), [false, false, false, false, false]);
+  assert.match(run(state, "ps", "Get-Content C:\\Reports\\first-inventory-report.txt").text, /HQ-PC031\s+No\s+Never/);
+  assert.match(run(state, "ps", "Set-Location HQ1:").text, /^$/);
+});
+
+test("endpoint management: Get-CMDevice lists devices and shows which have a client", () => {
+  const state = findSimProject(...CM_PROJECT)!.machine.create();
+  const all = run(state, "ps", "Get-CMDevice").text;
+  assert.match(all, /HQ-PC031\s+16777222\s+False/);
+  assert.match(all, /HQ-PC014\s+16777220\s+5\.00\.\d+\.\d+\s+True/);
+  assert.match(run(state, "ps", 'Get-CMDevice -Name "HQ-PC014" | Select-Object Name, DeviceOS').text, /Microsoft Windows NT Workstation 10\.0/);
+  const installed = run(state, "ps", "Install-CMClient -DeviceName HQ-PC031 -SiteCode HQ1");
+  assert.match(run(installed.state, "ps", "Get-CMDevice -Name HQ-PC031").text, /HQ-PC031\s+16777222\s+5\.00\.\d+\.\d+\s+True/);
+  assert.match(run(state, "ps", "Install-CMClient -DeviceName HQ-PC999 -SiteCode HQ1").text, /not found in the site database/);
+  assert.match(run(state, "ps", "Install-CMClient -DeviceName HQ-PC031 -SiteCode ABC").text, /not this site/);
+  assert.equal(cmTasks(installed.state).clients, true);
+});
+
+test("endpoint management: a new collection is empty until it is updated, and a limiting collection must exist", () => {
+  const state = findSimProject(...CM_PROJECT)!.machine.create();
+  assert.match(run(state, "ps", 'New-CMDeviceCollection -Name "Nope" -LimitingCollectionName "Everything"').text, /limiting collection 'Everything' does not exist/);
+  assert.match(run(state, "ps", 'New-CMDeviceCollection -Name "Nope"').text, /LimitingCollectionName/);
+  const rule = cmSteps(state, CM_COLLECTION.slice(0, 2));
+  assert.match(run(rule, "ps", 'Get-CMDeviceCollection -Name "All Workstations" | Select-Object Name, MemberCount').text, /All Workstations\s+0/);
+  assert.equal(cmTasks(rule).collection, false);
+  const updated = run(rule, "ps", 'Invoke-CMCollectionUpdate -Name "All Workstations"').state;
+  assert.match(run(updated, "ps", 'Get-CMDeviceCollection -Name "All Workstations"').text, /All Workstations\s+HQ100001\s+All Systems\s+4/);
+  assert.equal(cmTasks(updated).collection, true);
+  assert.match(run(state, "ps", `Add-CMDeviceCollectionQueryMembershipRule -CollectionName "Nope" -RuleName x -QueryExpression "${CM_QUERY}"`).text, /Cannot find a device collection/);
+  assert.match(run(rule, "ps", 'Add-CMDeviceCollectionQueryMembershipRule -CollectionName "All Workstations" -RuleName bad -QueryExpression "oops"').text, /not valid/);
+});
+
+test("endpoint management: a continuous collection fills itself, but direct rules for named PCs and servers do not pass", () => {
+  const state = findSimProject(...CM_PROJECT)!.machine.create();
+  const continuous = cmSteps(state, [CM_COLLECTION[0].replace("Periodic", "Continuous"), CM_COLLECTION[1]]);
+  assert.match(run(continuous, "ps", 'Get-CMDeviceCollection -Name "All Workstations"').text, /All Workstations\s+HQ100001\s+All Systems\s+4/);
+  assert.equal(cmTasks(continuous).collection, true);
+  // Direct rules naming three PCs miss one.
+  const direct = cmSteps(state, [
+    'New-CMDeviceCollection -Name "All Workstations" -LimitingCollectionName "All Systems"',
+    ...[16777220, 16777221, 16777223].map((id) => `Add-CMDeviceCollectionDirectMembershipRule -CollectionName "All Workstations" -ResourceId ${id}`),
+    'Invoke-CMCollectionUpdate -Name "All Workstations"',
+  ]);
+  assert.equal(cmTasks(direct).collection, false);
+  // Limited to the clients collection, the PC without a client is left out.
+  const limited = cmSteps(state, CM_CLIENT.concat(['New-CMDeviceCollection -Name "All Workstations" -LimitingCollectionName "All Desktop and Server Clients" -RefreshType Periodic', CM_COLLECTION[1], 'Invoke-CMCollectionUpdate -Name "All Workstations"']));
+  assert.equal(cmTasks(limited).collection, false);
+  // A query that matches every system includes the servers.
+  const everything = cmSteps(state, [CM_COLLECTION[0], CM_COLLECTION[1].replace("like '%Workstation%'", "like '%Windows%'"), CM_COLLECTION[2]]);
+  assert.equal(cmTasks(everything).collection, false);
+});
+
+test("endpoint management: applications need a deployment type before content can be distributed", () => {
+  const state = findSimProject(...CM_PROJECT)!.machine.create();
+  assert.match(run(state, "ps", `Start-CMContentDistribution -ApplicationName "Contoso VPN Client" -DistributionPointName "${CM_DP}"`).text, /Cannot find an application/);
+  const app = run(state, "ps", CM_APP[0]).state;
+  assert.match(run(app, "ps", `Start-CMContentDistribution -ApplicationName "Contoso VPN Client" -DistributionPointName "${CM_DP}"`).text, /no deployment type/);
+  assert.match(run(app, "ps", 'Add-CMMsiDeploymentType -ApplicationName "Contoso VPN Client" -ContentLocation "C:\\Temp\\vpn.msi"').text, /UNC path to an \.msi/);
+  const typed = run(app, "ps", CM_APP[1]).state;
+  assert.match(run(typed, "ps", 'Start-CMContentDistribution -ApplicationName "Contoso VPN Client" -DistributionPointName "HQ-OTHER"').text, /was not found/);
+  assert.equal(cmTasks(typed).application, false);
+  const done = cmSteps(state, CM_APP);
+  assert.equal(cmTasks(done).application, true);
+  assert.match(run(done, "ps", "Get-CMApplication").text, /Contoso VPN Client\s+Contoso\s+5\.2\s+1/);
+});
+
+test("endpoint management: deploying to All Systems, before content, or without a pilot does not pass", () => {
+  const base = cmSteps(findSimProject(...CM_PROJECT)!.machine.create(), [...CM_CLIENT, ...CM_COLLECTION]);
+  // Required to All Systems reaches the servers and the site server.
+  const everyone = cmSteps(base, [...CM_APP, ...CM_PILOT, 'New-CMApplicationDeployment -Name "Contoso VPN Client" -CollectionName "All Systems" -DeployAction Install -DeployPurpose Required']);
+  assert.equal(cmTasks(everyone).rollout, false);
+  // Removing the bad deployment and deploying to the workstations fixes it.
+  const fixed = cmSteps(everyone, ['Remove-CMApplicationDeployment -Name "Contoso VPN Client" -CollectionName "All Systems" -Force', ...CM_WIDE]);
+  assert.equal(cmTasks(fixed).rollout, true);
+  // Deploying before the content is on the distribution point leaves errors on the clients.
+  const early = cmSteps(base, [CM_APP[0], CM_APP[1], ...CM_PILOT, ...CM_WIDE, CM_APP[2]]);
+  assert.equal(cmTasks(early).rollout, false);
+  assert.match(run(early, "ps", "Get-CMApplicationDeployment").text, /All Workstations\s+Required\s+4\s+0\s+4\s+0/);
+  // No pilot first.
+  const noPilot = cmSteps(base, [...CM_APP, ...CM_WIDE]);
+  assert.equal(cmTasks(noPilot).rollout, false);
+  // The pilot after the wide deployment is the wrong order.
+  const late = cmSteps(base, [...CM_APP, ...CM_WIDE, ...CM_PILOT]);
+  assert.equal(cmTasks(late).rollout, false);
+  // Available is not Required.
+  const available = cmSteps(base, [...CM_APP, ...CM_PILOT, CM_WIDE[0].replace("Required", "Available")]);
+  assert.equal(cmTasks(available).rollout, false);
+  assert.match(run(base, "ps", 'New-CMApplicationDeployment -Name "Contoso VPN Client" -CollectionName "All Workstations" -DeployPurpose Soon').text, /Cannot find an application|DeployPurpose/);
+  assert.match(run(cmSteps(base, CM_APP), "ps", 'New-CMApplicationDeployment -Name "Contoso VPN Client" -CollectionName "Nobody" -DeployPurpose Required').text, /Cannot find a device collection/);
+});
+
+test("endpoint management: the deployment view counts the PC that has no client as unknown", () => {
+  const base = cmSteps(findSimProject(...CM_PROJECT)!.machine.create(), [...CM_COLLECTION, ...CM_APP, ...CM_WIDE]);
+  assert.match(run(base, "ps", "Get-CMApplicationDeployment").text, /All Workstations\s+Required\s+4\s+3\s+0\s+1/);
+});
+
+test("endpoint management: the baseline must check BitLocker, reach the workstations and not remediate untested", () => {
+  const base = cmSteps(findSimProject(...CM_PROJECT)!.machine.create(), [...CM_CLIENT, ...CM_COLLECTION]);
+  assert.match(run(base, "ps", 'New-CMBaseline -Name "Empty"').text, /^$/);
+  assert.match(run(cmSteps(base, ['New-CMBaseline -Name "Empty"']), "ps", 'Start-CMBaselineDeployment -Name "Empty" -CollectionName "All Workstations"').text, /no configuration items/);
+  assert.match(run(base, "ps", 'Set-CMBaseline -Name "Nope" -AddOSConfigurationItem x').text, /Cannot find a configuration baseline/);
+  const remediate = cmSteps(base, [...CM_BASELINE.slice(0, 4), `${CM_BASELINE[4]} -EnableEnforcement $true`]);
+  assert.equal(cmTasks(remediate).baseline, false);
+  const wrongTarget = cmSteps(base, [...CM_BASELINE.slice(0, 4), 'Start-CMBaselineDeployment -Name "Workstation BitLocker" -CollectionName "All Systems"']);
+  assert.equal(cmTasks(wrongTarget).baseline, false);
+  const wrongCheck = cmSteps(base, [CM_BASELINE[0], CM_BASELINE[1].replace("ProtectionStatus", "Status"), ...CM_BASELINE.slice(2)]);
+  assert.equal(cmTasks(wrongCheck).baseline, false);
+  const good = cmSteps(base, CM_BASELINE);
+  assert.equal(cmTasks(good).baseline, true);
+  assert.match(run(good, "ps", "Get-CMBaseline").text, /Workstation BitLocker\s+BitLocker is on\s+All Workstations/);
+});
+
+test("endpoint management: a learner completing every part finishes the project and keeps it after a reload", () => {
+  const start = findSimProject(...CM_PROJECT)!.machine.create();
+  const done = cmSteps(start, [...CM_CLIENT, ...CM_COLLECTION, ...CM_APP, ...CM_PILOT, ...CM_WIDE, ...CM_BASELINE]);
+  assert.deepEqual(Object.values(cmTasks(done)), [true, true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(cmTasks(reloaded)), [true, true, true, true, true]);
+  assert.match(run(reloaded, "ps", "Get-CMApplicationDeployment").text, /Pilot - IT PCs\s+Required\s+1\s+1/);
+});

@@ -239,22 +239,6 @@ test("Wi-Fi lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("scanclass"), { a7: "rogue", c3: "twin", e0: "neighbour", n11: "approved" }), false);
 });
 
-test("Endpoint management lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "endpoint-management", "inventory-and-update-every-endpoint")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Deploying Required to All Systems, or using direct rules, is wrong.
-  assert.equal(isCorrect(part("collection"), "b"), false);
-  assert.equal(isCorrect(part("collection"), "d"), false);
-  // Available is not forced, and untested remediation or "Compliant means secure" are wrong.
-  assert.equal(isCorrect(part("vpn"), ["a", "b", "c", "d", "e"]), false);
-  assert.equal(isCorrect(part("bitlocker"), ["a", "b", "c", "d", "e", "f"]), false);
-  // Deploying before the content is distributed is the wrong order.
-  assert.equal(isCorrect(part("order"), ["create", "pilot", "distribute", "monitor", "widen"]), false);
-  // Discovery does not give inventory.
-  assert.equal(isCorrect(part("gaps"), { "pc022-f": "poweron", "pc031-f": "poweron", "pc040-f": "swinv" }), false);
-});
-
 test("Windows Firewall lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "windows-firewall", "lock-down-server-network-access")!;
   assert.ok(project);

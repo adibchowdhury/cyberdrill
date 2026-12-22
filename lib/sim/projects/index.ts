@@ -42,6 +42,7 @@ import { imageTwentyNewLaptops } from "./image-twenty-new-laptops";
 import { upgradeTheDomainToWindowsServer2025 } from "./upgrade-the-domain-to-windows-server-2025";
 import { restoreADeletedFolderAndFixBackups } from "./restore-a-deleted-folder-and-fix-backups";
 import { recoverTheForestAfterRansomware } from "./recover-the-forest-after-ransomware";
+import { inventoryAndUpdateEveryEndpoint } from "./inventory-and-update-every-endpoint";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -89,6 +90,7 @@ const projects: SimProject[] = [
   connectServersToSharedStorage,
   restoreADeletedFolderAndFixBackups,
   recoverTheForestAfterRansomware,
+  inventoryAndUpdateEveryEndpoint,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
