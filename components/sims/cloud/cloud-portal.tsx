@@ -5,8 +5,9 @@ import { Activity, Bell, Boxes, Download, FileText, FolderOpen, HardDrive, Home,
 import type { CloudAction, CloudResource, CloudState } from "@/lib/sims/cloud/types";
 import { CostView, IamView, MonitorView, NsgBlade, NsgsView, PolicyView, StorageBlade, StorageView, VmBlade, VmsView, VnetBlade, VnetsView } from "./cloud-services";
 import type { OpenBlade } from "./cloud-services";
+import { EntraView } from "./cloud-entra";
 
-export type PortalView = "home" | "groups" | "resources" | "subscriptions" | "vms" | "vnets" | "nsgs" | "storage" | "iam" | "policy" | "monitor" | "cost" | "notes";
+export type PortalView = "home" | "groups" | "resources" | "subscriptions" | "vms" | "vnets" | "nsgs" | "storage" | "iam" | "policy" | "monitor" | "cost" | "entra" | "notes";
 
 const MENU: { view: PortalView; label: string; icon: typeof Home }[] = [
   { view: "home", label: "Home", icon: Home },
@@ -18,11 +19,17 @@ const MENU: { view: PortalView; label: string; icon: typeof Home }[] = [
   { view: "nsgs", label: "Network security groups", icon: ShieldCheck },
   { view: "storage", label: "Storage accounts", icon: HardDrive },
   { view: "iam", label: "Access control (IAM)", icon: Users },
+  { view: "entra", label: "Microsoft Entra ID", icon: KeyRound },
   { view: "policy", label: "Policy", icon: ShieldAlert },
   { view: "monitor", label: "Monitor", icon: Activity },
   { view: "cost", label: "Cost Management", icon: Receipt },
   { view: "notes", label: "Notes", icon: FileText },
 ];
+
+/** The Entra ID page only appears in projects that have a directory. */
+function menuFor(state: CloudState) {
+  return MENU.filter((item) => item.view !== "entra" || state.directory);
+}
 
 const th = "border-b border-[#d1d1d1] bg-[#f3f2f1] px-3 py-2 text-left text-xs font-semibold text-[#323130]";
 const td = "border-b border-[#edebe9] px-3 py-2 text-sm";
@@ -148,7 +155,7 @@ export function CloudPortal({
       </div>
       <div className="flex min-h-0 flex-1">
         <nav aria-label="Portal menu" className="hidden w-48 shrink-0 border-r border-[#d1d1d1] bg-white py-2 sm:block">
-          {MENU.map((item) => (
+          {menuFor(state).map((item) => (
             <button
               key={item.view}
               type="button"
@@ -167,7 +174,7 @@ export function CloudPortal({
               Go to
             </label>
             <select id="portal-menu-select" className="ml-2 h-8 rounded border border-[#8a8886] bg-white px-2 text-sm" value={view} onChange={(event) => open(event.target.value as PortalView)}>
-              {MENU.map((item) => (
+              {menuFor(state).map((item) => (
                 <option key={item.view} value={item.view}>
                   {item.label}
                 </option>
@@ -183,6 +190,7 @@ export function CloudPortal({
           {!blade && !typedBlade && view === "iam" ? <IamView state={state} dispatch={dispatch} sub={sub} /> : null}
           {!blade && !typedBlade && view === "policy" ? <PolicyView state={state} dispatch={dispatch} sub={sub} /> : null}
           {!blade && !typedBlade && view === "monitor" ? <MonitorView state={state} dispatch={dispatch} sub={sub} /> : null}
+          {!blade && !typedBlade && view === "entra" ? <EntraView state={state} dispatch={dispatch} /> : null}
           {!blade && !typedBlade && view === "cost" ? <CostView state={state} sub={sub} /> : null}
           {!blade && !typedBlade && view === "home" ? <HomeView state={state} open={open} /> : null}
           {!blade && !typedBlade && view === "groups" ? (
@@ -334,7 +342,7 @@ function HomeView({ state, open }: { state: CloudState; open: (view: PortalView)
         Browse and change resources here, or use the terminal at the bottom: both work on the same subscription, so a resource made in one shows up in the other. Write your notes on the Notes page.
       </p>
       <ul className="mt-4 grid max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
-        {MENU.filter((item) => item.view !== "home").map((item) => (
+        {menuFor(state).filter((item) => item.view !== "home").map((item) => (
           <li key={item.view}>
             <button type="button" className={`${button} w-full justify-start`} onClick={() => open(item.view)}>
               <item.icon className="h-4 w-4" aria-hidden="true" />
