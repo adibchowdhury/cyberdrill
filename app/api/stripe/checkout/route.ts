@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getOwnSubscription } from "@/lib/billing/subscription";
-import { proUserIds } from "@/lib/access-rules";
+import { EVERYTHING_FREE, proUserIds } from "@/lib/access-rules";
 import { checkoutBody, checkoutOpenFor, isStripeCheckoutUrl, parsePlan, priceIdFor, sameOrigin } from "@/lib/billing/checkout";
 
 // The page calls this with fetch and then navigates to the returned address.
@@ -33,6 +33,9 @@ export async function POST(request: Request) {
     userId = undefined;
   }
   if (!userId) return new NextResponse(JSON.stringify({ error: "signin" }), { status: 401, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+  // While HackLynx is free (EVERYTHING_FREE), nobody can start a subscription.
+  if (EVERYTHING_FREE) return reply({ error: "unavailable" }, 503);
 
   // One subscription per account: someone who already has Pro manages it in the billing portal instead.
   if ((await getOwnSubscription(userId))?.pro) return reply({ error: "already" }, 409);

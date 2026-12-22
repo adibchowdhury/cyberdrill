@@ -6,7 +6,8 @@ import { HeroDemo } from "@/components/home/hero-demo";
 import { MarketingHero } from "@/components/marketing/marketing-hero";
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { SectionBand } from "@/components/home/section";
-import { finalCta, hero, journey, pricing } from "@/lib/home-content";
+import { EVERYTHING_FREE } from "@/lib/access-rules";
+import { finalCta, freeForNow, hero, journey, pricing } from "@/lib/home-content";
 import { Mascot } from "@/components/brand/mascot";
 
 const primaryButton =
@@ -62,49 +63,61 @@ export function PublicHome() {
         </ul>
       </SectionBand>
 
-      <SectionBand id="pricing" tone="white" labelledBy="pricing-title">
-        <SectionHeading id="pricing-title" eyebrow={pricing.eyebrow} title={pricing.title} description={pricing.description} />
-        <ul className="mx-auto mt-10 grid max-w-3xl gap-4 md:grid-cols-2">
-          <li>
-            <article className="h-full rounded-xl border border-line bg-surface p-6 shadow-sm">
-              <h3 className="text-lg font-semibold">{pricing.free.plan}</h3>
-              <p className="mt-2 text-3xl font-semibold tracking-tight">{pricing.free.price}</p>
-              <p className="mt-1 text-sm text-muted">{pricing.free.description}</p>
-              <ul className="mt-5 space-y-2">
-                {pricing.free.items.map((item) => (
-                  <li key={item} className="flex items-center gap-2 text-sm text-foreground">
-                    <Check className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          </li>
-          <li>
-            <article className="h-full rounded-xl border border-line bg-surface p-6 shadow-sm">
-              <h3 className="text-lg font-semibold">{pricing.pro.plan}</h3>
-              <p className="mt-2 text-3xl font-semibold tracking-tight">{pricing.pro.price}</p>
-              <p className="mt-1 text-sm text-muted">{pricing.pro.yearly}</p>
-              <p className="mt-1 text-sm text-muted">{pricing.pro.description}</p>
-              <ul className="mt-5 space-y-2">
-                {pricing.pro.items.map((item) => (
-                  <li key={item} className="flex items-center gap-2 text-sm text-foreground">
-                    <Check className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-5 text-sm leading-6 text-muted">{pricing.pro.note}</p>
-            </article>
-          </li>
-        </ul>
-        <div className="mt-8 text-center">
-          <Link href="/pricing" className={outlineButton}>
-            {pricing.action}
-            <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          </Link>
-        </div>
-      </SectionBand>
+      {EVERYTHING_FREE ? (
+        <SectionBand id="pricing" tone="white" labelledBy="pricing-title">
+          <SectionHeading id="pricing-title" eyebrow={freeForNow.eyebrow} title={freeForNow.title} description={freeForNow.description} />
+          <div className="mt-8 text-center">
+            <Link href="/signup" className={outlineButton}>
+              {freeForNow.action}
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </Link>
+          </div>
+        </SectionBand>
+      ) : (
+        <SectionBand id="pricing" tone="white" labelledBy="pricing-title">
+          <SectionHeading id="pricing-title" eyebrow={pricing.eyebrow} title={pricing.title} description={pricing.description} />
+          <ul className="mx-auto mt-10 grid max-w-3xl gap-4 md:grid-cols-2">
+            <li>
+              <article className="h-full rounded-xl border border-line bg-surface p-6 shadow-sm">
+                <h3 className="text-lg font-semibold">{pricing.free.plan}</h3>
+                <p className="mt-2 text-3xl font-semibold tracking-tight">{pricing.free.price}</p>
+                <p className="mt-1 text-sm text-muted">{pricing.free.description}</p>
+                <ul className="mt-5 space-y-2">
+                  {pricing.free.items.map((item) => (
+                    <li key={item} className="flex items-center gap-2 text-sm text-foreground">
+                      <Check className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            </li>
+            <li>
+              <article className="h-full rounded-xl border border-line bg-surface p-6 shadow-sm">
+                <h3 className="text-lg font-semibold">{pricing.pro.plan}</h3>
+                <p className="mt-2 text-3xl font-semibold tracking-tight">{pricing.pro.price}</p>
+                <p className="mt-1 text-sm text-muted">{pricing.pro.yearly}</p>
+                <p className="mt-1 text-sm text-muted">{pricing.pro.description}</p>
+                <ul className="mt-5 space-y-2">
+                  {pricing.pro.items.map((item) => (
+                    <li key={item} className="flex items-center gap-2 text-sm text-foreground">
+                      <Check className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-5 text-sm leading-6 text-muted">{pricing.pro.note}</p>
+              </article>
+            </li>
+          </ul>
+          <div className="mt-8 text-center">
+            <Link href="/pricing" className={outlineButton}>
+              {pricing.action}
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </Link>
+          </div>
+        </SectionBand>
+      )}
 
       <SectionBand id="faq" tone="white" border labelledBy="faq-title">
         <h2 id="faq-title" className="text-center font-display text-4xl leading-none tracking-wide text-foreground sm:text-5xl lg:text-6xl">

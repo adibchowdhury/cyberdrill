@@ -1,3 +1,4 @@
+import { EVERYTHING_FREE } from "@/lib/access-rules";
 import Image from "next/image";
 import Link from "next/link";
 import { brandLogo } from "@/lib/brand";
@@ -10,7 +11,7 @@ const columns = [
       { href: "/path", label: "Learning paths" },
       { href: "/projects", label: "Projects" },
       { href: "/interview-academy", label: "Interview Academy" },
-      { href: "/pricing", label: "Pricing" },
+      ...(EVERYTHING_FREE ? [] : [{ href: "/pricing", label: "Pricing" }]),
     ],
   },
   {

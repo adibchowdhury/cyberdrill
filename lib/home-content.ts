@@ -79,6 +79,14 @@ export const pricing = {
   action: "See pricing",
 } as const;
 
+/** Shown on the homepage instead of the plans while HackLynx is free (EVERYTHING_FREE in lib/access-rules.ts). */
+export const freeForNow = {
+  eyebrow: "FREE DURING EARLY ACCESS",
+  title: "Everything is free right now.",
+  description: "Every learning path, lesson, simulation and project, and the Interview Academy, is free with a free account while we polish the content.",
+  action: "Create a free account",
+} as const;
+
 export const faq = [
   {
     question: "Do I need cybersecurity experience?",
