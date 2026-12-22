@@ -16,3 +16,10 @@ finished: 2026-12-22T01:35:00Z
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy so Zara can check the live site, or tell me the check is not wanted.
+
+# [site-health] 2026-12-22 did work
+started: 2026-12-22T01:56:11Z
+finished: 2026-12-22T02:02:14Z
+health: green (no live-site checks this run: the project rebuild replaces health duties; main status was pending, not failing)
+- Rebased PR #1340 (N-H8 firewall project) onto main: resolved conflicts in the network builder files, renamed my port-test record to portTests (main already had probes), and made Test-NetConnection use the firewall port model when a project has rules or listening ports. lint, test:sims, test:sim, test:diagrams and build pass.
+- Fixing the rebase counted as a task; no further rebuild item started this run.
