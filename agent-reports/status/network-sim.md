@@ -1,7 +1,7 @@
 # [network-sim] finished
-started: 2026-12-22T03:06:30Z
-updated: 2026-12-22T03:19:08Z
-finished: 2026-12-22T03:19:08Z
-task: N-H28 Connect to Two Internet Providers, hands-on in the network builder
+started: 2026-12-22T04:06:30Z
+updated: 2026-12-22T04:50:00Z
+finished: 2026-12-22T04:50:00Z
+task: N-H31 Acquired Company Overlaps Our 10.20.0.0/16, hands-on in the network builder
 
-- 2026-12-22T03:19:08Z Opened PR #1409 for N-H28 (lint, test:sims, test:sim, test:diagrams, build pass)
+- 2026-12-22T04:50:00Z Opened PR #1423 for N-H31 (lint, test:sims, test:sim, test:diagrams, build pass)
