@@ -14,6 +14,7 @@ import { runKernelBoot } from "./kernelboot";
 import { NET_COMMANDS, runNetCommand } from "./net";
 import { BACKUP_COMMANDS, runBackupCommand } from "./backup";
 import { FW_COMMANDS, runFwCommand, runLabSsh } from "./fw";
+import { TIME_COMMANDS, runLocalDate, runTimeCommand, runTimeGetent, runTimeSsh } from "./time";
 import { RAID_COMMANDS, raidJournal, runMdadm, runSgdisk } from "./raid";
 import { NFS_COMMANDS, nfsMountLines, runNfsCommand } from "./nfs";
 import { MOUNT_COMMANDS, runMountCommand } from "./mounts";
@@ -50,6 +51,7 @@ export const PROGRAMS = [
   "lspci", "lsusb", "lscpu", "lsmod", "modinfo", "resolvectl",
   "tar", "rsync", "ssh-keygen", "ssh-copy-id", "flock",
   "ss", "nc",
+  "timedatectl", "chronyc",
 ];
 /** Administration commands that live in /usr/sbin. */
 const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan", "mdadm", "sgdisk", "ufw", "sysctl", "kdump-config"];
@@ -971,7 +973,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "groups":
       return runGroups(state, args);
     case "getent":
-      return runGetent(state, args);
+      return runTimeGetent(state, args) ?? runGetent(state, args);
     case "useradd":
       return runUseradd(state, args);
     case "usermod":
@@ -1063,6 +1065,8 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "pwd":
       return ok(`${state.cwd}\n`);
     case "date": {
+      const shifted = runLocalDate(state, args);
+      if (shifted) return shifted;
       const { flags, operands } = parse(args);
       if (operands.length === 1 && operands[0].startsWith("+")) return ok(`${dateFormat(operands[0].slice(1))}\n`);
       if (operands.length) return fail(`date: invalid date '${operands[0].replace(/^\+/, "")}'\n`);
@@ -1278,6 +1282,14 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       if (HW_COMMANDS.includes(name)) {
         const hw = runHardwareCommand(state, name, args);
         if (hw) return hw;
+      }
+      if (TIME_COMMANDS.includes(name)) {
+        const clock = runTimeCommand(state, name, args);
+        if (clock) return clock;
+      }
+      if (state.time && name === "ssh") {
+        const peer = runTimeSsh(state, args);
+        if (peer) return peer;
       }
       if (state.fw && FW_COMMANDS.includes(name)) {
         const fwResult = runFwCommand(ctx, name, args);

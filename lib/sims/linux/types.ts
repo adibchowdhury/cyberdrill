@@ -229,6 +229,8 @@ export type MachineState = {
   net?: NetState;
   /** The host firewall, listening ports and port tests, when the project uses them. */
   fw?: FwState;
+  /** The server's clock, when a project uses it. */
+  time?: TimeState;
   /** The backup server and the keys made so far, when a project uses them. */
   backup?: BackupState;
   /** A software RAID 1 array, when the project uses one. */
@@ -338,7 +340,7 @@ export type RaidState = {
 };
 
 /** One ufw rule line. A rule with no source address has a second line for IPv6. */
-export type FwRule = { action: "allow" | "deny" | "reject" | "limit"; port?: number; proto: "tcp" | "udp" | "any"; from?: string; v6: boolean };
+export type FwRule = { action: "allow" | "deny" | "reject" | "limit"; port?: number; proto: "tcp" | "udp" | "any"; from?: string; v6: boolean; /** An outgoing rule (`ufw allow out ...`). */ out?: boolean; /** The destination address of an outgoing rule. */ to?: string };
 
 /** The host firewall (ufw), what listens on the server, and every port test the learner ran. */
 export type FwState = {
@@ -354,4 +356,11 @@ export type FwState = {
   /** How many times the machine has rebooted. */
   boots: number;
   logging: "off" | "low" | "medium" | "high";
+};
+
+/** The clock of the server, as a time project needs it. Plain data: the offset is how many seconds the clock is ahead of true time. */
+export type TimeState = {
+  offset: number;
+  /** Each `chronyc makestep`: the length of the command log when it ran, and whether chrony could reach a source and so really stepped the clock. */
+  steps: { at: number; ok: boolean }[];
 };

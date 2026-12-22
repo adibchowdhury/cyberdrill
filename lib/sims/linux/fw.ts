@@ -58,13 +58,26 @@ const inNet = (ip: string, net: string) => {
 export function verdict(fw: FwState, source: string, port: number, proto: "tcp" | "udp" = "tcp"): "allow" | "drop" | "reject" {
   if (!fw.active) return "allow";
   for (const rule of fw.rules) {
-    if (rule.v6) continue;
+    if (rule.v6 || rule.out) continue;
     if (rule.port !== undefined && rule.port !== port) continue;
     if (rule.proto !== "any" && rule.proto !== proto) continue;
     if (rule.from && !inNet(source, rule.from)) continue;
     return rule.action === "allow" || rule.action === "limit" ? "allow" : rule.action === "reject" ? "reject" : "drop";
   }
   return fw.defaultIn === "allow" ? "allow" : fw.defaultIn === "reject" ? "reject" : "drop";
+}
+
+/** What the firewall does with an outgoing connection to `dest` on `port`: the outgoing rules top to bottom, then the default outgoing policy. */
+export function outVerdict(fw: FwState, dest: string, port: number, proto: "tcp" | "udp"): "allow" | "drop" | "reject" {
+  if (!fw.active) return "allow";
+  for (const rule of fw.rules) {
+    if (rule.v6 || !rule.out) continue;
+    if (rule.port !== undefined && rule.port !== port) continue;
+    if (rule.proto !== "any" && rule.proto !== proto) continue;
+    if (rule.to && !inNet(dest, rule.to)) continue;
+    return rule.action === "allow" || rule.action === "limit" ? "allow" : rule.action === "reject" ? "reject" : "drop";
+  }
+  return fw.defaultOut === "allow" ? "allow" : fw.defaultOut === "reject" ? "reject" : "drop";
 }
 
 /** Whether the firewall, once active, still lets the learner's own SSH session in. */
@@ -74,7 +87,7 @@ export const sshStillAllowed = (fw: FwState) => verdict({ ...fw, active: true },
 
 const USAGE = "ERROR: Invalid syntax\n\nUsage: ufw COMMAND\n\nCommands:\n enable                         enables the firewall\n disable                        disables the firewall\n default ARG                    set default policy\n status                         show firewall status\n status numbered                show firewall status as numbered list of RULES\n status verbose                 show verbose firewall status\n allow ARGS                     add allow rule\n deny ARGS                      add deny rule\n reject ARGS                    add reject rule\n limit ARGS                     add limit rule\n delete RULE|NUM                delete RULE\n";
 
-type Spec = { port?: number; proto: FwRule["proto"]; from?: string };
+type Spec = { port?: number; proto: FwRule["proto"]; from?: string; to?: string };
 
 /** Reads the target of a rule: `80/tcp`, `ssh`, or `from NET [to any] [port N] [proto tcp]`. Returns an error line when it makes no sense. */
 function parseSpec(words: string[]): Spec | string {
@@ -97,7 +110,8 @@ function parseSpec(words: string[]): Spec | string {
       if (next !== "any") spec.from = next;
       i += 1;
     } else if (word === "to" && next !== undefined) {
-      if (next !== "any") return `ERROR: Unsupported destination address in this simulation. Use: to any\n`;
+      if (next !== "any" && !isCidr(next)) return `ERROR: Bad destination address\n`;
+      if (next !== "any") spec.to = next;
       i += 1;
     } else if ((word === "port") && next !== undefined) {
       if (!/^\d+$/.test(next) || Number(next) < 1 || Number(next) > 65535) return `ERROR: Bad port '${next}'\n`;
@@ -112,17 +126,21 @@ function parseSpec(words: string[]): Spec | string {
   return spec;
 }
 
-const sameRule = (a: FwRule, b: FwRule) => a.action === b.action && a.port === b.port && a.proto === b.proto && (a.from ?? "") === (b.from ?? "") && a.v6 === b.v6;
+const sameRule = (a: FwRule, b: FwRule) => a.action === b.action && a.port === b.port && a.proto === b.proto && (a.from ?? "") === (b.from ?? "") && a.v6 === b.v6 && !!a.out === !!b.out && (a.to ?? "") === (b.to ?? "");
 
 function ruleTo(rule: FwRule) {
-  const base = rule.port === undefined ? "Anywhere" : rule.proto === "any" ? String(rule.port) : `${rule.port}/${rule.proto}`;
+  const port = rule.port === undefined ? "" : rule.proto === "any" ? String(rule.port) : `${rule.port}/${rule.proto}`;
+  const base = rule.to ? (port ? `${rule.to} ${port}` : rule.to) : port || "Anywhere";
   return rule.v6 ? `${base} (v6)` : base;
 }
-const ruleFrom = (rule: FwRule) => (rule.from ? rule.from : rule.v6 ? "Anywhere (v6)" : "Anywhere");
+const ruleFrom = (rule: FwRule) => {
+  const text = rule.from ? rule.from : rule.v6 ? "Anywhere (v6)" : "Anywhere";
+  return rule.out ? `${text.padEnd(26)} (out)` : text;
+};
 
 function table(fw: FwState, numbered: boolean, direction: boolean) {
   const rows = fw.rules.map((rule, i) => {
-    const action = `${rule.action.toUpperCase()}${direction ? " IN" : ""}`;
+    const action = `${rule.action.toUpperCase()}${rule.out ? " OUT" : direction ? " IN" : ""}`;
     const label = numbered ? `[${String(i + 1).padStart(2)}] ` : "";
     return `${label}${ruleTo(rule).padEnd(26)} ${action.padEnd(11)} ${ruleFrom(rule)}`;
   });
@@ -151,6 +169,9 @@ function runUfw(ctx: Ctx, args: string[]): Result {
     else words.push(arg);
   }
   const cmd = words.shift();
+  // `ufw allow out ...` and `ufw allow in ...`: the direction comes right after the action.
+  let out = false;
+  if (["allow", "deny", "reject", "limit"].includes(cmd ?? "") && (words[0] === "out" || words[0] === "in")) out = words.shift() === "out";
   const confirmed = force || /^\s*y/i.test(ctx.stdin ?? "");
 
   switch (cmd) {
@@ -192,19 +213,21 @@ function runUfw(ctx: Ctx, args: string[]): Result {
     case "limit": {
       const spec = parseSpec(words);
       if (typeof spec === "string") return fail(spec || USAGE, 1);
-      if (spec.port === undefined && !spec.from) return fail(USAGE, 1);
-      const made: FwRule[] = [{ action: cmd, port: spec.port, proto: spec.proto, from: spec.from, v6: false }];
-      // A rule with no source address applies to IPv6 too, as a second line.
-      if (!spec.from) made.push({ action: cmd, port: spec.port, proto: spec.proto, v6: true });
-      let out = "";
+      if (spec.port === undefined && !spec.from && !spec.to) return fail(USAGE, 1);
+      if (!out && spec.to) return fail("ERROR: Unsupported destination address in this simulation. Use: to any\n", 1);
+      if (out && spec.from) return fail("ERROR: Unsupported source address for an outgoing rule in this simulation. Use: ufw allow out to ADDRESS port N proto udp\n", 1);
+      const made: FwRule[] = [{ action: cmd, port: spec.port, proto: spec.proto, from: spec.from, v6: false, ...(out ? { out: true, to: spec.to } : {}) }];
+      // A rule with no address applies to IPv6 too, as a second line.
+      if (!spec.from && !spec.to) made.push({ action: cmd, port: spec.port, proto: spec.proto, v6: true, ...(out ? { out: true } : {}) });
+      let text = "";
       for (const rule of made) {
-        if (fw.rules.some((r) => sameRule(r, rule))) out += `Skipping adding existing rule${rule.v6 ? " (v6)" : ""}\n`;
+        if (fw.rules.some((r) => sameRule(r, rule))) text += `Skipping adding existing rule${rule.v6 ? " (v6)" : ""}\n`;
         else {
           fw.rules.push(rule);
-          out += `Rule added${rule.v6 ? " (v6)" : ""}\n`;
+          text += `Rule added${rule.v6 ? " (v6)" : ""}\n`;
         }
       }
-      return ok(out);
+      return ok(text);
     }
     case "delete": {
       const target = words[0];
@@ -219,11 +242,14 @@ function runUfw(ctx: Ctx, args: string[]): Result {
       }
       const action = target as FwRule["action"];
       if (!["allow", "deny", "reject", "limit"].includes(action)) return fail(USAGE, 1);
-      const spec = parseSpec(words.slice(1));
+      const rest = words.slice(1);
+      const delOut = rest[0] === "out";
+      if (rest[0] === "out" || rest[0] === "in") rest.shift();
+      const spec = parseSpec(rest);
       if (typeof spec === "string") return fail(spec || USAGE, 1);
-      const hit = (r: FwRule) => r.action === action && r.port === spec.port && r.proto === spec.proto && (r.from ?? "") === (spec.from ?? "");
+      const hit = (r: FwRule) => r.action === action && r.port === spec.port && r.proto === spec.proto && (r.from ?? "") === (spec.from ?? "") && !!r.out === delOut && (r.to ?? "") === (spec.to ?? "");
       const gone = fw.rules.filter(hit);
-      if (!gone.length) return ok("Could not delete non-existent rule\n" + (spec.from ? "" : "Could not delete non-existent rule (v6)\n"));
+      if (!gone.length) return ok("Could not delete non-existent rule\n" + (spec.from || spec.to ? "" : "Could not delete non-existent rule (v6)\n"));
       fw.rules = fw.rules.filter((r) => !hit(r));
       return ok(gone.map((r) => `Rule deleted${r.v6 ? " (v6)" : ""}\n`).join(""));
     }
