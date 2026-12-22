@@ -767,6 +767,17 @@ export type RdsState = {
 // processors, checkpoints and attached disks) and the virtual disk files. Only machines with state.hyperv use it.
 // A failover cluster seen from its first node (HQ-FS01): the second node, the validation report, the cluster once created
 // (nodes, quorum, networks, disks and roles) and a record of the moves and client checks, so the checks can read what was done.
+// Disaster recovery of one server: whether it is still in the Windows Recovery Environment or has booted its restored system,
+// what was restored from which backup, and the checks run afterwards. Only the failed-server machine uses it.
+export type RecoveryState = {
+  phase: "winre" | "online";
+  versionsListed: boolean;
+  restored: null | { version: string; allVolumes: boolean };
+  recreatedDisks: boolean;
+  secureChannelChecked: boolean;
+  testRestores: Array<{ version: string; target: string; files: string[] }>;
+};
+
 export type ClusterState = {
   peer: { name: string; featureInstalled: boolean };
   // The shared disks both nodes can see but the cluster does not use yet.
@@ -998,6 +1009,7 @@ export type MachineState = {
   rds?: RdsState;
   hyperv?: HyperVState;
   cluster?: ClusterState;
+  recovery?: RecoveryState;
   iscsi?: IscsiState;
   iis?: IisState;
 

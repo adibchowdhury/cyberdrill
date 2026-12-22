@@ -21,6 +21,7 @@ import { createPrintServer } from "./machines/print-server";
 import { createCertificateServer } from "./machines/certificate-server";
 import { createHvHost } from "./machines/hv-host";
 import { createClusterNode } from "./machines/cluster-node";
+import { createFailedServer } from "./machines/failed-server";
 import { createIscsiFileServer } from "./machines/iscsi-file-server";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
@@ -6516,6 +6517,102 @@ test("failover: a move needs a node that is Up, a drain moves the roles, and a p
   assert.equal(haTasks(noCheck).failover, false);
   const noFailback = runLines(drained, ["Resume-ClusterNode -Name HQ-FS01"]);
   assert.match(run(noFailback, "ps", "Get-ClusterGroup -Name FS-CL").text, /FS-CL\s+HQ-FS02\s+Online/);
+});
+
+// ---- Recover From a Failed Server (module 45) ----
+
+const DR_PROJECT = ["windows-administration", "enterprise-infrastructure", "disaster-recovery", "recover-from-a-failed-server"] as const;
+const drTasks = (state: MachineState) => taskStates(findSimProject(...DR_PROJECT)!, state);
+const DR_RESTORE = "wbadmin start sysrecovery -version:12/18/2026-21:00 -backupTarget:F: -machine:HQ-APP01 -restoreAllVolumes -recreateDisks -quiet";
+const DR_RUNBOOK_LINES = [
+  "Runbook: rebuild HQ-APP01 (bare-metal recovery). RTO 4 hours, RPO 24 hours.",
+  "Recover in order: HQ-DC01 first, then HQ-DB01, then HQ-APP01.",
+  "1. Declare the incident and note the start time.",
+  "2. Boot from the install media: Repair your computer, then Troubleshoot, then Command Prompt.",
+  "3. wbadmin get versions -backupTarget:F:",
+  "4. wbadmin start sysrecovery -version:12/18/2026-21:00 -backupTarget:F: -machine:HQ-APP01 -restoreAllVolumes -quiet",
+  "5. wpeutil reboot",
+  "6. Verify: Test-ComputerSecureChannel -Verbose",
+  "7. Start OrderApp and open the application.",
+];
+const drWrite = (lines: string[]) => ["New-Item -Path C:\\DR -ItemType Directory", ...lines.map((line, index) => `${index ? "Add-Content" : "Set-Content"} -Path C:\\DR\\Runbook-HQ-APP01.txt -Value "${line}"`)];
+const DR_RUNBOOK = drWrite(DR_RUNBOOK_LINES);
+const DR_TEST = "wbadmin start recovery -version:12/18/2026-21:00 -backupTarget:F: -itemType:File -items:C:\\Apps\\Orders\\app.config -recoveryTarget:D:\\RestoreTest -quiet";
+const DR_ALL = ["wbadmin get versions -backupTarget:F:", DR_RESTORE, "wpeutil reboot", "Test-ComputerSecureChannel -Verbose", "Start-Service OrderApp", ...DR_RUNBOOK, DR_TEST];
+
+test("the failed-server project starts in the recovery environment with nothing done", () => {
+  const state = createFailedServer();
+  assert.equal(findSimProject(...DR_PROJECT)?.machine.id, "failed-server");
+  assert.deepEqual(drTasks(state), { versions: false, restore: false, identity: false, services: false, runbook: false, drtest: false });
+  assert.match(state.hostname, /^MININT-/);
+  assert.match(run(state, "cmd", "dir F:\\").text, /WindowsImageBackup/);
+});
+
+test("a learner who recovers the server, writes the runbook and tests the backup passes every task", () => {
+  const done = runLines(createFailedServer(), DR_ALL);
+  assert.equal(Object.values(drTasks(done)).every(Boolean), true, JSON.stringify(drTasks(done)));
+  assert.equal(done.hostname, "HQ-APP01");
+  assert.match(run(done, "ps", "Get-Service OrderApp").text, /Running/);
+  assert.match(run(done, "cmd", "type D:\\RestoreTest\\app.config").text, /Database=HQ-DB01/);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.equal(Object.values(drTasks(reloaded)).every(Boolean), true);
+});
+
+test("wbadmin lists the versions and refuses a wrong target, version or machine", () => {
+  const state = createFailedServer();
+  const listed = run(state, "cmd", "wbadmin get versions -backupTarget:F:");
+  assert.match(listed.text, /Version identifier: 12\/17\/2026-21:00/);
+  assert.match(listed.text, /Version identifier: 12\/18\/2026-21:00/);
+  assert.equal(drTasks(listed.state).versions, true);
+  assert.match(run(state, "cmd", "wbadmin get versions -backupTarget:E:").text, /backup could not be found on E:/);
+  assert.match(run(state, "cmd", "wbadmin get versions").text, /No backup location/);
+  assert.match(run(state, "cmd", "wbadmin start sysrecovery -version:12/19/2026-21:00 -backupTarget:F: -quiet").text, /was not found on F:/);
+  assert.match(run(state, "cmd", "wbadmin start sysrecovery -version:12/18/2026-21:00 -backupTarget:F: -machine:HQ-DB01 -quiet").text, /no backups of the machine HQ-DB01/);
+  assert.match(run(state, "cmd", "wbadmin start sysrecovery -version:12/18/2026-21:00 -backupTarget:F:").text, /Add -quiet/);
+});
+
+test("rebooting before the restore does not boot, and an older backup restores but misses the RPO", () => {
+  const state = createFailedServer();
+  const early = run(state, "cmd", "wpeutil reboot");
+  assert.match(early.text, /nothing to start/);
+  assert.match(early.state.hostname, /^MININT-/);
+  const older = runLines(state, ["wbadmin start sysrecovery -version:12/17/2026-21:00 -backupTarget:F: -restoreAllVolumes -quiet", "wpeutil reboot", "Test-ComputerSecureChannel -Verbose", "Start-Service OrderApp"]);
+  assert.equal(older.hostname, "HQ-APP01");
+  const tasks = drTasks(older);
+  assert.equal(tasks.restore, false);
+  assert.equal(tasks.identity, true);
+});
+
+test("the restored server needs its secure channel checked and its order service started", () => {
+  const rebooted = runLines(createFailedServer(), [DR_RESTORE, "wpeutil reboot"]);
+  assert.equal(rebooted.hostname, "HQ-APP01");
+  assert.match(run(rebooted, "ps", "Get-Service | Where-Object Status -eq 'Stopped' | Where-Object StartType -eq 'Automatic'").text, /OrderApp/);
+  assert.equal(drTasks(rebooted).identity, false);
+  assert.equal(drTasks(rebooted).services, false);
+  assert.match(run(rebooted, "ps", "Test-ComputerSecureChannel -Verbose").text, /good condition/);
+  assert.match(run(rebooted, "cmd", "wbadmin start sysrecovery -version:12/18/2026-21:00 -backupTarget:F: -quiet").text, /only run from the Windows Recovery Environment/);
+  assert.match(run(createFailedServer(), "ps", "Test-ComputerSecureChannel").text, /not joined/);
+});
+
+test("the runbook must have the targets, the order, the commands and the steps", () => {
+  const state = runLines(createFailedServer(), [DR_RESTORE, "wpeutil reboot"]);
+  assert.equal(drTasks(state).runbook, false);
+  const thin = runLines(state, drWrite(["Restore the backup. RTO 4 hours, RPO 24 hours."]));
+  assert.equal(drTasks(thin).runbook, false);
+  const backwards = runLines(state, drWrite(DR_RUNBOOK_LINES.map((line) => line.replace("HQ-DC01 first, then HQ-DB01, then HQ-APP01", "HQ-DB01 first, then HQ-DC01"))));
+  assert.equal(drTasks(backwards).runbook, false);
+  assert.equal(drTasks(runLines(state, DR_RUNBOOK)).runbook, true);
+  const array = runLines(state, ["New-Item -Path C:\\DR -ItemType Directory", `Set-Content -Path C:\\DR\\Runbook-HQ-APP01.txt -Value ${DR_RUNBOOK_LINES.map((line) => `"${line}"`).join(",")}`]);
+  assert.equal(drTasks(array).runbook, true);
+});
+
+test("the test restore goes to another place, not over the live file", () => {
+  const state = runLines(createFailedServer(), [DR_RESTORE, "wpeutil reboot"]);
+  const over = run(state, "cmd", "wbadmin start recovery -version:12/18/2026-21:00 -backupTarget:F: -itemType:File -items:C:\\Apps\\Orders\\app.config -quiet");
+  assert.match(over.text, /over the originals/);
+  assert.equal(drTasks(over.state).drtest, false);
+  assert.match(run(state, "cmd", "wbadmin start recovery -version:12/18/2026-21:00 -backupTarget:F: -itemType:File -items:C:\\Nope\\x.txt -recoveryTarget:D:\\T -quiet").text, /is not in the backup/);
+  assert.equal(drTasks(runLines(state, [DR_TEST])).drtest, true);
 });
 
 // ---- Connect Servers to Shared Storage (iSCSI and Multipath I/O on HQ-FS01) ----
