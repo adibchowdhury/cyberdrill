@@ -1,7 +1,7 @@
 # [sim-engineer] finished
-started: 2026-12-22T09:21:16Z
-updated: 2026-12-22T09:21:16Z
-finished: 2026-12-22T09:21:16Z
+started: 2026-12-22T10:21:00Z
+updated: 2026-12-22T10:30:00Z
+finished: 2026-12-22T10:30:00Z
 task: nothing to do
 
-- 2026-12-22T09:21:16Z Windows pilot exclusion applies; only request (#513 disclaimer) already done; no review feedback on #1428, #1415, #1362, #1332 (old rebuild PRs, left alone); no unchecked Windows simulator backlog items.
+- 2026-12-22T10:30:00Z Windows pilot exclusion applies; no request, no review feedback, no unchecked Windows simulator backlog items.
