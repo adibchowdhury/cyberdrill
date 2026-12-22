@@ -1,3 +1,4 @@
+import { manageLaptopsWithIntune } from "./manage-laptops-with-intune";
 import { connectOnPremisesAdToTheCloud } from "./connect-on-premises-ad-to-the-cloud";
 import { closeACertificateTemplateHole } from "./close-a-certificate-template-hole";
 import { secureAccountsAfterAnAudit } from "./secure-accounts-after-an-audit";
@@ -107,6 +108,7 @@ const projects: SimProject[] = [
   secureAccountsAfterAnAudit,
   blockUnapprovedSoftware,
   connectOnPremisesAdToTheCloud,
+  manageLaptopsWithIntune,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
