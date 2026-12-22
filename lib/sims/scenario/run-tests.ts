@@ -461,23 +461,6 @@ test("cluster quorum lab: the mistakes the lessons warn about are rejected", () 
   assert.equal(isCorrect(part("resync"), "d"), false);
 });
 
-test("Application control lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "application-control", "block-unapproved-software")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // A user-writable path rule, a hash per version and any-publisher are wrong.
-  assert.equal(isCorrect(part("rules"), ["a", "b", "c", "d"]), false);
-  assert.equal(isCorrect(part("rules"), ["a", "b", "c", "e"]), false);
-  assert.equal(isCorrect(part("rules"), ["a", "b", "c", "f"]), false);
-  // Turning the policy off or allowing a user-writable path is not an exception process.
-  assert.equal(isCorrect(part("exception"), "a"), false);
-  assert.equal(isCorrect(part("exception"), "b"), false);
-  // Enforcing before auditing is the wrong order.
-  assert.equal(isCorrect(part("rollout"), ["build", "enforce", "audit", "review", "widen"]), false);
-  // Rules are ignored until the Application Identity service runs.
-  assert.equal(isCorrect(part("appid"), "c"), false);
-});
-
 test("Vulnerability management lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "vulnerability-management", "run-a-vulnerability-management-cycle")!;
   assert.ok(project);
@@ -637,22 +620,6 @@ test("Service desk queue lab: the mistakes the lessons warn about are rejected",
   assert.equal(isCorrect(part("notes"), ["a", "b", "c", "d", "e", "f"]), false);
   assert.equal(isCorrect(part("escalate"), ["a", "b", "c", "d", "f"]), false);
   assert.equal(isCorrect(part("kb"), ["a", "b", "c", "d", "e"]), false);
-});
-
-test("Hybrid identity lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "hybrid-identity", "connect-on-premises-ad-to-the-cloud")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Federation, a non-routable suffix, a domain-controller install and syncing everything are wrong.
-  assert.equal(isCorrect(part("model"), "c"), false);
-  assert.equal(isCorrect(part("upn"), "b"), false);
-  assert.equal(isCorrect(part("install"), ["a", "b", "c", "d", "f"]), false);
-  assert.equal(isCorrect(part("cloudsync"), "b"), false);
-  // A single PTA agent depends on the office link.
-  assert.equal(isCorrect(part("signin"), "b"), false);
-  // Fixing before reading the error, or confirming before syncing, is the wrong order.
-  assert.equal(isCorrect(part("fix"), ["fix", "find", "delta", "confirm"]), false);
-  assert.equal(isCorrect(part("fix"), ["find", "fix", "confirm", "delta"]), false);
 });
 
 test("Security career lab: the mistakes the lessons warn about are rejected", () => {

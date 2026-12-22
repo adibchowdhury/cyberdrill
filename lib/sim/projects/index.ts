@@ -1,3 +1,4 @@
+import { connectOnPremisesAdToTheCloud } from "./connect-on-premises-ad-to-the-cloud";
 import { closeACertificateTemplateHole } from "./close-a-certificate-template-hole";
 import { secureAccountsAfterAnAudit } from "./secure-accounts-after-an-audit";
 import { addABranchOfficeDomainController } from "./add-a-branch-office-domain-controller";
@@ -49,6 +50,7 @@ import { patchTheCompanySafely } from "./patch-the-company-safely";
 import { configureAndVerifyEndpointProtection } from "./configure-and-verify-endpoint-protection";
 import { lockDownServerNetworkAccess } from "./lock-down-server-network-access";
 import { hardenAServerToABaseline } from "./harden-a-server-to-a-baseline";
+import { blockUnapprovedSoftware } from "./block-unapproved-software";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -103,6 +105,8 @@ const projects: SimProject[] = [
   hardenAServerToABaseline,
   closeACertificateTemplateHole,
   secureAccountsAfterAnAudit,
+  blockUnapprovedSoftware,
+  connectOnPremisesAdToTheCloud,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
