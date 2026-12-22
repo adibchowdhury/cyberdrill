@@ -850,6 +850,35 @@ export type WsusState = {
   stale: { name: string; ip: string; lastReported: string; daysAgo: number }[];
 };
 
+// Windows Defender Firewall with Advanced Security on a server (only machines with state.fw use it): the three profiles,
+// the local rules, a Group Policy object holding rules, and the active store the computer actually enforces.
+export type FwRule = {
+  name: string;
+  displayName: string;
+  group: string;
+  direction: "Inbound" | "Outbound";
+  action: "Allow" | "Block";
+  enabled: boolean;
+  profile: string;
+  protocol: string;
+  localPort: string;
+  remoteAddress: string;
+};
+export type FwProfile = { name: string; enabled: boolean; defaultInbound: string; defaultOutbound: string; logBlocked: boolean; logAllowed: boolean; logMaxKb: number };
+export type FwGpo = { name: string; rules: FwRule[]; logBlocked: boolean; saved: boolean };
+export type FwState = {
+  profiles: FwProfile[];
+  rules: FwRule[];
+  nextRule: number;
+  gpo: FwGpo;
+  sessions: Record<string, string>;
+  // Rules and logging the computer got from the GPO at its last gpupdate. Null until a policy refresh finds a saved GPO.
+  applied: { rules: FwRule[]; logBlocked: boolean } | null;
+  checkedActive: boolean;
+  changes: number;
+  exports: { path: string; atChange: number }[];
+};
+
 export type HyperVSwitch = { name: string; type: "External" | "Internal" | "Private"; netAdapter: string | null; allowManagementOS: boolean };
 export type HyperVCheckpoint = { name: string; created: string };
 export type HyperVMachine = {
@@ -1120,6 +1149,7 @@ export type MachineState = {
   defender?: DefenderState;
   forest?: ForestState;
   cm?: CmState;
+  fw?: FwState;
   wsus?: WsusState;
   iis?: IisState;
 
