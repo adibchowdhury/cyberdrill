@@ -225,6 +225,8 @@ export type MachineState = {
   nfs?: NfsState;
   /** Network configuration, when the project uses it. */
   net?: NetState;
+  /** The host firewall, listening ports and port tests, when the project uses them. */
+  fw?: FwState;
   /** The backup server and the keys made so far, when a project uses them. */
   backup?: BackupState;
   /** A software RAID 1 array, when the project uses one. */
@@ -311,4 +313,23 @@ export type RaidState = {
   log: { at: string; text: string }[];
   /** The mail address `mdadm --monitor --test` last sent a test message to. */
   alertTest?: string;
+};
+
+/** One ufw rule line. A rule with no source address has a second line for IPv6. */
+export type FwRule = { action: "allow" | "deny" | "reject" | "limit"; port?: number; proto: "tcp" | "udp" | "any"; from?: string; v6: boolean };
+
+/** The host firewall (ufw), what listens on the server, and every port test the learner ran. */
+export type FwState = {
+  active: boolean;
+  defaultIn: "allow" | "deny" | "reject";
+  defaultOut: "allow" | "deny" | "reject";
+  rules: FwRule[];
+  listeners: { proto: "tcp" | "udp"; addr: string; port: number; proc: string; pid: number }[];
+  /** Each `ufw enable` that took effect: whether SSH from the learner's address was allowed, and whether a rollback job was scheduled. */
+  enables: { safe: boolean; net: boolean }[];
+  /** Each port test (nc -z): where from, which port, what happened, and the length of the command log when it ran. */
+  tests: { from: string; port: number; result: "succeeded" | "refused" | "timeout"; at: number }[];
+  /** How many times the machine has rebooted. */
+  boots: number;
+  logging: "off" | "low" | "medium" | "high";
 };

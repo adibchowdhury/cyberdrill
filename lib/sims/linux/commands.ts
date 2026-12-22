@@ -12,6 +12,7 @@ import { LVM_COMMANDS, runLvmCommand } from "./lvm";
 import { HW_COMMANDS, hwJournal, runHardwareCommand } from "./hardware";
 import { NET_COMMANDS, runNetCommand } from "./net";
 import { BACKUP_COMMANDS, runBackupCommand } from "./backup";
+import { FW_COMMANDS, runFwCommand, runLabSsh } from "./fw";
 import { RAID_COMMANDS, raidJournal, runMdadm, runSgdisk } from "./raid";
 import { NFS_COMMANDS, nfsMountLines, runNfsCommand } from "./nfs";
 import { MOUNT_COMMANDS, runMountCommand } from "./mounts";
@@ -47,9 +48,10 @@ export const PROGRAMS = [
   "sha256sum", "ip",
   "lspci", "lsusb", "lscpu", "lsmod", "modinfo", "resolvectl",
   "tar", "rsync", "ssh-keygen", "ssh-copy-id", "flock",
+  "ss", "nc",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan", "mdadm", "sgdisk"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan", "mdadm", "sgdisk", "ufw"];
 
 export function findProgram(state: MachineState, name: string) {
   // With no PATH set, programs are found in the places cron looks.
@@ -1271,6 +1273,14 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       if (HW_COMMANDS.includes(name)) {
         const hw = runHardwareCommand(state, name, args);
         if (hw) return hw;
+      }
+      if (state.fw && FW_COMMANDS.includes(name)) {
+        const fwResult = runFwCommand(ctx, name, args);
+        if (fwResult) return fwResult;
+      }
+      if (state.fw && name === "ssh") {
+        const lab = runLabSsh(state, args);
+        if (lab) return lab;
       }
       if (BACKUP_COMMANDS.includes(name)) {
         const backup = runBackupCommand(ctx, name, args);

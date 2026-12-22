@@ -4446,4 +4446,111 @@ test("boot project: the common mistakes do not pass", () => {
   assert.equal(bootStatus(run(["sudo journalctl --bogus"], bootStart()).state)[0], false);
 });
 
+
+// ---- firewall project (CHG-3030) ---------------------------------------------------------------------
+const fwProject = findLinuxProject("linux-administration", "linux-firewalls", "open-only-what-the-web-server-needs");
+const fwStart = () => startingMachine(fwProject);
+const fwStatus = (state: MachineState) => fwProject!.tasks.map((task) => task.check(state));
+const FW_LOOK = ["sudo ss -tlnp", "sudo ufw status"];
+const FW_RULES = ["sudo ufw default deny incoming", "sudo ufw default allow outgoing", "sudo ufw allow from 192.168.10.0/24 to any port 22 proto tcp", "sudo ufw allow 80/tcp", "sudo ufw allow 443/tcp"];
+const FW_NET = ["echo 'ufw disable' | sudo at now + 5 minutes"];
+const FW_ENABLE = ["sudo ufw --force enable"];
+const FW_TEST = ["ssh laptop nc -zv -w 3 192.168.10.30 80", "ssh laptop nc -zv -w 3 192.168.10.30 443", "ssh laptop nc -zv -w 3 192.168.10.30 22", "ssh laptop nc -zv -w 3 192.168.10.30 3306", "ssh admin-pc nc -zv -w 3 192.168.10.30 22"];
+const FW_CANCEL = ["atq", "sudo atrm 1"];
+const FW_END = ["sudo reboot", "sudo ufw status verbose", "echo 'Opened: 22 from 192.168.10.0/24 (admin SSH), 80 and 443 from anywhere (public site)' > CHG-3030-notes.txt"];
+const FW_ALL = [...FW_LOOK, ...FW_RULES, ...FW_NET, ...FW_ENABLE, ...FW_TEST, ...FW_CANCEL, ...FW_END];
+
+test("firewall: a fresh server has no firewall and nothing is done", () => {
+  assert.ok(fwProject);
+  assert.deepEqual(fwStatus(fwStart()), [false, false, false, false, false, false, false, false, false, false, false]);
+  assert.equal(fwStart().hostname, "web02");
+  assert.equal(out("sudo ufw status", fwStart()), "Status: inactive\n");
+  assert.equal(out("ufw status", fwStart()), "ERROR: You need to be root to run this script\n");
+  const listening = out("sudo ss -tlnp", fwStart());
+  assert.match(listening, /^State +Recv-Q +Send-Q +Local Address:Port +Peer Address:Port +Process\n/);
+  assert.match(listening, /LISTEN +0 +511 +0\.0\.0\.0:80 +0\.0\.0\.0:\* +users:\(\("nginx",pid=\d+,fd=\d+\)\)/);
+  assert.match(listening, /127\.0\.0\.1:5432/);
+  assert.doesNotMatch(out("ss -tlnp", fwStart()), /users:/, "process names need root");
+  assert.doesNotMatch(out("sudo ss -tln", fwStart()), /Process/);
+});
+
+test("firewall: ufw prints what the real tool prints", () => {
+  const rule = run(["sudo ufw allow 80/tcp"], fwStart());
+  assert.equal(rule.out, "Rule added\nRule added (v6)\n");
+  assert.equal(out("sudo ufw allow 80/tcp", rule.state), "Skipping adding existing rule\nSkipping adding existing rule (v6)\n");
+  assert.equal(out("sudo ufw allow from 192.168.10.0/24 to any port 22 proto tcp", fwStart()), "Rule added\n");
+  assert.match(out("sudo ufw default deny incoming", fwStart()), /^Default incoming policy changed to 'deny'\n\(be sure to update your rules accordingly\)\n/);
+  assert.match(out("sudo ufw allow 99999/tcp", fwStart()), /ERROR: Bad port '99999'/);
+  assert.match(out("sudo ufw allow nonsense", fwStart()), /Could not find a profile matching 'nonsense'/);
+  // Rules can be added while the firewall is off; they do nothing until it is enabled.
+  assert.equal(out("sudo ufw status", rule.state), "Status: inactive\n");
+  assert.equal(out("sudo ufw enable", fwStart()), "Command may disrupt existing ssh connections. Proceed with operation (y|n)? Aborted\n");
+  assert.equal(out("echo y | sudo ufw enable", fwStart()), "Firewall is active and enabled on system startup\n");
+  const ready = run([...FW_RULES, ...FW_ENABLE], fwStart());
+  assert.equal(out("sudo ufw status", ready.state), "Status: active\n\nTo                         Action      From\n--                         ------      ----\n22/tcp                     ALLOW       192.168.10.0/24\n80/tcp                     ALLOW       Anywhere\n80/tcp (v6)                ALLOW       Anywhere (v6)\n443/tcp                    ALLOW       Anywhere\n443/tcp (v6)               ALLOW       Anywhere (v6)\n");
+  assert.match(out("sudo ufw status numbered", ready.state), /\[ 1\] 22\/tcp +ALLOW IN +192\.168\.10\.0\/24\n\[ 2\] 80\/tcp +ALLOW IN +Anywhere\n/);
+  assert.match(out("sudo ufw status verbose", ready.state), /Logging: off\nDefault: deny \(incoming\), allow \(outgoing\), disabled \(routed\)\nNew profiles: skip/);
+  assert.equal(out("sudo ufw delete allow 443/tcp", ready.state), "Rule deleted\nRule deleted (v6)\n");
+  assert.match(out("sudo ufw delete 2", ready.state), /Proceed with operation \(y\|n\)\? Aborted/);
+  assert.match(out("sudo ufw --force delete 2", ready.state), /Rule deleted/);
+  assert.equal(out("sudo ufw disable", ready.state), "Firewall stopped and disabled on system startup\n");
+});
+
+test("firewall: nc tests show what a machine outside sees, and the loopback skips the rules", () => {
+  const ready = run([...FW_RULES, ...FW_ENABLE], fwStart()).state;
+  assert.equal(out("ssh laptop nc -zv -w 3 192.168.10.30 80", ready), "Connection to 192.168.10.30 80 port [tcp/http] succeeded!\n");
+  assert.equal(out("ssh laptop nc -zv -w 3 192.168.10.30 3306", ready), "nc: connect to 192.168.10.30 port 3306 (tcp) timed out: Operation now in progress\n");
+  assert.equal(out("ssh admin-pc nc -zv -w 3 192.168.10.30 22", ready), "Connection to 192.168.10.30 22 port [tcp/ssh] succeeded!\n");
+  assert.match(out("ssh laptop nc -zv -w 3 192.168.10.30 22", ready), /timed out/);
+  // From the server itself the rules are skipped: a blocked port still answers.
+  assert.match(out("nc -zv 192.168.10.30 3306", ready), /succeeded/);
+  // Before the firewall, the outside laptop reaches everything that listens; nothing listens on 9999 and 5432 is loopback-only.
+  assert.match(out("ssh laptop nc -zv -w 3 192.168.10.30 3306", fwStart()), /succeeded/);
+  assert.match(out("ssh laptop nc -zv -w 3 192.168.10.30 5432", fwStart()), /failed: Connection refused/);
+  assert.match(out("ssh laptop nc -zv -w 3 192.168.10.30 9999", fwStart()), /Connection refused/);
+  // A reject rule answers at once instead of timing out.
+  const rejected = run(["sudo ufw default deny incoming", "sudo ufw reject 3306/tcp", "sudo ufw --force enable"], fwStart()).state;
+  assert.match(out("ssh laptop nc -zv -w 3 192.168.10.30 3306", rejected), /Connection refused/);
+  assert.match(out("ssh laptop ls", ready), /command not found/);
+});
+
+test("firewall: a learner completing the project passes every check and it survives a reload", () => {
+  const done = run(FW_ALL, fwStart()).state;
+  assert.deepEqual(fwStatus(done), [true, true, true, true, true, true, true, true, true, true, true]);
+  const restored = parseLinux(serializeLinux(done));
+  assert.ok(restored);
+  assert.deepEqual(fwStatus(restored), [true, true, true, true, true, true, true, true, true, true, true]);
+});
+
+test("firewall: the common mistakes do not pass", () => {
+  // Enabling before the SSH rule locks the learner out.
+  const locked = run([...FW_LOOK, "sudo ufw default deny incoming", ...FW_NET, ...FW_ENABLE], fwStart());
+  assert.match(locked.out, /Your SSH session stopped answering/);
+  const lockedStatus = fwStatus(locked.state);
+  assert.equal(lockedStatus[5], false);
+  // Fixing it and enabling again after the rule counts.
+  const recovered = run(["sudo ufw disable", ...FW_RULES, ...FW_NET, ...FW_ENABLE], locked.state).state;
+  assert.equal(fwStatus(recovered)[5], true);
+  assert.equal(fwStatus(recovered)[4], true);
+  // A bare 80 opens UDP too, and a world-open SSH rule is not "only the admin network".
+  const sloppy = run([...FW_LOOK, "sudo ufw default deny incoming", "sudo ufw default allow outgoing", "sudo ufw allow ssh", "sudo ufw allow 80", "sudo ufw allow 443"], fwStart()).state;
+  assert.equal(fwStatus(sloppy)[2], false);
+  assert.equal(fwStatus(sloppy)[3], false);
+  // A firewall with no rollback job does not complete that step; testing from the server does not prove anything.
+  const noNet = run([...FW_LOOK, ...FW_RULES, ...FW_ENABLE, "nc -zv 192.168.10.30 3306", "nc -zv 192.168.10.30 22"], fwStart()).state;
+  assert.equal(fwStatus(noNet)[4], false);
+  assert.equal(fwStatus(noNet)[6], false);
+  // Looking only after changing does not count as reviewing first.
+  assert.equal(fwStatus(run(["sudo ufw default deny incoming", ...FW_LOOK], fwStart()).state)[0], false);
+  // Leaving the rollback job in the queue, or never rebooting, leaves those steps open.
+  const left = run([...FW_LOOK, ...FW_RULES, ...FW_NET, ...FW_ENABLE, ...FW_TEST], fwStart()).state;
+  assert.equal(fwStatus(left)[8], false);
+  assert.equal(fwStatus(left)[9], false);
+  // Rules added but never enabled do not survive a reboot as an active firewall.
+  const off = run([...FW_LOOK, ...FW_RULES, "sudo reboot", "sudo ufw status"], fwStart()).state;
+  assert.equal(fwStatus(off)[9], false);
+  // The notes must name the admin network.
+  assert.equal(fwStatus(run(["echo 'opened 22, 80 and 443' > CHG-3030-notes.txt"], fwStart()).state)[10], false);
+});
+
 console.log(`linux simulator: ${passed} tests passed`);
