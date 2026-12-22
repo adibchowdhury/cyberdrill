@@ -13,8 +13,6 @@ import { PageContainer } from "@/components/layout/page-container";
 
 const nav = [
   { href: "/path", label: "Learning paths" },
-  { href: "/projects", label: "Projects", signedInOnly: true },
-  { href: "/interview-academy", label: "Interview Academy" },
   ...(EVERYTHING_FREE ? [] : [{ href: "/pricing", label: "Pricing" }]),
 ] as const;
 
@@ -47,7 +45,7 @@ export function SiteHeader({ email }: { email: string | null }) {
         <BrandLink href={email ? "/dashboard" : "/"} />
         <div className="ml-auto hidden items-center gap-2 lg:flex">
           <nav aria-label="Primary" className="flex items-center gap-1">
-            {nav.filter((item) => email || !("signedInOnly" in item)).map((item) => {
+            {nav.map((item) => {
               const current = isCurrent(pathname, item.href);
               return (
                 <Link
