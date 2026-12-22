@@ -4,6 +4,7 @@ import { QueryError, runQuery } from "./query";
 import type { Json } from "./query";
 import { canonicalColumn, normalizeCommand, splitOutsideQuotes, tokenize } from "./shell";
 import { USER_NAME } from "./data";
+import { runOp } from "./ops";
 import { runAzService } from "./az-services";
 import type { CloudLock, CloudResource, CloudState, ExportRecord } from "./types";
 
@@ -14,6 +15,8 @@ const HELP: Record<string, string> = {
   "az login": "Command\n    az login : Log in to Azure.\n\nArguments\n    --use-device-code : Use CLI's old authentication flow based on device code.",
   "az account show": "Command\n    az account show : Get the details of a subscription.",
   "az account list": "Command\n    az account list : Get a list of subscriptions for the logged in account.",
+  "az account management-group create": "Command\n    az account management-group create : Create a new management group.\n\nArguments\n    --name -n [Required] : Name of the management group.\n    --display-name       : Sets the display name of the management group.\n    --parent             : Sets the parent of the management group. Default: the tenant root group.",
+  "az account management-group subscription add": "Command\n    az account management-group subscription add : Add a subscription to a management group.\n\nArguments\n    --name -n [Required]         : Name of the management group.\n    --subscription [Required]    : Subscription Id or Name.",
   "az account set": "Command\n    az account set : Set a subscription to be the current active subscription.\n\nArguments\n    --subscription -s [Required] : Name or ID of subscription.",
   "az group list": "Command\n    az group list : List resource groups.\n\nArguments\n    --query : JMESPath query string.\n    --output -o : Output format.  Allowed values: json, table, tsv, yaml, none.",
   "az resource list": "Command\n    az resource list : List resources.\n\nArguments\n    --location -l       : Resource location.\n    --resource-group -g : Name of resource group.\n    --query             : JMESPath query string.\n    --output -o         : Output format.  Allowed values: json, table, tsv, yaml, none.",
@@ -56,6 +59,27 @@ export function resourceId(resource: CloudResource) {
   const names = resource.name.split("/");
   const tail = kinds.map((kind, index) => `${kind}/${names[index] ?? names[names.length - 1]}`).join("/");
   return `/subscriptions/${resource.subscriptionId}/resourceGroups/${resource.resourceGroup}/providers/${provider}/${tail}`;
+}
+
+const MG_COLUMNS: [string, string][] = [["name", "Name"], ["displayName", "DisplayName"], ["id", "Id"]];
+
+function managementGroupJson(state: CloudState, name: string): Json {
+  const group = state.managementGroups.find((item) => item.name === name);
+  if (!group) return null;
+  const parent = state.managementGroups.find((item) => item.name === group.parent);
+  const children: Json[] = [
+    ...state.managementGroups.filter((item) => item.parent === group.name).map((item): Json => ({ id: `/providers/Microsoft.Management/managementGroups/${item.name}`, name: item.name, displayName: item.displayName, type: "Microsoft.Management/managementGroups" })),
+    ...group.subscriptions.map((id): Json => ({ id: `/subscriptions/${id}`, name: id, displayName: state.subscriptions.find((sub) => sub.id === id)?.name ?? id, type: "/subscriptions" })),
+  ];
+  return {
+    id: `/providers/Microsoft.Management/managementGroups/${group.name}`,
+    name: group.name,
+    displayName: group.displayName,
+    tenantId: state.subscriptions[0]?.tenantId ?? null,
+    type: "Microsoft.Management/managementGroups",
+    details: parent ? { parent: { id: `/providers/Microsoft.Management/managementGroups/${parent.name}`, name: parent.name, displayName: parent.displayName } } : { parent: null },
+    children,
+  };
 }
 
 const LOCK_COLUMNS: [string, string][] = [["level", "Level"], ["name", "Name"], ["notes", "Notes"], ["resourceGroup", "ResourceGroup"]];
@@ -123,7 +147,7 @@ export function applyTagOperation(state: CloudState, target: Taggable, operation
 type Parsed = { positional: string[]; options: Map<string, string>; flags: Set<string>; unknown: string[]; tags: string[] | null; multi: Map<string, string[]> };
 
 const VALUE_OPTIONS: Record<string, string> = {
-  "-o": "output", "--output": "output", "--query": "query", "-g": "resource-group", "--resource-group": "resource-group", "--subscription": "subscription", "-s": "subscription", "-l": "location", "--location": "location", "--name": "name", "-n": "name", "--resource-id": "resource-id", "--operation": "operation", "--lock-type": "lock-type", "-t": "lock-type", "--notes": "notes",
+  "-o": "output", "--output": "output", "--query": "query", "-g": "resource-group", "--resource-group": "resource-group", "--subscription": "subscription", "-s": "subscription", "-l": "location", "--location": "location", "--name": "name", "-n": "name", "--resource-id": "resource-id", "--operation": "operation", "--lock-type": "lock-type", "-t": "lock-type", "--notes": "notes", "--display-name": "display-name", "--parent": "parent",
   "--vnet-name": "vnet-name", "--subnet": "subnet", "--subnet-name": "subnet-name", "--remote-vnet": "remote-vnet", "--nsg-name": "nsg-name", "--priority": "priority", "--direction": "direction", "--access": "access", "--protocol": "protocol", "--network-security-group": "network-security-group",
   "--size": "size", "--image": "image", "--admin-username": "admin-username", "--admin-password": "admin-password", "--sku": "sku", "--access-tier": "access-tier", "--account-name": "account-name", "--public-access": "public-access",
   "--assignee": "assignee", "--role": "role", "--scope": "scope", "--policy": "policy", "--params": "params", "--scopes": "scopes", "--condition": "condition", "--severity": "severity", "--resource": "resource", "--metric": "metric", "--vnet-resource-group": "vnet-resource-group", "--effect": "effect", "--zone": "zone", "-z": "zone",
@@ -242,6 +266,49 @@ export function runAz(state: CloudState, line: string, redirect: string | null =
   if (group === "account") {
     const needLogin = signedInCheck();
     if (needLogin) return needLogin;
+    if (action === "management-group") {
+      const [, , verb, nested] = verbs;
+      const mgName = parsed.options.get("name");
+      const known = (name: string) => state.managementGroups.find((item) => item.name.toLowerCase() === name.toLowerCase());
+      const notFound = (name: string) => fail(state, `ERROR: (ManagementGroupNotFound) The management group '${name}' could not be found.`);
+      if (verb === "list") return finish(state.managementGroups.map((item) => managementGroupJson(state, item.name)), MG_COLUMNS);
+      if (verb === "show") {
+        if (!mgName) return fail(state, "az account management-group show: error: the following arguments are required: --name/-n");
+        const found = known(mgName);
+        return found ? finish(managementGroupJson(state, found.name), null) : notFound(mgName);
+      }
+      if (verb === "create") {
+        const result = runOp(state, "mg.create", { name: mgName ?? "", "display-name": parsed.options.get("display-name") ?? "", parent: parsed.options.get("parent") ?? "", subscription: state.cli.subscriptionId });
+        if (!result.ok) return fail(state, `ERROR: ${result.error}`);
+        const made = (result.data.group as { name: string }).name;
+        return finish(managementGroupJson(result.state, made), null, result.state);
+      }
+      if (verb === "delete") {
+        if (!mgName) return fail(state, "az account management-group delete: error: the following arguments are required: --name/-n");
+        const found = known(mgName);
+        if (!found) return notFound(mgName);
+        if (found.parent === null) return fail(state, "ERROR: (BadRequest) The tenant root management group cannot be deleted.");
+        if (found.subscriptions.length || state.managementGroups.some((item) => item.parent === found.name)) return fail(state, `ERROR: (BadRequest) The management group '${found.name}' is not empty. Move its subscriptions and child groups out first.`);
+        return { state: { ...state, managementGroups: state.managementGroups.filter((item) => item !== found) }, output: "", ok: true };
+      }
+      if (verb === "subscription" && (nested === "add" || nested === "remove")) {
+        if (!mgName) return fail(state, `az account management-group subscription ${nested}: error: the following arguments are required: --name/-n`);
+        const wanted = parsed.options.get("subscription");
+        if (!wanted) return fail(state, `az account management-group subscription ${nested}: error: the following arguments are required: --subscription`);
+        if (nested === "add") {
+          const result = runOp(state, "mg.add-subscription", { name: mgName, target: wanted, subscription: state.cli.subscriptionId });
+          return result.ok ? { state: result.state, output: "", ok: true } : fail(state, `ERROR: ${result.error}`);
+        }
+        const group = known(mgName);
+        if (!group) return notFound(mgName);
+        const sub = findSubscription(state, wanted);
+        if (!sub || !group.subscriptions.includes(sub.id)) return fail(state, `ERROR: (SubscriptionNotFound) The subscription '${wanted}' is not in the management group '${group.name}'.`);
+        const root = state.managementGroups.find((item) => item.parent === null);
+        const managementGroups = state.managementGroups.map((item) => (item === group ? { ...item, subscriptions: item.subscriptions.filter((id) => id !== sub.id) } : item === root ? { ...item, subscriptions: [...item.subscriptions, sub.id] } : item));
+        return { state: { ...state, managementGroups }, output: "", ok: true };
+      }
+      return fail(state, "az account management-group: usage: create|list|show|delete, or subscription add|remove. Try: az account management-group create --name mg-prod --display-name \"Production\"");
+    }
     if (action === "show") {
       const sub = parsed.options.get("subscription") ? findSubscription(state, parsed.options.get("subscription")!) : state.subscriptions.find((item) => item.id === state.cli.subscriptionId);
       if (!sub) return fail(state, `ERROR: The subscription of '${parsed.options.get("subscription")}' doesn't exist in cloud 'AzureCloud'.`);

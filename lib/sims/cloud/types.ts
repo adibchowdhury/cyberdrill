@@ -2,6 +2,8 @@
 export const CLOUD_STATE_VERSION = 1;
 
 export type CloudSubscription = { id: string; name: string; tenantId: string; state: "Enabled" };
+/** A management group. The root group is named after the tenant ID and has no parent. */
+export type CloudManagementGroup = { name: string; displayName: string; parent: string | null; subscriptions: string[] };
 export type CloudResourceGroup = { name: string; location: string; subscriptionId: string; tags: Record<string, string> | null };
 export type CloudResource = {
   name: string;
@@ -103,6 +105,8 @@ export type Session = { signedIn: boolean; subscriptionId: string };
 export type CloudState = {
   version: number;
   subscriptions: CloudSubscription[];
+  /** Management groups above the subscriptions. Saved states from before they existed get a root group holding every subscription. */
+  managementGroups: CloudManagementGroup[];
   resourceGroups: CloudResourceGroup[];
   resources: CloudResource[];
   /** Locks on resource groups. Saved states from before locks existed have none. */
