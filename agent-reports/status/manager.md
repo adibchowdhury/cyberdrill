@@ -1,7 +1,6 @@
-# [manager] finished
-started: 2026-12-22T17:58:51Z
-updated: 2026-12-22T17:59:06Z
-finished: 2026-12-22T17:59:06Z
-task: Manager run, nothing merged
+# [manager] working
+started: 2026-12-22T18:58:53Z
+updated: 2026-12-22T18:58:53Z
+task: Checking open agent pull requests and merging those that pass
 
-- 2026-12-22T17:59:06Z Nothing merged; #1461 held (unticked checklist box); report updated
+- 2026-12-22T18:58:53Z Started the run
