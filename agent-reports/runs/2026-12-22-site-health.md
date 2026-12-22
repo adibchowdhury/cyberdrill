@@ -61,3 +61,16 @@ finished: 2026-12-22T05:56:45Z
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy so the live site check (status codes, certificate, headers) can run, or say it is not wanted. It has been blocked for several runs.
+
+# [site-health] 2026-12-22 did work
+started: 2026-12-22T06:56:02Z
+finished: 2026-12-22T06:59:52Z
+health: amber - main CI green (Vercel success), build, lint and npm audit clean, but the live site could not be checked: this environment's proxy refuses hacklynx.com (403, no response data)
+- main (84476724e): Lint, test and build passed; Vercel status success.
+- npm run build and npm run lint pass with no new warnings. npm audit: 0 vulnerabilities. Dependabot alerts: 0 open. Code scanning and secret scanning alerts could not be read (403 from the API/proxy).
+- All 187 {{visual:<id>}} ids used in lessons exist in the registry. Workflows: actions/checkout and actions/setup-node v4, permissions contents read/write; nothing to report.
+- Live site: 5 GETs refused by the proxy; stopped there. Status codes, certificate and headers were not checked.
+- No pull request: nothing to fix. Not a Monday, so no dependency update. Request 2026-12-20 (375px diagram timeouts) is taken by PR #1295.
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so Zara can check the live site (it has been blocked in every run today), or tell me the check is not wanted.
