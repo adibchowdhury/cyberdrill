@@ -4669,4 +4669,105 @@ test("kernel project: the common mistakes do not pass", () => {
 });
 
 
+// ---- clock drift project (INC-3031) -------------------------------------------------------------------
+const clkP = findLinuxProject("linux-administration", "dhcp-and-time-synchronisation", "fix-clock-drift-across-servers");
+const clkStart = () => startingMachine(clkP);
+const clkStatus = (state: MachineState) => clkP!.tasks.map((task) => task.check(state));
+const CLK_COMPARE = ["date -u +%T", "ssh web01 date -u +%T", "ssh db01 date -u +%T"];
+const CLK_LOOK = ["timedatectl", "chronyc tracking", "chronyc sources -v"];
+const CLK_CAUSE = ["systemctl status chrony systemd-timesyncd", "sudo ufw status verbose", "getent hosts ntp1.example.com"];
+const CLK_ONE = ["sudo systemctl disable --now systemd-timesyncd"];
+const CLK_ALLOW = ["sudo ufw allow out to 192.168.10.2 port 123 proto udp"];
+const CLK_STEP = ["sudo chronyc makestep"];
+const CLK_PROVE = ["chronyc tracking", "timedatectl", "ssh web01 chronyc tracking", "ssh db01 chronyc tracking", "date -u +%T", "ssh web01 date -u +%T", "ssh db01 date -u +%T"];
+const CLK_NOTES = ["echo 'web02 was ahead after the snapshot restore: the firewall blocked UDP 123 so chrony never synced; allowed 123 to the time server, then makestep' > INC-3031-notes.txt"];
+const CLK_ALL = [...CLK_COMPARE, ...CLK_LOOK, ...CLK_CAUSE, ...CLK_ONE, ...CLK_ALLOW, ...CLK_STEP, ...CLK_PROVE, ...CLK_NOTES];
+
+test("clock drift: web02 starts seven minutes ahead and unsynchronised, and nothing is done", () => {
+  assert.ok(clkP);
+  assert.deepEqual(clkStatus(clkStart()), [false, false, false, false, false, false, false, false, false]);
+  assert.equal(clkStart().hostname, "web02");
+  assert.equal(out("date -u +%T", clkStart()), "08:37:45\n");
+  assert.equal(out("ssh web01 date -u +%T", clkStart()), "08:30:00\n");
+  assert.equal(out("ssh db01 date -u +%T", clkStart()), "08:30:00\n");
+  const timedate = out("timedatectl", clkStart());
+  assert.match(timedate, /Local time: Wed 2026-12-16 08:37:45 UTC/);
+  assert.match(timedate, /System clock synchronized: no\n +NTP service: active/);
+  const tracking = out("chronyc tracking", clkStart());
+  assert.match(tracking, /Reference ID    : 00000000 \(\)\nStratum         : 0/);
+  assert.match(tracking, /Leap status     : Not synchronised/);
+  assert.match(out("chronyc sources -v", clkStart()), /\^\? ntp1\.example\.com +0 +10 +0 +- +\+0ns\[ +\+0ns\] \+\/- +0ns/);
+  assert.match(out("chronyc sources", clkStart()), /^MS Name\/IP address/);
+  assert.equal(out("getent hosts ntp1.example.com", clkStart()), "192.168.10.2    ntp1.example.com\n");
+  assert.match(out("systemctl is-active chrony systemd-timesyncd", clkStart()), /active\nactive/);
+  assert.match(out("sudo ufw status verbose", clkStart()), /Default: deny \(incoming\), deny \(outgoing\), disabled \(routed\)/);
+  assert.match(out("sudo ufw status", clkStart()), /53 +ALLOW OUT +Anywhere +\(out\)/);
+  assert.match(out("cat /etc/chrony/chrony.conf", clkStart()), /server ntp1\.example\.com iburst/);
+});
+
+test("clock drift: the whole fix completes every task and survives a reload", () => {
+  const fixed = run(["sudo ufw allow out to 192.168.10.2 port 123 proto udp", "sudo systemctl disable --now systemd-timesyncd"], clkStart());
+  assert.match(fixed.out, /Removed|Created|^$/);
+  const done = run(CLK_ALL, clkStart()).state;
+  assert.deepEqual(clkStatus(done), [true, true, true, true, true, true, true, true, true]);
+  assert.match(out("chronyc tracking", done), /Reference ID    : C0A80A02 \(ntp1\.example\.com\)[\s\S]*Leap status     : Normal/);
+  assert.match(out("chronyc sources -v", done), /\^\* ntp1\.example\.com +2 +6 +377/);
+  assert.match(out("timedatectl", done), /System clock synchronized: yes/);
+  assert.equal(out("date -u +%T", done), "08:30:00\n");
+  assert.equal(out("ssh web02 date -u +%T", done), "08:30:00\n");
+  const restored = parseLinux(serializeLinux(done));
+  assert.ok(restored);
+  assert.deepEqual(clkStatus(restored), [true, true, true, true, true, true, true, true, true]);
+  assert.equal(out("date -u +%T", restored), "08:30:00\n");
+});
+
+test("clock drift: ufw handles outgoing rules like the real tool", () => {
+  const added = run(CLK_ALLOW, clkStart());
+  assert.equal(added.out, "Rule added\n");
+  assert.match(out("sudo ufw status", added.state), /192\.168\.10\.2 123\/udp +ALLOW OUT +Anywhere +\(out\)/);
+  assert.equal(out("sudo ufw allow out to 192.168.10.2 port 123 proto udp", added.state), "Skipping adding existing rule\n");
+  assert.equal(out("sudo ufw allow out 123/udp", clkStart()), "Rule added\nRule added (v6)\n");
+  assert.match(out("sudo ufw allow to 192.168.10.2 port 123 proto udp", clkStart()), /Unsupported destination address/);
+  assert.equal(out("sudo ufw delete allow out to 192.168.10.2 port 123 proto udp", added.state), "Rule deleted\n");
+  assert.equal(out("sudo ufw delete allow out to 192.168.10.2 port 123 proto udp", clkStart()), "Could not delete non-existent rule\n");
+});
+
+test("clock drift: the common mistakes do not pass", () => {
+  // makestep before the firewall lets NTP out changes nothing.
+  const early = run([...CLK_COMPARE, ...CLK_LOOK, ...CLK_CAUSE, "sudo chronyc makestep"], clkStart());
+  assert.equal(early.out, "200 OK\n");
+  assert.equal(out("date -u +%T", early.state), "08:37:45\n");
+  assert.equal(clkStatus(early.state)[5], false);
+  // Without sudo, chronyc cannot step the clock.
+  assert.equal(run([...CLK_ALLOW, "chronyc makestep"], clkStart()).out, "501 Not authorised\n");
+  // Opening everything outgoing, or turning the default to allow, is not the fix the ticket asks for.
+  const wide = run([...CLK_COMPARE, ...CLK_LOOK, ...CLK_CAUSE, ...CLK_ONE, "sudo ufw default allow outgoing", ...CLK_STEP], clkStart()).state;
+  assert.equal(clkStatus(wide)[4], false);
+  assert.equal(clkStatus(wide)[5], true);
+  assert.equal(clkStatus(run(["sudo ufw allow out 123/tcp"], clkStart()).state)[4], false);
+  assert.equal(clkStatus(run(["sudo ufw allow out 123/udp"], clkStart()).state)[4], false);
+  assert.equal(clkStatus(run(["sudo ufw disable"], clkStart()).state)[4], false);
+  // Two time services at once never reach "synchronized".
+  const both = run([...CLK_ALLOW, ...CLK_STEP], clkStart()).state;
+  assert.match(out("timedatectl", both), /System clock synchronized: no/);
+  assert.equal(clkStatus(both)[3], false);
+  assert.equal(clkStatus(both)[6], false);
+  // Stopping chrony as well leaves no time service.
+  assert.equal(out("chronyc tracking", run(["sudo systemctl stop chrony"], clkStart()).state), "506 Cannot talk to daemon\n");
+  assert.equal(clkStatus(run(["sudo systemctl disable --now chrony systemd-timesyncd"], clkStart()).state)[3], false);
+  // Setting the clock by hand is refused, and checking only web02 is not proof for every server.
+  assert.notEqual(run(["sudo date -s 08:30:00"], clkStart()).code, 0);
+  const web02Only = run([...CLK_COMPARE, ...CLK_LOOK, ...CLK_CAUSE, ...CLK_ONE, ...CLK_ALLOW, ...CLK_STEP, "chronyc tracking", "timedatectl"], clkStart()).state;
+  assert.deepEqual(clkStatus(web02Only), [true, true, true, true, true, true, true, false, false]);
+  // Proving it before the step does not count, and neither does diagnosing after changing.
+  const lateLook = run(["sudo ufw allow out to 192.168.10.2 port 123 proto udp", ...CLK_COMPARE, ...CLK_LOOK], clkStart()).state;
+  assert.equal(clkStatus(lateLook)[0], false);
+  assert.equal(clkStatus(lateLook)[1], false);
+  // Notes that do not name the cause do not count.
+  assert.equal(clkStatus(run(["echo 'fixed it' > INC-3031-notes.txt"], clkStart()).state)[8], false);
+  // A failed command is not looking at the clock.
+  assert.equal(clkStatus(run(["ssh web09 date", "ssh web01 chronyc nonsense"], clkStart()).state)[0], false);
+});
+
+
 console.log(`linux simulator: ${passed} tests passed`);
