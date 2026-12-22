@@ -93,6 +93,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "address-classifier": load(() => import("./address-classifier").then((mod) => mod.AddressClassifier)),
   "local-or-gateway": load(() => import("./local-or-gateway").then((mod) => mod.LocalOrGateway)),
   "windows-static-route": load(() => import("./windows-static-route").then((mod) => mod.WindowsStaticRoute)),
+  "windows-ping-outward": load(() => import("./windows-ping-outward").then((mod) => mod.WindowsPingOutward)),
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
   "dns-log-beacon": load(() => import("./dns-log-beacon").then((mod) => mod.DnsLogBeacon)),
