@@ -22,6 +22,9 @@ export type StartDevice = {
   mac?: string;
   stp?: BDevice["stp"];
   unmanaged?: boolean;
+  dhcpClient?: boolean;
+  dhcpServer?: BDevice["dhcpServer"];
+  spoofs?: string;
 };
 
 export type StartCable = { type: CableType; a: [string, string]; b: [string, string] };
@@ -44,6 +47,9 @@ export function makeDevice(spec: StartDevice, fixed: boolean): BDevice {
     ...(spec.mac ? { mac: spec.mac } : {}),
     ...(spec.stp ? { stp: structuredClone(spec.stp) } : {}),
     ...(spec.unmanaged ? { unmanaged: true } : {}),
+    ...(spec.dhcpClient ? { dhcpClient: true } : {}),
+    ...(spec.dhcpServer ? { dhcpServer: structuredClone(spec.dhcpServer) } : {}),
+    ...(spec.spoofs ? { spoofs: spec.spoofs } : {}),
     fixed,
     ...(spec.app ? { app: structuredClone(spec.app) } : {}),
   };

@@ -10,6 +10,7 @@ import { runSystemctl, runSystemdAnalyze } from "./systemd";
 import { runApropos, runMan, runWhatis } from "./manual";
 import { LVM_COMMANDS, runLvmCommand } from "./lvm";
 import { HW_COMMANDS, hwJournal, runHardwareCommand } from "./hardware";
+import { runKernelBoot } from "./kernelboot";
 import { NET_COMMANDS, runNetCommand } from "./net";
 import { BACKUP_COMMANDS, runBackupCommand } from "./backup";
 import { FW_COMMANDS, runFwCommand, runLabSsh } from "./fw";
@@ -45,13 +46,13 @@ export const PROGRAMS = [
   "crontab", "at", "atq", "atrm", "df",
   "lsblk", "udevadm", "dmesg", "umount", "mount", "findmnt", "fuser",
   "ping", "awk", "nfsstat", "rpcinfo", "showmount",
-  "sha256sum", "ip",
+  "sha256sum", "ip", "lsinitramfs",
   "lspci", "lsusb", "lscpu", "lsmod", "modinfo", "resolvectl",
   "tar", "rsync", "ssh-keygen", "ssh-copy-id", "flock",
   "ss", "nc",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan", "mdadm", "sgdisk", "ufw"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan", "mdadm", "sgdisk", "ufw", "sysctl", "kdump-config"];
 
 export function findProgram(state: MachineState, name: string) {
   // With no PATH set, programs are found in the places cron looks.
@@ -952,6 +953,10 @@ function runEnv(ctx: Ctx, args: string[]): Result {
 
 export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Result | null {
   const { state, stdin } = ctx;
+  if (state.kb) {
+    const kernel = runKernelBoot(state, name, args);
+    if (kernel) return kernel;
+  }
   switch (name) {
     case "man":
       return runMan(args);

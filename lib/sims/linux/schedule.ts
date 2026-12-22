@@ -2,6 +2,7 @@ import { CLOCK, parentOf, resolve, lookup, permits } from "./fs";
 import { fail, ok, parse } from "./commands";
 import type { Result } from "./commands";
 import { readDb } from "./accounts";
+import { bootMounts } from "./kernelboot";
 import { lvmMounts } from "./lvm";
 import { partitionMounts } from "./mounts";
 import type { MachineState } from "./types";
@@ -293,7 +294,7 @@ export function runDf(state: MachineState, args: string[]): Result {
   const { flags, operands } = parse(args);
   for (const flag of flags) if (!["h", "k", "T", "human-readable"].includes(flag)) return fail(`df: invalid option -- '${flag}'\nTry 'df --help' for more information.\n`, 1);
   const humanReadable = flags.has("h") || flags.has("human-readable");
-  const mounts: Mount[] = [...MOUNTS, ...partitionMounts(state), ...lvmMounts(state)];
+  const mounts: Mount[] = [...MOUNTS, ...partitionMounts(state), ...lvmMounts(state), ...bootMounts(state)];
   let rows = mounts;
   let err = "";
   if (operands.length) {
