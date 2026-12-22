@@ -7309,3 +7309,205 @@ test("endpoint management: a learner completing every part finishes the project 
   assert.deepEqual(Object.values(cmTasks(reloaded)), [true, true, true, true, true]);
   assert.match(run(reloaded, "ps", "Get-CMApplicationDeployment").text, /Pilot - IT PCs\s+Required\s+1\s+1/);
 });
+
+// ---------------------------------------------------------------- Patch management project (module 48)
+
+const WSUS_PROJECT = ["windows-administration", "enterprise-infrastructure", "enterprise-patch-management", "patch-the-company-safely"] as const;
+const WSUS_KEY = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate";
+const WSUS_AU = `${WSUS_KEY}\\AU`;
+const WSUS_BASE = "OU=Workstations,OU=Harborline,DC=harborline,DC=local";
+
+function wsusSteps(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => run(current, "ps", line).state, state);
+}
+
+function wsusTasks(state: MachineState) {
+  const project = findSimProject(...WSUS_PROJECT)!;
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const WSUS_GROUPS = ["$wsus = Get-WsusServer -Name HQ-UPD01 -PortNumber 8530", "foreach ($name in 'Test','Pilot','Broad') { $wsus.CreateComputerTargetGroup($name) | Out-Null }"];
+const WSUS_MODE = ["$cfg = $wsus.GetConfiguration()", '$cfg.TargetingMode = "Client"', "$cfg.Save()"];
+const WSUS_ALL_PCS = ["IT-PC01", "IT-PC02", "WH-PC01", "WH-PC02", "WH-PC03", "OFF-PC01", "OFF-PC02", "LAP-03"];
+
+function wsusPolicy(ring: string, ou: string, name = `WSUS ${ring}`) {
+  return [
+    `New-GPO -Name "${name}"`,
+    `Set-GPRegistryValue -Name "${name}" -Key "${WSUS_KEY}" -ValueName WUServer -Type String -Value "http://HQ-UPD01:8530"`,
+    `Set-GPRegistryValue -Name "${name}" -Key "${WSUS_KEY}" -ValueName WUStatusServer -Type String -Value "http://HQ-UPD01:8530"`,
+    `Set-GPRegistryValue -Name "${name}" -Key "${WSUS_AU}" -ValueName UseWUServer -Type DWord -Value 1`,
+    `Set-GPRegistryValue -Name "${name}" -Key "${WSUS_KEY}" -ValueName TargetGroupEnabled -Type DWord -Value 1`,
+    `Set-GPRegistryValue -Name "${name}" -Key "${WSUS_KEY}" -ValueName TargetGroup -Type String -Value "${ring}"`,
+    `New-GPLink -Name "${name}" -Target "${ou}"`,
+  ];
+}
+
+const WSUS_POLICIES = [
+  ...wsusPolicy("Test", `OU=IT,${WSUS_BASE}`),
+  ...wsusPolicy("Pilot", `OU=Warehouse,${WSUS_BASE}`),
+  ...wsusPolicy("Broad", `OU=Office,${WSUS_BASE}`),
+];
+const WSUS_REFRESH = WSUS_ALL_PCS.map((name) => `Invoke-GPUpdate -Computer ${name} -Force`);
+const WSUS_APPROVE = (ring: string) => `Get-WsusUpdate -Classification Security -Approval Unapproved | Approve-WsusUpdate -Action Install -TargetGroupName ${ring}`;
+const WSUS_APPROVALS = ["Test", "Pilot", "Broad"].map(WSUS_APPROVE);
+const WSUS_REPORT = "Get-WsusComputer -All | Out-File C:\\Reports\\patch-compliance-december.txt";
+
+const WSUS_READY = () => wsusSteps(findSimProject(...WSUS_PROJECT)!.machine.create(), [...WSUS_GROUPS, ...WSUS_MODE, ...WSUS_POLICIES, ...WSUS_REFRESH]);
+
+test("patch management project is registered and starts with nothing done and no computers reporting", () => {
+  const project = findSimProject(...WSUS_PROJECT)!;
+  assert.ok(project);
+  const state = project.machine.create();
+  assert.equal(state.hostname, "HQ-UPD01");
+  assert.deepEqual(Object.values(wsusTasks(state)), [false, false, false, false]);
+  const listed = run(state, "ps", "Get-WsusComputer -All").text;
+  assert.match(listed, /lap-07\.harborline\.local/);
+  assert.doesNotMatch(listed, /wh-pc03/);
+  assert.match(run(state, "ps", "Get-Content C:\\Reports\\client-check-wh-pc03.txt").text, /no Windows Update policy applied/);
+  assert.match(run(state, "ps", "Get-WsusServer").text, /TargetingMode\s+: Server/);
+});
+
+test("patch management: the groups are created through the WSUS API and cannot be created twice", () => {
+  const state = findSimProject(...WSUS_PROJECT)!.machine.create();
+  assert.match(run(state, "ps", "$wsus.CreateComputerTargetGroup('Test')").text, /does not hold the WSUS server/);
+  assert.match(run(state, "ps", "Get-WsusServer -Name HQ-OTHER").text, /could not be reached/);
+  const connected = wsusSteps(state, [WSUS_GROUPS[0]]);
+  const one = run(connected, "ps", "$wsus.CreateComputerTargetGroup('Test')");
+  assert.match(one.text, /Name\s+: Test/);
+  assert.match(run(one.state, "ps", "$wsus.CreateComputerTargetGroup('Test')").text, /already exists/);
+  const all = wsusSteps(connected, [WSUS_GROUPS[1]]);
+  assert.match(run(all, "ps", "$wsus.GetComputerTargetGroups()").text, /Broad\s+0/);
+  assert.equal(wsusTasks(all).rings, true);
+  const partial = wsusSteps(connected, ["$wsus.CreateComputerTargetGroup('Test')", "$wsus.CreateComputerTargetGroup('Pilot')"]);
+  assert.equal(wsusTasks(partial).rings, false);
+});
+
+test("patch management: client-side targeting needs the server switch, the policy, and a policy refresh on each PC", () => {
+  const groups = wsusSteps(findSimProject(...WSUS_PROJECT)!.machine.create(), WSUS_GROUPS);
+  // The policies are linked but no PC has refreshed, so none has reported.
+  const linked = wsusSteps(groups, [...WSUS_MODE, ...WSUS_POLICIES]);
+  assert.doesNotMatch(run(linked, "ps", "Get-WsusComputer").text, /wh-pc03/);
+  assert.equal(wsusTasks(linked).clients, false);
+  // Refreshed, but the server still uses the console setting (Server targeting): every PC reports and sits in Unassigned.
+  const server = wsusSteps(groups, [...WSUS_POLICIES, ...WSUS_REFRESH]);
+  assert.match(run(server, "ps", "Get-WsusComputer -NameIncludes WH-PC03").text, /wh-pc03\.harborline\.local\s+10\.20\.30\.\d+\s+Unassigned Computers/);
+  assert.equal(wsusTasks(server).clients, false);
+  // The switch saved: now they land in their rings.
+  const ready = wsusSteps(server, WSUS_MODE);
+  assert.match(run(ready, "ps", "Get-WsusComputer -NameIncludes WH-PC03").text, /wh-pc03\.harborline\.local\s+10\.20\.30\.\d+\s+Pilot/);
+  assert.equal(wsusTasks(ready).clients, true);
+  // The mode is only applied when it is saved.
+  const unsaved = wsusSteps(groups, ["$cfg = $wsus.GetConfiguration()", '$cfg.TargetingMode = "Client"']);
+  assert.match(run(unsaved, "ps", "Get-WsusServer").text, /TargetingMode\s+: Server/);
+  assert.match(run(groups, "ps", '$cfg.TargetingMode = "Client"').text, /does not hold the WSUS configuration/);
+  assert.match(run(wsusSteps(groups, ["$cfg = $wsus.GetConfiguration()"]), "ps", '$cfg.TargetingMode = "Both"').text, /Use Client or Server/);
+});
+
+test("patch management: a policy that names a group that does not exist, or leaves out targeting, does not place the PCs", () => {
+  const groups = wsusSteps(findSimProject(...WSUS_PROJECT)!.machine.create(), [WSUS_GROUPS[0], "$wsus.CreateComputerTargetGroup('Test')", "$wsus.CreateComputerTargetGroup('Pilot')", ...WSUS_MODE]);
+  const policies = wsusSteps(groups, [...wsusPolicy("Test", `OU=IT,${WSUS_BASE}`), ...wsusPolicy("Pilot", `OU=Warehouse,${WSUS_BASE}`), ...wsusPolicy("Broad", `OU=Office,${WSUS_BASE}`), ...WSUS_REFRESH]);
+  // Broad was never created, so the office PCs stay unassigned.
+  assert.match(run(policies, "ps", "Get-WsusComputer -NameIncludes OFF-PC01").text, /Unassigned Computers/);
+  assert.equal(wsusTasks(policies).clients, false);
+  // The warehouse policy without TargetGroupEnabled leaves the warehouse PCs unassigned.
+  const noTarget = wsusSteps(groups, [
+    ...wsusPolicy("Test", `OU=IT,${WSUS_BASE}`),
+    ...wsusPolicy("Pilot", `OU=Warehouse,${WSUS_BASE}`).filter((line) => !/TargetGroupEnabled/.test(line)),
+    ...WSUS_REFRESH,
+  ]);
+  assert.match(run(noTarget, "ps", "Get-WsusComputer -NameIncludes WH-PC03").text, /Unassigned Computers/);
+  // A policy in the wrong OU puts the warehouse PCs in Test.
+  const wrong = wsusSteps(WSUS_READY(), ["Remove-GPLink -Name \"WSUS Pilot\" -Target \"OU=Warehouse," + WSUS_BASE + '"', `New-GPLink -Name "WSUS Test" -Target "OU=Warehouse,${WSUS_BASE}"`, ...WSUS_REFRESH]);
+  assert.equal(wsusTasks(wrong).clients, false);
+});
+
+test("patch management: the warehouse PCs in the wrong ring or a server that is never pointed at do not pass", () => {
+  const groups = wsusSteps(findSimProject(...WSUS_PROJECT)!.machine.create(), [...WSUS_GROUPS, ...WSUS_MODE]);
+  const noUse = wsusSteps(groups, [...WSUS_POLICIES.filter((line) => !/UseWUServer/.test(line)), ...WSUS_REFRESH]);
+  assert.doesNotMatch(run(noUse, "ps", "Get-WsusComputer").text, /wh-pc03/);
+  const other = wsusSteps(groups, [...WSUS_POLICIES.map((line) => line.replace("HQ-UPD01:8530", "OLD-WSUS:8530")), ...WSUS_REFRESH]);
+  assert.equal(wsusTasks(other).clients, false);
+});
+
+test("patch management: server targeting can place PCs by hand once they report", () => {
+  const groups = wsusSteps(findSimProject(...WSUS_PROJECT)!.machine.create(), WSUS_GROUPS);
+  const reporting = wsusSteps(groups, [...WSUS_POLICIES.filter((line) => !/TargetGroup/.test(line)).filter((line, index, all) => all.findIndex((other) => other === line) === index), ...WSUS_REFRESH]);
+  // Policies created for each ring all share a name pattern; keep one policy that points every PC at the server.
+  assert.match(run(reporting, "ps", "Get-WsusComputer -NameIncludes WH-PC").text, /Unassigned Computers/);
+  assert.match(run(reporting, "ps", "Get-WsusComputer -NameIncludes WH-PC | Add-WsusComputer -Target Nobody").text, /does not exist/);
+  const placed = wsusSteps(reporting, [
+    "Get-WsusComputer -NameIncludes IT-PC | Add-WsusComputer -Target Test",
+    "Get-WsusComputer -NameIncludes WH-PC | Add-WsusComputer -Target Pilot",
+    "Get-WsusComputer -NameIncludes OFF-PC | Add-WsusComputer -Target Broad",
+    "Get-WsusComputer -NameIncludes LAP-03 | Add-WsusComputer -Target Broad",
+  ]);
+  assert.equal(wsusTasks(placed).clients, true);
+  const client = wsusSteps(groups, [...WSUS_MODE, "Get-WsusComputer -All | Add-WsusComputer -Target Test"]);
+  assert.match(run(client, "ps", "Get-WsusComputer -All | Add-WsusComputer -Target Test").text, /client-side targeting|No computers matched/);
+});
+
+test("patch management: approvals go ring by ring and the feature update, All Computers and an early Broad are rejected", () => {
+  const ready = WSUS_READY();
+  assert.match(run(ready, "ps", "Get-WsusUpdate").text, /KB5099001\s+Security Updates\s+Not approved\s+0\/8/);
+  assert.match(run(ready, "ps", "Get-WsusUpdate -Classification Security").text, /KB5099001/);
+  assert.doesNotMatch(run(ready, "ps", "Get-WsusUpdate -Classification Security").text, /KB5101234/);
+  assert.match(run(ready, "ps", "Get-WsusUpdate | Approve-WsusUpdate -Action Install").text, /TargetGroupName/);
+  assert.match(run(ready, "ps", "Get-WsusUpdate | Approve-WsusUpdate -TargetGroupName Test").text, /Action/);
+  assert.match(run(ready, "ps", WSUS_APPROVE("Nobody")).text, /does not exist/);
+  assert.match(run(ready, "ps", "Approve-WsusUpdate -Action Install -TargetGroupName Test").text, /Pipe the updates in/);
+  const test = run(ready, "ps", WSUS_APPROVE("Test")).state;
+  assert.match(run(test, "ps", "Get-WsusUpdate -Classification Security").text, /KB5099001\s+Security Updates\s+Test\s+2\/8/);
+  assert.equal(wsusTasks(test).rollout, false);
+  const done = wsusSteps(ready, WSUS_APPROVALS);
+  assert.equal(wsusTasks(done).rollout, true);
+  assert.match(run(done, "ps", "Get-WsusUpdate -Classification Security").text, /Test, Pilot, Broad\s+8\/8/);
+  // Broad before Pilot is the wrong order.
+  assert.equal(wsusTasks(wsusSteps(ready, [WSUS_APPROVE("Test"), WSUS_APPROVE("Broad"), WSUS_APPROVE("Pilot")])).rollout, false);
+  // All Computers skips the testing the rings exist for.
+  assert.equal(wsusTasks(wsusSteps(ready, [WSUS_APPROVE("All Computers")])).rollout, false);
+  assert.equal(wsusTasks(wsusSteps(ready, [...WSUS_APPROVALS, WSUS_APPROVE("All Computers").replace("Security Updates", "Security")])).rollout, true);
+  // Approving the feature update, even through its title, fails the check; declining it passes.
+  const feature = wsusSteps(ready, [...WSUS_APPROVALS, "Get-WsusUpdate | Where-Object { $_.Title -like '*Feature update*' } | Approve-WsusUpdate -Action Install -TargetGroupName Test"]);
+  assert.equal(wsusTasks(feature).rollout, false);
+  const declined = wsusSteps(ready, [...WSUS_APPROVALS, "Get-WsusUpdate | Where-Object { $_.Title -like '*Feature update*' } | Deny-WsusUpdate"]);
+  assert.equal(wsusTasks(declined).rollout, true);
+  assert.match(run(declined, "ps", "Get-WsusUpdate").text, /KB5101234\s+Upgrades\s+Declined/);
+});
+
+test("patch management: approving for a ring with no machines in it does not count", () => {
+  const empty = wsusSteps(findSimProject(...WSUS_PROJECT)!.machine.create(), [...WSUS_GROUPS, ...WSUS_APPROVALS]);
+  assert.equal(wsusTasks(empty).rollout, false);
+});
+
+test("patch management: the report must list every computer, including the unknown one", () => {
+  const ready = WSUS_READY();
+  const text = run(ready, "ps", "Get-WsusComputer -All").text;
+  assert.match(text, /lap-07\.harborline\.local\s+10\.20\.30\.91\s+Unassigned Computers\s+10\/14\/2026[^\n]*Unknown \(no report for 69 days\)/);
+  assert.match(text, /wh-pc03[^\n]*Pilot[^\n]*Updates waiting/);
+  // Only one ring leaves out the other machines, including the unknown laptop.
+  const partial = run(ready, "ps", "Get-WsusComputer -ComputerTargetGroups Pilot | Out-File C:\\Reports\\pilot-only.txt").state;
+  assert.equal(wsusTasks(partial).report, false);
+  assert.match(run(ready, "ps", "Get-WsusComputer -ComputerTargetGroups Nope").text, /does not exist/);
+  assert.match(run(ready, "ps", "Get-WsusComputer -All | Out-File").text, /FilePath/);
+  assert.match(run(ready, "ps", "Get-WsusComputer -All | Out-File C:\\Missing\\x.txt").text, /Could not find a part of the path/);
+  const done = run(ready, "ps", WSUS_REPORT).state;
+  assert.equal(wsusTasks(done).report, true);
+  assert.match(run(done, "ps", "Get-Content C:\\Reports\\patch-compliance-december.txt").text, /LAP-07|lap-07/i);
+  // A report written before the PCs reported misses them.
+  const early = run(findSimProject(...WSUS_PROJECT)!.machine.create(), "ps", WSUS_REPORT).state;
+  assert.equal(wsusTasks(early).report, false);
+  // Select and Sort work on the columns.
+  const trimmed = run(ready, "ps", "Get-WsusComputer -UpdateServer $wsus -ComputerUpdateStatus FailedOrNeeded | Select-Object FullDomainName, LastReportedStatusTime | Sort-Object LastReportedStatusTime").text;
+  assert.match(trimmed, /FullDomainName\s+LastReportedStatusTime/);
+  assert.doesNotMatch(trimmed, /ComputerTargetGroups/);
+  assert.match(run(ready, "ps", "Get-WsusComputer -All | Get-Date").text, /not supported/);
+});
+
+test("patch management: a learner completing every part finishes the project and keeps it after a reload", () => {
+  const done = wsusSteps(WSUS_READY(), [...WSUS_APPROVALS, WSUS_REPORT]);
+  assert.deepEqual(Object.values(wsusTasks(done)), [true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(wsusTasks(reloaded)), [true, true, true, true]);
+  assert.match(run(reloaded, "ps", "Get-WsusUpdate -Classification Security").text, /Test, Pilot, Broad/);
+  assert.match(run(reloaded, "ps", "Get-WsusServer").text, /TargetingMode\s+: Client/);
+});
