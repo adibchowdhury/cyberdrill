@@ -76,7 +76,10 @@ export function CloudMap({ state, subscriptionIds }: { state: CloudState; subscr
         ))}
         <li className="rounded border border-dashed border-[#8a8886] bg-white px-2 py-0.5 text-[#605e5c]">Not labelled yet</li>
       </ul>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_17rem]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[17rem_1fr]">
+        <aside aria-label="Who manages what" className="h-fit rounded-md border border-[#d1d1d1] bg-white p-3 text-sm">
+          {current ? <Inspector node={current} /> : <p className="text-[#605e5c]">Select a resource to see which layers of it you manage and which the provider does.</p>}
+        </aside>
         <div className="grid content-start gap-4 sm:grid-cols-2">
           {groups.map((group) => (
             <div key={group.name} className="rounded-md border-2 border-dashed border-[#c8c6c4] bg-white p-3" role="group" aria-label={`Resource group ${group.name}`}>
@@ -95,9 +98,6 @@ export function CloudMap({ state, subscriptionIds }: { state: CloudState; subscr
             </div>
           ))}
         </div>
-        <aside aria-label="Who manages what" className="h-fit rounded-md border border-[#d1d1d1] bg-white p-3 text-sm">
-          {current ? <Inspector node={current} /> : <p className="text-[#605e5c]">Select a resource to see which layers of it you manage and which the provider does.</p>}
-        </aside>
       </div>
     </section>
   );
