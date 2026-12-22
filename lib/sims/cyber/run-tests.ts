@@ -17,6 +17,7 @@ import "./access/tests";
 import "./attack-map/tests";
 import "./download/tests";
 import "./briefing/tests";
+import "./office/tests";
 import "./programme/tests";
 import "./drift/tests";
 import "./segment/tests";
