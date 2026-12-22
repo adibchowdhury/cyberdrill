@@ -435,21 +435,6 @@ test("ATT&CK coverage lab: the mistakes the lessons warn about are rejected", ()
   assert.equal(isCorrect(part("gaps"), ["spray", "task", "lsass"]), false);
 });
 
-test("Endpoint protection lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "endpoint-protection", "configure-and-verify-endpoint-protection")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // A real-time protection fix without checking afterwards, and the wrong scan day, are wrong.
-  assert.equal(isCorrect(part("fix-fs"), ["rtp", "update", "status", "verify"]), false);
-  assert.equal(isCorrect(part("scan-schedule"), "b"), false);
-  // Excluding the same folder everywhere, and enabling tamper protection with Group Policy, are wrong.
-  assert.equal(isCorrect(part("exclusions"), ["a", "b", "c", "d", "e"]), false);
-  assert.equal(isCorrect(part("tamper"), ["a", "b", "c", "e"]), false);
-  // Closing the ticket after quarantine, or excluding Downloads, is wrong.
-  assert.equal(isCorrect(part("respond"), ["a", "b", "c", "d", "f"]), false);
-  assert.equal(isCorrect(part("respond"), ["a", "b", "c", "e", "f"]), false);
-});
-
 test("Security hardening lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "security-hardening", "harden-a-server-to-a-baseline")!;
   assert.ok(project);

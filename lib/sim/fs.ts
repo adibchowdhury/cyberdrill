@@ -1,3 +1,4 @@
+import { defenderSweep } from "./defender";
 import { byteLength, wildMatch } from "./format";
 import { allows, inheritAces, parseAceSpec, resolvePrincipal } from "./security";
 import type { Ace, Action, FileAttributes, FileSystem, FsChannel, FsFailure, FsNode, MachineState, Volume } from "./types";
@@ -746,7 +747,8 @@ export function applyFs(state: MachineState, action: Action, now: string) {
   if (!action.type.startsWith("fs.")) return { state, error: null as FsFailure | null };
   const next = structuredClone(state);
   const error = mutate(next, action, now);
-  return { state: error ? state : next, error };
+  // Real-time antivirus looks at every file that was just written (only machines with Defender state).
+  return { state: error ? state : next.defender ? defenderSweep(next, now) : next, error };
 }
 
 export function explorerMessage(error: FsFailure) {

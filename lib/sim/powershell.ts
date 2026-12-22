@@ -1,6 +1,7 @@
 import { topologyStatement } from "./adtopology";
 import { backupStatement } from "./backup";
 import { cmStatement } from "./cm";
+import { defenderBlockedMessage, defenderStatement } from "./defender";
 import { forestStatement } from "./forest";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { iisStatement, isIisSource } from "./iis";
@@ -253,13 +254,15 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
   const stamp = ctx.now.toISOString();
   for (const statement of splitStatements(line)) {
     const step = runStatement(current, { ...ctx, cwd }, statement);
+    const before = current;
     current = step.actions.reduce((item, action) => reduce(item, action, stamp), step.state);
     cwd = step.cwd;
     if (step.launch) launch = step.launch;
+    const blocked = current.defender ? defenderBlockedMessage(before, current, statement) : null;
     if (step.clear) {
       lines = [];
       clear = true;
-    } else lines.push(...step.lines);
+    } else lines.push(...step.lines, ...(blocked ? [blocked] : []));
     if (step.confirm) return { state: current, cwd, lines, clear, confirm: step.confirm, launch };
     if (step.exit || step.restart) {
       return { state: current, cwd, lines, clear, exit: step.exit, restart: step.restart, launch };
@@ -269,6 +272,10 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.defender) {
+    const guarded = defenderStatement(state, statement, ctx.now.toISOString());
+    if (guarded) return { state: guarded.state, cwd: ctx.cwd, lines: guarded.lines, actions: [] };
+  }
   if (state.backup) {
     const kept = backupStatement(state, statement, ctx.now.toISOString());
     if (kept) return { state: kept.state, cwd: ctx.cwd, lines: kept.lines, actions: [] };
