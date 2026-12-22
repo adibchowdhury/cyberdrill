@@ -1,6 +1,7 @@
 import { isTopologyNative, topologyStatement } from "./adtopology";
 import { backupStatement, isBackupStatement } from "./backup";
 import { defenderBlockedMessage } from "./defender";
+import { hardeningStatement, isHardeningStatement } from "./hardening";
 import { forestStatement, isForestNative } from "./forest";
 import { pkiStatement, isPkiNative } from "./pki";
 import { deployStatement, isDeployNative } from "./deploy";
@@ -87,6 +88,10 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
     const rest = tokenize(statement).slice(1);
     const result = first === "tasklist" ? tasklistCommand(state, rest) : taskkillCommand(state, rest);
     return { cwd, lines: result.lines, actions: result.stop.map((pid) => ({ type: "proc.stop" as const, pid })), clear: false, exit: false };
+  }
+  if (state.hardening && isHardeningStatement(state, statement)) {
+    const result = hardeningStatement(state, statement);
+    if (result) return { cwd, lines: result.lines, actions: [], clear: false, exit: false, state: result.state };
   }
   if (state.backup && isBackupStatement(state, statement)) {
     const result = backupStatement(state, statement, stamp);

@@ -403,22 +403,6 @@ test("ATT&CK coverage lab: the mistakes the lessons warn about are rejected", ()
   assert.equal(isCorrect(part("gaps"), ["spray", "task", "lsass"]), false);
 });
 
-test("Security hardening lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "security-hardening", "harden-a-server-to-a-baseline")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Level 2 on day one, and the wrong profile, are wrong.
-  assert.equal(isCorrect(part("choose-baseline"), "c"), false);
-  assert.equal(isCorrect(part("choose-baseline"), "b"), false);
-  // Applying before backing up or inventory, and measuring before testing, are wrong.
-  assert.equal(isCorrect(part("apply"), ["pilot", "inventory", "backup", "test", "measure"]), false);
-  // Editing the shared baseline, or saying nothing, is not a valid exception.
-  assert.equal(isCorrect(part("exceptions"), ["a", "b", "c", "e"]), false);
-  assert.equal(isCorrect(part("exceptions"), ["a", "b", "c", "d"]), false);
-  // Putting the member-server baseline on domain controllers is wrong.
-  assert.equal(isCorrect(part("rollout"), ["a", "b", "c", "d", "e"]), false);
-});
-
 test("Identity security lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "identity-security", "roll-out-mfa-and-conditional-access")!;
   assert.ok(project);

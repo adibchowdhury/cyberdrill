@@ -46,6 +46,7 @@ import { inventoryAndUpdateEveryEndpoint } from "./inventory-and-update-every-en
 import { patchTheCompanySafely } from "./patch-the-company-safely";
 import { configureAndVerifyEndpointProtection } from "./configure-and-verify-endpoint-protection";
 import { lockDownServerNetworkAccess } from "./lock-down-server-network-access";
+import { hardenAServerToABaseline } from "./harden-a-server-to-a-baseline";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -97,6 +98,7 @@ const projects: SimProject[] = [
   patchTheCompanySafely,
   configureAndVerifyEndpointProtection,
   lockDownServerNetworkAccess,
+  hardenAServerToABaseline,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
