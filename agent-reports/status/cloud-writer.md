@@ -1,8 +1,8 @@
 # [cloud-writer] finished
-started: 2026-12-21T23:30:39Z
-updated: 2026-12-21T23:30:39Z
-finished: 2026-12-21T23:30:39Z
+started: 2026-12-22T00:25:25Z
+updated: 2026-12-22T00:30:12Z
+finished: 2026-12-22T00:30:12Z
 
-task: A-H4 rebuild
+task: A-H8 rebuild
 
-- 2026-12-21T23:30:39Z Opened #1348: A-H4 Choose a Region for a New App (hands-on).
+- 2026-12-22T00:30:12Z Opened #1361: A-H8 Estimate the Monthly Cost (hands-on).
