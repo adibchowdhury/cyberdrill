@@ -6,7 +6,8 @@ export const BUILDER_VERSION = 1;
 
 export type DeviceKind = "pc" | "server" | "switch" | "router" | "firewall";
 export type CableType = "straight" | "crossover" | "serial" | "fibre";
-export type PortMode = "access" | "trunk";
+/** `auto` and `desirable` are the dynamic modes: Dynamic Trunking Protocol can turn the port into a trunk. */
+export type PortMode = "access" | "trunk" | "auto" | "desirable";
 
 export type Iface = {
   /** Layer 3 address, for hosts, routers and firewalls. */
@@ -21,6 +22,12 @@ export type Iface = {
   ip6?: string[];
   /** Routers and firewalls: Router Advertisements are not sent on this interface. */
   raSuppress?: boolean;
+  /** Switch trunk ports: the native VLAN, carried untagged. Missing means VLAN 1. */
+  native?: number;
+  /** Switch trunk ports: the allowed VLAN list as the switch prints it, such as `10,20,99`. Missing means all VLANs. */
+  allowed?: string;
+  /** Switch ports: `switchport nonegotiate`, so the port sends and listens to no trunk negotiation. */
+  nonegotiate?: boolean;
   /** Switch access ports: the voice VLAN an attached IP phone tags its traffic with. */
   voiceVlan?: number;
   /** Switch ports, spanning tree: `spanning-tree portfast` (explicit setting; unset follows the global default). */

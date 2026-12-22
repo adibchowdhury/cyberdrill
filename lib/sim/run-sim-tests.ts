@@ -6,6 +6,7 @@ import { allows } from "./security";
 import { resolveConsoleCommand, computerNameError, decideIpv4, remoteDesktopActions, renameAction } from "./admin";
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
 import { findSimProject } from "./projects";
+import { createVmwareAdminServer } from "./machines/vmware-admin-server";
 import { createFileServer } from "./machines/file-server";
 import { createDomainController } from "./machines/domain-controller";
 import { createBranchOfficeServer } from "./machines/branch-office-server";
@@ -6701,4 +6702,183 @@ test("the shared storage state survives being saved and loaded", () => {
   assert.match(run(again, "ps", "Get-IscsiSession").text, /IsPersistent\s+: True/);
   const mid = JSON.parse(JSON.stringify(runLines(isStart(), [...IS_SERVICE, IS_PORTAL]))) as MachineState;
   assert.match(run(mid, "ps", "Get-IscsiTargetPortal").text, /10\.20\.50\.10/);
+});
+
+// ---------------------------------------------------------------- VMware project (module 40)
+
+const VMWARE_PROJECT = ["windows-administration", "enterprise-infrastructure", "vmware-administration", "take-over-a-vmware-environment"] as const;
+
+function vmRun(state: MachineState, line: string) {
+  const result = ps(state, "C:\\Users\\Administrator", line);
+  return { state: result.state, text: textOf(result.lines) };
+}
+
+function vmRunAll(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => vmRun(current, line).state, state);
+}
+
+function vmTasks(state: MachineState) {
+  const project = findSimProject(...VMWARE_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const FIX_ESX02 = [
+  "Connect-VIServer -Server 192.0.2.57",
+  "Get-VMHostNetworkAdapter -VMHost esx02.example.com -Name vmk0 | Set-VMHostNetworkAdapter -IP 192.0.2.22 -SubnetMask 255.255.255.0 -Confirm:$false",
+];
+const OLD_SNAPSHOTS = "Get-VM | Get-Snapshot | Where-Object { $_.Created -lt (Get-Date).AddDays(-7) } | Remove-Snapshot -Confirm:$false";
+const NOTE = 'Set-Content -Path C:\\Users\\Administrator\\Desktop\\vmware-notes.txt -Value "Hosts: esx01, esx02. Datastores: DS01, DS02, DS03. Removed old snapshots, moved app01 to DS02."';
+
+test("VMware project starts with esx02 down, DS01 nearly full and nothing done", () => {
+  const state = createVmwareAdminServer();
+  assert.equal(Object.values(vmTasks(state)).some(Boolean), false);
+  assert.equal(vmRun(state, "Get-VMHost").text, "Get-VMHost : You are not currently connected to any servers. Please connect first using a Connect-VIServer or Connect-CIServer cmdlet.");
+});
+
+test("VMware: Connect-VIServer, Get-VMHost and Get-Datastore print PowerCLI tables", () => {
+  let state = vmRun(createVmwareAdminServer(), "Connect-VIServer -Server vcenter.example.com").state;
+  const hosts = vmRun(state, "Get-VMHost");
+  assert.match(hosts.text, /Name\s+ConnectionState\s+PowerState\s+NumCpu\s+MemoryTotalGB\s+Version/);
+  assert.match(hosts.text, /esx01\.example\.com\s+Connected/);
+  assert.match(hosts.text, /esx02\.example\.com\s+NotResponding/);
+  const stores = vmRun(state, "Get-Datastore | Sort-Object FreeSpaceGB");
+  assert.match(stores.text, /DS01\s+120\s+1000/);
+  assert.ok(stores.text.indexOf("DS03") < stores.text.indexOf("DS01") && stores.text.indexOf("DS01") < stores.text.indexOf("DS02"));
+  assert.match(vmRun(state, "Get-Datastore -Name DS09").text, /Datastore with name 'DS09' was not found/);
+  state = vmRun(state, "Get-Cluster").state;
+  assert.equal(vmTasks(state).vcenter, true);
+});
+
+test("VMware: Get-Snapshot lists age and size, Where-Object filters old ones", () => {
+  const state = vmRun(createVmwareAdminServer(), "Connect-VIServer -Server vcenter.example.com").state;
+  const all = vmRun(state, "Get-VM | Get-Snapshot | Select-Object VM, Name, Created, SizeGB | Sort-Object Created");
+  assert.match(all.text, /sql01\s+Pre-upgrade\s+\d+\/\d+\/2026/);
+  assert.match(all.text, /web01\s+Test change\s+\d+\/\d+\/2026 .*\s3\s*$/m);
+  const old = vmRun(state, "Get-VM | Get-Snapshot | Where-Object { $_.Created -lt (Get-Date).AddDays(-7) } | Select-Object VM, Name, SizeGB");
+  assert.doesNotMatch(old.text, /web01/);
+  assert.match(old.text, /file01/);
+  assert.match(vmRun(state, "Get-Snapshot -VM nothere").text, /VM with name 'nothere' was not found/);
+});
+
+test("VMware: esx02 is fixed by giving its management adapter the address in DNS, from the host itself", () => {
+  const base = createVmwareAdminServer();
+  // vCenter cannot reach it, and its DNS name does not answer.
+  const viaName = vmRun(base, "Connect-VIServer -Server esx02.example.com");
+  assert.match(viaName.text, /did not respond/);
+  const viaVcenter = vmRunAll(base, ["Connect-VIServer -Server vcenter.example.com"]);
+  assert.match(vmRun(viaVcenter, "Get-VMHostNetworkAdapter -VMHost esx02.example.com").text, /not responding/);
+  // Directly at the DHCP address it can be changed.
+  const direct = vmRun(base, "Connect-VIServer -Server 192.0.2.57");
+  assert.match(vmRun(direct.state, "Get-VMHostNetworkAdapter | Format-List").text, /DhcpEnabled\s*: True/);
+  const fixed = vmRunAll(base, FIX_ESX02);
+  assert.equal(vmTasks(fixed).host, true);
+  const again = vmRun(vmRun(fixed, "Connect-VIServer -Server vcenter.example.com").state, "Get-VMHost");
+  assert.match(again.text, /esx02\.example\.com\s+Connected/);
+  // A different static address does not match DNS, so vCenter still cannot find the host.
+  const wrong = vmRunAll(base, ["Connect-VIServer -Server 192.0.2.57", "Get-VMHostNetworkAdapter | Set-VMHostNetworkAdapter -IP 192.0.2.57 -SubnetMask 255.255.255.0"]);
+  assert.equal(vmTasks(wrong).host, false);
+  assert.match(vmRun(base, "Connect-VIServer -Server 192.0.2.57 | Set-VMHostNetworkAdapter").text, /VirtualNic/);
+});
+
+test("VMware: removing the biggest snapshot first fails on a full DS01 and changes nothing for that VM", () => {
+  const state = vmRun(createVmwareAdminServer(), "Connect-VIServer -Server vcenter.example.com").state;
+  const first = vmRun(state, OLD_SNAPSHOTS);
+  assert.match(first.text, /Insufficient space on datastore 'DS01'.*Pre-upgrade.*142 GB needed, 120 GB free/);
+  assert.equal(first.state.vsphere?.snapshots.some((snap) => snap.name === "Pre-upgrade"), true);
+  assert.equal(first.state.vsphere?.snapshots.some((snap) => snap.name === "Before patching"), false);
+  assert.equal(vmTasks(first.state).snapshots, false);
+  const second = vmRun(first.state, OLD_SNAPSHOTS);
+  assert.equal(second.text, "");
+  assert.equal(vmTasks(second.state).snapshots, true);
+  assert.equal(second.state.vsphere?.snapshots.length, 1);
+  assert.match(vmRun(second.state, "Get-Datastore -Name DS01").text, /DS01\s+322\s+1000/);
+});
+
+test("VMware: removing everything, or nothing, does not complete the snapshot task", () => {
+  const state = vmRun(createVmwareAdminServer(), "Connect-VIServer -Server vcenter.example.com").state;
+  const everything = vmRunAll(state, ["Get-VM | Get-Snapshot | Where-Object Name -like 'B*' | Remove-Snapshot -Confirm:$false"]);
+  assert.equal(vmTasks(everything).snapshots, false);
+  const all = vmRunAll(state, ["Get-VM | Get-Snapshot | Where-Object { $_.Created -lt (Get-Date).AddDays(-3) } | Remove-Snapshot -Confirm:$false", "Get-VM | Get-Snapshot | Where-Object { $_.Created -lt (Get-Date).AddDays(-3) } | Remove-Snapshot -Confirm:$false"]);
+  assert.equal(all.vsphere?.snapshots.length, 0);
+  assert.equal(vmTasks(all).snapshots, false);
+  assert.equal(vmTasks(state).snapshots, false);
+});
+
+test("VMware: variables hold objects, and Get-VM understands datastores", () => {
+  let state = vmRun(createVmwareAdminServer(), "Connect-VIServer -Server vcenter.example.com").state;
+  state = vmRun(state, "$old = Get-VM | Get-Snapshot | Where-Object { $_.Created -lt (Get-Date).AddDays(-7) }").state;
+  assert.match(vmRun(state, "$old | Select-Object VM, Name, SizeGB").text, /sql01\s+Pre-upgrade\s+142/);
+  const onStore = vmRun(state, "Get-Datastore -Name DS01 | Get-VM | Select-Object Name, UsedSpaceGB | Sort-Object UsedSpaceGB -Descending");
+  assert.ok(onStore.text.indexOf("sql01") < onStore.text.indexOf("app01"));
+  assert.equal(vmTasks(onStore.state).datastores, true);
+  assert.match(vmRun(state, "Get-VM | Select-Object Name, Bogus").text, /cannot be found/);
+  assert.match(vmRun(state, "Get-VM | Select-Object @{N='X';E={1}}").text, /not supported/);
+});
+
+test("VMware: consolidation is reported and then fixed with ConsolidateVMDisks", () => {
+  const state = vmRun(createVmwareAdminServer(), "Connect-VIServer -Server vcenter.example.com").state;
+  assert.equal(vmRun(state, "(Get-VM -Name file01).ExtensionData.Runtime.ConsolidationNeeded").text, "True");
+  assert.equal(vmRun(state, "(Get-VM -Name app01).ExtensionData.Runtime.ConsolidationNeeded").text, "False");
+  assert.equal(vmTasks(state).consolidate, false);
+  const done = vmRun(state, "(Get-VM -Name file01).ExtensionData.ConsolidateVMDisks()").state;
+  assert.equal(vmTasks(done).consolidate, true);
+  assert.equal(vmRun(done, "(Get-VM -Name file01).ExtensionData.Runtime.ConsolidationNeeded").text, "False");
+});
+
+test("VMware: Move-VM is a Storage vMotion that needs room and leaves the VM running", () => {
+  const state = vmRun(createVmwareAdminServer(), "Connect-VIServer -Server vcenter.example.com").state;
+  assert.match(vmRun(state, "Move-VM -VM sql01 -Datastore DS03").text, /Insufficient space on datastore 'DS03'/);
+  assert.match(vmRun(state, "Move-VM -VM app01 -Datastore DS01").text, /already on datastore/);
+  assert.match(vmRun(state, "Move-VM -VM app01 -Datastore DS99").text, /Datastore with name 'DS99' was not found/);
+  const moved = vmRun(state, "Move-VM -VM app01 -Datastore (Get-Datastore -Name DS02)");
+  assert.match(moved.text, /app01\s+PoweredOn/);
+  assert.equal(moved.state.vsphere?.vms.find((vm) => vm.name === "app01")?.datastore, "DS02");
+  assert.equal(vmTasks(moved.state).move, true);
+  // The snapshot size counts, so sql01 with its snapshot (472 GB) would leave DS02 under 20% free.
+  const heavy = vmRun(state, "Move-VM -VM sql01 -Datastore DS02");
+  assert.equal(heavy.state.vsphere?.vms.find((vm) => vm.name === "sql01")?.datastore, "DS02");
+  assert.equal(vmTasks(heavy.state).move, false);
+  // A powered-off VM is not "moved while running".
+  assert.equal(vmTasks(vmRun(state, "Move-VM -VM web-old -Datastore DS02").state).move, false);
+});
+
+test("VMware: maintenance mode waits while VMs are running, and a host that is down cannot enter it", () => {
+  const state = vmRun(createVmwareAdminServer(), "Connect-VIServer -Server vcenter.example.com").state;
+  assert.match(vmRun(state, "Set-VMHost -VMHost esx01.example.com -State Maintenance").text, /still running on it \(sql01, app01, file01, web01, rpt01\)/);
+  assert.match(vmRun(state, "Set-VMHost -VMHost esx02.example.com -State Maintenance").text, /not responding/);
+  const fixed = vmRun(vmRunAll(createVmwareAdminServer(), FIX_ESX02), "Connect-VIServer -Server vcenter.example.com").state;
+  assert.match(vmRun(fixed, "Set-VMHost -VMHost esx02.example.com -State Maintenance").text, /Maintenance/);
+  assert.match(vmRun(fixed, "Move-VM -VM app01 -Destination esx02.example.com").text, /app01/);
+});
+
+test("VMware: documenting needs a real note that names the hosts, datastores and snapshots", () => {
+  const state = createVmwareAdminServer();
+  assert.equal(vmTasks(state).document, false);
+  assert.equal(vmTasks(vmRun(state, 'Set-Content -Path C:\\Users\\Administrator\\Desktop\\a.txt -Value "esx01 esx02"').state).document, false);
+  assert.equal(vmTasks(vmRun(state, NOTE).state).document, true);
+  const piped = vmRun(vmRun(state, "Connect-VIServer -Server vcenter.example.com").state, "Get-VMHost | Out-File C:\\Users\\Administrator\\Desktop\\hosts.txt");
+  assert.match(vmRun(piped.state, "Get-Content C:\\Users\\Administrator\\Desktop\\hosts.txt").text, /esx01\.example\.com\s+Connected/);
+});
+
+test("VMware: a learner completing the whole project finishes every task and keeps it after a reload", () => {
+  const steps = [
+    ...FIX_ESX02,
+    "Connect-VIServer -Server vcenter.example.com",
+    "Get-VMHost",
+    "Get-Cluster",
+    "Get-Datastore | Sort-Object FreeSpaceGB",
+    "Get-Datastore -Name DS01 | Get-VM | Select-Object Name, UsedSpaceGB, ProvisionedSpaceGB",
+    "Get-VM | Get-Snapshot | Select-Object VM, Name, Created, SizeGB",
+    OLD_SNAPSHOTS,
+    OLD_SNAPSHOTS,
+    "(Get-VM -Name file01).ExtensionData.ConsolidateVMDisks()",
+    "Move-VM -VM app01 -Datastore DS02",
+    NOTE,
+  ];
+  const done = vmRunAll(createVmwareAdminServer(), steps);
+  assert.deepEqual(Object.values(vmTasks(done)), Array(7).fill(true));
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(vmTasks(reloaded)), Array(7).fill(true));
+  assert.match(vmRun(reloaded, "Get-VM").text, /sql01\s+PoweredOn/);
 });

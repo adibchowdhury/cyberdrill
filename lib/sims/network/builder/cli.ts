@@ -3,7 +3,8 @@ import { fullPortName, isHost, isL3, portsOf, shortPort } from "./catalog";
 import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parseIp6, parsePrefix6, ping6, send6, sameNet6, networkOf6, slaacAddresses, ZONE } from "./ipv6";
 import type { Ping6Result } from "./ipv6";
 import { runAppCommand } from "./apps";
-import { addressed, linkUp, pingResult, send } from "./sim";
+import { addressed, linkUp, nativeOf, operatingMode, pingResult, send } from "./sim";
+import { ALL_VLANS, formatVlanList, parseVlanList } from "./vlanlist";
 import { DEFAULT_PRIORITY, inStorm, isErrDisabled, logLines, showInconsistentPorts, showSpanningTree, showSpanningTreeSummary, showSpanningTreeVlan, stpAnalysis, vlansOf } from "./stp";
 import type { Outcome, PingResult } from "./sim";
 import type { BDevice, BuilderState, CommandResult, Iface } from "./types";
@@ -220,6 +221,7 @@ const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
   "<mask>": (token) => (prefixOf(token) !== null || token === "0.0.0.0" ? token : null),
   "<v6>": (token) => (parseIp6(token) !== null && parseIp(token) === null && !token.includes("%") ? token : null),
   "<v6p>": (token) => (parsePrefix6(token) !== null ? token : null),
+  "<vlans>": (token) => (parseVlanList(token) !== null ? token : null),
   "<n>": (token) => (/^\d{1,4}$/.test(token) ? token : null),
   "<vlist>": (token) => (/^\d{1,4}([,-]\d{1,4})*$/.test(token) ? token : null),
   "<name>": (token) => (/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(token) ? token : null),
@@ -275,8 +277,15 @@ function renderConfig(device: BDevice): string {
     const cfg = device.ifaces[port];
     lines.push(`interface ${port}`);
     if (device.kind === "switch") {
-      if (cfg?.mode === "trunk") lines.push(" switchport mode trunk");
-      else if (cfg && cfg.vlan !== 1) lines.push(` switchport access vlan ${cfg.vlan}`, " switchport mode access");
+      if (cfg?.mode === "trunk") {
+        lines.push(" switchport mode trunk");
+        if (cfg.native !== undefined && cfg.native !== 1) lines.push(` switchport trunk native vlan ${cfg.native}`);
+        if (cfg.allowed !== undefined) lines.push(` switchport trunk allowed vlan ${cfg.allowed}`);
+      } else if (cfg?.mode === "auto" || cfg?.mode === "desirable") {
+        if (cfg.vlan !== 1) lines.push(` switchport access vlan ${cfg.vlan}`);
+        lines.push(` switchport mode dynamic ${cfg.mode}`);
+      } else if (cfg && cfg.vlan !== 1) lines.push(` switchport access vlan ${cfg.vlan}`, " switchport mode access");
+      if (cfg?.nonegotiate) lines.push(" switchport nonegotiate");
       if (cfg?.voiceVlan) lines.push(` switchport voice vlan ${cfg.voiceVlan}`);
       if (cfg?.portfast === true) lines.push(" spanning-tree portfast");
       if (cfg?.portfast === false) lines.push(" no spanning-tree portfast");
@@ -365,13 +374,13 @@ function iosPing6(state: BuilderState, device: BDevice, target: string): Command
   return { state: replaceDevice(next, device), output: `Type escape sequence to abort.\nSending 5, 100-byte ICMP Echos to ${upper(dst)}, timeout is 2 seconds:\n${marks}\nSuccess rate is ${got ? 100 : 0} percent (${got}/5)${tail}\n`, code: got ? 0 : 1 };
 }
 
-function showVlanBrief(device: BDevice) {
+function showVlanBrief(state: BuilderState, device: BDevice) {
   const rows = ["VLAN Name                             Status    Ports", "---- -------------------------------- --------- -------------------------------"];
   const ids = Object.keys(device.vlans).map(Number).sort((a, b) => a - b);
   for (const id of ids) {
     const ports = portsOf("switch").filter((port) => {
       const cfg = device.ifaces[port];
-      return (cfg?.mode ?? "access") === "access" && (cfg?.vlan ?? 1) === id;
+      return operatingMode(state, device, port) === "access" && (cfg?.vlan ?? 1) === id;
     });
     rows.push(`${String(id).padEnd(4)} ${device.vlans[String(id)].padEnd(32)} active    ${ports.map(shortPort).join(", ")}`);
   }
@@ -380,21 +389,67 @@ function showVlanBrief(device: BDevice) {
 
 function showSwitchport(state: BuilderState, device: BDevice, port: string) {
   const cfg = device.ifaces[port];
-  const trunk = cfg?.mode === "trunk";
+  const mode = cfg?.mode ?? "access";
+  const operating = operatingMode(state, device, port);
   const hasLink = linkUp(state, { device: device.id, port });
   const up = !cfg?.shutdown;
+  const admin = mode === "trunk" ? "trunk" : mode === "access" ? "static access" : `dynamic ${mode}`;
+  const nativeVlan = cfg ? nativeOf(cfg) : 1;
   const lines = [
     `Name: ${shortPort(port)}`,
     "Switchport: Enabled",
-    `Administrative Mode: ${trunk ? "trunk" : "static access"}`,
-    `Operational Mode: ${up && hasLink ? (trunk ? "trunk" : "static access") : "down"}`,
+    `Administrative Mode: ${admin}`,
+    `Operational Mode: ${up && hasLink ? (operating === "trunk" ? "trunk" : "static access") : "down"}`,
     "Administrative Trunking Encapsulation: dot1q",
-    `Negotiation of Trunking: ${trunk ? "On" : "Off"}`,
+    `Negotiation of Trunking: ${mode === "trunk" || mode === "access" ? (cfg?.nonegotiate ? "Off" : mode === "trunk" ? "On" : "Off") : "On"}`,
     `Access Mode VLAN: ${cfg?.vlan ?? 1} (${device.vlans[String(cfg?.vlan ?? 1)] ?? "VLAN does not exist"})`,
-    "Trunking Native Mode VLAN: 1 (default)",
+    `Trunking Native Mode VLAN: ${nativeVlan} (${nativeVlan === 1 && !cfg?.native ? "default" : device.vlans[String(nativeVlan)] ?? "VLAN does not exist"})`,
+    `Trunking VLANs Enabled: ${cfg?.allowed === undefined ? "ALL" : cfg.allowed}`,
     `Voice VLAN: ${cfg?.voiceVlan ? `${cfg.voiceVlan}${device.vlans[String(cfg.voiceVlan)] ? ` (${device.vlans[String(cfg.voiceVlan)]})` : ""}` : "none"}`,
   ];
   return `${lines.join("\n")}\n`;
+}
+
+/** The trunking ports of a switch: wired, up, and operating as a trunk. */
+function trunkPorts(state: BuilderState, device: BDevice) {
+  return portsOf("switch").filter((port) => device.ifaces[port] && linkUp(state, { device: device.id, port }) && operatingMode(state, device, port) === "trunk");
+}
+
+function showInterfacesTrunk(state: BuilderState, device: BDevice) {
+  const ports = trunkPorts(state, device);
+  if (!ports.length) return "";
+  const allowed = (port: string) => {
+    const text = device.ifaces[port].allowed;
+    return text === undefined ? formatVlanList(ALL_VLANS) : formatVlanList(parseVlanList(text) ?? []);
+  };
+  const active = (port: string) => formatVlanList((parseVlanList(device.ifaces[port].allowed ?? "1-4094") ?? []).filter((id) => device.vlans[String(id)] !== undefined));
+  const head = (title: string, value: (port: string) => string) => ["", `Port        ${title}`, ...ports.map((port) => `${shortPort(port).padEnd(11)} ${value(port)}`)];
+  const mode = (port: string) => {
+    const kind = device.ifaces[port].mode;
+    return `${(kind === "trunk" ? "on" : kind).padEnd(12)} ${(kind === "trunk" ? "802.1q" : "n-802.1q").padEnd(14)} ${"trunking".padEnd(13)} ${nativeOf(device.ifaces[port])}`;
+  };
+  const lines = ["Port        Mode         Encapsulation  Status        Native vlan", ...ports.map((port) => `${shortPort(port).padEnd(11)} ${mode(port)}`), ...head("Vlans allowed on trunk", allowed), ...head("Vlans allowed and active in management domain", active), ...head("Vlans in spanning tree forwarding state and not pruned", active)];
+  return `${lines.join("\n")}\n`;
+}
+
+/** Native VLAN mismatches on live trunks, as the switch logs them when CDP notices. */
+function nativeMismatches(state: BuilderState, device: BDevice) {
+  const lines: string[] = [];
+  for (const port of trunkPorts(state, device)) {
+    const cable = state.cables.find((item) => (item.a.device === device.id && item.a.port === port) || (item.b.device === device.id && item.b.port === port));
+    if (!cable) continue;
+    const far = cable.a.device === device.id && cable.a.port === port ? cable.b : cable.a;
+    const farDevice = state.devices.find((item) => item.id === far.device);
+    if (!farDevice || farDevice.kind !== "switch" || operatingMode(state, farDevice, far.port) !== "trunk") continue;
+    const mine = nativeOf(device.ifaces[port]);
+    const theirs = nativeOf(farDevice.ifaces[far.port]);
+    if (mine !== theirs) lines.push(`%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on ${port} (${mine}), with ${farDevice.name} ${far.port} (${theirs}).`);
+  }
+  return lines;
+}
+
+function showLogging(state: BuilderState, device: BDevice) {
+  return `${["Syslog logging: enabled (0 messages dropped, 0 flushes, 0 overruns)", "    Console logging: level debugging", "", "Log Buffer (8192 bytes):", "", ...nativeMismatches(state, device), ...logLines(state, device)].join("\n")}\n`;
 }
 
 function showInterfacesStatus(state: BuilderState, device: BDevice, onlyErrDisabled = false) {
@@ -411,7 +466,7 @@ function showInterfacesStatus(state: BuilderState, device: BDevice, onlyErrDisab
       rows.push(`${shortPort(port).padEnd(9)} ${"err-disabled".padEnd(12)} ${String(cfg?.mode === "trunk" ? "trunk" : cfg?.vlan ?? 1).padEnd(10)} auto   auto  10/100BaseTX`);
       continue;
     }
-    rows.push(`${shortPort(port).padEnd(9)} ${(hasLink ? "connected" : "notconnect").padEnd(12)} ${String(cfg?.mode === "trunk" ? "trunk" : cfg?.vlan ?? 1).padEnd(10)} ${hasLink ? "a-full" : "auto "}  ${hasLink ? "a-100" : "auto "}  10/100BaseTX`);
+    rows.push(`${shortPort(port).padEnd(9)} ${(hasLink ? "connected" : "notconnect").padEnd(12)} ${String(operatingMode(state, device, port) === "trunk" && hasLink ? "trunk" : cfg?.vlan ?? 1).padEnd(10)} ${hasLink ? "a-full" : "auto "}  ${hasLink ? "a-100" : "auto "}  10/100BaseTX`);
   }
   return `${rows.join("\n")}\n`;
 }
@@ -485,11 +540,6 @@ function showProcessesCpu(state: BuilderState, device: BDevice) {
     : "CPU utilization for five seconds: 4%/0%; one minute: 3%; five minutes: 3%\n PID Runtime(ms)     Invoked      uSecs   5Sec   1Min   5Min TTY Process\n 112       41288     4118831         10  0.31%  0.28%  0.27%   0 Hulc LED Process\n  80        3105      180455         17  0.00%  0.01%  0.01%   0 Spanning Tree\n";
 }
 
-function showLogging(state: BuilderState, device: BDevice) {
-  const lines = logLines(state, device);
-  return `Syslog logging: enabled\n    Console logging: level debugging\nLog Buffer (4096 bytes):\n${lines.length ? lines.join("\n") + "\n" : ""}`;
-}
-
 /** `show interfaces <port>`: the status line and the counters the storm shows up in. */
 function showInterface(state: BuilderState, device: BDevice, port: string) {
   const hasLink = linkUp(state, { device: device.id, port });
@@ -499,6 +549,16 @@ function showInterface(state: BuilderState, device: BDevice, port: string) {
   const broadcasts = looping ? 48210377 : hasLink ? 1204 : 0;
   const status = cfg?.shutdown ? "administratively down, line protocol is down (disabled)" : errd ? "down, line protocol is down (err-disabled)" : hasLink ? "up, line protocol is up (connected)" : "down, line protocol is down (notconnect)";
   return `${port} is ${status}\n  Hardware is ${port.startsWith("Gigabit") ? "Gigabit" : "Fast"} Ethernet\n  MTU 1500 bytes, BW ${port.startsWith("Gigabit") ? "1000000" : "100000"} Kbit/sec\n  Full-duplex, ${port.startsWith("Gigabit") ? "1000Mb/s" : "100Mb/s"}\n     Received ${broadcasts} broadcasts (0 multicasts)\n`;
+}
+
+/** Applies an allowed VLAN list change to the ports of the session; the full list is stored as no list at all. */
+function setAllowed(state: BuilderState, device: BDevice, change: (now: number[]) => number[]): CommandResult {
+  const next = device.session.iface!.split(",").reduce((current, port) => {
+    const now = parseVlanList(current.ifaces[port]?.allowed ?? "1-4094") ?? [];
+    const list = change(now);
+    return withIface(current, port, { allowed: list.length === ALL_VLANS.length ? undefined : formatVlanList(list) });
+  }, device);
+  return ok(state, next);
 }
 
 const patterns: Pattern[] = [
@@ -578,6 +638,29 @@ const patterns: Pattern[] = [
   { words: ["name", "<name>"], modes: ["config-vlan"], kinds: ["switch"], run: (s, d, a) => ok(s, { ...d, vlans: { ...d.vlans, [d.session.iface!]: a[0] } }) },
   { words: ["switchport", "mode", "access"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { mode: "access" })) },
   { words: ["switchport", "mode", "trunk"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { mode: "trunk" })) },
+  { words: ["switchport", "mode", "dynamic", "auto"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { mode: "auto", nonegotiate: false })) },
+  { words: ["switchport", "mode", "dynamic", "desirable"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { mode: "desirable", nonegotiate: false })) },
+  { words: ["switchport", "nonegotiate"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => {
+    const bad = d.session.iface!.split(",").find((port) => ["auto", "desirable"].includes(d.ifaces[port]?.mode));
+    if (bad) return fail(s, `Command rejected: Conflict between 'nonegotiate' and 'dynamic' status on this interface: ${shortPort(bad)}\n`);
+    return ok(s, withIface(d, d.session.iface!, { nonegotiate: true }));
+  } },
+  { words: ["no", "switchport", "nonegotiate"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { nonegotiate: false })) },
+  { words: ["switchport", "trunk", "native", "vlan", "<n>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    const id = Number(a[0]);
+    if (id < 1 || id > 4094) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, withIface(d, d.session.iface!, { native: id }));
+  } },
+  { words: ["no", "switchport", "trunk", "native", "vlan"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { native: undefined })) },
+  { words: ["switchport", "trunk", "allowed", "vlan", "<vlans>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => setAllowed(s, d, () => parseVlanList(a[0])!) },
+  { words: ["switchport", "trunk", "allowed", "vlan", "add", "<vlans>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => setAllowed(s, d, (now) => [...new Set([...now, ...parseVlanList(a[0])!])].sort((x, y) => x - y)) },
+  { words: ["switchport", "trunk", "allowed", "vlan", "remove", "<vlans>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => setAllowed(s, d, (now) => now.filter((id) => !parseVlanList(a[0])!.includes(id))) },
+  { words: ["switchport", "trunk", "allowed", "vlan", "except", "<vlans>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => setAllowed(s, d, () => ALL_VLANS.filter((id) => !parseVlanList(a[0])!.includes(id))) },
+  { words: ["switchport", "trunk", "allowed", "vlan", "all"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => setAllowed(s, d, () => ALL_VLANS) },
+  { words: ["switchport", "trunk", "allowed", "vlan", "none"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => setAllowed(s, d, () => []) },
+  { words: ["no", "switchport", "trunk", "allowed", "vlan"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => setAllowed(s, d, () => ALL_VLANS) },
+  { words: ["show", "interfaces", "trunk"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showInterfacesTrunk(s, d), code: 0 }) },
+  { words: ["show", "logging"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showLogging(s, d), code: 0 }) },
   { words: ["switchport", "access", "vlan", "<n>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
     const id = Number(a[0]);
     if (id < 1 || id > 4094) return fail(s, "% Invalid input detected at '^' marker.\n");
@@ -596,7 +679,7 @@ const patterns: Pattern[] = [
     return port ? { state: s, output: showSwitchport(s, d, port), code: 0 } : fail(s, "% Invalid input detected at '^' marker.\n");
   } },
   { words: ["copy", "running-config", "startup-config"], modes: ["privileged"], run: (s) => ({ state: s, output: "Destination filename [startup-config]? \nBuilding configuration...\n[OK]\n", code: 0 }) },
-  { words: ["show", "vlan", "brief"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showVlanBrief(d), code: 0 }) },
+  { words: ["show", "vlan", "brief"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showVlanBrief(s, d), code: 0 }) },
   { words: ["show", "interfaces", "status"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showInterfacesStatus(s, d), code: 0 }) },
   // spanning tree
   { words: ["spanning-tree", "mode", "pvst"], modes: ["config"], kinds: ["switch"], run: (s, d) => ok(s, withStp(d, { mode: "pvst" })) },
@@ -661,7 +744,6 @@ const patterns: Pattern[] = [
     return port ? { state: s, output: showInterface(s, d, port), code: 0 } : fail(s, "% Invalid input detected at '^' marker.\n");
   } },
   { words: ["show", "processes", "cpu"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showProcessesCpu(s, d), code: 0 }) },
-  { words: ["show", "logging"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showLogging(s, d), code: 0 }) },
 ];
 
 function matches(word: string, token: string, raw: string): string | null {

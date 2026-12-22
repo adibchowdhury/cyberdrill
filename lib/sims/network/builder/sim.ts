@@ -1,6 +1,7 @@
 import { formatIp, networkOf, parseIp, prefixOf } from "../addressing";
 import { isHost, isL3, needsCable, portsOf } from "./catalog";
 import { inStorm, isErrDisabled, stpBlocks } from "./stp";
+import { parseVlanList } from "./vlanlist";
 import type { BDevice, BuilderState, Cable, Iface } from "./types";
 
 /** Everything here reads the learner's topology and answers the way the real network would. */
@@ -59,9 +60,37 @@ export function linkUp(state: BuilderState, end: End): boolean {
   return !isErrDisabled(state, end.device, end.port) && !isErrDisabled(state, far.device, far.port);
 }
 
+/** The native VLAN of a trunk port: the VLAN whose frames cross untagged. */
+export const nativeOf = (cfg: Iface) => cfg.native ?? 1;
+
+/** True when the trunk port's allowed VLAN list lets the VLAN through. */
+export const allows = (cfg: Iface, vlan: number) => cfg.allowed === undefined || (parseVlanList(cfg.allowed) ?? []).includes(vlan);
+
+/**
+ * What a switch port really does: `trunk` or `access`. A fixed mode is what it says. A dynamic port
+ * (`auto` or `desirable`) becomes a trunk only when the switch at the other end of its cable offers one
+ * and neither port has negotiation turned off.
+ */
+export function operatingMode(state: BuilderState, device: BDevice, port: string): "trunk" | "access" {
+  const cfg = ifaceOf(device, port);
+  if (cfg.mode === "trunk") return "trunk";
+  if (cfg.mode === "access") return "access";
+  const end = { device: device.id, port };
+  const cable = cableAt(state, end);
+  if (!cable || !linkUp(state, end)) return "access";
+  const far = otherEnd(cable, end);
+  const farDevice = getDevice(state, far.device);
+  if (!farDevice || farDevice.kind !== "switch") return "access";
+  const farCfg = ifaceOf(farDevice, far.port);
+  if (cfg.nonegotiate || farCfg.nonegotiate) return "access";
+  const offers = farCfg.mode === "trunk" || farCfg.mode === "desirable";
+  if (cfg.mode === "auto") return offers ? "trunk" : "access";
+  return offers || farCfg.mode === "auto" ? "trunk" : "access";
+}
+
 /**
  * The devices that share a broadcast domain with `start`: walk the cables, passing through switches
- * only on ports in the same VLAN (or trunks), stopping at hosts, routers and firewalls.
+ * only on ports in the same VLAN (or trunks that carry it), stopping at hosts, routers and firewalls.
  */
 export function l2Peers(state: BuilderState, start: End): End[] {
   const found: End[] = [];
@@ -70,18 +99,20 @@ export function l2Peers(state: BuilderState, start: End): End[] {
   const firstDevice = getDevice(state, first.device)!;
   if (firstDevice.kind !== "switch") return [first];
   const entry = ifaceOf(firstDevice, first.port);
-  // An untagged frame takes the access port's VLAN, or the native VLAN (1) on a trunk.
-  const queue: { end: End; vlan: number }[] = [{ end: first, vlan: entry.mode === "access" ? entry.vlan : 1 }];
+  // An untagged frame takes the access port's VLAN, or the native VLAN on a trunk.
+  const startVlan = operatingMode(state, firstDevice, first.port) === "access" ? entry.vlan : nativeOf(entry);
+  const queue: { end: End; vlan: number }[] = [{ end: first, vlan: startVlan }];
   // A forwarding loop is a broadcast storm: nothing in the VLAN gets through, ARP included.
-  if (inStorm(state, first.device, queue[0].vlan) || stpBlocks(state, first.device, first.port, queue[0].vlan)) return found;
-  const seen = new Set<string>([`${first.device}|${queue[0].vlan}`]);
+  if (inStorm(state, first.device, startVlan) || stpBlocks(state, first.device, first.port, startVlan)) return found;
+  const seen = new Set<string>([`${first.device}|${startVlan}`]);
   while (queue.length) {
     const { end, vlan } = queue.shift()!;
     const device = getDevice(state, end.device)!;
     for (const port of portsWithConfig(device)) {
       if (port === end.port) continue;
       const cfg = ifaceOf(device, port);
-      if (cfg.shutdown || (cfg.mode === "access" && cfg.vlan !== vlan) || stpBlocks(state, device.id, port, vlan)) continue;
+      const role = operatingMode(state, device, port);
+      if (cfg.shutdown || (role === "access" && cfg.vlan !== vlan) || stpBlocks(state, device.id, port, vlan)) continue;
       const here = { device: device.id, port };
       if (!linkUp(state, here)) continue;
       const far = otherEnd(cableAt(state, here)!, here);
@@ -91,9 +122,19 @@ export function l2Peers(state: BuilderState, start: End): End[] {
         continue;
       }
       const farCfg = ifaceOf(farDevice, far.port);
+      const farRole = operatingMode(state, farDevice, far.port);
       let next: number | null;
-      if (cfg.mode === "trunk") next = farCfg.mode === "trunk" ? vlan : farCfg.vlan === vlan ? vlan : null;
-      else next = farCfg.mode === "access" ? farCfg.vlan : 1;
+      if (role === "trunk") {
+        // The VLAN must be allowed on this trunk and exist on this switch; a frame in the native VLAN leaves untagged.
+        if (!allows(cfg, vlan) || device.vlans[String(vlan)] === undefined) continue;
+        const tagged = vlan !== nativeOf(cfg);
+        if (farRole === "trunk") {
+          // The far end reads an untagged frame as its own native VLAN, so a mismatch moves the frame to another VLAN.
+          next = tagged ? vlan : nativeOf(farCfg);
+          if (tagged && !allows(farCfg, vlan)) continue;
+          if (farDevice.vlans[String(next)] === undefined) continue;
+        } else next = tagged ? (farCfg.vlan === vlan ? vlan : null) : farCfg.vlan;
+      } else next = farRole === "access" ? farCfg.vlan : nativeOf(farCfg);
       if (next === null || stpBlocks(state, far.device, far.port, next)) continue;
       const key = `${far.device}|${next}`;
       if (seen.has(key)) continue;
