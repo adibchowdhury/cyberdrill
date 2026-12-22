@@ -174,6 +174,7 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
     const fault = cableFault(result.state, cable);
     setMessage(fault ? `Cable plugged in, but the link is down: ${fault}` : "Cable plugged in. The link is up.");
     setEnds(null);
+    setCableType(null);
   }
 
   function reset() {
@@ -457,6 +458,7 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
 }
 
 function IpDialog({ device, onClose, onSave }: { device: BuilderState["devices"][number]; onClose: () => void; onSave: (ip: string, mask: string, gateway: string) => void }) {
+  const nic = device.ifaces.Ethernet0;
   const [ip, setIp] = useState(nic?.ip ?? "");
   const [mask, setMask] = useState(nic?.mask ?? "");
   const [gateway, setGateway] = useState(device.gateway ?? "");
