@@ -17,6 +17,17 @@ import { whenProgressReady, writeLocal } from "@/lib/progress/account";
 import { TopologyCanvas } from "./topology-canvas";
 import type { SimulatorProps } from "@/lib/sims/registry";
 
+/** A ping or tracert from a host: the path the first packet takes, so the canvas can show it moving. */
+function packetFor(state: BuilderState, fromId: string, command: string) {
+  const match = /^\s*(?:ping|tracert|traceroute)\s+(?:-\S+\s+)*(\d+\.\d+\.\d+\.\d+)\s*$/i.exec(command);
+  const dst = match ? parseIp(match[1]) : null;
+  if (dst === null) return null;
+  const outcome = send(state, fromId, dst);
+  const hops = "hops" in outcome ? outcome.hops : [];
+  const path = [fromId, ...hops.map((hop) => hop.device)].filter((id, index, all) => id !== all[index - 1]);
+  return { key: Date.now(), path, ok: outcome.kind === "reply" };
+}
+
 type Line = { prompt: string; command: string; output: string };
 
 const darkField = "h-8 min-w-0 rounded border border-white/30 bg-[#0f1115] px-2 text-xs text-[#e6e6e6] outline-none focus-visible:ring-2 focus-visible:ring-[#9ecbff]";
@@ -33,6 +44,7 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
   const [ticketOpen, setTicketOpen] = useState(true);
   const [submitted, setSubmitted] = useState(false);
   const [message, setMessage] = useState("");
+  const [packet, setPacket] = useState<{ key: number; path: string[]; ok: boolean } | null>(null);
   const [cableForm, setCableForm] = useState<{ a: string; aPort: string; b: string; bPort: string; type: CableType }>({ a: "", aPort: "", b: "", bPort: "", type: "straight" });
   const owner = useRef("guest");
   const scroller = useRef<HTMLDivElement>(null);
@@ -80,6 +92,7 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
     const command = input;
     const result = runCommand(state, device.id, command);
     setState(result.state);
+    setPacket(packetFor(result.state, device.id, command));
     setRecall(null);
     setInput("");
     const shown = prompt(device);
@@ -189,7 +202,7 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
               ))}
               <span className="text-xs text-[#8a93a5]">Drag a device, or focus it and use the arrow keys. Green cable: link up. Red dashed: link down.</span>
             </div>
-            <TopologyCanvas nodes={nodes} links={links} selected={device.id} onSelect={(id) => { setSelected(id); setInput(""); setRecall(null); }} onMove={(id, x, y) => setState((previous) => moveDevice(previous, id, x, y))} label="Network diagram" className="mt-2 h-56 md:h-64" />
+            <TopologyCanvas packet={packet} nodes={nodes} links={links} selected={device.id} onSelect={(id) => { setSelected(id); setInput(""); setRecall(null); }} onMove={(id, x, y) => setState((previous) => moveDevice(previous, id, x, y))} label="Network diagram" className="mt-2 h-56 md:h-64" />
             <form onSubmit={plug} className="mt-2 flex flex-wrap items-end gap-2 text-xs" aria-label="Run a cable">
               {(["a", "b"] as const).map((end) => (
                 <fieldset key={end} className="flex items-end gap-1">

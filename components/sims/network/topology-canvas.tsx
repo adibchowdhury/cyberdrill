@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { Monitor, Router, Server, ShieldCheck, Network } from "lucide-react";
 
@@ -19,10 +19,13 @@ type Props = {
   onMove?: (id: string, x: number, y: number) => void;
   label: string;
   className?: string;
+  /** A packet to animate along the cables, through these devices in order. A new `key` plays it again. */
+  packet?: { key: number; path: string[]; ok: boolean } | null;
 };
 
 /** The topology: devices as buttons on a plane, cables as lines. Shared by the builder and the fixed labs. */
-export function TopologyCanvas({ nodes, links, selected, onSelect, onMove, label, className = "" }: Props) {
+export function TopologyCanvas({ nodes, links, selected, onSelect, onMove, label, className = "", packet = null }: Props) {
+  const dot = usePacket(packet, nodes);
   const plane = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; moved: boolean } | null>(null);
   const byId = new Map(nodes.map((node) => [node.id, node]));
@@ -55,6 +58,7 @@ export function TopologyCanvas({ nodes, links, selected, onSelect, onMove, label
           const colour = link.state === "up" ? "#4ec96f" : link.state === "down" ? "#ff6b6b" : "#7a8599";
           return <line key={link.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={colour} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeDasharray={link.state === "down" ? "5 4" : undefined} />;
         })}
+        {dot && <circle cx={dot.x} cy={dot.y} r={1.3} fill={packet?.ok === false ? "#ff6b6b" : "#ffd166"} stroke="#0f1115" strokeWidth={0.4} />}
       </svg>
       {nodes.map((node) => {
         const Icon = ICONS[node.kind];
@@ -91,4 +95,40 @@ export function TopologyCanvas({ nodes, links, selected, onSelect, onMove, label
       })}
     </div>
   );
+}
+
+/** Moves a dot from device to device along the packet's path, then lets it go. Skipped for people who ask for less motion. */
+function usePacket(packet: Props["packet"], nodes: CanvasNode[]) {
+  const [dot, setDot] = useState<{ x: number; y: number } | null>(null);
+  const latest = useRef(nodes);
+  useEffect(() => {
+    latest.current = nodes;
+  });
+  const key = packet?.key;
+  useEffect(() => {
+    if (!packet || packet.path.length < 2) return;
+    if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const points = packet.path.map((id) => latest.current.find((node) => node.id === id)).filter((node): node is CanvasNode => Boolean(node));
+    if (points.length < 2) return;
+    const legMs = 650;
+    const total = legMs * (points.length - 1);
+    let frame = 0;
+    const began = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(now - began, total);
+      const leg = Math.min(Math.floor(t / legMs), points.length - 2);
+      const f = (t - leg * legMs) / legMs;
+      setDot({ x: points[leg].x + (points[leg + 1].x - points[leg].x) * f, y: points[leg].y + (points[leg + 1].y - points[leg].y) * f });
+      if (t < total) frame = requestAnimationFrame(step);
+      else setDot(null);
+    };
+    frame = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(frame);
+      setDot(null);
+    };
+    // Plays once per packet key; node positions are read at start.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return dot;
 }
