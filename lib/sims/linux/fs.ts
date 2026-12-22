@@ -302,7 +302,7 @@ const USR_BIN = [
   "ls", "lscpu", "lsmod", "lspci", "lsusb", "man", "mkdir", "modinfo", "mount", "mv", "nproc", "ping", "printenv", "readlink", "realpath", "rm", "rmdir", "sed", "sh", "sort", "ssh", "tail", "touch", "tr",
   "tree", "tty", "uname", "uptime", "wc", "whatis", "whereis", "which", "who", "whoami",
   "sudo", "su", "systemctl", "systemd-analyze", "systemd-detect-virt", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
-  "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query", "sha256sum", "ip", "resolvectl", "lsinitramfs", "timedatectl", "chronyc",
+  "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query", "sha256sum", "ip", "resolvectl", "lsinitramfs", "lsof", "timedatectl", "chronyc",
 ];
 
 export const OS_RELEASE = `PRETTY_NAME="Ubuntu 24.04.1 LTS"

@@ -4771,3 +4771,96 @@ test("clock drift: the common mistakes do not pass", () => {
 
 
 console.log(`linux simulator: ${passed} tests passed`);
+
+
+// ---- full disk project (INC-3025) ---------------------------------------------------------------------
+const dkP = findLinuxProject("linux-administration", "storage-monitoring-and-capacity", "find-what-filled-the-disk");
+const dkStart = () => startingMachine(dkP);
+const dkStatus = (state: MachineState) => dkP!.tasks.map((task) => task.check(state));
+const DK_LOOK = ["df -h /", "df -i /"];
+const DK_DRILL = ["sudo du -xh --max-depth=1 / | sort -h | tail -4", "sudo du -xh --max-depth=1 /var | sort -h | tail -4", "sudo du -xh --max-depth=1 /var/log | sort -h | tail -3"];
+const DK_GAP = ["sudo lsof +L1"];
+const DK_LEVEL = ["echo 'log_level = info' | sudo tee /etc/orders/importer.conf"];
+const DK_FREE = ["sudo truncate -s 0 /var/log/app/debug.log", "sudo journalctl --vacuum-time=2weeks", "sudo apt clean"];
+const DK_RESTART = ["sudo systemctl restart order-importer", "systemctl is-active order-importer"];
+const DK_RECORD = ['echo "$(date +%F) $(df --output=used / | tail -1)" | sudo tee -a /var/log/root-usage.log'];
+const DK_PROVE = ["df -h /"];
+const DK_ALL = [...DK_LOOK, ...DK_DRILL, ...DK_GAP, ...DK_FREE, ...DK_LEVEL, ...DK_RESTART, ...DK_RECORD, ...DK_PROVE];
+
+test("full disk: app03 starts at 100 percent with 6 percent of inodes used, and nothing is done", () => {
+  assert.ok(dkP);
+  assert.deepEqual(dkStatus(dkStart()), [false, false, false, false, false, false, false, false, false, false]);
+  assert.equal(dkStart().hostname, "app03");
+  assert.match(out("df -h /", dkStart()), /\/dev\/sda2 +49G +49G +0 +100% \//);
+  assert.match(out("df -i /", dkStart()), /\/dev\/sda2 +3276800 +184220 +3092580 +6% \//);
+  assert.match(out("df -ih /", dkStart()), /3\.2M +180K +3\.0M +6% \//);
+  assert.match(out("df --output=pcent,target /", dkStart()), /Use% Mounted on\n100% \/\n/);
+  assert.match(out("cat ticket-note.txt", dkStart()), /app03 is full/);
+});
+
+test("full disk: du sees less than df, and lsof +L1 shows the deleted file the importer holds", () => {
+  const top = out("sudo du -xh --max-depth=1 / | sort -h | tail -3", dkStart());
+  assert.match(top, /3\.1G\t\/usr\n3\dG\t\/var\n3\dG\t\//);
+  assert.match(out("sudo du -xh --max-depth=1 /var/log | sort -h | tail -2", dkStart()), /2\dG\t\/var\/log\/app/);
+  const held = out("sudo lsof +L1", dkStart());
+  assert.match(held, /java +2210 appuser +4w +REG +8,2 +18253611008 +0 +\d+ \/var\/log\/app\/import\.log \(deleted\)/);
+  assert.equal(held.trim().split("\n").length, 2);
+  // Without root, lsof does not see the importer's files.
+  assert.equal(out("lsof +L1", dkStart()), "");
+  assert.match(out("sudo find /var -xdev -type f -size +1G", dkStart()), /\/var\/log\/app\/debug\.log/);
+  assert.match(out("ps aux | grep importer.jar", dkStart()), /appuser +2210 /);
+});
+
+test("full disk: the whole fix completes every task and survives a reload", () => {
+  const done = run(DK_ALL, dkStart()).state;
+  assert.deepEqual(dkStatus(done), [true, true, true, true, true, true, true, true, true, true]);
+  assert.match(out("df -h /", done), /6\.\dG +4\dG +1\d% \//);
+  assert.equal(out("sudo lsof +L1", done), "");
+  assert.match(out("cat /var/log/root-usage.log", done), /^2026-12-16 \d+\n$/);
+  const restored = parseLinux(serializeLinux(done));
+  assert.ok(restored);
+  assert.deepEqual(dkStatus(restored), [true, true, true, true, true, true, true, true, true, true]);
+  assert.match(out("df -h /", restored), /1\d% \//);
+});
+
+test("full disk: deleting a log the importer holds open frees nothing; letting go does", () => {
+  const removed = run(["sudo rm /var/log/app/debug.log", "df -h /"], dkStart());
+  assert.match(removed.out, /49G +\d+M? +9\d% \/|49G +49G +\S+ +(99|100)% \//);
+  const held = out("sudo lsof +L1", removed.state);
+  assert.match(held, /debug\.log \(deleted\)/);
+  assert.match(held, /import\.log \(deleted\)/);
+  // The importer is restarted: both deleted files are released and the space is back.
+  const freed = run(["sudo rm /var/log/app/debug.log", "sudo systemctl restart order-importer", "df -h /"], dkStart());
+  assert.match(freed.out, /49G +8\.\dG +41G +1\d% \//);
+  assert.equal(dkStatus(freed.state)[6], false);
+  // Truncating the live log frees its share at once, but the deleted import.log is still held until the restart.
+  const trimmed = run(["sudo truncate -s 0 /var/log/app/debug.log", "df -h /"], dkStart());
+  assert.match(trimmed.out, /49G +2\dG +\d+G +[45]\d% \//);
+  assert.equal(dkStatus(trimmed.state)[9], false);
+  // Stopping the importer lets go of the file too, but it is not running afterwards.
+  const stopped = run(["sudo systemctl stop order-importer"], dkStart()).state;
+  assert.equal(dkStatus(stopped)[3], false);
+  assert.equal(stopped.dk?.released, true);
+});
+
+test("full disk: the common mistakes do not pass the checks", () => {
+  // A journal vacuum that keeps too much, and a package cache cleaned without root, do not count.
+  assert.equal(dkStatus(run(["sudo journalctl --vacuum-time=60d"], dkStart()).state)[4], false);
+  assert.equal(dkStatus(run(["sudo journalctl --vacuum-size=200M"], dkStart()).state)[4], true);
+  assert.match(run(["apt clean"], dkStart()).out, /Permission denied/);
+  assert.equal(dkStatus(run(["apt clean"], dkStart()).state)[5], false);
+  // Restarting before the configuration says info leaves the level at debug.
+  assert.equal(dkStatus(run([...DK_RESTART, ...DK_LEVEL], dkStart()).state)[7], false);
+  assert.equal(dkStatus(run([...DK_LEVEL, ...DK_RESTART], dkStart()).state)[7], true);
+  // Clearing /var/lib to make room destroys the database: the final check fails even if / is empty.
+  const wiped = run([...DK_ALL.slice(0, -1), "sudo rm -rf /var/lib/orders", "df -h /"], dkStart()).state;
+  assert.equal(dkStatus(wiped)[9], false);
+  // A df before the last cleanup does not prove the fix.
+  const early = run([...DK_LOOK, ...DK_DRILL, ...DK_GAP, "df -h /", ...DK_FREE, ...DK_LEVEL, ...DK_RESTART, ...DK_RECORD], dkStart()).state;
+  assert.equal(dkStatus(early)[9], false);
+  // A record line that is not date plus a number does not count.
+  assert.equal(dkStatus(run(["echo full | sudo tee -a /var/log/root-usage.log"], dkStart()).state)[8], false);
+  // The journal and the package cache vacuum words work the way systemd documents them.
+  assert.match(out("sudo journalctl --vacuum-time=2weeks", dkStart()), /freed 1\.1G/);
+  assert.match(out("sudo journalctl --disk-usage", run(["sudo journalctl --vacuum-time=14d"], dkStart()).state), /take up \d+(\.\d)?M/);
+});

@@ -192,7 +192,8 @@ export function runJournalctl(state: MachineState, args: string[]): Result {
     if (node && node.type === "file") {
       const before = size(node);
       if (given["vacuum-time"]) {
-        const match = /^(\d+)\s*(s|m|h|d|w|month|y)?$/.exec(given["vacuum-time"][0]);
+        const wanted = given["vacuum-time"][0].replace(/(seconds?|minutes?|min|hours?|days?|weeks?|months?|years?)$/, (word) => (word.startsWith("mo") ? "month" : word.startsWith("min") ? "m" : word[0]));
+        const match = /^(\d+)\s*(s|m|h|d|w|month|y)?$/.exec(wanted);
         if (!match) return fail(`Failed to parse vacuum time: ${given["vacuum-time"][0]}\n`);
         const unit = { s: 1, m: 60, h: 3600, d: 86_400, w: 604_800, month: 2_629_800, y: 31_557_600 }[match[2] ?? "s"] ?? 1;
         const cutoff = CLOCK.getTime() - Number(match[1]) * unit * 1000;
