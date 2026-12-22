@@ -30,3 +30,9 @@ finished: 2026-12-22T07:50:00Z
 - Repeated the module 100 mistake: my "modules left" check misread three-digit file names, I rewrote the existing module 100 lesson and opened PR #1440, then found it and closed it unmerged. Its branch agent/lesson-writer/module-100 is still on the remote (deleting it was blocked with a 403); it can be deleted. Every module has a lesson file on main. Fixed my check to parse the module number with parseInt.
 - Diagram for Windows module 17 (lesson 1): new windows-ping-outward diagram, PR #1441. Lint, test:sim, test:diagrams, build and the e2e layout check pass at 1280px and 375px; screenshots checked.
 - Next: diagrams for launch modules 18, 19, 20, 22, 23, 25, 26, 32 and 34.
+
+# [lesson-writer] 2026-12-22 did work
+started: 2026-12-22T08:01:00Z
+finished: 2026-12-22T08:30:00Z
+- Every Windows module has a lesson file, and no requests or ideas were open. Took the next launch module without a diagram: Windows module 18, lesson 2 (Share vs NTFS permissions). New diagram `windows-share-two-gates`, PR #1442. Lint, test:sim, test:diagrams, build and the diagram browser checks (1280 px and 375 px) pass; screenshots looked at.
+- Stopped after one task: a diagram needs careful review. Next: Windows module 19.
