@@ -62,6 +62,8 @@ A shared folder has two sets of permissions, and a user must pass both. **Share 
 - Give permissions to **groups**, not to individual users. When someone joins or leaves a team, you change group membership and nothing else.
 - Permissions are checked when the user signs in and gets a token. After you add someone to a group, they usually need to sign out and in again, or reconnect, before it takes effect.
 
+{{visual:windows-share-two-gates}}
+
 ### In practice
 - Add the Marketing group to the share with Change, and give it Modify on the folder with NTFS:
   ```powershell
