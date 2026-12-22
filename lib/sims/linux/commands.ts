@@ -25,6 +25,7 @@ import { NFS_COMMANDS, nfsMountLines, runNfsCommand } from "./nfs";
 import { MOUNT_COMMANDS, runMountCommand } from "./mounts";
 import { LAB_COMMANDS, runLabCommand, runSetHostname } from "./lab";
 import { runBlkid, runDmesg, runFdisk, runLsblk, runParted, runPartprobe, runUdevadm, runWipefs } from "./disks";
+import { RPM_KERNEL, RPM_KERNEL_VERSION, runDnf, runRpm } from "./desktop/rocky";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
 import { runGetfacl, runSetfacl } from "./acl";
 import { idOf, runChgrp, runChmod, runChown, runNamei, runStat, runUmask } from "./perms";
@@ -59,9 +60,13 @@ export const PROGRAMS = [
   "timedatectl", "chronyc", "testparm", "smbpasswd", "printf",
 ];
 /** Administration commands that live in /usr/sbin. */
+const APT_FAMILY = ["apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query"];
 const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan", "mdadm", "sgdisk", "ufw", "sysctl", "kdump-config", "exportfs", "sshd"];
 
 export function findProgram(state: MachineState, name: string) {
+  // A Red Hat family machine has dnf and rpm, and none of the Debian tools.
+  if (state.distro === "rocky" && APT_FAMILY.includes(name)) return null;
+  if (name === "dnf" || name === "yum" || name === "rpm") return state.distro === "rocky" && (state.vars.PATH?.value ?? "/usr/bin").split(":").some((dir) => dir === "/usr/bin" || dir === "/bin") ? `/usr/bin/${name}` : null;
   // With no PATH set, programs are found in the places cron looks.
   const dirs = (state.vars.PATH?.value ?? "/usr/bin:/bin").split(":");
   if (SBIN_PROGRAMS.includes(name)) return dirs.includes("/usr/sbin") ? `/usr/sbin/${name}` : null;
@@ -151,8 +156,8 @@ export function runUname(state: MachineState, args: string[]): Result {
   };
   pick("s", "kernel-name", "Linux");
   pick("n", "nodename", state.hostname);
-  pick("r", "kernel-release", KERNEL);
-  pick("v", "kernel-version", KERNEL_VERSION);
+  pick("r", "kernel-release", state.distro === "rocky" ? RPM_KERNEL : KERNEL);
+  pick("v", "kernel-version", state.distro === "rocky" ? RPM_KERNEL_VERSION : KERNEL_VERSION);
   pick("m", "machine", "x86_64");
   if (all) parts.push("x86_64", "x86_64");
   else {
@@ -189,13 +194,14 @@ function hostnamectl(state: MachineState): Result {
     ["      Machine ID", "4f2c6d1e9a7b4c0e8d3f5a1b2c9e7d60"],
     ["         Boot ID", "b81d5c7a3e2f49a6a0c4d7e19f3b6a52"],
     ["  Virtualization", "kvm"],
-    ["Operating System", "Ubuntu 24.04.1 LTS"],
-    ["          Kernel", `Linux ${KERNEL}`],
+    ["Operating System", state.distro === "rocky" ? "Rocky Linux 9.5 (Blue Onyx)" : "Ubuntu 24.04.1 LTS"],
+    ["     CPE OS Name", "cpe:/o:rocky:rocky:9::baseos"],
+    ["          Kernel", `Linux ${state.distro === "rocky" ? RPM_KERNEL : KERNEL}`],
     ["    Architecture", "x86-64"],
     [" Hardware Vendor", "QEMU"],
     ["  Hardware Model", "Standard PC _Q35 + ICH9, 2009_"],
   ];
-  return ok(rows.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n");
+  return ok(rows.filter(([k]) => state.distro === "rocky" || !k.includes("CPE")).map(([k, v]) => `${k}: ${v}`).join("\n") + "\n");
 }
 
 function humanSize(bytes: number) {
@@ -1048,6 +1054,11 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return args.length ? fail(`systemd-detect-virt: unrecognized option '${args[0]}'\n`) : ok("kvm\n");
     case "sudo":
       return runSudo(ctx, args);
+    case "dnf":
+    case "yum":
+      return runDnf(state, args, name);
+    case "rpm":
+      return runRpm(state, args);
     case "apt":
     case "apt-get":
       return runApt(state, args, name);

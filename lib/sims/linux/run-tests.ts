@@ -3273,55 +3273,7 @@ test("lvm project: the common mistakes are not accepted", () => {
   assert.equal(out("sudo pvs", createMachine()), "");
 });
 
-const distro = findLinuxProject("linux-administration", "what-linux-is-and-where-it-runs", "pick-a-distribution-for-a-small-office-server");
-const distroStart = () => startingMachine(distro);
-const distroStatus = (state: MachineState) => distro!.tasks.map((task) => task.check(state));
-const DISTRO_LOOK = ["uname -r", "systemd-detect-virt", "cat /etc/os-release", "cat candidates/*.txt"];
-const DISTRO_REPORT = (pick: string, pm: string, support: string) =>
-  `echo "Ubuntu Server LTS: Debian family, apt, standard support until April 2029" > recommendation.txt && ` +
-  `echo "Rocky Linux: Red Hat family, dnf, standard support until May 2032" >> recommendation.txt && ` +
-  `echo "Fedora Server: Red Hat family, dnf, support only about 13 months" >> recommendation.txt && ` +
-  `echo "I recommend ${pick}: free, long-term, ${pm}, ${support}" >> recommendation.txt`;
-
-test("distribution project: systemd-detect-virt reports the hypervisor", () => {
-  assert.equal(out("systemd-detect-virt"), "kvm\n");
-  assert.equal(run(["systemd-detect-virt --bogus"]).code, 1);
-  assert.match(out("ls /usr/bin | grep systemd-detect"), /systemd-detect-virt/);
-});
-
-test("distribution project: a fresh machine has the candidates and completes nothing", () => {
-  assert.ok(distro);
-  assert.deepEqual(distroStatus(distroStart()), [false, false, false, false, false]);
-  assert.match(out("ls candidates", distroStart()), /rocky-linux\.txt/);
-  assert.match(out("cat candidates/rocky-linux.txt", distroStart()), /until May 2032/);
-  assert.deepEqual(distroStatus(createMachine()), [false, false, false, false, false]);
-});
-
-test("distribution project: a learner who does the work passes every task", () => {
-  const state = run([...DISTRO_LOOK, DISTRO_REPORT("Rocky Linux", "dnf is the package manager to learn", "supported until 2032")], distroStart()).state;
-  assert.deepEqual(distroStatus(state), [true, true, true, true, true]);
-  // The work survives a reload.
-  assert.deepEqual(distroStatus(parseLinux(serializeLinux(state))!), [true, true, true, true, true]);
-});
-
-test("distribution project: the common mistakes are not accepted", () => {
-  // Recommending without looking at the machine or reading the candidates.
-  const blind = run([DISTRO_REPORT("Rocky Linux", "dnf", "supported until 2032")], distroStart()).state;
-  assert.deepEqual(distroStatus(blind), [false, false, false, true, true]);
-  // Reading only one candidate.
-  assert.equal(distroStatus(run(["cat candidates/rocky-linux.txt"], distroStart()).state)[2], false);
-  // Ubuntu LTS ends in 2029, short of five years: a label is not a date.
-  const ubuntu = run([...DISTRO_LOOK, DISTRO_REPORT("Ubuntu Server LTS", "apt", "long-term support")], distroStart()).state;
-  assert.equal(distroStatus(ubuntu)[4], false);
-  // Fedora's interim release is never the answer.
-  const fedora = run([...DISTRO_LOOK, DISTRO_REPORT("Fedora Server", "dnf", "newest features 2032")], distroStart()).state;
-  assert.equal(distroStatus(fedora)[4], false);
-  // A recommendation with no comparison of the candidates.
-  const bare = run([...DISTRO_LOOK, 'echo "I recommend Rocky Linux, dnf, until 2032" > recommendation.txt'], distroStart()).state;
-  assert.deepEqual(distroStatus(bare), [true, true, true, false, true]);
-  // A failed command does not count as looking.
-  assert.equal(distroStatus(run(["uname -r", "systemd-detect-virt --bogus"], distroStart()).state)[0], false);
-});
+import "./desktop/run-desktop-tests";
 
 const mountP = findLinuxProject("linux-administration", "filesystems-and-mounting", "mount-the-new-data-disk-permanently");
 const mountStart = () => startingMachine(mountP);

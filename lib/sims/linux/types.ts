@@ -176,6 +176,8 @@ export type Job = { id: number; pid: number; line: string; status: string; /** T
 
 export type MachineState = {
   version: number;
+  /** Set on a Red Hat family machine (Rocky Linux): dnf and rpm instead of apt and dpkg, its own kernel. Missing means the Ubuntu server. */
+  distro?: "rocky";
   hostname: string;
   user: string;
   cwd: string;

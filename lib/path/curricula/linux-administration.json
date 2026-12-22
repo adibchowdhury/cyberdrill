@@ -27,7 +27,7 @@
           "project": {
             "slug": "pick-a-distribution-for-a-small-office-server",
             "title": "Pick a Distribution for a Small Office Server",
-            "scenario": "The office wants a file and web server on Linux. Compare candidate distributions and recommend one with reasons.",
+            "scenario": "The office is moving a small web and file server onto Linux. Work on two test machines, one Ubuntu and one Rocky Linux: install the web server on each the way its family does it, check each vendor's support dates, and recommend the release that will last.",
             "status": "available",
             "lessons": [
               {
@@ -62,35 +62,38 @@
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Priya Nair, Operations Lead",
-                "request": "We are moving a small web and file server from an old appliance to Linux. Recommend a distribution and release and explain the choice."
+                "request": "We are moving a small web and file server from an old appliance to Linux. I set up two test machines, ubuntu-lab and rocky-lab. Try the web server on both, check each vendor's support dates, then recommend a release in recommendation.txt."
               },
               "requirements": [
-                "Compare at least three distributions on support life, package manager and licensing",
-                "Prefer a long-term-support release",
+                "Supported for at least five years from today without a paid subscription",
+                "Install the web server on both test machines with each distribution's own package manager",
+                "Check the support dates for Ubuntu, Rocky Linux and Fedora",
                 "Name the package manager the team will need to learn"
               ],
               "tasks": [
                 {
-                  "title": "Explain the role of the kernel to the team",
+                  "title": "On ubuntu-lab, check the kernel version and whether it is a virtual machine",
                   "lesson": 1
                 },
                 {
-                  "title": "Group candidates by distribution family",
-                  "lesson": 2
-                },
-                {
-                  "title": "List where the server's workload runs on Linux today",
+                  "title": "Read /etc/os-release on both machines to find each one's family",
                   "lesson": 3
                 },
                 {
-                  "title": "Recommend one release with its support dates",
-                  "lesson": 4
+                  "title": "Install the web server on ubuntu-lab with apt and on rocky-lab with dnf",
+                  "lesson": 3
+                },
+                {
+                  "title": "Read each vendor's support dates and save a recommendation",
+                  "lesson": 5
                 }
               ],
               "apps": [
-                "terminal"
+                "terminal",
+                "browser",
+                "text editor"
               ],
-              "deliverable": "A one-page recommendation comparing three distributions."
+              "deliverable": "A recommendation.txt that names one release, its package manager and its support end date, and a downloadable report of what you did."
             }
           }
         },
