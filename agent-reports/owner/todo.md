@@ -1,6 +1,7 @@
 # The owner's to-do
-updated: 2026-12-22T05:04:10Z
+updated: 2026-12-22T06:04:23Z
 
 ## Your to-do
+- [ ] Review the three pilot projects on the live site — Recommended: the pilots merged at 05:59 UTC; open each, work through it as a learner and tell the agents what to change (a request in Agent HQ). Network Engineering module 1: Map How Data Moves in an Office (https://hacklynx.com/path/network-engineering/networking-foundations/how-networks-work/map-how-data-moves-in-an-office); Cybersecurity module 1: Show the New Starters What We Protect (https://hacklynx.com/path/cybersecurity/security-foundations/what-cybersecurity-is/explain-security-to-a-new-hire); Cloud Administration module 1: Take Stock of Contoso's Cloud (https://hacklynx.com/path/cloud-administration/cloud-foundations/what-is-cloud-computing/explain-the-cloud-to-the-board). The Linux pilot (L-P1) is still a draft; its review line follows when it merges.
 - [ ] Optional, later: turn on the site's own cancellation email — Resend is set up (hacklynx.com verified; sign-up emails go through it via Supabase SMTP) and Stripe already emails receipts and payment problems; to also send the site's cancellation email, add RESEND_API_KEY and EMAIL_FROM (HackLynx <noreply@hacklynx.com>) in Vercel Production and redeploy
 - [ ] Optional, when convenient: ask a licensed attorney whether Resend's data processing terms and US data transfer wording for EU and UK users should be added to the Privacy policy (see agent-reports/mail/2026-12-17-legal-counsel-privacy-resend.md)
