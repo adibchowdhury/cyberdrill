@@ -3,12 +3,13 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { SKU_E3, dirOf, licenseErrorText, licenseReport } from "@/lib/sims/cloud/entra";
+import { activeActivations, eligibleRoles, pimOf, settingsFor } from "@/lib/sims/cloud/entra-pim";
 import { ADMIN_ROLES, CA_GRANT_LABEL, CA_STATE_LABEL, METHOD_LABEL, lockedOutBy, methodsOf, rolesOf, signInRows } from "@/lib/sims/cloud/entra-ca";
 import type { CloudAction, CloudState, DirGroup, DirUser } from "@/lib/sims/cloud/types";
 import { OpForm, button, td, th } from "./cloud-services";
 
 type Dispatch = (action: CloudAction) => void;
-type Tab = "users" | "groups" | "licenses" | "domains" | "policies" | "methods" | "signins";
+type Tab = "users" | "groups" | "licenses" | "domains" | "policies" | "methods" | "signins" | "pim" | "settings" | "reviews";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "users", label: "Users" },
@@ -21,6 +22,12 @@ const SECURITY_TABS: { id: Tab; label: string }[] = [
   { id: "policies", label: "Conditional Access" },
   { id: "methods", label: "Authentication methods" },
   { id: "signins", label: "Sign-in logs" },
+];
+
+const PIM_TABS: { id: Tab; label: string }[] = [
+  { id: "pim", label: "Privileged roles" },
+  { id: "settings", label: "Role settings" },
+  { id: "reviews", label: "Access reviews" },
 ];
 
 const LOCATIONS = ["GB", "US", "IE", "DE", "FR", "NL"];
@@ -58,10 +65,17 @@ export function EntraView({ state, dispatch }: { state: CloudState; dispatch: Di
   const nameOf = (id: string) => dir.users.find((user) => user.id === id)?.displayName ?? id;
   const sub = state.cli.subscriptionId;
   const hasSecurity = Boolean(dir.caPolicies);
-  const tabs = hasSecurity ? [...TABS, ...SECURITY_TABS] : TABS;
+  const hasPim = Boolean(dir.pim);
+  const tabs = [...TABS, ...(hasSecurity ? SECURITY_TABS : []), ...(hasPim ? PIM_TABS : [])];
   const [creatingPolicy, setCreatingPolicy] = useState(false);
   const [excluding, setExcluding] = useState<string | null>(null);
   const policies = dir.caPolicies ?? [];
+  const [assigning, setAssigning] = useState(false);
+  const [activating, setActivating] = useState<string | null>(null);
+  const [approving, setApproving] = useState<string | null>(null);
+  const [rule, setRule] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const pim = pimOf(dir);
 
   function licenseCell(user: DirUser) {
     const have = report.licensed[user.id] ?? [];
@@ -305,6 +319,18 @@ export function EntraView({ state, dispatch }: { state: CloudState; dispatch: Di
                   <button type="button" className={button} aria-label={`Issue a Temporary Access Pass to ${user.displayName}`} onClick={() => dispatch({ type: "portal.op", op: "entra.method.pass", params: { user: user.id, subscription: "" } })}>
                     Temporary Access Pass
                   </button>
+                  {hasPim ? (
+                    <>
+                      <button type="button" className={`${button} ml-1`} aria-label={`Register a security key for ${user.displayName}`} onClick={() => dispatch({ type: "portal.op", op: "entra.method.add", params: { user: user.id, method: "FIDO2 security key", subscription: "" } })}>
+                        Register security key
+                      </button>
+                      {methodsOf(dir, user).includes("phone") ? (
+                        <button type="button" className={`${button} ml-1`} aria-label={`Remove the phone number of ${user.displayName}`} onClick={() => dispatch({ type: "portal.op", op: "entra.method.remove", params: { user: user.id, subscription: "" } })}>
+                          Remove phone
+                        </button>
+                      ) : null}
+                    </>
+                  ) : null}
                 </td>
               </tr>
             ))}
@@ -327,6 +353,198 @@ export function EntraView({ state, dispatch }: { state: CloudState; dispatch: Di
               </tr>
             ))}
           </Table>
+        </div>
+      ) : null}
+
+      {tab === "pim" && hasPim ? (
+        <div role="tabpanel" aria-label="Privileged roles">
+          <p className="mt-3 text-sm text-[#323130]">Permanent assignments are active all day. Eligible assignments must be activated and then expire. Activated roles end when their time is up.</p>
+          <div className="mt-3">
+            <button type="button" className={button} aria-expanded={assigning} onClick={() => setAssigning(!assigning)}>
+              Add assignment
+            </button>
+          </div>
+          {assigning ? (
+            <OpForm
+              op="entra.pim.assign"
+              sub={sub}
+              state={state}
+              dispatch={dispatch}
+              submit="Assign"
+              onDone={() => setAssigning(false)}
+              fields={[
+                { name: "user", label: "User", options: dir.users.filter((user) => user.userType === "Member").map((user) => user.upn) },
+                { name: "role", label: "Role", options: ADMIN_ROLES },
+                { name: "type", label: "Assignment type", options: ["Eligible", "Active (permanent)"], initial: "Eligible" },
+              ]}
+            />
+          ) : null}
+          <Table label="Role assignments" head={["User", "Role", "Assignment", "Actions"]}>
+            {dir.users.flatMap((user) => [
+              ...rolesOf(dir, user).map((role) => (
+                <tr key={`a-${user.id}-${role}`}>
+                  <td className={td}>{user.displayName}</td>
+                  <td className={td}>{role}</td>
+                  <td className={td}>Active, permanent</td>
+                  <td className={td}>
+                    <button type="button" className={button} aria-label={`Remove permanent ${role} from ${user.displayName}`} onClick={() => dispatch({ type: "portal.op", op: "entra.pim.remove", params: { user: user.id, role, type: "active", subscription: "" } })}>
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              )),
+              ...eligibleRoles(dir, user).map((role) => (
+                <tr key={`e-${user.id}-${role}`}>
+                  <td className={td}>{user.displayName}</td>
+                  <td className={td}>{role}</td>
+                  <td className={td}>Eligible</td>
+                  <td className={td}>
+                    <div className="flex flex-wrap gap-1">
+                      <button type="button" className={button} aria-label={`Activate ${role} for ${user.displayName}`} aria-expanded={activating === `${user.id}|${role}`} onClick={() => setActivating(activating === `${user.id}|${role}` ? null : `${user.id}|${role}`)}>
+                        Activate
+                      </button>
+                      <button type="button" className={button} aria-label={`Remove eligibility for ${role} from ${user.displayName}`} onClick={() => dispatch({ type: "portal.op", op: "entra.pim.remove", params: { user: user.id, role, type: "eligible", subscription: "" } })}>
+                        Remove
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              )),
+            ])}
+          </Table>
+          {activating ? (
+            <OpForm
+              key={activating}
+              op="entra.pim.activate"
+              sub={sub}
+              state={state}
+              dispatch={dispatch}
+              fixed={{ user: activating.split("|")[0], role: activating.split("|")[1] }}
+              submit="Activate"
+              onDone={() => setActivating(null)}
+              fields={[
+                { name: "justification", label: "Justification", placeholder: "INC-4812 reset password for finance admin", optional: true },
+                { name: "ticket", label: "Ticket number", placeholder: "INC-4812", optional: true },
+                { name: "hours", label: "Duration (hours)", initial: "1", optional: true },
+              ]}
+            />
+          ) : null}
+          <h3 className="mt-4 text-sm font-semibold">Activations</h3>
+          <Table label="Activations" head={["User", "Role", "Duration", "Status", "Actions"]}>
+            {pim.activations.map((item) => (
+              <tr key={item.id}>
+                <td className={td}>{nameOf(item.userId)}</td>
+                <td className={td}>{item.role}</td>
+                <td className={td}>{item.hours} hours</td>
+                <td className={td}>{item.status === "active" ? `Active${item.approvedBy ? `, approved by ${nameOf(item.approvedBy)}` : ""}` : "Waiting for approval"}</td>
+                <td className={td}>
+                  <div className="flex flex-wrap gap-1">
+                    {item.status === "pendingApproval" ? (
+                      <button type="button" className={button} aria-label={`Approve ${nameOf(item.userId)}'s request for ${item.role}`} aria-expanded={approving === item.id} onClick={() => setApproving(approving === item.id ? null : item.id)}>
+                        Approve
+                      </button>
+                    ) : null}
+                    <button type="button" className={button} aria-label={`End the activation of ${item.role} for ${nameOf(item.userId)}`} onClick={() => dispatch({ type: "portal.op", op: "entra.pim.end", params: { request: item.id, subscription: "" } })}>
+                      End
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </Table>
+          {pim.activations.length === 0 ? <p className="mt-2 text-sm text-[#323130]">No activations yet.</p> : null}
+          {activeActivations(dir).length ? <p className="mt-2 text-sm text-[#323130]">{activeActivations(dir).length} role{activeActivations(dir).length === 1 ? "" : "s"} activated right now.</p> : null}
+          {approving ? <OpForm key={approving} op="entra.pim.approve" sub={sub} state={state} dispatch={dispatch} fixed={{ request: approving }} submit="Approve" onDone={() => setApproving(null)} fields={[{ name: "approver", label: "Approve as", options: dir.users.map((user) => user.upn) }]} /> : null}
+        </div>
+      ) : null}
+
+      {tab === "settings" && hasPim ? (
+        <div role="tabpanel" aria-label="Role settings">
+          <p className="mt-3 text-sm text-[#323130]">Each role has its own activation rules. Strong rules go on the most powerful roles.</p>
+          <Table label="Role settings" head={["Role", "Maximum duration", "Justification", "Ticket", "MFA", "Approval", "Approvers", "Actions"]}>
+            {ADMIN_ROLES.map((role) => {
+              const rules = settingsFor(dir, role);
+              const yes = (value: boolean) => (value ? "On" : "Off");
+              return (
+                <tr key={role}>
+                  <td className={td}>{role}</td>
+                  <td className={td}>{rules.maxHours} hours</td>
+                  <td className={td}>{yes(rules.justification)}</td>
+                  <td className={td}>{yes(rules.ticket)}</td>
+                  <td className={td}>{yes(rules.mfa)}</td>
+                  <td className={td}>{yes(rules.approval)}</td>
+                  <td className={td}>{rules.approvers.length ? rules.approvers.map(nameOf).join(", ") : "None"}</td>
+                  <td className={td}>
+                    <button type="button" className={button} aria-label={`Edit the settings of ${role}`} aria-expanded={rule === role} onClick={() => setRule(rule === role ? null : role)}>
+                      Edit
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </Table>
+          {rule ? (
+            <OpForm
+              key={rule}
+              op="entra.pim.settings"
+              sub={sub}
+              state={state}
+              dispatch={dispatch}
+              fixed={{ role: rule }}
+              submit="Update"
+              onDone={() => setRule(null)}
+              fields={[
+                { name: "maxHours", label: "Activation maximum duration (hours)", initial: String(settingsFor(dir, rule).maxHours) },
+                { name: "justification", label: "Require justification on activation", options: ["On", "Off"], initial: settingsFor(dir, rule).justification ? "On" : "Off" },
+                { name: "ticket", label: "Require ticket information on activation", options: ["On", "Off"], initial: settingsFor(dir, rule).ticket ? "On" : "Off" },
+                { name: "mfa", label: "Require Azure MFA on activation", options: ["On", "Off"], initial: settingsFor(dir, rule).mfa ? "On" : "Off" },
+                { name: "approval", label: "Require approval to activate", options: ["On", "Off"], initial: settingsFor(dir, rule).approval ? "On" : "Off" },
+                { name: "approvers", label: "Approvers (comma separated sign-in names)", placeholder: "dana.cole@contoso.com, priya.shah@contoso.com", optional: true },
+              ]}
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      {tab === "reviews" && hasPim ? (
+        <div role="tabpanel" aria-label="Access reviews">
+          <p className="mt-3 text-sm text-[#323130]">A recurring check of who still needs a privileged role.</p>
+          <div className="mt-3">
+            <button type="button" className={button} aria-expanded={reviewing} onClick={() => setReviewing(!reviewing)}>
+              New access review
+            </button>
+          </div>
+          {reviewing ? (
+            <OpForm
+              op="entra.review.create"
+              sub={sub}
+              state={state}
+              dispatch={dispatch}
+              submit="Start"
+              onDone={() => setReviewing(false)}
+              fields={[
+                { name: "name", label: "Review name", placeholder: "Quarterly admin review" },
+                { name: "role", label: "Role to review", options: ADMIN_ROLES },
+                { name: "reviewers", label: "Reviewers (comma separated sign-in names)", placeholder: "dana.cole@contoso.com" },
+                { name: "recurrence", label: "Recurrence", options: ["Weekly", "Monthly", "Quarterly", "Annual"], initial: "Quarterly" },
+                { name: "autoApply", label: "Auto apply results to the resource", options: ["On", "Off"], initial: "Off" },
+                { name: "noResponse", label: "If reviewers do not respond", options: ["Remove access", "Keep access"], initial: "Keep access" },
+              ]}
+            />
+          ) : null}
+          <Table label="Access reviews" head={["Name", "Role", "Reviewers", "Recurrence", "Auto apply", "If no response"]}>
+            {pim.reviews.map((item) => (
+              <tr key={item.id}>
+                <td className={td}>{item.name}</td>
+                <td className={td}>{item.role}</td>
+                <td className={td}>{item.reviewers.map(nameOf).join(", ")}</td>
+                <td className={td}>{item.recurrence}</td>
+                <td className={td}>{item.autoApply ? "On" : "Off"}</td>
+                <td className={td}>{item.noResponse === "remove" ? "Remove access" : "Keep access"}</td>
+              </tr>
+            ))}
+          </Table>
+          {pim.reviews.length === 0 ? <p className="mt-2 text-sm text-[#323130]">No access reviews yet.</p> : null}
         </div>
       ) : null}
     </section>
