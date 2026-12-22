@@ -6990,6 +6990,7 @@ test("VMware: a learner completing the whole project finishes every task and kee
   const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
   assert.deepEqual(Object.values(vmTasks(reloaded)), Array(7).fill(true));
   assert.match(vmRun(reloaded, "Get-VM").text, /sql01\s+PoweredOn/);
+});
 
 // ---------------------------------------------------------------- Forest recovery project (module 46)
 
