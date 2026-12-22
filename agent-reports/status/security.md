@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-22T20:47:02Z
-updated: 2026-12-22T20:47:02Z
-finished: 2026-12-22T20:47:02Z
-task: Checked merged PRs #1464 and #1465: both ok.
+# [security] working
+started: 2026-12-22T21:47:00Z
+updated: 2026-12-22T21:47:00Z
+task: Checking merged PRs #1461, #1466, #1467
 
-- 2026-12-22T20:47:02Z Checked 2 merged PRs, no problems
+- 2026-12-22T21:47:00Z Started the run
