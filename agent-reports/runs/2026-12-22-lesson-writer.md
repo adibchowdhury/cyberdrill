@@ -1,12 +1,8 @@
-# [lesson-writer] 2026-12-22 did work
-started: 2026-12-22T00:01:59Z
-finished: 2026-12-22T00:13:45Z
-- Rebased PR #1330 (W-H40 VMware) onto main, resolved conflicts, all checks pass, force-pushed.
-- Opened PR #1357 for W-H46 (forest recovery, hands-on).
-- Stopped after two tasks; W-H49 is next. PR #1342 (W-H43) still open.
+# [lesson-writer] run 2026-12-22
+started: 2026-12-22T03:02:00Z
 
-# [lesson-writer] 2026-12-22 did work
-started: 2026-12-22T01:02:06Z
-finished: 2026-12-22T01:09:41Z
-- W-H49 Windows module 49 rebuilt hands-on in the Windows simulator: https://github.com/adibchowdhury/cyberdrill/pull/1370 (branch agent/lesson-writer/sprint-W-H49)
-- Lint, test:sim, test:sims, test:diagrams and build pass. Stopped after one item (large new Configuration Manager engine).
+## Tasks
+- Project rebuild W-H55 Windows module 55: Block Unapproved Software. New AppLocker simulation (lib/sim/applocker.ts, PILOT-PC01 machine, 8 tasks, 7 new tests), scenario lab entry removed. PR #1408.
+
+## Notes
+- docs/agents/project-sprint.md still lists W-H24 and W-H40 under lesson-writer, but both already have real simulator projects and no scenario lab entry (closed PRs exist). Next run starts at W-H58.
