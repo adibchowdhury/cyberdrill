@@ -772,4 +772,61 @@ test("module 4 mistakes do not pass", () => {
   assert.deepEqual(regionDone(bad).slice(5), [false, false, false]);
 });
 
+// ---------- A-H8: Estimate the Monthly Cost ----------
+
+const costProject = findCloudProject("cloud-administration", "cloud-foundations", "cloud-pricing-and-billing-basics", "estimate-the-monthly-cost")!;
+const costDone = (state: CloudState) => costProject.tasks.map((task) => task.check(state));
+const COST_NOTES = `VM compute: 2 x vm-web (Standard_B2s) = 60
+Disks: 2 x 5 = 10
+Public IP: pip-web-01 = 3
+Storage: stwebprod01 Hot = 2
+Total: 75 a month for rg-web
+Assumptions: West Europe, Linux, 730 hours a month, pay-as-you-go with no commitment.
+Risk: traffic doubles after launch, so outbound data costs more.
+Risk: a server or disk left running after the project ends.
+Risk: resources with no owner tag, so nobody notices the charge.
+`;
+const costStart = () => run(costProject.create(), "bash", "az login", "az account set --subscription Contoso-Prod");
+
+test("module 8 starts with the price sheet, an idle dev server and nothing done", () => {
+  const state = costProject.create();
+  assert.deepEqual(costDone(state), [false, false, false, false, false, false]);
+  assert.match(state.files["prices.txt"], /Standard_B2s/);
+  assert.match(state.files["tom-request.txt"], /idle/);
+  assert.equal(state.vms.find((vm) => vm.name === "vm-test-01")!.powerState, "running");
+  const usage = run(costStart(), "bash", "az consumption usage list --output table");
+  assert.match(last(usage).output, /Compute \(Standard_B2s\)/);
+});
+
+test("module 8 completes when the learner does the work, and survives a reload", () => {
+  let state = run(costStart(), "bash", "az resource list --resource-group rg-web --output table", "az consumption usage list --output table");
+  assert.match(last(state).output, /pip-web-01/);
+  state = run(state, "bash", "az account set --subscription Contoso-Dev", "az vm deallocate -g rg-dev-sandbox -n vm-test-01");
+  assert.equal(last(state).ok, true);
+  state = applyAction(state, { type: "file.save", name: "estimate.txt", content: COST_NOTES });
+  assert.deepEqual(costDone(state), [true, true, true, true, true, true]);
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(costDone(reloaded!), [true, true, true, true, true, true]);
+});
+
+test("module 8 mistakes from the lessons do not pass", () => {
+  const base = costStart();
+  // Listing another group, or before choosing Contoso-Prod, is not the inventory.
+  assert.equal(costDone(run(base, "bash", "az resource list -g rg-data"))[0], false);
+  assert.equal(costDone(run(costProject.create(), "bash", "az login", "az resource list -g rg-web"))[0], false);
+  // Stopping a VM is not deallocating it: compute keeps billing. Deleting is not what was asked.
+  const stopped = run(base, "bash", "az account set --subscription Contoso-Dev", "az vm stop -g rg-dev-sandbox -n vm-test-01");
+  assert.equal(costDone(stopped)[3], false);
+  // Adding the dev server's cost to the web total is wrong, and so is leaving out the disks, IP or storage.
+  const wrongTotal = COST_NOTES.replace("Total: 75", "Total: 215");
+  assert.equal(costDone(applyAction(base, { type: "file.save", name: "estimate.txt", content: wrongTotal }))[2], false);
+  const noDisks = COST_NOTES.replace("Total: 75", "Total: 63").replace(/Disks:.*\n/, "");
+  assert.equal(costDone(applyAction(base, { type: "file.save", name: "estimate.txt", content: noDisks }))[2], false);
+  // Assumptions that leave out the hours or the pricing option, and risks that repeat one idea.
+  const thin = "Assumptions: West Europe, Linux.\nRisk: traffic doubles.\nRisk: more downloads and egress.\nRisk: bandwidth grows.\n";
+  const thinState = applyAction(base, { type: "file.save", name: "estimate.txt", content: thin });
+  assert.equal(costDone(thinState)[4], false);
+  assert.equal(costDone(thinState)[5], false);
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);
