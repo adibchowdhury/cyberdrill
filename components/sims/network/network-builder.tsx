@@ -457,6 +457,7 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
 }
 
 function IpDialog({ device, onClose, onSave }: { device: BuilderState["devices"][number]; onClose: () => void; onSave: (ip: string, mask: string, gateway: string) => void }) {
+  const nic = device.ifaces.Ethernet0;
   const [ip, setIp] = useState(nic?.ip ?? "");
   const [mask, setMask] = useState(nic?.mask ?? "");
   const [gateway, setGateway] = useState(device.gateway ?? "");
