@@ -65,6 +65,7 @@ test("every path has a scenario projects file and the registry finds the first l
   assert.equal(findScenarioProject("network-engineering", "application-protocols", "diagnose-a-website-that-will-not-load"), null);
   // Rebuilt as a hands-on project in the network builder, so it is no longer a scenario lab.
   assert.equal(findScenarioProject("network-engineering", "how-networks-work", "map-how-data-moves-in-an-office"), null);
+  assert.equal(findScenarioProject("network-engineering", "essential-protocols-and-ports", "document-what-the-firewall-must-allow"), null);
 });
 
 for (const project of allScenarioProjects) {
@@ -188,21 +189,6 @@ test("saved state keys never share paths or learners, and bad saves are ignored"
   const odd = parseScenario(JSON.stringify({ version: 1, answers: { a: 5, b: "x" }, solved: { a: true, b: "yes" }, wrong: {} }))!;
   assert.deepEqual(odd.answers, { b: "x" });
   assert.deepEqual(odd.solved, { a: true });
-});
-
-test("firewall lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("network-engineering", "essential-protocols-and-ports", "document-what-the-firewall-must-allow")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // UDP-only DNS, a rule on the client's ephemeral port, trusting ping, and "allow everything" are all wrong.
-  assert.equal(isCorrect(part("dns"), "a"), false);
-  assert.equal(isCorrect(part("direction"), "b"), false);
-  assert.equal(isCorrect(part("icmp"), ["a", "b", "c", "d"]), false);
-  assert.equal(isCorrect(part("rdp"), "d"), false);
-  assert.equal(isCorrect(part("request"), ["a", "b", "c", "d", "e", "f"]), false);
-  assert.equal(isCorrect(part("request"), ["a", "b", "c"]), false);
-  // Refused and timed out are different causes.
-  assert.equal(isCorrect(part("failures"), { timeout: "nolisten", refused: "drop", cert: "above" }), false);
 });
 
 test("option shuffle is stable, keeps every option, and does not change checking", () => {

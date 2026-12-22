@@ -6,11 +6,12 @@ import type { Ping6Result } from "./ipv6";
 import { dynConfigLines, showOspfInterface, showOspfInterfaceBrief, showOspfNeighbour, showProtocols, showRipDatabase, routeLines, validWildcard } from "./dynroute";
 import { runAppCommand } from "./apps";
 import { globalSecurityLines, normaliseMac, portSecurityLines, refreshSecurity, releaseLease, renewLease, secOf, securityLogLines, showArpAcl, showArpInspection, showMacAddressTable, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface, showSnooping, showSnoopingBinding, showStormControl, windowsMac } from "./security";
-import { addressed, linkUp, nativeOf, operatingMode, pingResult, send } from "./sim";
+import { addressed, linkUp, nativeOf, operatingMode, pingResult, probe, send } from "./sim";
 import { ALL_VLANS, formatVlanList, parseVlanList } from "./vlanlist";
 import { DEFAULT_PRIORITY, inStorm, isErrDisabled, logLines, macOf, showInconsistentPorts, showSpanningTree, showSpanningTreeSummary, showSpanningTreeVlan, stpAnalysis, vlansOf } from "./stp";
+import { WELL_KNOWN, formatRule, parseRule } from "./firewall";
 import type { Outcome, PingResult } from "./sim";
-import type { BDevice, BuilderState, CommandResult, Iface } from "./types";
+import type { BDevice, BuilderState, CommandResult, Iface, ProbeResult } from "./types";
 
 function replaceDevice(state: BuilderState, device: BDevice): BuilderState {
   return { ...state, devices: state.devices.map((item) => (item.id === device.id ? device : item)) };
@@ -18,6 +19,72 @@ function replaceDevice(state: BuilderState, device: BDevice): BuilderState {
 
 function record(state: BuilderState, from: string, to: string, ok: boolean): BuilderState {
   return { ...state, tests: [...state.tests.filter((item) => !(item.from === from && item.to === to)), { from, to, ok }].slice(-60) };
+}
+
+function recordProbe(state: BuilderState, from: string, to: string, proto: "tcp" | "udp", port: number, result: ProbeResult): BuilderState {
+  const probes = (state.portTests ?? []).filter((item) => !(item.from === from && item.to === to && item.proto === proto && item.port === port));
+  return { ...state, portTests: [...probes, { from, to, proto, port, result }].slice(-60) };
+}
+
+/** Windows `Test-NetConnection <address> -Port <n>`: a TCP connection attempt. */
+function testNetConnection(state: BuilderState, device: BDevice, tokens: string[]): CommandResult {
+  const usage = "Test-NetConnection : Cannot validate argument. Usage: Test-NetConnection <ip address> -Port <number>\n";
+  let target: string | undefined;
+  let portText: string | undefined;
+  for (let index = 1; index < tokens.length; index += 1) {
+    const word = tokens[index].toLowerCase();
+    if (word === "-port" || word === "-commontcpport") portText = tokens[(index += 1)];
+    else if (word === "-computername") target = tokens[(index += 1)];
+    else if (!target && !word.startsWith("-")) target = tokens[index];
+    else return { state, output: usage, code: 1 };
+  }
+  const dst = target ? parseIp(target) : null;
+  if (!target || dst === null) return { state, output: target ? `WARNING: Name resolution of ${target} failed\n` : usage, code: 1 };
+  if (!portText) {
+    const result = pingResult(state, device.id, dst);
+    const lines = ["", `ComputerName           : ${target}`, `RemoteAddress          : ${target}`, "InterfaceAlias         : Ethernet0", `SourceAddress          : ${result.srcIp}`, `PingSucceeded          : ${result.ok ? "True" : "False"}`, `PingReplyDetails (RTT) : ${result.ok ? "1" : "0"} ms`, ""];
+    return { state: record(state, device.id, target, result.ok), output: result.ok ? lines.join("\n") : `WARNING: Ping to ${target} failed with status: TimedOut\n${lines.join("\n")}`, code: 0 };
+  }
+  const port = /^\d{1,5}$/.test(portText) ? Number(portText) : 0;
+  if (port < 1 || port > 65535) return { state, output: usage, code: 1 };
+  const nic = device.ifaces.Ethernet0;
+  const outcome = probe(state, device.id, dst, "tcp", port);
+  const next = recordProbe(state, device.id, target, "tcp", port, outcome.result);
+  const open = outcome.result === "open";
+  const source = outcome.srcIp || (nic && parseIp(nic.ip) !== null ? nic.ip : "");
+  const lines = ["", `ComputerName     : ${target}`, `RemoteAddress    : ${target}`, `RemotePort       : ${port}`, "InterfaceAlias   : Ethernet0", `SourceAddress    : ${source}`];
+  if (open) return { state: next, output: `${lines.join("\n")}\nTcpTestSucceeded : True\n\n`, code: 0 };
+  const ping = pingResult(state, device.id, dst);
+  const warnings = [`WARNING: TCP connect to (${target} : ${port}) failed`, ...(ping.ok ? [] : [`WARNING: Ping to ${target} failed with status: TimedOut`])];
+  const detail = ["", `ComputerName           : ${target}`, `RemoteAddress          : ${target}`, `RemotePort             : ${port}`, "InterfaceAlias         : Ethernet0", `SourceAddress          : ${source}`, `PingSucceeded          : ${ping.ok ? "True" : "False"}`, `PingReplyDetails (RTT) : ${ping.ok ? "1" : "0"} ms`, "TcpTestSucceeded       : False", ""];
+  return { state: next, output: `${warnings.join("\n")}\n${detail.join("\n")}\n`, code: 1 };
+}
+
+/** Microsoft's `portqry -n <address> -p tcp|udp -e <port>`, which tells a closed port from one a firewall filters. */
+function portQuery(state: BuilderState, device: BDevice, tokens: string[]): CommandResult {
+  const usage = "Usage: portqry -n <ip address> -p tcp|udp -e <port>\n";
+  let target: string | undefined;
+  let proto: string | undefined;
+  let portText: string | undefined;
+  for (let index = 1; index < tokens.length; index += 2) {
+    const flag = tokens[index].toLowerCase();
+    const value = tokens[index + 1];
+    if (!value) return { state, output: usage, code: 1 };
+    if (flag === "-n") target = value;
+    else if (flag === "-p") proto = value.toLowerCase();
+    else if (flag === "-e") portText = value;
+    else return { state, output: usage, code: 1 };
+  }
+  const dst = target ? parseIp(target) : null;
+  const port = portText && /^\d{1,5}$/.test(portText) ? Number(portText) : 0;
+  if (!target || !portText || (proto !== "tcp" && proto !== "udp") || port < 1 || port > 65535) return { state, output: usage, code: 1 };
+  if (dst === null) return { state, output: `Failed to resolve ${target}. Use an IP address in this lab.\n`, code: 1 };
+  const outcome = probe(state, device.id, dst, proto, port);
+  const service = WELL_KNOWN[`${proto}/${port}`] ?? "unknown";
+  const word = outcome.result === "open" ? "LISTENING" : outcome.result === "closed" ? "NOT LISTENING" : "FILTERED";
+  const verdict = outcome.result === "silent" && proto === "udp" ? "LISTENING or FILTERED" : word;
+  const output = `\nQuerying target system called:\n\n ${target}\n\nAttempting to resolve IP address to a name...\n\nIP address resolved to ${target}\n\nquerying...\n\n${proto.toUpperCase()} port ${port} (${service} service): ${verdict}\n`;
+  return { state: recordProbe(state, device.id, target, proto, port, outcome.result), output, code: outcome.result === "open" ? 0 : 1 };
 }
 
 // ---------------------------------------------------------------- prompts
@@ -216,8 +283,13 @@ export function runHost(state: BuilderState, device: BDevice, line: string): Com
     const result = pingResult(state, device.id, dst);
     return { state: record(state, device.id, target, result.ok), output: hostTrace(state, device, target, dst), code: 0 };
   }
+  // Projects with firewall rules or listening ports use the port-test commands that follow the rule lists.
+  const portModel = state.devices.some((item) => item.rules || item.services);
+  if (portModel && (word === "test-netconnection" || word === "tnc")) return testNetConnection(state, device, tokens);
+  if (word === "portqry") return portQuery(state, device, tokens);
   const app = runAppCommand(state, device, line);
   if (app) return app;
+  if (word === "test-netconnection" || word === "tnc") return testNetConnection(state, device, tokens);
   return { state, output: `'${tokens[0]}' is not recognized as an internal or external command,\noperable program or batch file.\n`, code: 1 };
 }
 
@@ -349,6 +421,7 @@ function renderConfig(device: BDevice): string {
   }
   for (const route of device.routes) lines.push(`ip route ${route.network} ${route.mask} ${route.next}`);
   lines.push(...dynConfigLines(device));
+  for (const rule of device.rules ?? []) lines.push(`access-list POLICY ${formatRule(rule)}`);
   lines.push("end");
   return lines.join("\n");
 }
@@ -1058,11 +1131,46 @@ function matches(word: string, token: string, raw: string): string | null {
   return word.startsWith(token) ? word : null;
 }
 
+const POLICY = "POLICY";
+
+/** The firewall's rule list: `access-list POLICY ...`, `no access-list POLICY line <n>` and `show access-list`. */
+function runFirewallRules(state: BuilderState, device: BDevice, tokens: string[]): CommandResult | null {
+  const lower = tokens.map((token) => token.toLowerCase());
+  const rules = device.rules ?? [];
+  if (lower[0] === "show" && (lower[1] === "access-list" || lower[1] === "access-lists") && SHOW.includes(device.session.mode)) {
+    const rows = [`Standard rule list ${POLICY} (${rules.length} ${rules.length === 1 ? "rule" : "rules"}; traffic that matches no rule is dropped)`];
+    rules.forEach((rule, index) => rows.push(`  ${index + 1} ${formatRule(rule)}`));
+    if (!rules.length) rows.push("  (empty)");
+    return { state, output: `${rows.join("\n")}\n`, code: 0 };
+  }
+  const configuring = device.session.mode === "config";
+  if (lower[0] === "access-list" && configuring) {
+    if (tokens.length < 2) return fail(state, "% Incomplete command.\n");
+    if (tokens[1] !== POLICY) return fail(state, `% Rule list ${tokens[1]} does not exist here. This firewall uses the list ${POLICY}.\n`);
+    const parsed = parseRule(tokens.slice(2));
+    if ("error" in parsed) return fail(state, parsed.error);
+    const text = formatRule(parsed.rule);
+    if (rules.some((rule) => formatRule(rule) === text)) return ok(state, device, "% That rule is already in the list.\n");
+    return ok(state, { ...device, rules: [...rules, parsed.rule] });
+  }
+  if (lower[0] === "no" && lower[1] === "access-list" && configuring) {
+    if (tokens[2] !== POLICY || lower[3] !== "line" || !/^\d{1,3}$/.test(tokens[4] ?? "") || tokens.length !== 5) return fail(state, `% Usage: no access-list ${POLICY} line <number>\n`);
+    const line = Number(tokens[4]);
+    if (line < 1 || line > rules.length) return fail(state, `% There is no line ${line}. Use show access-list to see the numbers.\n`);
+    return ok(state, { ...device, rules: rules.filter((_, index) => index !== line - 1) });
+  }
+  return null;
+}
+
 export function runIos(state: BuilderState, device: BDevice, line: string): CommandResult {
   const trimmed = line.trim();
   if (!trimmed) return { state, output: "", code: 0 };
   const kind = device.kind === "switch" ? "switch" : "l3";
   const tokens = trimmed.split(/\s+/);
+  if (device.kind === "firewall") {
+    const handled = runFirewallRules(state, device, tokens);
+    if (handled) return handled;
+  }
   const lower = tokens.map((token) => token.toLowerCase());
   let alive = patterns.filter((pattern) => pattern.modes.includes(device.session.mode) && (!pattern.kinds || pattern.kinds.includes(kind)));
   const chosen: string[] = [];
