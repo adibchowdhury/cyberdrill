@@ -116,7 +116,7 @@ function NodeTile({ node, selected, onSelect }: { node: MapNode; selected: boole
     >
       <span className="flex items-center gap-1.5">
         <NodeIcon type={node.type} />
-        <span className="truncate text-xs font-semibold">{node.name}</span>
+        <span className="break-all text-xs font-semibold leading-tight">{node.name}</span>
       </span>
       <span className="text-[11px] opacity-80">{node.shortType}{node.size ? ` · ${node.size}` : ""}</span>
       <span className="flex items-center justify-between gap-1 text-[11px]">

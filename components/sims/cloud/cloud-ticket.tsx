@@ -55,6 +55,12 @@ export function CloudTicket({ project, state, path }: { project: CloudProject; s
         <h2 className="mt-0.5 text-base font-semibold">{project.ticket.title}</h2>
         <p className="mt-1 text-xs text-[#4a4a4a]">From {project.ticket.from}</p>
       </div>
+      {showHint ? (
+          <div role="note" aria-label="Hint from the lynx" className="m-3 flex items-start gap-2 rounded border border-[#c7e0f4] bg-[#eff6fc] p-2 text-xs text-[#1b2a3a]">
+          <Mascot mood="puzzled" size={36} />
+          <p><strong>Stuck?</strong> {next?.hint}</p>
+        </div>
+      ) : null}
       <div className="space-y-4 px-4 py-3 text-sm">
         <p>{project.ticket.request}</p>
         <div>
@@ -85,12 +91,6 @@ export function CloudTicket({ project, state, path }: { project: CloudProject; s
             ))}
           </ul>
         </div>
-        {showHint ? (
-          <div role="note" aria-label="Hint from the lynx" className="flex items-start gap-2 rounded border border-[#c7e0f4] bg-[#eff6fc] p-2 text-xs text-[#1b2a3a]">
-            <Mascot mood="puzzled" size={36} />
-            <p><strong>Stuck?</strong> {next?.hint}</p>
-          </div>
-        ) : null}
         {complete && project.map ? (
           <button type="button" onClick={downloadReport} className="inline-flex h-8 items-center gap-1.5 rounded border border-[#005a9e] bg-[#005a9e] px-3 text-sm font-semibold text-white outline-none hover:bg-[#004578] focus-visible:ring-2 focus-visible:ring-[#0078d4]">
             <Download className="h-4 w-4" aria-hidden="true" />
