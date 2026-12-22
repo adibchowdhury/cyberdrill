@@ -7,6 +7,7 @@ import "./builder/run-ipv6-tests";
 import "./builder/run-vlan-tests";
 import "./builder/run-stp-tests";
 import "./builder/run-security-tests";
+import "./builder/run-lag-tests";
 import { ADDRESS_DEVICES, broadcastOf, evaluate, parseIp, prefixOf, setAddress } from "./addressing";
 import { createMachine, linkState, prompt, runCommand } from "./engine";
 import { setFinding } from "./layers";

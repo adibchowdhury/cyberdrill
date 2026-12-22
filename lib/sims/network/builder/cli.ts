@@ -1,5 +1,6 @@
 import { formatIp, networkOf, parseIp, prefixOf } from "../addressing";
 import { fullPortName, isHost, isL3, portsOf, shortPort } from "./catalog";
+import { channelName, defaultSpeed, groupsOf, logLinesLag, methodOf, METHODS, selectMember, showLacpNeighbor, showLoadBalance, showPortChannel, showSummary, usesIp } from "./lag";
 import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parseIp6, parsePrefix6, ping6, send6, sameNet6, networkOf6, slaacAddresses, ZONE } from "./ipv6";
 import type { Ping6Result } from "./ipv6";
 import { runAppCommand } from "./apps";
@@ -237,6 +238,7 @@ const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
   "<dec>": (token) => (/^\d{1,3}(\.\d{1,2})?$/.test(token) && Number(token) <= 100 ? token : null),
   "<word>": (token) => (/^[A-Za-z0-9-]+$/.test(token) ? token : null),
   "<name>": (token) => (/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(token) ? token : null),
+  "<addr>": (token) => (/^[0-9a-fA-F.:]+$/.test(token) ? token : null),
   "<if>": (token) => token,
 };
 
@@ -275,6 +277,8 @@ function setCost(device: BDevice, ports: string, vlan: string, value: number): B
 
 /** An interface name typed by the learner, to a port this device really has. */
 function portFor(device: BDevice, text: string): string | null {
+  const channel = /^(?:po|port-channel)(\d{1,2})$/i.exec(text.trim());
+  if (channel && device.kind === "switch" && Number(channel[1]) >= 1 && Number(channel[1]) <= 8) return channelName(Number(channel[1]));
   const name = fullPortName(text);
   return name && portsOf(device.kind).includes(name) ? name : null;
 }
@@ -295,7 +299,9 @@ function renderConfig(device: BDevice): string {
     for (const [vlan, priority] of Object.entries(stp?.priority ?? {}).sort((a, b) => Number(a[0]) - Number(b[0]))) lines.push(`spanning-tree vlan ${vlan} priority ${priority}`);
     if (stp?.mode || stp?.portfastDefault || stp?.bpduguardDefault || (stp?.off ?? []).length || Object.keys(stp?.priority ?? {}).length) lines.push("!");
   }
-  for (const port of portsOf(device.kind)) {
+  if (device.lag?.loadBalance) lines.push(`port-channel load-balance ${device.lag.loadBalance}`, "!");
+  const channels = Object.keys(device.ifaces).filter((port) => port.startsWith("Port-channel")).sort();
+  for (const port of [...channels, ...portsOf(device.kind)]) {
     const cfg = device.ifaces[port];
     lines.push(`interface ${port}`);
     if (device.kind === "switch") {
@@ -308,6 +314,8 @@ function renderConfig(device: BDevice): string {
         lines.push(` switchport mode dynamic ${cfg.mode}`);
       } else if (cfg && cfg.vlan !== 1) lines.push(` switchport access vlan ${cfg.vlan}`, " switchport mode access");
       if (cfg?.nonegotiate) lines.push(" switchport nonegotiate");
+      if (cfg?.speed !== undefined) lines.push(` speed ${cfg.speed}`);
+      if (cfg?.channel) lines.push(` channel-group ${cfg.channel.group} mode ${cfg.channel.mode}`);
       if (cfg?.voiceVlan) lines.push(` switchport voice vlan ${cfg.voiceVlan}`);
       if (cfg?.portfast === true) lines.push(" spanning-tree portfast");
       if (cfg?.portfast === false) lines.push(" no spanning-tree portfast");
@@ -472,7 +480,7 @@ function nativeMismatches(state: BuilderState, device: BDevice) {
 }
 
 function showLogging(state: BuilderState, device: BDevice) {
-  return `${["Syslog logging: enabled (0 messages dropped, 0 flushes, 0 overruns)", "    Console logging: level debugging", "", "Log Buffer (8192 bytes):", "", ...nativeMismatches(state, device), ...logLines(state, device), ...securityLogLines(state, device)].join("\n")}\n`;
+  return `${["Syslog logging: enabled (0 messages dropped, 0 flushes, 0 overruns)", "    Console logging: level debugging", "", "Log Buffer (8192 bytes):", "", ...nativeMismatches(state, device), ...logLinesLag(state, device), ...logLines(state, device), ...securityLogLines(state, device)].join("\n")}\n`;
 }
 
 function showInterfacesStatus(state: BuilderState, device: BDevice, onlyErrDisabled = false) {
@@ -867,8 +875,59 @@ const patterns: Pattern[] = [
   { words: ["show", "ip", "arp", "inspection"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showArpInspection(d), code: 0 }) },
   { words: ["show", "arp", "access-list"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showArpAcl(d, null), code: 0 }) },
   { words: ["show", "storm-control"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showStormControl(d), code: 0 }) },
+  // link aggregation
+  { words: ["interface", "port-channel", "<n>"], modes: ["config", "config-if", "config-vlan"], kinds: ["switch"], run: (s, d, a) => {
+    const port = portFor(d, `po${a[0]}`);
+    if (!port) return fail(s, "% Invalid input detected at '^' marker.\n");
+    const made = d.ifaces[port] ? d : { ...d, ifaces: { ...d.ifaces, [port]: { ip: "", mask: "", shutdown: false, mode: "access" as const, vlan: 1 } } };
+    return ok(s, setSession(made, "config-if", port));
+  } },
+  { words: ["channel-group", "<n>", "mode", "<word>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    const group = Number(a[0]);
+    const mode = a[1].toLowerCase();
+    if (group < 1 || group > 8 || !["active", "passive", "on"].includes(mode)) return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (d.session.iface!.split(",").some((port) => port.startsWith("Port-channel"))) return fail(s, "% Invalid input detected at '^' marker.\n");
+    const name = channelName(group);
+    const made = d.ifaces[name] ? d : { ...d, ifaces: { ...d.ifaces, [name]: { ip: "", mask: "", shutdown: false, mode: "access" as const, vlan: 1 } } };
+    return ok(s, withIface(made, d.session.iface!, { channel: { group, mode: mode as "active" | "passive" | "on" } }), d.ifaces[name] ? "" : `Creating a port-channel interface ${name}\n`);
+  } },
+  { words: ["no", "channel-group"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { channel: undefined })) },
+  { words: ["speed", "<n>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    const value = Number(a[0]);
+    const bad = d.session.iface!.split(",").find((port) => port.startsWith("Port-channel") || value > defaultSpeed(port) || ![10, 100, 1000].includes(value));
+    if (bad) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, withIface(d, d.session.iface!, { speed: value }));
+  } },
+  { words: ["no", "speed"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { speed: undefined })) },
+  { words: ["port-channel", "load-balance", "<word>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const method = a[0].toLowerCase();
+    if (!(METHODS as readonly string[]).includes(method)) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, lag: { ...(d.lag ?? {}), loadBalance: method } });
+  } },
+  { words: ["show", "etherchannel", "summary"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showSummary(s, d), code: 0 }) },
+  { words: ["show", "etherchannel", "load-balance"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showLoadBalance(d), code: 0 }) },
+  { words: ["show", "etherchannel", "<n>", "port-channel"], modes: SHOW, kinds: ["switch"], run: (s, d, a) => ({ state: s, output: showPortChannel(s, d, Number(a[0])), code: 0 }) },
+  { words: ["show", "etherchannel", "<n>", "detail"], modes: SHOW, kinds: ["switch"], run: (s, d, a) => ({ state: s, output: showPortChannel(s, d, Number(a[0])), code: 0 }) },
+  { words: ["show", "lacp", "neighbor"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showLacpNeighbor(s, d), code: 0 }) },
+  { words: ["test", "etherchannel", "load-balance", "interface", "port-channel", "<n>", "<word>", "<addr>", "<addr>"], modes: SHOW, kinds: ["switch"], run: (s, d, a) => testLoadBalance(s, d, Number(a[0]), a[1].toLowerCase(), a[2], a[3]) },
   { words: ["show", "processes", "cpu"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showProcessesCpu(s, d), code: 0 }) },
 ];
+
+/** `test etherchannel load-balance interface port-channel N ip|mac <source> <destination>`: which member the flow would use. */
+function testLoadBalance(state: BuilderState, device: BDevice, number: number, kind: string, src: string, dst: string): CommandResult {
+  const group = groupsOf(state, device).find((item) => item.group === number);
+  if (!group) return fail(state, `% Port-channel${number} does not exist.\n`);
+  const isIp = kind === "ip";
+  const valid = (text: string) => (isIp ? parseIp(text) !== null : normaliseMac(text) !== null);
+  if ((kind !== "ip" && kind !== "mac") || !valid(src) || !valid(dst)) return fail(state, "% Invalid input detected at '^' marker.\n");
+  const method = methodOf(device);
+  if (usesIp(method) !== isIp) return fail(state, `% The load-balance method on ${device.name} is ${method}, which hashes ${usesIp(method) ? "IP" : "MAC"} addresses. Test it with the ${usesIp(method) ? "ip" : "mac"} keyword.\n`);
+  const port = selectMember(device, group, isIp ? "ip" : "mac", isIp ? src : normaliseMac(src)!, isIp ? dst : normaliseMac(dst)!);
+  if (!port) return fail(state, `% Port-channel${number} has no bundled members.\n`);
+  const probe = `lb|${device.id}|${number}|${method}|${src}|${dst}|${port}`;
+  const next = { ...state, probes: [...(state.probes ?? []).filter((item) => item !== probe), probe].slice(-40) };
+  return { state: next, output: `Would select ${shortPort(port)} of Po${number}\n`, code: 0 };
+}
 
 function matches(word: string, token: string, raw: string): string | null {
   const placeholder = PLACEHOLDERS[word];

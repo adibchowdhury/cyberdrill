@@ -50,6 +50,10 @@ export type Iface = {
   guardRoot?: boolean;
   /** Switch ports: spanning tree path cost set by hand, by VLAN id; the key `*` applies to every VLAN. */
   stpCost?: Record<string, number>;
+  /** Switch ports: `channel-group N mode ...`, the link aggregation group the port is a member of and how it negotiates. */
+  channel?: { group: number; mode: "active" | "passive" | "on" };
+  /** Switch ports: `speed` in Mb/s. Missing means the port's own speed (100 on Fast Ethernet, 1000 on Gigabit). */
+  speed?: number;
 };
 
 export type PortSecurity = {
@@ -147,6 +151,8 @@ export type BDevice = {
   dhcpServer?: DhcpServer;
   /** A host that answers ARP requests for an address that is not its own (an ARP spoofer), as `10.20.0.1`. */
   spoofs?: string;
+  /** Switches: link aggregation settings (`port-channel load-balance`). */
+  lag?: { loadBalance?: string };
   /** An unmanaged switch: no command line, no VLANs, and it passes spanning tree messages along. */
   unmanaged?: boolean;
   /** True for devices the scenario places that the learner cannot remove. */
