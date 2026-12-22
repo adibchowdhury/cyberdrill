@@ -191,6 +191,8 @@ By default, everyone can print to a shared printer. That is fine for a general o
 
 The goal is that a user signs in and their printers are already there. Installing printers by hand on each PC does not scale, and half the installs end up wrong. Group Policy can add printer connections for you, based on the user or the computer.
 
+{{visual:printer-gpo-deploy}}
+
 ### Key ideas
 - Print Management can **deploy a printer with Group Policy**. It writes a **printer connection** into a GPO, and clients connect to `\\server\printer` when the policy applies.
 - Choose between two targets. **Per user** connects the printer for whoever signs in, wherever they are. **Per computer** connects it for every user of that PC, which suits a shared room or a reception desk.
