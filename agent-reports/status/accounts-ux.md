@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-22T11:36:17Z
-updated: 2026-12-22T11:36:17Z
-finished: 2026-12-22T11:36:17Z
-task: advisors check
+# [accounts-ux] working
+started: 2026-12-22T14:36:15Z
+updated: 2026-12-22T14:36:15Z
+task: Choosing today's work from the backlog
 
-- 2026-12-22T11:36:17Z Advisors unchanged (only leaked password protection, owner already mailed; performance clean). No open PRs or feedback, main green. No project work: pilot.
+- 2026-12-22T14:36:15Z Started the run
