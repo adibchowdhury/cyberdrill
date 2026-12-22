@@ -11,6 +11,7 @@ import { runApropos, runMan, runWhatis } from "./manual";
 import { LVM_COMMANDS, runLvmCommand } from "./lvm";
 import { HW_COMMANDS, hwJournal, runHardwareCommand } from "./hardware";
 import { runKernelBoot } from "./kernelboot";
+import { runDiskFull } from "./diskfull";
 import { NET_COMMANDS, runNetCommand } from "./net";
 import { BACKUP_COMMANDS, runBackupCommand } from "./backup";
 import { FW_COMMANDS, runFwCommand, runLabSsh } from "./fw";
@@ -47,7 +48,7 @@ export const PROGRAMS = [
   "crontab", "at", "atq", "atrm", "df",
   "lsblk", "udevadm", "dmesg", "umount", "mount", "findmnt", "fuser",
   "ping", "awk", "nfsstat", "rpcinfo", "showmount",
-  "sha256sum", "ip", "lsinitramfs",
+  "sha256sum", "ip", "lsinitramfs", "lsof",
   "lspci", "lsusb", "lscpu", "lsmod", "modinfo", "resolvectl",
   "tar", "rsync", "ssh-keygen", "ssh-copy-id", "flock",
   "ss", "nc",
@@ -958,6 +959,10 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
   if (state.kb) {
     const kernel = runKernelBoot(state, name, args);
     if (kernel) return kernel;
+  }
+  if (state.dk) {
+    const full = runDiskFull(state, name, args);
+    if (full) return full;
   }
   switch (name) {
     case "man":

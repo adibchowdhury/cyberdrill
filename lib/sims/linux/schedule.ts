@@ -2,6 +2,7 @@ import { CLOCK, parentOf, resolve, lookup, permits } from "./fs";
 import { fail, ok, parse } from "./commands";
 import type { Result } from "./commands";
 import { readDb } from "./accounts";
+import { rootOverride } from "./diskfull";
 import { bootMounts } from "./kernelboot";
 import { lvmMounts } from "./lvm";
 import { partitionMounts } from "./mounts";
@@ -280,6 +281,7 @@ const MOUNTS: Mount[] = [
 ];
 
 function human(kb: number) {
+  if (kb === 0) return "0";
   const units = ["K", "M", "G", "T"];
   let value = kb;
   let unit = 0;
@@ -294,7 +296,8 @@ export function runDf(state: MachineState, args: string[]): Result {
   const { flags, operands } = parse(args);
   for (const flag of flags) if (!["h", "k", "T", "human-readable"].includes(flag)) return fail(`df: invalid option -- '${flag}'\nTry 'df --help' for more information.\n`, 1);
   const humanReadable = flags.has("h") || flags.has("human-readable");
-  const mounts: Mount[] = [...MOUNTS, ...partitionMounts(state), ...lvmMounts(state), ...bootMounts(state)];
+  const full = rootOverride(state);
+  const mounts: Mount[] = [...(full ? MOUNTS.map((m) => (m.mount === "/" ? full : m)) : MOUNTS), ...partitionMounts(state), ...lvmMounts(state), ...bootMounts(state)];
   let rows = mounts;
   let err = "";
   if (operands.length) {

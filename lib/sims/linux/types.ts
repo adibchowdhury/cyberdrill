@@ -223,6 +223,8 @@ export type MachineState = {
   hw?: HwState;
   /** Kernels, /boot, kdump and the previous boot, when the project uses them. */
   kb?: KernelBootState;
+  /** The full root file system and the files the order importer holds open, when the project uses them. */
+  dk?: DiskFullState;
   /** NFS client state, when the project uses it. */
   nfs?: NfsState;
   /** Network configuration, when the project uses it. */
@@ -262,6 +264,18 @@ export type NfsState = {
   mounts: NfsMount[];
   /** Set when a hung mount was detached, so the server can finish its check and come back. */
   released: boolean;
+};
+
+/** The importer's open log files (a file with no name on disk is deleted but still held) and whether it has let go of them. */
+export type DiskFullState = {
+  totalKb: number;
+  pid: number;
+  open: { path: string; bytes: number; fd: string }[];
+  /** The importer was stopped or restarted, so it let go of everything it held. */
+  released: boolean;
+  /** The log_level in its settings file at the moment it let go. */
+  levelAtRestart?: string;
+  restarts: number;
 };
 
 /** The kernel the machine is running, how full /boot is, and what the boots so far did. The images themselves are files in /boot. */
