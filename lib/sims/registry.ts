@@ -6,6 +6,7 @@ import { findCloudProject } from "@/lib/sims/cloud/projects";
 import { findSimProject } from "@/lib/sim/projects";
 import { LinuxServer } from "@/components/sims/linux/linux-server";
 import { findLinuxProject } from "@/lib/sims/linux/projects";
+import { findDesktopProject } from "@/lib/sims/linux/desktop";
 import { hasCyberProject } from "@/lib/sims/cyber/projects";
 import { NetworkLab } from "@/components/sims/network/network-lab";
 import { findNetworkProject } from "@/lib/sims/network/projects";
@@ -45,7 +46,7 @@ const simulators: PathSimulator[] = [
   },
   {
     path: "linux-administration",
-    hasProject: (_phase, module, project) => findLinuxProject("linux-administration", module, project) !== null,
+    hasProject: (_phase, module, project) => findLinuxProject("linux-administration", module, project) !== null || findDesktopProject("linux-administration", module, project) !== null,
     Simulator: LinuxServer,
   },
   {

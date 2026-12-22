@@ -12,13 +12,22 @@ import type { MachineState } from "@/lib/sims/linux/types";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
 import { EditorScreen } from "./editor-screen";
+import { findDesktopProject } from "@/lib/sims/linux/desktop";
+import { LinuxDesktop } from "./desktop/linux-desktop";
 import { whenProgressReady, writeLocal } from "@/lib/progress/account";
 
 type Line = { prompt: string; command: string; output: string };
 
 const BANNER = "Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-45-generic x86_64)\n\nType commands at the prompt. This is a HackLynx simulation, not a real server.";
 
-export function LinuxServer({ path, module, project: projectSlug, title, eyebrow, backHref }: SimulatorProps) {
+/** Projects that need several machines and tools get the lab desktop; the rest get one terminal. */
+export function LinuxServer(props: SimulatorProps) {
+  const desktop = findDesktopProject(props.path, props.module, props.project);
+  if (desktop) return <LinuxDesktop project={desktop} slug={props.project} path={props.path} title={props.title} eyebrow={props.eyebrow} backHref={props.backHref} />;
+  return <LinuxTerminal {...props} />;
+}
+
+function LinuxTerminal({ path, module, project: projectSlug, title, eyebrow, backHref }: SimulatorProps) {
   const project = useMemo(() => findLinuxProject(path, module, projectSlug), [path, module, projectSlug]);
   const [state, setState] = useState<MachineState>(() => startingMachine(findLinuxProject(path, module, projectSlug)));
   const [lines, setLines] = useState<Line[]>([]);
