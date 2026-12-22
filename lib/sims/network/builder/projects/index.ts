@@ -1,5 +1,6 @@
 import { bringUpOspfAcrossThreeSites } from "./bring-up-ospf-across-three-sites";
 import { chooseARoutingProtocol } from "./choose-a-routing-protocol";
+import { connectASmallBranchWithStaticRoutes } from "./connect-a-small-branch-with-static-routes";
 import { connectSwitchesAcrossFloors } from "./connect-switches-across-floors";
 import { diagnoseAWebsiteThatWillNotLoad } from "./diagnose-a-website-that-will-not-load";
 import { doubleTheUplinkCapacity } from "./double-the-uplink-capacity";
@@ -15,7 +16,7 @@ import { subnetAGrowingCompany } from "./subnet-a-growing-company";
 import { wireANewOfficeFloor } from "./wire-a-new-office-floor";
 import type { BuilderProject } from "./types";
 
-export const builderProjects: BuilderProject[] = [mapHowDataMovesInAnOffice, subnetAGrowingCompany, wireANewOfficeFloor, separateDepartmentsWithVlans, planIpv6ForABranchOffice, diagnoseAWebsiteThatWillNotLoad, stopANetworkMeltdown, connectSwitchesAcrossFloors, lockDownTheAccessLayer, doubleTheUplinkCapacity, chooseARoutingProtocol, documentWhatTheFirewallMustAllow, bringUpOspfAcrossThreeSites, letDepartmentsReachSharedServers, takeOverAnInheritedEigrpNetwork];
+export const builderProjects: BuilderProject[] = [mapHowDataMovesInAnOffice, subnetAGrowingCompany, wireANewOfficeFloor, separateDepartmentsWithVlans, planIpv6ForABranchOffice, diagnoseAWebsiteThatWillNotLoad, stopANetworkMeltdown, connectSwitchesAcrossFloors, lockDownTheAccessLayer, doubleTheUplinkCapacity, chooseARoutingProtocol, documentWhatTheFirewallMustAllow, bringUpOspfAcrossThreeSites, letDepartmentsReachSharedServers, takeOverAnInheritedEigrpNetwork, connectASmallBranchWithStaticRoutes];
 
 export function findBuilderProject(path: string, module: string, project: string) {
   if (path !== "network-engineering") return null;

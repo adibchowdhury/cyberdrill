@@ -628,6 +628,20 @@ export type AdTopology = {
   forestMode?: string;
 };
 
+export type HybridError = { sam: string; attribute: string; value: string; type: string; detail: string };
+export type HybridState = {
+  installed: boolean;
+  mode: "Express" | "Custom";
+  ous: string[];
+  signIn: "None" | "PHS" | "PTA" | "Federation";
+  sso: boolean;
+  cloud: Array<{ sam: string; name: string; upn: string }>;
+  errors: HybridError[];
+  syncs: number;
+  needsFull: boolean;
+  lastPolicy: "Initial" | "Delta" | null;
+};
+
 export type DirectoryState = {
   // The address of this server, which clients must use for DNS.
   address: string;
@@ -1232,6 +1246,7 @@ export type MachineState = {
   applocker?: AppLockerState;
   wsus?: WsusState;
   adcs?: AdcsState;
+  hybrid?: HybridState;
   acctsec?: AccountSecState;
   iis?: IisState;
 

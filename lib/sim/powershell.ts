@@ -13,6 +13,7 @@ import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
 import { pkiStatement } from "./pki";
 import { adcsStatement } from "./adcs";
+import { hybridStatement } from "./hybrid";
 import { hyperVStatement } from "./hyperv";
 import { clusterStatement } from "./cluster";
 import { iscsiStatement, syncIscsi } from "./iscsi";
@@ -322,6 +323,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.deploy) {
     const imaged = deployStatement(state, statement);
     if (imaged) return { state: imaged.state, cwd: ctx.cwd, lines: imaged.lines, actions: [] };
+  }
+  if (state.hybrid) {
+    const synced = hybridStatement(state, statement);
+    if (synced) return { state: synced.state, cwd: ctx.cwd, lines: synced.lines, actions: [] };
   }
   if (state.adcs) {
     const hardened = adcsStatement(state, statement, ctx.now.toISOString(), ctx.cwd);

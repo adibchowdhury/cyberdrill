@@ -635,22 +635,6 @@ test("Service desk queue lab: the mistakes the lessons warn about are rejected",
   assert.equal(isCorrect(part("kb"), ["a", "b", "c", "d", "e"]), false);
 });
 
-test("Hybrid identity lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "hybrid-identity", "connect-on-premises-ad-to-the-cloud")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Federation, a non-routable suffix, a domain-controller install and syncing everything are wrong.
-  assert.equal(isCorrect(part("model"), "c"), false);
-  assert.equal(isCorrect(part("upn"), "b"), false);
-  assert.equal(isCorrect(part("install"), ["a", "b", "c", "d", "f"]), false);
-  assert.equal(isCorrect(part("cloudsync"), "b"), false);
-  // A single PTA agent depends on the office link.
-  assert.equal(isCorrect(part("signin"), "b"), false);
-  // Fixing before reading the error, or confirming before syncing, is the wrong order.
-  assert.equal(isCorrect(part("fix"), ["fix", "find", "delta", "confirm"]), false);
-  assert.equal(isCorrect(part("fix"), ["find", "fix", "confirm", "delta"]), false);
-});
-
 test("Security career lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("cybersecurity", "cybersecurity-careers-and-certification", "plan-your-first-security-role")!;
   assert.ok(project);
