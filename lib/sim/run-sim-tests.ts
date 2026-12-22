@@ -8176,3 +8176,136 @@ test("account security: a learner completing every part finishes the project and
   const empty = acctSteps(done, ['Set-Content C:\\Reports\\changes.txt "done"']);
   assert.equal(acctTasks(empty).document, false);
 });
+
+// ---------------------------------------------------------------- Azure fundamentals (module 68)
+
+const AZ_PROJECT = ["windows-administration", "cloud-and-hybrid-administration", "microsoft-azure-fundamentals", "set-up-an-azure-environment"] as const;
+const azStart = () => findSimProject(...AZ_PROJECT)!.machine.create();
+const azSteps = (state: MachineState, lines: string[]) => lines.reduce((current, line) => run(current, /^az\s/.test(line) ? "cmd" : "ps", line).state, state);
+const azTasks = (state: MachineState) => Object.fromEntries(findSimProject(...AZ_PROJECT)!.tasks.map((task) => [task.id, task.check(state)]));
+const AZ_ID = "3f2c9a1e-7b44-4d5e-9a10-5c1d8e2b6f07";
+const AZ_SUB = "/subscriptions/7d3c91ab-52e0-4b8f-a6c4-1e9f0b27d843";
+const AZ_GROUPS = ["az group create --name rg-prod --location eastus --tags CostCenter=1234", "az group create --name rg-test --location eastus --tags CostCenter=1234"];
+const AZ_VNET = ["az network vnet create --name vnet-hub --resource-group rg-prod --address-prefixes 10.100.0.0/16 --subnet-name snet-shared --subnet-prefixes 10.100.1.0/24 --tags CostCenter=1234", "az network vnet subnet create --name snet-app --resource-group rg-prod --vnet-name vnet-hub --address-prefixes 10.100.2.0/24"];
+const AZ_RBAC = [`az role assignment create --assignee ${AZ_ID} --role Contributor --resource-group rg-test`];
+const AZ_BUDGET = ["New-AzConsumptionBudget -Name budget-sub -Amount 500 -Category Cost -TimeGrain Monthly -StartDate 2026-12-01 -EndDate 2027-11-30 -ContactEmail cloud-costs@harborline.example -NotificationKey Actual80 -NotificationThreshold 80"];
+const AZ_ALL = [...AZ_GROUPS, ...AZ_VNET, ...AZ_RBAC, ...AZ_BUDGET];
+
+test("azure: the project starts empty with the notes on the laptop", () => {
+  const start = azStart();
+  assert.deepEqual(Object.values(azTasks(start)), [false, false, false, false, false, false]);
+  assert.match(run(start, "ps", "Get-Content C:\\Azure\\startup-notes.txt").text, /CostCenter=1234/);
+  assert.match(run(start, "cmd", "az group list -o table").text, /^$/);
+  assert.match(run(start, "cmd", "az account show --query name -o tsv").text, /Harborline-Azure/);
+  assert.match(run(start, "cmd", `az ad group show --group IT-Admins --query id -o tsv`).text, new RegExp(AZ_ID));
+  assert.match(run(start, "cmd", "az vm create").text, /not part of the simulation/);
+});
+
+test("azure: resource groups and regions behave like the real CLI", () => {
+  const made = azSteps(azStart(), AZ_GROUPS);
+  const json = run(made, "cmd", "az group show --name rg-prod").text;
+  assert.match(json, /"location": "eastus"/);
+  assert.match(json, /"CostCenter": "1234"/);
+  assert.match(run(made, "cmd", "az group list --output table").text, /rg-test\s+eastus\s+Succeeded/);
+  assert.match(run(made, "cmd", "az group create --name rg-prod --location westus").text, /already exists in the location 'eastus'/);
+  assert.match(run(azStart(), "cmd", "az group create --name x --location mars").text, /InvalidLocation/);
+  assert.match(run(azStart(), "cmd", "az group create --name x").text, /--location/);
+  assert.match(run(made, "cmd", "az group show --name rg-nope").text, /ResourceGroupNotFound/);
+  assert.match(run(made, "cmd", "az group delete --name rg-test").text, /Operation cancelled/);
+  assert.equal(run(made, "cmd", "az group delete --name rg-test --yes").state.azure!.groups.length, 1);
+  assert.match(run(azStart(), "ps", "New-AzResourceGroup -Name rg-test -Location eastus -Tag @{ CostCenter = \"1234\" }").text, /ResourceGroupName : rg-test[\s\S]*CostCenter\s+1234/);
+  assert.match(run(made, "ps", "Get-AzResourceGroup").text, /ResourceGroupName : rg-prod/);
+  // Wrong region: the project does not pass.
+  const west = azSteps(azStart(), ["az group create --name rg-prod --location westus --tags CostCenter=1234", "az group create --name rg-test --location eastus --tags CostCenter=1234", ...AZ_VNET.map((line) => line)]);
+  assert.equal(azTasks(west).groups, true);
+  assert.equal(azTasks(west).region, false);
+  const eu = azSteps(azStart(), [...AZ_GROUPS, AZ_VNET[0].replace("--tags", "--location westeurope --tags")]);
+  assert.equal(azTasks(eu).region, false);
+});
+
+test("azure: the hub network validates addresses and overlaps", () => {
+  const groups = azSteps(azStart(), AZ_GROUPS);
+  assert.match(run(azStart(), "cmd", "az network vnet create --name vnet-hub --resource-group rg-prod").text, /ResourceGroupNotFound/);
+  assert.match(run(groups, "cmd", "az network vnet create --name vnet-hub --resource-group rg-prod --address-prefixes 10.100.0.5/16").text, /InvalidCIDRNotation/);
+  assert.match(run(groups, "cmd", "az network vnet create --name vnet-hub --resource-group rg-prod --address-prefixes 10.100.0.0/16 --subnet-name a --subnet-prefixes 10.50.1.0/24").text, /outside the IP address range/);
+  const hub = azSteps(groups, AZ_VNET);
+  assert.match(run(hub, "cmd", "az network vnet subnet list --resource-group rg-prod --vnet-name vnet-hub -o table").text, /snet-app\s+rg-prod\s+10\.100\.2\.0\/24/);
+  assert.match(run(hub, "cmd", "az network vnet subnet create --name snet-x --resource-group rg-prod --vnet-name vnet-hub --address-prefixes 10.100.1.128/25").text, /overlaps subnet 'snet-shared'/);
+  assert.match(run(hub, "cmd", "az network vnet subnet create --name snet-y --resource-group rg-prod --vnet-name vnet-hub --address-prefixes 192.168.0.0/24").text, /outside the IP address range/);
+  assert.match(run(hub, "cmd", "az network vnet subnet create --name snet-app --resource-group rg-prod --vnet-name vnet-hub --address-prefixes 10.100.3.0/24").text, /already exists/);
+  assert.match(run(hub, "ps", "Get-AzVirtualNetwork -ResourceGroupName rg-prod").text, /AddressSpace\s+: 10\.100\.0\.0\/16/);
+  assert.equal(azTasks(hub).vnet, true);
+  // A /24 for the whole network, the wrong group, or a missing second subnet does not pass.
+  assert.equal(azTasks(azSteps(groups, [AZ_VNET[0].replace("10.100.0.0/16", "10.100.0.0/24")])).vnet, false);
+  assert.equal(azTasks(azSteps(groups, [AZ_VNET[0].replace("rg-prod", "rg-test")])).vnet, false);
+  assert.equal(azTasks(azSteps(groups, [AZ_VNET[0]])).vnet, false);
+  assert.equal(azTasks(azSteps(groups, [AZ_VNET[0], AZ_VNET[1].replace("10.100.2.0/24", "10.100.5.0/24")])).vnet, false);
+});
+
+test("azure: access must be least privilege at the right scope", () => {
+  const groups = azSteps(azStart(), AZ_GROUPS);
+  assert.match(run(groups, "cmd", "az role assignment create --assignee IT-Admins --role Contributor --resource-group rg-test").text, /Cannot find user or service principal/);
+  assert.match(run(groups, "cmd", `az role assignment create --assignee ${AZ_ID} --role Wizard --resource-group rg-test`).text, /doesn't exist/);
+  assert.match(run(groups, "cmd", `az role assignment create --assignee ${AZ_ID} --role Contributor --resource-group rg-nope`).text, /ResourceGroupNotFound/);
+  const done = azSteps(groups, AZ_RBAC);
+  assert.match(run(done, "cmd", "az role assignment list --resource-group rg-test -o table").text, /IT-Admins\s+Contributor\s+\/subscriptions\/.*rg-test/);
+  assert.match(run(done, "cmd", AZ_RBAC[0]).text, /RoleAssignmentExists/);
+  assert.equal(azTasks(done).rbac, true);
+  // Subscription scope, Owner, the wrong group, the wrong environment or an extra assignment do not pass.
+  assert.equal(azTasks(azSteps(groups, [`az role assignment create --assignee ${AZ_ID} --role Contributor`])).rbac, false);
+  assert.equal(azTasks(azSteps(groups, [`az role assignment create --assignee ${AZ_ID} --role Owner --resource-group rg-test`])).rbac, false);
+  assert.equal(azTasks(azSteps(groups, [`az role assignment create --assignee a81d44c0-2e6b-4f3a-8c57-90b1d7e4a213 --role Contributor --resource-group rg-test`])).rbac, false);
+  assert.equal(azTasks(azSteps(groups, [`az role assignment create --assignee ${AZ_ID} --role Contributor --resource-group rg-prod`])).rbac, false);
+  assert.equal(azTasks(azSteps(done, [`az role assignment create --assignee ${AZ_ID} --role Reader --scope ${AZ_SUB}`])).rbac, false);
+  // Removing the wrong assignment fixes it.
+  const fixed = azSteps(azSteps(groups, [`az role assignment create --assignee ${AZ_ID} --role Contributor`]), [`az role assignment delete --assignee ${AZ_ID} --role Contributor`, ...AZ_RBAC]);
+  assert.equal(azTasks(fixed).rbac, true);
+  assert.match(run(fixed, "cmd", `az role assignment delete --assignee ${AZ_ID} --role Reader`).text, /No matched assignments/);
+  assert.match(run(groups, "ps", `New-AzRoleAssignment -ObjectId ${AZ_ID} -RoleDefinitionName Contributor -ResourceGroupName rg-test`).text, /RoleDefinitionName : Contributor/);
+});
+
+test("azure: tags are not inherited, so each resource needs its own", () => {
+  const untagged = azSteps(azStart(), ["az group create --name rg-prod --location eastus", "az group create --name rg-test --location eastus", AZ_VNET[0].replace(" --tags CostCenter=1234", ""), AZ_VNET[1]]);
+  assert.equal(azTasks(untagged).tags, false);
+  const groupsTagged = azSteps(untagged, ["az group update --name rg-prod --tags CostCenter=1234", "az group update --name rg-test --tags CostCenter=1234"]);
+  assert.equal(azTasks(groupsTagged).tags, false);
+  const vnetId = `${AZ_SUB}/resourceGroups/rg-prod/providers/Microsoft.Network/virtualNetworks/vnet-hub`;
+  const merged = azSteps(groupsTagged, [`az tag update --resource-id ${vnetId} --operation Merge --tags CostCenter=1234`]);
+  assert.equal(azTasks(merged).tags, true);
+  assert.match(run(merged, "cmd", "az resource list --resource-group rg-prod -o table").text, /vnet-hub\s+rg-prod\s+eastus/);
+  // The wrong cost center or a replaced tag set does not pass.
+  assert.equal(azTasks(azSteps(groupsTagged, [`az tag update --resource-id ${vnetId} --tags CostCenter=9999`])).tags, false);
+  assert.equal(azTasks(azSteps(merged, ["az group update --name rg-test --tags Environment=test"])).tags, false);
+  assert.equal(azTasks(azSteps(untagged, ["az group update --name rg-prod --tags CostCenter=1234", "az group update --name rg-test --tags CostCenter=1234", `Update-AzTag -ResourceId ${vnetId} -Tag @{ CostCenter = "1234" } -Operation Merge`])).tags, true);
+  assert.match(run(merged, "cmd", "az tag update --resource-id /bad --tags a=b").text, /not valid/);
+  assert.match(run(merged, "cmd", "az group update --name rg-prod --tags nonsense").text, /name=value/);
+});
+
+test("azure: a budget only counts with an 80% alert at subscription scope", () => {
+  const base = azSteps(azStart(), AZ_GROUPS);
+  assert.equal(azTasks(azSteps(base, AZ_BUDGET)).budget, true);
+  const noAlert = "New-AzConsumptionBudget -Name budget-sub -Amount 500 -Category Cost -TimeGrain Monthly -StartDate 2026-12-01 -EndDate 2027-11-30";
+  assert.equal(azTasks(azSteps(base, [noAlert])).budget, false);
+  assert.equal(azTasks(azSteps(base, [AZ_BUDGET[0].replace("-NotificationThreshold 80", "-NotificationThreshold 100")])).budget, false);
+  assert.equal(azTasks(azSteps(base, [AZ_BUDGET[0].replace("cloud-costs@harborline.example", "me@elsewhere.example")])).budget, false);
+  assert.equal(azTasks(azSteps(base, [AZ_BUDGET[0] + " -ResourceGroupName rg-test"])).budget, false);
+  assert.match(run(base, "ps", "New-AzConsumptionBudget -Name b").text, /Amount/);
+  assert.match(run(base, "ps", AZ_BUDGET[0].replace("-ContactEmail cloud-costs@harborline.example ", "")).text, /ContactEmail/);
+  assert.match(run(base, "ps", noAlert + " -ContactEmail a@b.example").text, /without -NotificationThreshold/);
+  assert.match(run(base, "ps", noAlert.replace("Monthly", "Weekly")).text, /TimeGrain/);
+  assert.match(run(azSteps(base, AZ_BUDGET), "ps", "Get-AzConsumptionBudget").text, /80% -> cloud-costs@harborline.example/);
+  assert.match(run(azSteps(base, AZ_BUDGET), "ps", AZ_BUDGET[0]).text, /already exists/);
+  assert.match(run(base, "cmd", "az consumption budget create").text, /New-AzConsumptionBudget/);
+});
+
+test("azure: completing every part finishes the project and survives a reload", () => {
+  const done = azSteps(azStart(), AZ_ALL);
+  assert.deepEqual(Object.values(azTasks(done)), [true, true, true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(azTasks(reloaded)), [true, true, true, true, true, true]);
+  assert.match(run(reloaded, "cmd", "az network vnet list -o table").text, /vnet-hub\s+rg-prod\s+eastus\s+10\.100\.0\.0\/16/);
+  // Deleting a group takes its network and access with it, and the tasks come back undone.
+  const broken = azSteps(reloaded, ["az group delete --name rg-test --yes"]);
+  assert.equal(azTasks(broken).groups, false);
+  assert.equal(azTasks(broken).rbac, false);
+});

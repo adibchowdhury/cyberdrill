@@ -1,3 +1,4 @@
+import { setUpAnAzureEnvironment } from "./set-up-an-azure-environment";
 import { closeACertificateTemplateHole } from "./close-a-certificate-template-hole";
 import { secureAccountsAfterAnAudit } from "./secure-accounts-after-an-audit";
 import { addABranchOfficeDomainController } from "./add-a-branch-office-domain-controller";
@@ -102,6 +103,7 @@ const projects: SimProject[] = [
   lockDownServerNetworkAccess,
   hardenAServerToABaseline,
   closeACertificateTemplateHole,
+  setUpAnAzureEnvironment,
   secureAccountsAfterAnAudit,
 ];
 
