@@ -5268,3 +5268,93 @@ test("hardening: awk reads files with -F and conditions, and grep -r walks a fol
   assert.equal(out("sudo grep -r NOPASSWD /etc/sudoers.d", hdStart()), "/etc/sudoers.d/90-deploy:deploy ALL=(ALL) NOPASSWD: ALL\n");
   assert.equal(out("sudo grep -rl NOPASSWD /etc/sudoers.d/", hdStart()), "/etc/sudoers.d/90-deploy\n");
 });
+
+// ---- SSH key-only project (CHG-3029) ------------------------------------------------------------------
+const sshP = findLinuxProject("linux-administration", "ssh-keys-and-hardening", "move-ssh-to-key-only-access");
+const sshStart = () => startingMachine(sshP);
+const sshStatus = (state: MachineState) => sshP!.tasks.map((task) => task.check(state));
+const SSH_LOOK = ["sudo grep Failed /var/log/auth.log", "sudo sshd -T | grep -Ei 'passwordauth|permitroot|kbdinteractive'", "ls /etc/ssh/sshd_config.d", "cat /etc/ssh/sshd_config.d/50-cloud-init.conf"];
+const SSH_REPRO = ["ssh -v -o PreferredAuthentications=publickey sam@web01"];
+const SSH_WHY = ["ls -ld /home/sam /home/sam/.ssh /home/sam/.ssh/authorized_keys", "sudo grep refused /var/log/auth.log"];
+const SSH_PERMS = ["sudo chmod go-w /home/sam", "sudo chmod 700 /home/sam/.ssh", "sudo chmod 600 /home/sam/.ssh/authorized_keys"];
+const SSH_KEYS = ["ssh -o PreferredAuthentications=publickey priya@web01", "ssh -o PreferredAuthentications=publickey sam@web01"];
+const SSH_HARDEN = ["printf 'PasswordAuthentication no\\nKbdInteractiveAuthentication no\\nPermitRootLogin no\\n' | sudo tee /etc/ssh/sshd_config.d/10-hardening.conf"];
+const SSH_APPLY = ["sudo sshd -t", "sudo systemctl reload ssh", "sudo sshd -T | grep -Ei 'passwordauth|permitroot|kbdinteractive'"];
+const SSH_PROVE = [...SSH_KEYS, "ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no priya@web01", "ssh root@web01"];
+const SSH_NOTES = ["echo 'The 50-cloud-init.conf drop-in kept passwords on. Sam key refused: /home/sam and authorized_keys permissions broke StrictModes, fixed them. Added 10-hardening.conf, ran sshd -t and reload ssh.' > ~/CHG-3029-notes.txt"];
+const SSH_ALL = [...SSH_LOOK, ...SSH_REPRO, ...SSH_WHY, ...SSH_PERMS, ...SSH_KEYS, ...SSH_HARDEN, ...SSH_APPLY, ...SSH_PROVE, ...SSH_NOTES];
+const SSH_OK = (n: number) => Array(n).fill(true);
+
+test("ssh project: web01 starts weak, with Sam's key refused, and nothing is done", () => {
+  assert.ok(sshP);
+  assert.deepEqual(sshStatus(sshStart()), SSH_OK(14).map(() => false));
+  assert.equal(sshStart().hostname, "web01");
+  assert.match(out("sudo sshd -T | grep -Ei 'passwordauth|permitroot|kbdinteractive'", sshStart()), /kbdinteractiveauthentication no\npasswordauthentication yes\npermitrootlogin without-password\n/);
+  assert.equal(out("sudo sshd -t", sshStart()), "");
+  assert.match(out("sshd -T", sshStart()), /no hostkeys available/);
+  assert.match(out("cat /etc/ssh/sshd_config.d/50-cloud-init.conf", sshStart()), /PasswordAuthentication yes/);
+  assert.match(out("cat rosa-note.txt", sshStart()), /do not want to find out at 2 a\.m\./);
+  assert.match(out("ls -ld /home/sam /home/sam/.ssh /home/sam/.ssh/authorized_keys", sshStart()), /drwxrwxrwx[\s\S]*drwxr-xr-x[\s\S]*-rw-rw-rw-/);
+  assert.match(out("grep -c 'Failed password' /var/log/auth.log", sshStart()), /^6\n$/);
+  // Priya's key works and Sam's is ignored.
+  assert.match(out("ssh -o PreferredAuthentications=publickey priya@web01", sshStart()), /Connected to web01 as priya with a key/);
+  const sam = run(SSH_REPRO, sshStart());
+  assert.equal(sam.code, 255);
+  assert.match(sam.out, /Offering public key: \/home\/sam\/\.ssh\/id_ed25519 ED25519 SHA256:/);
+  assert.match(sam.out, /sam@web01: Permission denied \(publickey,password\)\./);
+  // Without the key-only option the server falls back to asking for a password.
+  assert.match(out("ssh sam@web01", sshStart()), /sam@web01's password: /);
+  assert.match(out("sudo grep refused /var/log/auth.log", sam.state), /Authentication refused: bad ownership or modes for directory \/home\/sam/);
+  assert.match(out("sudo journalctl -u ssh", sam.state), /bad ownership or modes for directory \/home\/sam/);
+  assert.match(out("ssh priya@nowhere", sshStart()), /Could not resolve hostname nowhere/);
+});
+
+test("ssh project: the whole safe change completes every task and survives a reload", () => {
+  const done = run(SSH_ALL, sshStart()).state;
+  assert.deepEqual(sshStatus(done), SSH_OK(14));
+  assert.equal(out("sudo sshd -T | grep -Ei 'passwordauth|permitroot|kbdinteractive'", done), "kbdinteractiveauthentication no\npasswordauthentication no\npermitrootlogin no\n");
+  assert.match(out("ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no priya@web01", done), /priya@web01: Permission denied \(publickey\)\./);
+  assert.match(out("ssh root@web01", done), /root@web01: Permission denied \(publickey\)\./);
+  assert.match(out("ssh sam@web01", done), /Connected to web01 as sam with a key/);
+  assert.match(out("sudo grep sshd /var/log/auth.log", done), /Accepted publickey for sam[\s\S]*Connection closed by authenticating user/);
+  const restored = parseLinux(serializeLinux(done));
+  assert.ok(restored);
+  assert.deepEqual(sshStatus(restored), SSH_OK(14));
+  assert.match(out("ssh sam@web01", restored), /Connected to web01 as sam/);
+});
+
+test("ssh project: the common mistakes do not pass", () => {
+  // Editing only the main file does not work: the drop-in is read first, so sshd -T still says yes.
+  const mainOnly = run(["sudo sed -i 's/^#PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config", "sudo sshd -t", "sudo systemctl reload ssh"], sshStart()).state;
+  assert.match(out("sudo sshd -T | grep passwordauth", mainOnly), /passwordauthentication yes/);
+  assert.equal(sshStatus(mainOnly)[7], false);
+  // Hardening before Sam's key is fixed locks Sam out: his key is refused and there is no password fallback.
+  const locked = run([...SSH_HARDEN, ...SSH_APPLY], sshStart()).state;
+  assert.match(out("ssh -o PreferredAuthentications=publickey sam@web01", locked), /sam@web01: Permission denied \(publickey\)\./);
+  assert.match(out("ssh -o PreferredAuthentications=publickey priya@web01", locked), /Connected to web01 as priya/);
+  const lockedAll = run([...SSH_LOOK, ...SSH_REPRO, ...SSH_WHY, ...SSH_KEYS, ...SSH_HARDEN, ...SSH_APPLY, ...SSH_PROVE, ...SSH_NOTES], sshStart()).state;
+  assert.equal(sshStatus(lockedAll)[11], false);
+  assert.equal(sshStatus(lockedAll)[5], false);
+  // Turning StrictModes off lets Sam in but is not the fix.
+  const strict = run(["printf 'StrictModes no\\n' | sudo tee /etc/ssh/sshd_config.d/05-strict.conf", "sudo systemctl reload ssh", "ssh -o PreferredAuthentications=publickey sam@web01"], sshStart());
+  assert.match(strict.out, /Connected to web01 as sam/);
+  assert.equal(sshStatus(strict.state)[5], false);
+  // A drop-in with a typo is caught by sshd -t, and a reload of a broken file keeps the old settings.
+  const typo = run(["printf 'PasswordAuthentcation no\\n' | sudo tee /etc/ssh/sshd_config.d/10-hardening.conf"], sshStart());
+  assert.match(out("sudo sshd -t", typo.state), /Bad configuration option: PasswordAuthentcation/);
+  assert.equal(run(["sudo sshd -t"], typo.state).code, 255);
+  // Without the reload the running server still allows passwords.
+  const noReload = run([...SSH_PERMS, ...SSH_HARDEN], sshStart()).state;
+  assert.match(out("ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no priya@web01", noReload), /password: /);
+  assert.equal(sshStatus(noReload)[9], false);
+  // A key-only proof taken before the change, or before the reload, does not count.
+  const early = run([...SSH_LOOK, ...SSH_REPRO, ...SSH_WHY, ...SSH_PERMS, ...SSH_KEYS, ...SSH_PROVE, ...SSH_HARDEN, ...SSH_APPLY.slice(0, 2), ...SSH_NOTES], sshStart()).state;
+  assert.equal(sshStatus(early)[10], false);
+  assert.equal(sshStatus(early)[11], false);
+  assert.equal(sshStatus(early)[12], false);
+  // Fixing before reading leaves the diagnosis open.
+  const blind = run([...SSH_PERMS, ...SSH_LOOK, ...SSH_REPRO, ...SSH_WHY], sshStart()).state;
+  assert.deepEqual(sshStatus(blind).slice(0, 5), [false, false, false, false, false].map(() => false));
+  // sshd needs root, and wrong notes do not count.
+  assert.equal(run(["echo done > ~/CHG-3029-notes.txt"], sshStart()).state && sshStatus(run(["echo done > ~/CHG-3029-notes.txt"], sshStart()).state)[13], false);
+});
