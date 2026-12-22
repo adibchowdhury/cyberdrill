@@ -59,6 +59,8 @@ A `StatusCode` of 200 means IIS answered.
 
 A **site** is one website: a folder of files plus the settings that say how requests reach it. A **binding** is the combination of protocol, IP address, port and (optionally) host name that a site answers to. One server can host many sites, as long as no two of them have the same binding.
 
+{{visual:iis-host-header-bindings}}
+
 ### Key ideas
 - A site has a name, a **physical path** (the folder holding its files), one or more bindings, and an application pool.
 - A binding is made of the **protocol** (`http` or `https`), an **IP address** (all unassigned by default), a **port** (80 for HTTP and 443 for HTTPS by default) and an optional **host name**, such as `intranet.harborline.local`.
