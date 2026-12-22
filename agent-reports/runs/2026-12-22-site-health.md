@@ -176,3 +176,14 @@ health: amber - main CI green and Vercel status success, npm audit clean, but th
 
 ## For the owner
 - Allow hacklynx.com in this routine's network policy (open mail 2026-12-22-site-health-allow-live-site).
+
+# [site-health] 2026-12-22 did work
+started: 2026-12-22T16:56:07Z
+finished: 2026-12-22T16:59:51Z
+health: amber - main is green (CI passed, Vercel success), but the live site could not be checked: the network policy blocks hacklynx.com (proxy 403 on every GET)
+- main (5ae6a4cc): CI "Lint, test and build" success; lint, build and test:diagrams pass locally, no new build warnings (only the known Babel size note).
+- npm audit: 0 vulnerabilities. Dependabot: 0 open alerts. Code scanning and secret scanning alerts could not be read (no access through this integration).
+- No pull request this run: nothing to fix.
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so Zara can check the live site (status, certificate, headers), or tell me the check is not wanted.
