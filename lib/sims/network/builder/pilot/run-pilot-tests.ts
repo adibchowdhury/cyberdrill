@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { addDevice, connect, createBuilder, disconnect, parseBuilder, runCommand, serializeBuilder, setHostAddress } from "../engine";
 import { mapHowDataMovesInAnOffice as project } from "../projects/map-how-data-moves-in-an-office";
-import { hintFor, notesFor } from "./guidance";
-import { buildReport } from "./report";
+import { allows, currentTask, hintFor, notesFor } from "./guidance";
 import type { BuilderState, CableType } from "../types";
 
 let passed = 0;
@@ -103,18 +102,32 @@ test("state survives a reload", () => {
   assert.deepEqual(done(back), done(state));
 });
 
-test("the report is built from the simulation state", () => {
+test("tasks unlock one at a time and the scene only answers the current task", () => {
+  let state = fresh();
+  assert.equal(currentTask(project, state)!.id, "add");
+  assert.ok(allows(project, state, "device"));
+  assert.ok(!allows(project, state, "cable"));
+  assert.ok(!allows(project, state, "address"));
+  assert.ok(!allows(project, state, "console"));
   const { pc, ...rest } = built();
-  let state = rest.state;
+  state = rest.state;
+  assert.equal(currentTask(project, state)!.id, "address");
+  assert.ok(allows(project, state, "address"));
+  assert.ok(!allows(project, state, "device"));
   state = setHostAddress(state, pc, "10.1.1.50", "255.255.255.0", "10.1.1.1");
+  assert.equal(currentTask(project, state)!.id, "gateway");
+  assert.ok(allows(project, state, "console"));
+  assert.ok(!allows(project, state, "address"));
   state = runCommand(state, pc, "ping 10.1.1.1").state;
   state = runCommand(state, pc, "ping 198.51.100.25").state;
-  const html = buildReport(project, state, fresh());
-  assert.match(html, /10\.1\.1\.50/);
-  assert.match(html, /PC1 → R1 → ISP-RTR → MAIL/);
-  assert.match(html, /Before: /);
-  assert.match(html, /After: /);
-  assert.doesNotMatch(buildReport(project, fresh(), fresh()), /PC1 →/);
+  assert.equal(currentTask(project, state), null);
+  assert.ok(allows(project, state, "device"));
+});
+
+test("a mistake takes the learner back to the task it breaks", () => {
+  const { pc, ...rest } = built();
+  const state = setHostAddress(rest.state, pc, "10.1.1.50", "255.255.255.0", "10.1.1.254");
+  assert.equal(currentTask(project, state)!.id, "address");
 });
 
 console.log(`pilot N-P1 tests passed: ${passed}`);

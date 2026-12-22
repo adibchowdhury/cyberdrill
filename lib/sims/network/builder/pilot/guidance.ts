@@ -50,3 +50,26 @@ export function notesFor(state: BuilderState): string[] {
   }
   return notes;
 }
+
+export type Step = "device" | "cable" | "address" | "console";
+
+/** The task the learner is on: the first one not yet true. Null once every task is done. */
+export function currentTask(project: BuilderProject, state: BuilderState) {
+  return project.tasks.find((task) => !task.check(state)) ?? null;
+}
+
+const STEP_FOR: Record<string, Step> = { add: "device", cable: "cable", address: "address", gateway: "console", mail: "console" };
+
+/** The one part of the scene that responds to the current task. Everything is open again once the ticket is complete. */
+export function stepFor(project: BuilderProject, state: BuilderState): Step | "all" {
+  const current = currentTask(project, state);
+  return current ? (STEP_FOR[current.id] ?? "all") : "all";
+}
+
+/** Whether the learner may do this now. Changing the network is only allowed while the current task needs it. */
+export function allows(project: BuilderProject, state: BuilderState, step: Step) {
+  const now = stepFor(project, state);
+  return now === "all" || now === step;
+}
+
+export const FINISH_CURRENT = "Finish the current task first.";
