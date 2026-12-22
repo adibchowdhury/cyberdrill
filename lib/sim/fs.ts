@@ -1,3 +1,4 @@
+import { auditFsHook } from "./audit";
 import { defenderSweep } from "./defender";
 import { byteLength, wildMatch } from "./format";
 import { allows, inheritAces, parseAceSpec, resolvePrincipal } from "./security";
@@ -748,7 +749,8 @@ export function applyFs(state: MachineState, action: Action, now: string) {
   const next = structuredClone(state);
   const error = mutate(next, action, now);
   // Real-time antivirus looks at every file that was just written (only machines with Defender state).
-  return { state: error ? state : next.defender ? defenderSweep(next, now) : next, error };
+  const swept = next.defender ? defenderSweep(next, now) : next;
+  return { state: error ? state : swept.audit ? auditFsHook(swept, action, now) : swept, error };
 }
 
 export function explorerMessage(error: FsFailure) {

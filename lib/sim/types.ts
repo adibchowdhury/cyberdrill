@@ -1118,6 +1118,7 @@ export type MachineState = {
   iscsi?: IscsiState;
   backup?: BackupState;
   defender?: DefenderState;
+  audit?: AuditState;
   forest?: ForestState;
   cm?: CmState;
   wsus?: WsusState;
@@ -1335,4 +1336,30 @@ export type VsphereState = {
   snapshots: VsSnapshot[];
   // PowerShell variables holding PowerCLI objects ($old = Get-VM | Get-Snapshot ...).
   variables: Record<string, VsRef[]>;
+};
+
+// Security auditing on one file server: the advanced audit policy (what Windows records), the audit rules (SACLs) on
+// folders, and the Security log. Only machines with state.audit use it. The events already in the log were written
+// overnight, before the learner arrived; events from the learner's own actions are added as they happen.
+export type AuditSetting = { success: boolean; failure: boolean };
+export type AuditRule = { principal: string; rights: string[]; inheritance: string[]; type: "Success" | "Failure" };
+export type SecurityEvent = {
+  id: number;
+  time: string;
+  // Named fields the message is built from (Account Name, Logon ID, Object Name ...).
+  fields: Record<string, string>;
+  // True for events the learner caused during the session.
+  live?: boolean;
+};
+export type AuditVar = { kind: "acl"; path: string; rules: AuditRule[] } | { kind: "rule"; rule: AuditRule } | { kind: "events"; events: SecurityEvent[] };
+export type AuditState = {
+  policy: Record<string, AuditSetting>;
+  sacl: { path: string; rules: AuditRule[] }[];
+  events: SecurityEvent[];
+  logMaxBytes: number;
+  cleared: boolean;
+  // Event ids the learner has read from the Security log.
+  queried: number[];
+  exports: string[];
+  vars: Record<string, AuditVar>;
 };

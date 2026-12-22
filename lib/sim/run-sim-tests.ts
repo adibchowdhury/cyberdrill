@@ -24,6 +24,7 @@ import { createClusterNode } from "./machines/cluster-node";
 import { createIscsiFileServer } from "./machines/iscsi-file-server";
 import { createBackupServer } from "./machines/backup-server";
 import { createSqlServer } from "./machines/sql-server";
+import { createAuditFileServer } from "./machines/audit-file-server";
 import { setTamperProtection } from "./defender";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
@@ -7676,4 +7677,165 @@ test("patch management: a learner completing every part finishes the project and
   assert.deepEqual(Object.values(wsusTasks(reloaded)), [true, true, true, true]);
   assert.match(run(reloaded, "ps", "Get-WsusUpdate -Classification Security").text, /Test, Pilot, Broad/);
   assert.match(run(reloaded, "ps", "Get-WsusServer").text, /TargetingMode\s+: Client/);
+});
+
+// ---- Security auditing: Find Out Who Changed It (module 59)
+const AU_PROJECT = ["windows-administration", "windows-security-administration", "security-auditing", "find-out-who-changed-it"] as const;
+const auTasks = (state: MachineState) => taskStates(findSimProject(...AU_PROJECT)!, state);
+const auStart = () => createAuditFileServer(new Date(Date.UTC(2026, 2, 14, 12, 0, 0)));
+const AU_POLICY = [
+  'auditpol /set /subcategory:"File System" /success:enable /failure:enable',
+  'auditpol /set /subcategory:"User Account Management" /success:enable /failure:enable',
+  'auditpol /set /subcategory:"Security Group Management" /success:enable /failure:enable',
+];
+const AU_RULE = [
+  "$path = 'D:\\Finance\\Payroll'",
+  "$acl = Get-Acl -Path $path -Audit",
+  "$rule = New-Object System.Security.AccessControl.FileSystemAuditRule('Everyone','Write,Delete','ContainerInherit,ObjectInherit','None','Failure')",
+  "$acl.AddAuditRule($rule)",
+  "Set-Acl -Path $path -AclObject $acl",
+];
+const AU_TEST = ["Add-Content -Path D:\\Finance\\Payroll\\December-payroll.xlsx -Value 'audit test'"];
+const AU_READ = [
+  "Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4663 } | Format-List",
+  "Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4624 } | Format-List",
+];
+const AU_KEEP = ["wevtutil sl Security /ms:536870912", "wevtutil epl Security C:\\Evidence\\security-export.evtx"];
+const AU_FINDING =
+  'Set-Content -Path C:\\Evidence\\Payroll-Finding.txt -Value "Account priya changed December-payroll.xlsx and Bank-details.xlsx at 2:14 AM and deleted Payroll-Bonuses-Q4.xlsx at 2:15 AM (event 4663 and 4660, Logon ID 0x5A3F21). That logon (event 4624) was logon type 10, Remote Desktop, from 10.20.4.37 (FIN-WS03), preceded by three failed logons for lee from the same address. This proves the priya account did it. It cannot prove who was at the keyboard: the password may have been guessed or stolen, so priya is not necessarily the person."';
+const auAll = () => runLines(auStart(), [...AU_POLICY, ...AU_RULE, ...AU_TEST, ...AU_READ, ...AU_KEEP, AU_FINDING]);
+
+test("the auditing project starts on FS01 with half-set-up auditing and the overnight events in the log", () => {
+  const state = auStart();
+  assert.equal(findSimProject(...AU_PROJECT)?.machine.id, "audit-file-server");
+  assert.equal(Object.values(auTasks(state)).filter(Boolean).length, 0);
+  assert.match(run(state, "ps", 'auditpol /get /subcategory:"File System"').text, /File System\s+Success$/);
+  assert.match(run(state, "ps", 'auditpol /get /subcategory:"Security Group Management"').text, /No Auditing/);
+  assert.match(run(state, "ps", "auditpol /get /category:*").text, /Object Access[\s\S]*Registry/);
+  assert.match(run(state, "cmd", "wevtutil gl Security").text, /maxSize: 20971520/);
+});
+
+test("Get-WinEvent filters the Security log and shows who and from where", () => {
+  const state = auStart();
+  const files = run(state, "ps", "Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4663 } | Where-Object { $_.Message -like '*Payroll*' } | Select-Object TimeCreated, Id, Message | Format-List").text;
+  assert.match(files, /Account Name:\s+priya/);
+  assert.match(files, /Logon ID:\s+0x5A3F21/);
+  assert.match(files, /Bank-details\.xlsx/);
+  const logon = run(state, "ps", "Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4624 } | Where-Object { $_.Message -like '*0x5A3F21*' } | Format-List TimeCreated, Message").text;
+  assert.match(logon, /Logon Type:\s+10/);
+  assert.match(logon, /Source Network Address:\s+10\.20\.4\.37/);
+  assert.match(run(state, "ps", "Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4625 } | Measure-Object").text, /Count\s+: 3/);
+  assert.match(run(state, "ps", "Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 1102 }").text, /No events were found/);
+  assert.match(run(state, "ps", "Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4663 } -MaxEvents 1").text, /4663/);
+});
+
+test("a Security log event can be pulled into a variable and read as XML fields", () => {
+  const state = run(auStart(), "ps", "$e = Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4624 } -MaxEvents 1").state;
+  assert.match(run(state, "ps", "([xml]$e.ToXml()).Event.EventData.Data | Select-Object Name, '#text'").text, /Account\s+svc-backup/);
+  assert.match(run(state, "ps", "$e.Id").text, /4624/);
+});
+
+test("auditpol sets one subcategory and records event 4719 for the change", () => {
+  let state = run(auStart(), "ps", 'auditpol /set /subcategory:"File System" /success:enable /failure:enable').state;
+  assert.match(run(state, "ps", 'auditpol /get /subcategory:"File System"').text, /Success and Failure/);
+  assert.match(run(state, "ps", "Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4719 } | Format-List Message").text, /Success -> Success and Failure/);
+  assert.match(run(state, "cmd", 'auditpol /set /subcategory:"Nonsense" /success:enable').text, /parameter is incorrect/);
+  assert.match(run(state, "cmd", 'auditpol /get /subcategory:"Nonsense"').text, /parameter is incorrect/);
+  state = run(state, "cmd", 'auditpol /set /subcategory:"File System" /failure:disable').state;
+  assert.match(run(state, "cmd", 'auditpol /get /subcategory:"File System"').text, /File System\s+Success$/);
+  state = run(state, "cmd", "auditpol /backup /file:C:\\Evidence\\audit-backup.csv").state;
+  assert.ok(lookup(state.fs, "C:\\Evidence\\audit-backup.csv").node);
+});
+
+test("audit rules are read and written with Get-Acl, FileSystemAuditRule and Set-Acl", () => {
+  const before = run(auStart(), "ps", "(Get-Acl -Path D:\\Finance\\Payroll -Audit).Audit").text;
+  assert.match(before, /IdentityReference : Everyone/);
+  assert.match(before, /AuditFlags\s+: Success/);
+  assert.doesNotMatch(before, /Failure/);
+  const state = runLines(auStart(), AU_RULE);
+  const after = run(state, "ps", "(Get-Acl -Path D:\\Finance\\Payroll -Audit).Audit").text;
+  assert.match(after, /AuditFlags\s+: Failure/);
+  assert.match(after, /AuditFlags\s+: Success/);
+  assert.match(run(state, "ps", "Get-Acl -Path D:\\Nope -Audit | Format-List").text, /Cannot find path/);
+  assert.match(run(auStart(), "ps", "$rule = New-Object System.Security.AccessControl.FileSystemAuditRule('Everyone','Write','None','None','Maybe')").text, /AuditFlags|audit type/);
+});
+
+test("a change to a Payroll file writes an event only when both the policy and the audit rule ask for it", () => {
+  const events = (state: MachineState) => state.audit!.events.filter((event) => event.live && event.id === 4663).length;
+  // Success auditing and a Write/Delete success rule exist from the start, so a change is recorded.
+  const start = run(auStart(), "ps", AU_TEST[0]).state;
+  assert.equal(events(start), 1);
+  assert.match(run(start, "ps", "Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4663 } -MaxEvents 1 | Format-List Message").text, /Object Name:\s+D:\\Finance\\Payroll\\December-payroll\.xlsx/);
+  // A deleted file writes 4663 and 4660.
+  const removed = run(auStart(), "ps", "Remove-Item D:\\Finance\\Payroll\\Bank-details.xlsx").state;
+  assert.equal(removed.audit!.events.filter((event) => event.live && event.id === 4660).length, 1);
+  // The same change somewhere else (no audit rule) writes nothing.
+  assert.equal(events(run(auStart(), "ps", "Add-Content -Path D:\\Finance\\Invoice-log.xlsx -Value 'x'").state), 0);
+  // With the File System subcategory turned off the rule alone writes nothing.
+  const off = run(auStart(), "cmd", 'auditpol /set /subcategory:"File System" /success:disable').state;
+  assert.equal(events(run(off, "ps", AU_TEST[0]).state), 0);
+  // A rule on the wrong folder does not cover Payroll.
+  const wrong = runLines(removeRules(auStart()), AU_RULE.map((line) => line.replace("D:\\Finance\\Payroll", "D:\\Finance\\Budgets")));
+  assert.equal(events(run(wrong, "ps", AU_TEST[0]).state), 0);
+});
+
+function removeRules(state: MachineState) {
+  return { ...state, audit: { ...state.audit!, sacl: [] } };
+}
+
+test("a rule on a parent folder with inheritance covers Payroll", () => {
+  const state = runLines(removeRules(auStart()), AU_RULE.map((line) => line.replace("D:\\Finance\\Payroll", "D:\\Finance")).map((line) => line.replace("'Failure'", "'Success'")));
+  assert.equal(run(state, "ps", AU_TEST[0]).state.audit!.events.filter((event) => event.live && event.id === 4663).length, 1);
+});
+
+test("wevtutil sizes, exports and clears the Security log", () => {
+  let state = run(auStart(), "cmd", "wevtutil sl Security /ms:100").state;
+  assert.match(run(state, "cmd", "wevtutil sl Security /ms:100").text, /not valid/);
+  state = run(state, "cmd", "wevtutil sl Security /ms:536870912").state;
+  assert.match(run(state, "cmd", "wevtutil gl Security").text, /maxSize: 536870912/);
+  assert.match(run(state, "cmd", "wevtutil epl Security C:\\Missing\\x.evtx").text, /cannot find the path/);
+  state = run(state, "cmd", "wevtutil epl Security C:\\Evidence\\x.evtx").state;
+  assert.ok(lookup(state.fs, "C:\\Evidence\\x.evtx").node);
+  assert.match(run(state, "cmd", "wevtutil qe Security /c:1 /rd:true /f:text").text, /Event ID: \d+/);
+  const cleared = run(state, "cmd", "wevtutil cl Security").state;
+  assert.equal(cleared.audit!.cleared, true);
+  assert.match(run(cleared, "ps", "Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 1102 } | Format-List Message").text, /audit log was cleared/);
+  assert.match(run(cleared, "ps", "Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4663 }").text, /No events were found/);
+});
+
+test("a learner who finishes the auditing project passes every task, and it survives a reload", () => {
+  const done = auAll();
+  assert.deepEqual(Object.values(auTasks(done)), [true, true, true, true, true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(auTasks(reloaded)), [true, true, true, true, true, true, true, true]);
+  assert.match(run(reloaded, "ps", "(Get-Acl -Path D:\\Finance\\Payroll -Audit).Audit").text, /Failure/);
+});
+
+test("the mistakes the auditing lessons warn about do not pass", () => {
+  // Success only: the subcategory is on but failures are not recorded, and the rule has no Failure entry.
+  const half = runLines(auStart(), ['auditpol /set /subcategory:"File System" /success:enable']);
+  assert.equal(auTasks(half).policy, false);
+  assert.equal(auTasks(half).rule, false);
+  // Auditing only Administrators (not Everyone) misses ordinary accounts.
+  const admins = runLines(auStart(), AU_RULE.map((line) => line.replace("'Everyone'", "'Administrators'")));
+  assert.equal(auTasks(admins).rule, false);
+  // The rule on the wrong folder is not the rule on Payroll.
+  const wrong = runLines(removeRules(auStart()), AU_RULE.map((line) => line.replace("D:\\Finance\\Payroll", "D:\\Payroll")));
+  assert.equal(auTasks(wrong).rule, false);
+  // Naming the account that failed to sign in is not the account that changed the files.
+  const lee = runLines(auStart(), ['Set-Content -Path C:\\Evidence\\Payroll-Finding.txt -Value "lee changed the payroll files at 2:14 AM from 10.20.4.37 with logon 0x5A3F21 type 10 and this cannot prove which account password was used by whom."']);
+  assert.equal(auTasks(lee).who, false);
+  // A report with no time, no logon and no limits fails the finding tasks.
+  const vague = runLines(auStart(), ['Set-Content -Path C:\\Evidence\\Payroll-Finding.txt -Value "priya did it."']);
+  assert.deepEqual([auTasks(vague).who, auTasks(vague).logon, auTasks(vague).limits], [false, false, false]);
+  // Reading only the file events, not the logon events, is not the correlation.
+  const partial = runLines(auStart(), [AU_READ[0]]);
+  assert.equal(auTasks(partial).read, false);
+  // A small log and no exported copy is not kept evidence.
+  const noKeep = runLines(auStart(), ["wevtutil sl Security /ms:536870912"]);
+  assert.equal(auTasks(noKeep).kept, false);
+  // Clearing the Security log destroys the evidence: it can no longer be read, exported or reported on.
+  const cleared = runLines(auStart(), ["wevtutil cl Security", ...AU_READ, ...AU_KEEP, AU_FINDING]);
+  const states = auTasks(cleared);
+  assert.deepEqual([states.read, states.kept, states.who, states.logon, states.limits], [false, false, false, false, false]);
 });

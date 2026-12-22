@@ -45,6 +45,7 @@ import { recoverTheForestAfterRansomware } from "./recover-the-forest-after-rans
 import { inventoryAndUpdateEveryEndpoint } from "./inventory-and-update-every-endpoint";
 import { patchTheCompanySafely } from "./patch-the-company-safely";
 import { configureAndVerifyEndpointProtection } from "./configure-and-verify-endpoint-protection";
+import { findOutWhoChangedIt } from "./find-out-who-changed-it";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -95,6 +96,7 @@ const projects: SimProject[] = [
   inventoryAndUpdateEveryEndpoint,
   patchTheCompanySafely,
   configureAndVerifyEndpointProtection,
+  findOutWhoChangedIt,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

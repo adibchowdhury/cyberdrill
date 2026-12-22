@@ -1,4 +1,5 @@
 import { topologyStatement } from "./adtopology";
+import { auditStatement } from "./audit";
 import { backupStatement } from "./backup";
 import { cmStatement } from "./cm";
 import { wsusStatement } from "./wsus";
@@ -273,6 +274,10 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.audit) {
+    const audited = auditStatement(state, statement, ctx.now.toISOString());
+    if (audited) return { state: audited.state, cwd: ctx.cwd, lines: audited.lines, actions: [] };
+  }
   if (state.defender) {
     const guarded = defenderStatement(state, statement, ctx.now.toISOString());
     if (guarded) return { state: guarded.state, cwd: ctx.cwd, lines: guarded.lines, actions: [] };
