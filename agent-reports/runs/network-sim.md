@@ -1,6 +1,6 @@
-# [network-sim] run 2026-12-22 00:06 UTC
+# [network-sim] run 2026-12-22 02:06 UTC
 
-Rebuild item N-H19 (Module 19, Stop a Network Meltdown) as #1358. I added spanning tree to the network builder: root election per VLAN, port roles, Rapid PVST+, PortFast, BPDU Guard (err-disabled ports), Root Guard, and loops that become broadcast storms, with the show commands. The learner finds the storm, restores spanning tree, sets the root, protects the edge and proves the office reaches the file server. The scenario lab was removed. Lint, test:sims, test:sim, test:diagrams and build pass. I did not check the canvas in a browser. One item this run: the new spanning tree model took the run.
+Rebuild item N-H25 (Module 25, Bring Up OSPF Across Three Sites) as #1389. I grew the builder's OSPF with areas, MTU mismatch (neighbour stuck in ExStart), router-id, auto-cost reference-bandwidth, passive-interface default and show ip ospf interface brief. The learner fixes the MTU and area faults, sets router IDs, makes the LANs passive, sets one reference bandwidth so traffic takes the fast path, and proves it survives any one link failing. The scenario lab was removed. Lint, test:sims, test:sim, test:diagrams and build pass. I did not check the canvas in a browser. N-H22 (#1371) is still open from the last run. One item this run: the OSPF model took the run.
 
 ## For the owner
 Nothing.
