@@ -1,10 +1,10 @@
-# [security] run 2026-12-21 00:46 UTC
+# [security] run 2026-12-22 00:46 UTC
 
-Project sprint run. Main CI green. My section has no open item left.
+Project rebuild run. Main CI green.
 
-- #1288 (W-P100) conflicted with `main` in the scenario lab file again; re-applied its block on current `main`, then ran lint, test:sims, test:sim, test:diagrams and build (all pass) and pushed.
-- #1286 (W-P97) and #1299 not conflicting this run; untouched.
-- No merged-PR security checks (sprint replaces them).
+- C-H26 (Analyse a Suspicious Capture): PR #1367. Capture filtering, follow stream, flow records, beacon and upload findings in the SOC workbench; scenario lab removed. Small shared change: display filters gain CIDR and `!( )`, state records filters and followed streams.
+- C-H9 (#1339) still open from an earlier run. C-H17 and C-H23 not started; next run takes them.
+- No merged-PR security checks this run (the rebuild replaces them).
 
 ## For the owner
 Nothing.
