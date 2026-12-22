@@ -233,6 +233,8 @@ export type MachineState = {
   fw?: FwState;
   /** NFS exports, Samba and the two client machines, when the file-sharing project uses them. */
   share?: ShareState;
+  /** The hardening project's listeners, sshd's loaded settings and the verification runs. */
+  harden?: HardenState;
   /** The server's clock, when a project uses it. */
   time?: TimeState;
   /** Name resolution tests and cache flushes, when the DNS project uses them. */
@@ -405,4 +407,12 @@ export type ShareState = {
 export type DnsState = {
   probes: { host: string; ip: string; port: number; ok: boolean; at: number }[];
   flushes: number[];
+};
+
+/** Hardening a web server: what listens and which units own it, the SSH settings sshd loaded at its last reload, and each verification run the learner made. */
+export type HardenState = {
+  sshLoaded: string;
+  rows: { proto: "tcp" | "udp"; addr: string; port: number; proc: string; pid: number; service: string; socket?: string }[];
+  /** Each verification command run (sshd -T, ss -tulpn, ufw status): whether the state it showed met the baseline, and the length of the command log. */
+  proofs: { kind: "ssh" | "ports" | "firewall"; ok: boolean; at: number }[];
 };

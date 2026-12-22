@@ -5130,3 +5130,141 @@ test("name resolution: the common mistakes do not pass the checks", () => {
   // Wrong port still fails even with the right name.
   assert.equal(run([...NR_FIX, "nc -zv db01 5433"], nrStart()).code, 1);
 });
+
+// ---- harden a fresh server (REQ-3035) -----------------------------------------------------------------
+const hdP = findLinuxProject("linux-administration", "linux-security-fundamentals", "harden-a-fresh-server-to-a-baseline");
+const hdStart = () => startingMachine(hdP);
+const hdStatus = (state: MachineState) => hdP!.tasks.map((task) => task.check(state));
+const HD_TASKS = hdP ? hdP.tasks.length : 0;
+const HD_SURVEY = ["sudo ss -tulpn", "awk -F: '$3 == 0 {print $1}' /etc/passwd", "sudo grep -rE -v '^\\s*(#|$)' /etc/sudoers.d/", "getent group sudo", "sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication|allowgroups'"];
+const HD_UPDATE = ["sudo apt update", "sudo apt upgrade -y"];
+const HD_ACCOUNTS = ["sudo userdel backup2", "echo 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx' | sudo tee /etc/sudoers.d/90-deploy"];
+const HD_SSH = ["sudo mv /etc/ssh/sshd_config.d/99-hardening.conf /etc/ssh/sshd_config.d/10-hardening.conf", "sudo sshd -t && sudo systemctl reload ssh"];
+const HD_SERVICES = ["sudo systemctl disable --now inetutils-inetd smbd avahi-daemon.service avahi-daemon.socket cups.service cups.socket"];
+const HD_FIREWALL = ["sudo ufw allow OpenSSH", "sudo ufw allow 80/tcp", "sudo ufw allow 443/tcp", "sudo ufw --force enable"];
+const HD_VERIFY = ["sudo sshd -T", "sudo ss -tulpn", "sudo ufw status verbose"];
+const HD_CHECKLIST = ["printf '[PASS] No direct root login over SSH (sshd -T)\\n[PASS] Only ports 22, 80 and 443 listening (ss -tulpn)\\n[PASS] ufw is on with SSH, 80 and 443 allowed\\n[PASS] Only root has UID 0, deploy sudo narrowed\\n[FAIL] Automatic security updates not enabled -> ticket\\n' > ~/baseline-checklist.txt"];
+const HD_ALL = [...HD_SURVEY, ...HD_UPDATE, ...HD_ACCOUNTS, ...HD_SSH, ...HD_SERVICES, ...HD_FIREWALL, ...HD_VERIFY, ...HD_CHECKLIST];
+const hdDone = () => run(HD_ALL, hdStart()).state;
+const hdFlags = (lines: string[]) => hdStatus(run(lines, hdStart()).state);
+const HD_ID = hdP ? Object.fromEntries(hdP.tasks.map((t, i) => [t.id, i])) : {};
+
+test("hardening: web02 starts with the weaknesses from the ticket and nothing done", () => {
+  assert.ok(hdP);
+  assert.equal(HD_TASKS, 11);
+  assert.deepEqual(hdStatus(hdStart()), new Array(HD_TASKS).fill(false));
+  assert.equal(hdStart().hostname, "web02");
+  const ports = out("sudo ss -tulpn", hdStart());
+  for (const text of [":23 ", ":445 ", ":5353 ", "127.0.0.1:631", "127.0.0.1:5432", ":443 "]) assert.ok(ports.includes(text), text);
+  assert.equal(out("awk -F: '$3 == 0 {print $1}' /etc/passwd", hdStart()), "root\nbackup2\n");
+  assert.equal(out("sudo grep -rE -v '^\\s*(#|$)' /etc/sudoers.d/", hdStart()), "/etc/sudoers.d/90-deploy:deploy ALL=(ALL) NOPASSWD: ALL\n");
+  assert.equal(out("getent group sudo", hdStart()), "sudo:x:27:student,ravi,dana\n");
+  // The cloud-init drop-in is read first and wins: sshd -T still allows passwords.
+  assert.equal(out("sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication|allowgroups'", hdStart()), "allowgroups sshusers\npasswordauthentication yes\npermitrootlogin no\n");
+  assert.equal(out("sudo ufw status", hdStart()), "Status: inactive\n");
+  assert.match(out("cat rosa-note.txt", hdStart()), /REQ-3035 web02 baseline/);
+});
+
+test("hardening: the whole job completes every task and survives a reload", () => {
+  const done = hdDone();
+  assert.deepEqual(hdStatus(done), new Array(HD_TASKS).fill(true));
+  const ports = out("sudo ss -tulpn", done);
+  for (const text of [":23 ", ":445 ", ":5353 ", ":631 "]) assert.ok(!ports.includes(text), text);
+  assert.ok(ports.includes("127.0.0.1:5432") && ports.includes("0.0.0.0:443") && ports.includes("0.0.0.0:22"));
+  assert.match(out("sudo sshd -T", done), /\npasswordauthentication no\n/);
+  assert.equal(out("awk -F: '$3 == 0 {print $1}' /etc/passwd", done), "root\n");
+  assert.match(out("sudo ufw status verbose", done), /Status: active\n/);
+  assert.match(out("systemctl is-enabled cups.service", done), /disabled/);
+  const restored = parseLinux(serializeLinux(done));
+  assert.ok(restored);
+  assert.deepEqual(hdStatus(restored), new Array(HD_TASKS).fill(true));
+  assert.equal(out("sudo ss -tulpn", restored).includes(":445 "), false);
+});
+
+test("hardening: sshd -t and -T follow OpenSSH (root only, first value wins, syntax errors stop a reload)", () => {
+  assert.equal(out("sshd -T", hdStart()), "sshd: no hostkeys available -- exiting.\n");
+  assert.equal(run(["sshd -T"], hdStart()).code, 1);
+  assert.equal(run(["sudo sshd -t"], hdStart()).code, 0);
+  assert.equal(out("sudo sshd -t", hdStart()), "");
+  // A bad keyword in a drop-in fails the test with the file and line, exit 255, and the reload keeps the old settings.
+  const typo = run(["echo 'PermitRoot no' | sudo tee /etc/ssh/sshd_config.d/10-typo.conf"], hdStart()).state;
+  const failed = run(["sudo sshd -t"], typo);
+  assert.equal(failed.code, 255);
+  assert.match(failed.out, /\/etc\/ssh\/sshd_config\.d\/10-typo\.conf line 1: Bad configuration option: PermitRoot\n\/etc\/ssh\/sshd_config\.d\/10-typo\.conf: terminating, 1 bad configuration options\n/);
+  assert.equal(run(["sudo sshd -T"], typo).code, 255);
+  const fixedFiles = run([...HD_SSH.slice(0, 1), "echo 'PermitRoot no' | sudo tee /etc/ssh/sshd_config.d/10-typo.conf", "sudo systemctl reload ssh"], hdStart()).state;
+  assert.equal(hdStatus(fixedFiles)[HD_ID["ssh-reload"]], false);
+  // Bad values are named too.
+  assert.match(out("sudo sshd -t", run(["echo 'PasswordAuthentication maybe' | sudo tee /etc/ssh/sshd_config.d/10-x.conf"], hdStart()).state), /Bad yes\/no argument: maybe/);
+  assert.match(out("sudo sshd -t", run(["echo 'PermitRootLogin sometimes' | sudo tee /etc/ssh/sshd_config.d/10-x.conf"], hdStart()).state), /Bad PermitRootLogin argument: sometimes/);
+  // Settings only in the main file's default list: the default permitrootlogin prints without-password.
+  assert.match(out("sudo sshd -T", run(["sudo rm /etc/ssh/sshd_config.d/99-hardening.conf"], hdStart()).state), /\npermitrootlogin without-password\n/);
+  assert.equal(out("sudo sshd", hdStart()).startsWith("usage: sshd"), true);
+});
+
+test("hardening: the common mistakes do not pass", () => {
+  const id = HD_ID;
+  // Reading is not fixing, and the survey needs the real commands.
+  assert.equal(hdStatus(run(HD_SURVEY, hdStart()).state)[id["survey-ports"]], true);
+  assert.equal(hdStatus(run(HD_SURVEY, hdStart()).state)[id["uid0"]], false);
+  // The drop-in still loses: editing 99 does not help while 50-cloud-init is read first.
+  assert.equal(hdFlags(["echo 'PasswordAuthentication no' | sudo tee -a /etc/ssh/sshd_config.d/99-hardening.conf"])[id["ssh-settings"]], false);
+  // The right files but no reload: sshd is still running the old settings.
+  const noReload = run([HD_SSH[0], "sudo sshd -t"], hdStart()).state;
+  assert.equal(hdStatus(noReload)[id["ssh-settings"]], true);
+  assert.equal(hdStatus(noReload)[id["ssh-reload"]], false);
+  // Root login back on, or the wrong group, fails the baseline.
+  assert.equal(hdFlags([HD_SSH[0], "echo 'PermitRootLogin yes' | sudo tee /etc/ssh/sshd_config.d/05-root.conf"])[id["ssh-settings"]], false);
+  assert.equal(hdFlags([HD_SSH[0], "echo 'AllowGroups sudo' | sudo tee /etc/ssh/sshd_config.d/05-group.conf"])[id["ssh-settings"]], false);
+  // Locking the second root account is not enough; it still has UID 0.
+  assert.equal(hdFlags(["sudo passwd -l backup2"])[id["uid0"]], false);
+  // A blanket rule in any form is still blanket, and breaking sudoers syntax does not pass.
+  assert.equal(hdFlags(["echo 'deploy ALL=(ALL) ALL' | sudo tee /etc/sudoers.d/90-deploy"])[id["sudo"]], false);
+  assert.equal(hdFlags(["echo 'deploy ALL=(ALL' | sudo tee /etc/sudoers.d/90-deploy"])[id["sudo"]], false);
+  assert.equal(hdFlags(["sudo rm /etc/sudoers.d/90-deploy"])[id["sudo"]], true);
+  assert.equal(hdFlags(["sudo gpasswd -d ravi sudo", "sudo rm /etc/sudoers.d/90-deploy"])[id["sudo"]], false);
+  // Stopping without disabling, or forgetting a socket, leaves the services able to come back.
+  assert.equal(hdFlags(["sudo systemctl stop inetutils-inetd smbd avahi-daemon.service avahi-daemon.socket cups.service cups.socket"])[id["services"]], false);
+  assert.equal(hdFlags(["sudo systemctl disable --now inetutils-inetd smbd avahi-daemon.service cups.service"])[id["services"]], false);
+  // Stopping the cups service alone leaves its socket listening for the next print job (systemd owns the port).
+  assert.match(out("sudo ss -tulpn", run(["sudo systemctl disable --now cups.service"], hdStart()).state), /127\.0\.0\.1:631 +0\.0\.0\.0:\* +users:\(\("systemd",pid=1/);
+  // Taking down the web server or the database closes ports but breaks the site.
+  assert.equal(hdFlags([...HD_SERVICES, "sudo systemctl disable --now nginx"])[id["services"]], false);
+  assert.equal(hdFlags([...HD_SERVICES, "sudo systemctl stop postgresql"])[id["services"]], false);
+  // Masking is a stronger way to stop the units and passes.
+  assert.equal(hdFlags(["sudo systemctl mask --now inetutils-inetd smbd avahi-daemon.service avahi-daemon.socket cups.service cups.socket"])[id["services"]], true);
+  // A firewall without the SSH rule cuts the session off; an open database port or a disabled firewall fails too.
+  const cutOff = run(["sudo ufw allow 80/tcp", "sudo ufw allow 443/tcp", "sudo ufw --force enable"], hdStart());
+  assert.match(cutOff.out, /Your SSH session stopped answering/);
+  assert.equal(hdStatus(cutOff.state)[id["firewall"]], false);
+  assert.equal(hdFlags([...HD_FIREWALL, "sudo ufw allow 5432/tcp"])[id["firewall"]], false);
+  assert.equal(hdFlags([...HD_FIREWALL, "sudo ufw disable"])[id["firewall"]], false);
+  assert.equal(hdFlags(["sudo ufw allow OpenSSH", "sudo ufw allow 80/tcp", "sudo ufw --force enable"])[id["firewall"]], false);
+  assert.equal(hdFlags(HD_FIREWALL)[id["firewall"]], true);
+  // Verification run before the fixes does not count, and neither does a run that shows a failing baseline.
+  const early = run([...HD_VERIFY, ...HD_UPDATE, ...HD_ACCOUNTS, ...HD_SSH, ...HD_SERVICES, ...HD_FIREWALL, ...HD_CHECKLIST], hdStart()).state;
+  assert.equal(hdStatus(early)[id["verify"]], false);
+  assert.equal(hdStatus(run([...HD_ALL.filter((l) => !HD_VERIFY.includes(l))], hdStart()).state)[id["verify"]], false);
+  assert.equal(hdStatus(run([...HD_ALL, ...[]], hdStart()).state)[id["verify"]], true);
+  // Updates need apt update then upgrade.
+  assert.equal(hdFlags(["sudo apt update"])[id["update"]], false);
+  assert.equal(hdFlags(["sudo apt upgrade -y"])[id["update"]], false);
+  // The checklist has to be honest: no PASS for what is not done, and automatic updates are a FAIL.
+  const lines = (text: string) => `printf '${text}' > ~/baseline-checklist.txt`;
+  const base = "[PASS] No direct root login over SSH\\n[PASS] Only ports 22, 80 and 443 listening\\n[PASS] ufw on\\n[PASS] uid 0\\n";
+  assert.equal(hdFlags([lines(`${base}[FAIL] Automatic security updates not enabled\\n`)])[id["checklist"]], false, "SSH and ports are not fixed yet");
+  assert.equal(hdStatus(run([...HD_ALL.slice(0, -1), lines(`${base}[PASS] Automatic updates (unattended-upgrades)\\n`)], hdStart()).state)[id["checklist"]], false);
+  assert.equal(hdStatus(run([...HD_ALL.slice(0, -1), lines(`${base}[N/A] Automatic updates\\n`)], hdStart()).state)[id["checklist"]], false);
+  assert.equal(hdStatus(run([...HD_ALL.slice(0, -1), lines("[PASS] ssh\\n[PASS] ports\\n[FAIL] automatic updates\\n")], hdStart()).state)[id["checklist"]], false, "five lines are needed");
+  assert.equal(hdStatus(run([...HD_ALL.slice(0, -1), lines(`${base}[FAIL] Automatic security updates not enabled\\n`)], hdStart()).state)[id["checklist"]], true);
+});
+
+test("hardening: awk reads files with -F and conditions, and grep -r walks a folder", () => {
+  assert.equal(out("awk -F: '$3 == 0 {print $1}' /etc/passwd", hdStart()), "root\nbackup2\n");
+  assert.equal(out("awk -F: '$3 >= 1001 {print $1, $3}' /etc/passwd", hdStart()), "ravi 1001\ndana 1002\ndeploy 1003\n");
+  assert.equal(out("awk -F: '$1 ~ /^dep/ {print $6}' /etc/passwd", hdStart()), "/home/deploy\n");
+  assert.equal(out("awk -F: '{print $1}' /nope", hdStart()), "awk: fatal: cannot open file `/nope' for reading: No such file or directory\n");
+  assert.equal(out("echo 'a b c' | awk '{print $2}'"), "b\n");
+  assert.equal(out("sudo grep -r NOPASSWD /etc/sudoers.d", hdStart()), "/etc/sudoers.d/90-deploy:deploy ALL=(ALL) NOPASSWD: ALL\n");
+  assert.equal(out("sudo grep -rl NOPASSWD /etc/sudoers.d/", hdStart()), "/etc/sudoers.d/90-deploy\n");
+});

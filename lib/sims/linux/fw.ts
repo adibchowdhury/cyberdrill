@@ -20,7 +20,7 @@ export const MACHINES: Record<string, { ip: string; where: string }> = {
 const SESSION_FROM = "192.168.10.5";
 
 const SERVICES: Record<string, string> = { "22": "ssh", "80": "http", "443": "https", "3306": "mysql", "8080": "http-alt", "5432": "postgresql", "53": "domain" };
-const BY_NAME: Record<string, string> = { ssh: "22", http: "80", https: "443", mysql: "3306", domain: "53", postgresql: "5432", "http-alt": "8080" };
+const BY_NAME: Record<string, string> = { OpenSSH: "22", ssh: "22", http: "80", https: "443", mysql: "3306", domain: "53", postgresql: "5432", "http-alt": "8080" };
 
 const LISTENERS: FwState["listeners"] = [
   { proto: "tcp", addr: "0.0.0.0", port: 22, proc: "sshd", pid: 702 },

@@ -8,7 +8,7 @@ export const SOC_STATE_VERSION = 1;
 export type SocTab = "siem" | "alerts" | "packets" | "endpoint" | "firewall" | "ids" | "findings";
 export const SOC_TABS: SocTab[] = ["siem", "alerts", "packets", "endpoint", "firewall", "ids", "findings"];
 
-export type LogSource = "linux_auth" | "windows_security" | "firewall" | "proxy" | "dns" | "zeek_conn" | "zeek_ssl";
+export type LogSource = "linux_auth" | "windows_security" | "firewall" | "proxy" | "dns" | "zeek_conn" | "zeek_ssl" | "hr_app";
 
 export type LogEvent = {
   id: number;
