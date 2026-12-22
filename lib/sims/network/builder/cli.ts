@@ -3,9 +3,10 @@ import { fullPortName, isHost, isL3, portsOf, shortPort } from "./catalog";
 import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parseIp6, parsePrefix6, ping6, send6, sameNet6, networkOf6, slaacAddresses, ZONE } from "./ipv6";
 import type { Ping6Result } from "./ipv6";
 import { runAppCommand } from "./apps";
+import { globalSecurityLines, normaliseMac, portSecurityLines, refreshSecurity, releaseLease, renewLease, secOf, securityLogLines, showArpAcl, showArpInspection, showMacAddressTable, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface, showSnooping, showSnoopingBinding, showStormControl, windowsMac } from "./security";
 import { addressed, linkUp, nativeOf, operatingMode, pingResult, send } from "./sim";
 import { ALL_VLANS, formatVlanList, parseVlanList } from "./vlanlist";
-import { DEFAULT_PRIORITY, inStorm, isErrDisabled, logLines, showInconsistentPorts, showSpanningTree, showSpanningTreeSummary, showSpanningTreeVlan, stpAnalysis, vlansOf } from "./stp";
+import { DEFAULT_PRIORITY, inStorm, isErrDisabled, logLines, macOf, showInconsistentPorts, showSpanningTree, showSpanningTreeSummary, showSpanningTreeVlan, stpAnalysis, vlansOf } from "./stp";
 import type { Outcome, PingResult } from "./sim";
 import type { BDevice, BuilderState, CommandResult, Iface } from "./types";
 
@@ -31,6 +32,8 @@ export function prompt(device: BDevice) {
       return `${device.name}(config)#`;
     case "config-if":
       return `${device.name}(config-if${device.session.iface?.includes(",") ? "-range" : ""})#`;
+    case "config-arp-nac":
+      return `${device.name}(config-arp-nac)#`;
     default:
       return `${device.name}(config-vlan)#`;
   }
@@ -51,7 +54,9 @@ function ipconfig(state: BuilderState, device: BDevice, all: boolean) {
   const up = linkUp(state, { device: device.id, port: "Ethernet0" });
   const lines = ["", "Windows IP Configuration", "", ""];
   if (all) lines.push(`   Host Name . . . . . . . . . . . . : ${device.name}`, "");
+  const physical = all ? [`   Physical Address. . . . . . . . . : ${windowsMac(macOf(state, device))}`, `   DHCP Enabled. . . . . . . . . . . : ${device.dhcpClient ? "Yes" : "No"}`] : [];
   lines.push("Ethernet adapter Ethernet0:", "");
+  if (up) lines.push(...physical);
   if (!up) lines.push("   Media State . . . . . . . . . . . : Media disconnected", "   Connection-specific DNS Suffix  . :");
   else if (!nic || !parseIp(nic.ip)) lines.push("   Connection-specific DNS Suffix  . :", "   Autoconfiguration IPv4 Address. . : 169.254.113.9", "   Subnet Mask . . . . . . . . . . . : 255.255.0.0", "   Default Gateway . . . . . . . . . :");
   else lines.push("   Connection-specific DNS Suffix  . :", `   IPv4 Address. . . . . . . . . . . : ${nic.ip}`, `   Subnet Mask . . . . . . . . . . . : ${nic.mask}`, `   Default Gateway . . . . . . . . . : ${device.gateway}`);
@@ -186,6 +191,10 @@ export function runHost(state: BuilderState, device: BDevice, line: string): Com
   if (word === "hostname") return { state, output: `${device.name}\n`, code: 0 };
   if (word === "ipconfig") {
     const flag = (tokens[1] ?? "").toLowerCase();
+    if (flag === "/renew" || flag === "/release") {
+      const result = flag === "/renew" ? renewLease(state, device) : releaseLease(state, device);
+      return { ...result, state: result.state };
+    }
     if (flag && flag !== "/all") return { state, output: `\nError: unrecognized or incomplete command line.\n`, code: 1 };
     return { state, output: ipconfig(state, device, flag === "/all"), code: 0 };
   }
@@ -224,6 +233,9 @@ const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
   "<vlans>": (token) => (parseVlanList(token) !== null ? token : null),
   "<n>": (token) => (/^\d{1,4}$/.test(token) ? token : null),
   "<vlist>": (token) => (/^\d{1,4}([,-]\d{1,4})*$/.test(token) ? token : null),
+  "<mac>": (token) => normaliseMac(token),
+  "<dec>": (token) => (/^\d{1,3}(\.\d{1,2})?$/.test(token) && Number(token) <= 100 ? token : null),
+  "<word>": (token) => (/^[A-Za-z0-9-]+$/.test(token) ? token : null),
   "<name>": (token) => (/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(token) ? token : null),
   "<if>": (token) => token,
 };
@@ -248,6 +260,15 @@ function withIface(device: BDevice, ports: string, change: Partial<Iface>): BDev
   return { ...device, ifaces: { ...device.ifaces, [port]: { ...current, ...change } } };
 }
 
+/** Changes the interface settings of every port the session holds, each from its own current settings. */
+function mapIfaces(device: BDevice, change: (cfg: Iface) => Partial<Iface>): BDevice {
+  return device.session.iface!.split(",").reduce((next, port) => withIface(next, port, change(next.ifaces[port] ?? { ip: "", mask: "", shutdown: false, mode: "access", vlan: 1 })), device);
+}
+
+function withSec(device: BDevice, change: Partial<NonNullable<BDevice["sec"]>>): BDevice {
+  return { ...device, sec: { ...secOf(device), ...change } };
+}
+
 function setCost(device: BDevice, ports: string, vlan: string, value: number): BDevice {
   return ports.split(",").reduce((next, port) => withIface(next, port, { stpCost: { ...(next.ifaces[port]?.stpCost ?? {}), [vlan]: value } }), device);
 }
@@ -264,6 +285,7 @@ function renderConfig(device: BDevice): string {
   if (device.kind === "switch") {
     for (const [id, name] of Object.entries(device.vlans).sort((a, b) => Number(a[0]) - Number(b[0]))) if (id !== "1") lines.push(`vlan ${id}`, ` name ${name}`, "!");
   }
+  if (device.kind === "switch") lines.push(...globalSecurityLines(device));
   if (device.kind === "switch") {
     const stp = device.stp;
     if (stp?.mode) lines.push(`spanning-tree mode ${stp.mode}`);
@@ -292,6 +314,7 @@ function renderConfig(device: BDevice): string {
       if (cfg?.bpduguard === true) lines.push(" spanning-tree bpduguard enable");
       if (cfg?.bpduguard === false) lines.push(" spanning-tree bpduguard disable");
       if (cfg?.guardRoot) lines.push(" spanning-tree guard root");
+      lines.push(...portSecurityLines(cfg));
       for (const [vlan, value] of Object.entries(cfg?.stpCost ?? {})) lines.push(vlan === "*" ? ` spanning-tree cost ${value}` : ` spanning-tree vlan ${vlan} cost ${value}`);
     } else if (cfg && parseIp(cfg.ip) !== null) lines.push(` ip address ${cfg.ip} ${cfg.mask}`);
     else lines.push(" no ip address");
@@ -449,20 +472,23 @@ function nativeMismatches(state: BuilderState, device: BDevice) {
 }
 
 function showLogging(state: BuilderState, device: BDevice) {
-  return `${["Syslog logging: enabled (0 messages dropped, 0 flushes, 0 overruns)", "    Console logging: level debugging", "", "Log Buffer (8192 bytes):", "", ...nativeMismatches(state, device), ...logLines(state, device)].join("\n")}\n`;
+  return `${["Syslog logging: enabled (0 messages dropped, 0 flushes, 0 overruns)", "    Console logging: level debugging", "", "Log Buffer (8192 bytes):", "", ...nativeMismatches(state, device), ...logLines(state, device), ...securityLogLines(state, device)].join("\n")}\n`;
 }
 
 function showInterfacesStatus(state: BuilderState, device: BDevice, onlyErrDisabled = false) {
   if (onlyErrDisabled) {
     const rows = ["Port      Name               Status       Reason               Err-disabled Vlans"];
-    for (const port of portsOf("switch")) if (isErrDisabled(state, device.id, port)) rows.push(`${shortPort(port).padEnd(9)} ${"".padEnd(18)} ${"err-disabled".padEnd(12)} ${"bpduguard".padEnd(20)}`);
+    for (const port of portsOf("switch")) {
+      if (isErrDisabled(state, device.id, port)) rows.push(`${shortPort(port).padEnd(9)} ${"".padEnd(18)} ${"err-disabled".padEnd(12)} ${"bpduguard".padEnd(20)}`);
+      else if (device.ifaces[port]?.psecErr) rows.push(`${shortPort(port).padEnd(9)} ${"".padEnd(18)} ${"err-disabled".padEnd(12)} ${"psecure-violation".padEnd(20)}`);
+    }
     return `${rows.join("\n")}\n`;
   }
   const rows = ["Port      Status       Vlan       Duplex  Speed Type"];
   for (const port of portsOf("switch")) {
     const cfg = device.ifaces[port];
     const hasLink = linkUp(state, { device: device.id, port });
-    if (isErrDisabled(state, device.id, port)) {
+    if (isErrDisabled(state, device.id, port) || cfg?.psecErr) {
       rows.push(`${shortPort(port).padEnd(9)} ${"err-disabled".padEnd(12)} ${String(cfg?.mode === "trunk" ? "trunk" : cfg?.vlan ?? 1).padEnd(10)} auto   auto  10/100BaseTX`);
       continue;
     }
@@ -567,8 +593,8 @@ const patterns: Pattern[] = [
   { words: ["configure", "terminal"], modes: ["privileged"], run: (s, d) => ok(s, setSession(d, "config"), "Enter configuration commands, one per line.  End with CNTL/Z.\n") },
   { words: ["exit"], modes: ["user", "privileged"], run: (s) => ({ state: s, output: "", code: 0 }) },
   { words: ["exit"], modes: ["config"], run: (s, d) => ok(s, setSession(d, "privileged")) },
-  { words: ["exit"], modes: ["config-if", "config-vlan"], run: (s, d) => ok(s, setSession(d, "config")) },
-  { words: ["end"], modes: ["config", "config-if", "config-vlan"], run: (s, d) => ok(s, setSession(d, "privileged")) },
+  { words: ["exit"], modes: ["config-if", "config-vlan", "config-arp-nac"], run: (s, d) => ok(s, setSession(d, "config")) },
+  { words: ["end"], modes: ["config", "config-if", "config-vlan", "config-arp-nac"], run: (s, d) => ok(s, setSession(d, "privileged")) },
   { words: ["hostname", "<name>"], modes: ["config"], run: (s, d, a) => ok(s, { ...d, name: a[0] }) },
   { words: ["show", "running-config"], modes: ["privileged"], run: (s, d) => ({ state: s, output: `Building configuration...\n\nCurrent configuration:\n${renderConfig(d)}\n`, code: 0 }) },
   // routers and firewalls
@@ -589,7 +615,7 @@ const patterns: Pattern[] = [
     return ok(s, withIface(d, d.session.iface!, { ip: a[0], mask: a[1] }));
   } },
   { words: ["no", "ip", "address"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ip: "", mask: "" })) },
-  { words: ["shutdown"], modes: ["config-if"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { shutdown: true })) },
+  { words: ["shutdown"], modes: ["config-if"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { shutdown: true, psecErr: false })) },
   { words: ["no", "shutdown"], modes: ["config-if"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { shutdown: false })) },
   { words: ["ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => {
     if (d.routes.some((route) => route.network === a[0] && route.mask === a[1] && route.next === a[2])) return ok(s, d);
@@ -743,6 +769,104 @@ const patterns: Pattern[] = [
     const port = portFor(d, a[0]);
     return port ? { state: s, output: showInterface(s, d, port), code: 0 } : fail(s, "% Invalid input detected at '^' marker.\n");
   } },
+  // ---- layer 2 security (switches)
+  { words: ["switchport", "port-security"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => {
+    const refused = d.session.iface!.split(",").find((port) => (d.ifaces[port]?.mode ?? "access") !== "access");
+    if (refused) return fail(s, `Command rejected: ${refused} is ${d.ifaces[refused].mode === "trunk" ? "a trunk" : "a dynamic"} port.\n`);
+    return ok(s, mapIfaces(d, (cfg) => ({ psec: cfg.psec ?? { max: 1, violation: "shutdown", sticky: false, macs: [] } })));
+  } },
+  { words: ["no", "switchport", "port-security"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, mapIfaces(d, () => ({ psec: undefined, psecErr: false }))) },
+  { words: ["switchport", "port-security", "maximum", "<n>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    const value = Number(a[0]);
+    if (value < 1 || value > 4097) return fail(s, "% Invalid input detected at '^' marker.\n");
+    const bad = d.session.iface!.split(",").find((port) => !d.ifaces[port]?.psec);
+    if (bad) return fail(s, "% Port security is not enabled on this interface. Use switchport port-security first.\n");
+    const tooMany = d.session.iface!.split(",").find((port) => d.ifaces[port].psec!.macs.length > value);
+    if (tooMany) return fail(s, `% Cannot set the maximum below the ${d.ifaces[tooMany].psec!.macs.length} secured addresses already on ${tooMany}.\n`);
+    return ok(s, mapIfaces(d, (cfg) => ({ psec: { ...cfg.psec!, max: value } })));
+  } },
+  { words: ["switchport", "port-security", "violation", "<word>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    const mode = a[0].toLowerCase();
+    if (mode !== "protect" && mode !== "restrict" && mode !== "shutdown") return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (d.session.iface!.split(",").some((port) => !d.ifaces[port]?.psec)) return fail(s, "% Port security is not enabled on this interface. Use switchport port-security first.\n");
+    return ok(s, mapIfaces(d, (cfg) => ({ psec: { ...cfg.psec!, violation: mode } })));
+  } },
+  { words: ["switchport", "port-security", "mac-address", "sticky"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => {
+    if (d.session.iface!.split(",").some((port) => !d.ifaces[port]?.psec)) return fail(s, "% Port security is not enabled on this interface. Use switchport port-security first.\n");
+    return ok(s, mapIfaces(d, (cfg) => ({ psec: { ...cfg.psec!, sticky: true } })));
+  } },
+  { words: ["switchport", "port-security", "mac-address", "<mac>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    if (d.session.iface!.split(",").some((port) => !d.ifaces[port]?.psec)) return fail(s, "% Port security is not enabled on this interface. Use switchport port-security first.\n");
+    const mac = a[0].toLowerCase();
+    const full = d.session.iface!.split(",").find((port) => d.ifaces[port].psec!.macs.length >= d.ifaces[port].psec!.max && !d.ifaces[port].psec!.macs.some((item) => item.mac === mac));
+    if (full) return fail(s, "% Maximum number of secure MAC addresses reached on this interface. Raise the maximum first.\n");
+    return ok(s, mapIfaces(d, (cfg) => ({ psec: { ...cfg.psec!, macs: [...cfg.psec!.macs.filter((item) => item.mac !== mac), { mac, sticky: false }] } })));
+  } },
+  { words: ["no", "switchport", "port-security", "mac-address", "<mac>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => ok(s, mapIfaces(d, (cfg) => (cfg.psec ? { psec: { ...cfg.psec, macs: cfg.psec.macs.filter((item) => item.mac !== a[0].toLowerCase()) } } : {}))) },
+  { words: ["ip", "dhcp", "snooping"], modes: ["config"], kinds: ["switch"], run: (s, d) => ok(s, withSec(d, { snooping: true })) },
+  { words: ["no", "ip", "dhcp", "snooping"], modes: ["config"], kinds: ["switch"], run: (s, d) => ok(s, withSec(d, { snooping: false })) },
+  { words: ["ip", "dhcp", "snooping", "vlan", "<vlist>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const ids = vlanList(a[0]);
+    return ids ? ok(s, withSec(d, { snoopVlans: [...new Set([...secOf(d).snoopVlans, ...ids])].sort((x, y) => x - y) })) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["no", "ip", "dhcp", "snooping", "vlan", "<vlist>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const ids = vlanList(a[0]);
+    return ids ? ok(s, withSec(d, { snoopVlans: secOf(d).snoopVlans.filter((id) => !ids.includes(id)) })) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["ip", "dhcp", "snooping", "trust"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { dhcpTrust: true })) },
+  { words: ["no", "ip", "dhcp", "snooping", "trust"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { dhcpTrust: false })) },
+  { words: ["ip", "dhcp", "snooping", "limit", "rate", "<n>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    const value = Number(a[0]);
+    return value >= 1 && value <= 2048 ? ok(s, withIface(d, d.session.iface!, { dhcpRate: value })) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["ip", "arp", "inspection", "vlan", "<vlist>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const ids = vlanList(a[0]);
+    return ids ? ok(s, withSec(d, { daiVlans: [...new Set([...secOf(d).daiVlans, ...ids])].sort((x, y) => x - y) })) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["no", "ip", "arp", "inspection", "vlan", "<vlist>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const ids = vlanList(a[0]);
+    return ids ? ok(s, withSec(d, { daiVlans: secOf(d).daiVlans.filter((id) => !ids.includes(id)) })) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["ip", "arp", "inspection", "validate", "<word>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => ok(s, withSec(d, { validate: [a[0].toLowerCase()] })) },
+  { words: ["ip", "arp", "inspection", "validate", "<word>", "<word>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => ok(s, withSec(d, { validate: a.map((word) => word.toLowerCase()) })) },
+  { words: ["ip", "arp", "inspection", "validate", "<word>", "<word>", "<word>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => ok(s, withSec(d, { validate: a.map((word) => word.toLowerCase()) })) },
+  { words: ["ip", "arp", "inspection", "trust"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { arpTrust: true })) },
+  { words: ["no", "ip", "arp", "inspection", "trust"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { arpTrust: false })) },
+  { words: ["arp", "access-list", "<name>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const sec = secOf(d);
+    return ok(s, setSession(withSec(d, { arpAcls: { ...sec.arpAcls, [a[0]]: sec.arpAcls[a[0]] ?? [] } }), "config-arp-nac", a[0]));
+  } },
+  { words: ["permit", "ip", "host", "<ip>", "mac", "host", "<mac>"], modes: ["config-arp-nac"], kinds: ["switch"], run: (s, d, a) => {
+    const name = d.session.iface!;
+    const sec = secOf(d);
+    const entries = (sec.arpAcls[name] ?? []).filter((entry) => entry.ip !== a[0]);
+    return ok(s, withSec(d, { arpAcls: { ...sec.arpAcls, [name]: [...entries, { ip: a[0], mac: a[1].toLowerCase() }] } }));
+  } },
+  { words: ["ip", "arp", "inspection", "filter", "<name>", "vlan", "<vlist>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const ids = vlanList(a[1]);
+    const sec = secOf(d);
+    if (!ids) return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (!sec.arpAcls[a[0]]) return fail(s, `% ARP access list ${a[0]} does not exist. Create it with arp access-list ${a[0]} first.\n`);
+    return ok(s, withSec(d, { arpFilters: { ...sec.arpFilters, ...Object.fromEntries(ids.map((id) => [String(id), a[0]])) } }));
+  } },
+  { words: ["storm-control", "broadcast", "level", "<dec>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => ok(s, mapIfaces(d, (cfg) => ({ storm: { ...cfg.storm, broadcast: Number(a[0]) } }))) },
+  { words: ["storm-control", "multicast", "level", "<dec>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => ok(s, mapIfaces(d, (cfg) => ({ storm: { ...cfg.storm, multicast: Number(a[0]) } }))) },
+  { words: ["storm-control", "action", "<word>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    const action = a[0].toLowerCase();
+    return action === "shutdown" || action === "trap" ? ok(s, mapIfaces(d, (cfg) => ({ storm: { ...cfg.storm, action } }))) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["show", "port-security"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showPortSecurity(s, d), code: 0 }) },
+  { words: ["show", "port-security", "address"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showPortSecurityAddress(d), code: 0 }) },
+  { words: ["show", "port-security", "interface", "<if>"], modes: SHOW, kinds: ["switch"], run: (s, d, a) => {
+    const port = portFor(d, a[0]);
+    return port ? { state: s, output: showPortSecurityInterface(s, d, port), code: 0 } : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["show", "mac", "address-table"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showMacAddressTable(s, d), code: 0 }) },
+  { words: ["show", "ip", "dhcp", "snooping"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showSnooping(d), code: 0 }) },
+  { words: ["show", "ip", "dhcp", "snooping", "binding"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showSnoopingBinding(s, d), code: 0 }) },
+  { words: ["show", "ip", "arp", "inspection"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showArpInspection(d), code: 0 }) },
+  { words: ["show", "arp", "access-list"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showArpAcl(d, null), code: 0 }) },
+  { words: ["show", "storm-control"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showStormControl(d), code: 0 }) },
   { words: ["show", "processes", "cpu"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showProcessesCpu(s, d), code: 0 }) },
 ];
 
@@ -787,5 +911,7 @@ export function runDeviceCommand(state: BuilderState, id: string, line: string):
   if (!device) return { state, output: "", code: 1 };
   if (device.unmanaged) return { state, output: `${device.name} is an unmanaged switch. It has no command line and no spanning tree settings: it passes frames and BPDUs between its ports.\n`, code: 1 };
   const result = isHost(device.kind) ? runHost(state, device, line) : runIos(state, device, line);
-  return result;
+  // A switch reacts by itself: sticky ports learn what is behind them and a violation shuts the port.
+  const typing = !isHost(device.kind) && ["config", "config-if", "config-vlan", "config-arp-nac"].includes(result.state.devices.find((item) => item.id === id)?.session.mode ?? "user");
+  return { ...result, state: refreshSecurity(result.state, !typing) };
 }

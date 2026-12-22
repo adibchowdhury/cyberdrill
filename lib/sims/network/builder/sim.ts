@@ -1,6 +1,7 @@
 import { formatIp, networkOf, parseIp, prefixOf } from "../addressing";
 import { isHost, isL3, needsCable, portsOf } from "./catalog";
-import { inStorm, isErrDisabled, stpBlocks } from "./stp";
+import { arpPasses, deniedDevices } from "./security";
+import { inStorm, isErrDisabled, macOf, stpBlocks } from "./stp";
 import { parseVlanList } from "./vlanlist";
 import type { BDevice, BuilderState, Cable, Iface } from "./types";
 
@@ -57,7 +58,9 @@ export function linkUpRaw(state: BuilderState, end: End): boolean {
 export function linkUp(state: BuilderState, end: End): boolean {
   if (!linkUpRaw(state, end)) return false;
   const far = otherEnd(cableAt(state, end)!, end);
-  return !isErrDisabled(state, end.device, end.port) && !isErrDisabled(state, far.device, far.port);
+  // A port that port security shut down (err-disabled) carries no link until it is bounced.
+  const tripped = (at: End) => Boolean(getDevice(state, at.device)?.ifaces[at.port]?.psecErr);
+  return !isErrDisabled(state, end.device, end.port) && !isErrDisabled(state, far.device, far.port) && !tripped(end) && !tripped(far);
 }
 
 /** The native VLAN of a trunk port: the VLAN whose frames cross untagged. */
@@ -95,6 +98,8 @@ export function operatingMode(state: BuilderState, device: BDevice, port: string
 export function l2Peers(state: BuilderState, start: End): End[] {
   const found: End[] = [];
   if (!linkUp(state, start)) return found;
+  // A port in restrict or protect mode drops the frames of an address it does not allow.
+  if (deniedDevices(state).has(start.device)) return found;
   const first = otherEnd(cableAt(state, start)!, start);
   const firstDevice = getDevice(state, first.device)!;
   if (firstDevice.kind !== "switch") return [first];
@@ -118,7 +123,7 @@ export function l2Peers(state: BuilderState, start: End): End[] {
       const far = otherEnd(cableAt(state, here)!, here);
       const farDevice = getDevice(state, far.device)!;
       if (farDevice.kind !== "switch") {
-        if (!(far.device === start.device && far.port === start.port)) found.push(far);
+        if (!(far.device === start.device && far.port === start.port) && !deniedDevices(state).has(far.device)) found.push(far);
         continue;
       }
       const farCfg = ifaceOf(farDevice, far.port);
@@ -223,7 +228,15 @@ export function send(state: BuilderState, fromId: string, dst: number, ttl = 128
     if (step === 0) ctx.srcIp = via.ip;
     // ARP: the next hop must answer on the same broadcast domain.
     const peers = l2Peers(state, { device: at.id, port: via.port });
-    const neighbour = peers.map((end) => ({ end, device: getDevice(state, end.device)! })).find((item) => addressed(item.device).some((owner) => owner.port === item.end.port && owner.ip === nextIp));
+    // Who answers the ARP request: the owner of the address, or a spoofer claiming it. Dynamic ARP Inspection
+    // drops the request or an answer whose address and MAC the switch cannot vouch for.
+    const wanted = formatIp(nextIp);
+    const askerOk = arpPasses(state, { device: at.id, port: via.port }, formatIp(via.ip), macOf(state, at));
+    const claimants = peers
+      .map((end) => ({ end, device: getDevice(state, end.device)! }))
+      .filter((item) => item.device.spoofs === wanted || addressed(item.device).some((owner) => owner.port === item.end.port && owner.ip === nextIp))
+      .sort((x, y) => Number(y.device.spoofs === wanted) - Number(x.device.spoofs === wanted));
+    const neighbour = askerOk ? claimants.find((item) => arpPasses(state, item.end, wanted, macOf(state, item.device))) : undefined;
     if (!neighbour) {
       return { kind: "host-unreachable", at: at.name, atIp: formatIp(via.ip), hops };
     }

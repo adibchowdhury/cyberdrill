@@ -30,6 +30,18 @@ export type Iface = {
   nonegotiate?: boolean;
   /** Switch access ports: the voice VLAN an attached IP phone tags its traffic with. */
   voiceVlan?: number;
+  /** Switch access ports: port security. */
+  psec?: PortSecurity;
+  /** Switch ports: the port is err-disabled by a port security violation (cleared by `shutdown`). */
+  psecErr?: boolean;
+  /** Switch ports: `ip dhcp snooping trust`. */
+  dhcpTrust?: boolean;
+  /** Switch ports: `ip dhcp snooping limit rate`, packets per second. */
+  dhcpRate?: number;
+  /** Switch ports: `ip arp inspection trust`. */
+  arpTrust?: boolean;
+  /** Switch ports: `storm-control` levels in percent of the port's bandwidth, and the action. */
+  storm?: { broadcast?: number; multicast?: number; action?: "shutdown" | "trap" };
   /** Switch ports, spanning tree: `spanning-tree portfast` (explicit setting; unset follows the global default). */
   portfast?: boolean;
   /** Switch ports: `spanning-tree bpduguard enable` (explicit setting; unset follows the global default). */
@@ -39,6 +51,33 @@ export type Iface = {
   /** Switch ports: spanning tree path cost set by hand, by VLAN id; the key `*` applies to every VLAN. */
   stpCost?: Record<string, number>;
 };
+
+export type PortSecurity = {
+  max: number;
+  violation: "protect" | "restrict" | "shutdown";
+  /** `switchport port-security mac-address sticky`: learned addresses are kept in the configuration. */
+  sticky: boolean;
+  /** Secured addresses, static (typed in) or sticky (learned). */
+  macs: { mac: string; sticky: boolean }[];
+};
+
+/** Layer 2 security settings of a managed switch: DHCP snooping and Dynamic ARP Inspection. */
+export type SwitchSecurity = {
+  snooping: boolean;
+  snoopVlans: number[];
+  daiVlans: number[];
+  /** ARP access lists by name: the IP and MAC pairs of hosts with static addresses. */
+  arpAcls: Record<string, { ip: string; mac: string }[]>;
+  /** `ip arp inspection filter <acl> vlan <id>`: the ARP ACL checked first for a VLAN. */
+  arpFilters: Record<string, string>;
+  validate?: string[];
+};
+
+/** A DHCP server a host or router offers leases from. `rogue` is a device nobody authorised. */
+export type DhcpServer = { gateway: string; mask: string; pool: string[]; rogue?: boolean };
+
+/** A host's DHCP lease: who gave it, and whether the switch's snooping table recorded it. */
+export type DhcpLease = { server: string; bound: boolean };
 
 /** Spanning tree settings of a managed switch. Anything unset is the Cisco default. */
 export type StpConfig = {
@@ -71,7 +110,7 @@ export type HostApp = {
   trustsIntermediate?: boolean;
 };
 
-export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan";
+export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan" | "config-arp-nac";
 // A session on an `interface range` keeps its ports in `session.iface`, joined with commas.
 
 export type BDevice = {
@@ -98,6 +137,16 @@ export type BDevice = {
   mac?: string;
   /** Switches: spanning tree settings. */
   stp?: StpConfig;
+  /** Switches: DHCP snooping and Dynamic ARP Inspection. */
+  sec?: SwitchSecurity;
+  /** Hosts that ask for an address with DHCP (`ipconfig /renew`). */
+  dhcpClient?: boolean;
+  /** Hosts: the lease this host holds. */
+  lease?: DhcpLease;
+  /** Routers and servers that hand out leases. */
+  dhcpServer?: DhcpServer;
+  /** A host that answers ARP requests for an address that is not its own (an ARP spoofer), as `10.20.0.1`. */
+  spoofs?: string;
   /** An unmanaged switch: no command line, no VLANs, and it passes spanning tree messages along. */
   unmanaged?: boolean;
   /** True for devices the scenario places that the learner cannot remove. */
