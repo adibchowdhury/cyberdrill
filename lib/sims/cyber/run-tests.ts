@@ -7,6 +7,7 @@ import "./soc/five-questions-tests";
 import "./soc/flood-shop-tests";
 import "./soc/hr-onboarding-tests";
 import "./soc/failed-logons-tests";
+import "./soc/threat-report-tests";
 import "./soc/zeek-tests";
 import "./soc/ids-tests";
 import "./lab/tests";
