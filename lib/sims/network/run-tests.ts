@@ -10,6 +10,7 @@ import "./builder/run-security-tests";
 import "./builder/run-lag-tests";
 import "./builder/run-dynroute-tests";
 import "./builder/run-ospf-tests";
+import "./builder/run-bgp-tests";
 import "./builder/run-eigrp-tests";
 import "./builder/run-firewall-tests";
 import "./builder/run-intervlan-tests";

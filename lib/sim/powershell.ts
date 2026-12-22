@@ -7,11 +7,13 @@ import { defenderBlockedMessage, defenderStatement } from "./defender";
 import { hardeningStatement } from "./hardening";
 import { forestStatement } from "./forest";
 import { fwStatement } from "./fw";
+import { alStatement } from "./applocker";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
 import { pkiStatement } from "./pki";
 import { adcsStatement } from "./adcs";
+import { hybridStatement } from "./hybrid";
 import { hyperVStatement } from "./hyperv";
 import { clusterStatement } from "./cluster";
 import { iscsiStatement, syncIscsi } from "./iscsi";
@@ -322,6 +324,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
     const imaged = deployStatement(state, statement);
     if (imaged) return { state: imaged.state, cwd: ctx.cwd, lines: imaged.lines, actions: [] };
   }
+  if (state.hybrid) {
+    const synced = hybridStatement(state, statement);
+    if (synced) return { state: synced.state, cwd: ctx.cwd, lines: synced.lines, actions: [] };
+  }
   if (state.adcs) {
     const hardened = adcsStatement(state, statement, ctx.now.toISOString(), ctx.cwd);
     if (hardened) return { state: hardened.state, cwd: ctx.cwd, lines: hardened.lines, actions: [], confirm: hardened.confirm };
@@ -357,6 +363,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.wsus) {
     const updated = wsusStatement(state, statement, ctx.now.toISOString(), ctx.cwd);
     if (updated) return { state: updated.state, cwd: ctx.cwd, lines: updated.lines, actions: [] };
+  }
+  if (state.applocker) {
+    const locked = alStatement(state, statement);
+    if (locked) return { state: locked.state, cwd: ctx.cwd, lines: locked.lines, actions: [] };
   }
   if (state.fw) {
     const walled = fwStatement(state, statement);

@@ -5,6 +5,7 @@ import "./soc/capture-tests";
 import "./soc/macro-tests";
 import "./soc/five-questions-tests";
 import "./soc/flood-shop-tests";
+import "./soc/failed-logons-tests";
 import "./soc/zeek-tests";
 import "./soc/ids-tests";
 import "./lab/tests";
