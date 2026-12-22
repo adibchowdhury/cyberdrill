@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-22T16:58:48Z
-updated: 2026-12-22T17:02:00Z
-finished: 2026-12-22T17:02:00Z
-task: Merged #1460
+started: 2026-12-22T17:58:51Z
+updated: 2026-12-22T17:59:06Z
+finished: 2026-12-22T17:59:06Z
+task: Manager run, nothing merged
 
-- 2026-12-22T17:02:00Z Merged #1460; report written
+- 2026-12-22T17:59:06Z Nothing merged; #1461 held (unticked checklist box); report updated
