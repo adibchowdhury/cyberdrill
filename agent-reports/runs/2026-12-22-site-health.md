@@ -128,3 +128,14 @@ finished: 2026-12-22T11:59:20Z
 
 ## For the owner
 - Allow hacklynx.com and www.hacklynx.com in this routine's network settings (mail already open).
+
+# [site-health] 2026-12-22 did work
+health: amber - main CI green (Vercel success), but the live site could not be checked (1 GET refused by the proxy with 403, host not allowed)
+started: 2026-12-22T12:56:07Z
+finished: 2026-12-22T12:57:24Z
+- main (cd5795389): "Lint, test and build" and Vercel status success. npm run lint clean; npm audit (prod): 0 vulnerabilities. No open [site-health] pull request; no new request to me.
+- Live site: 1 GET tried, refused; stopped there.
+- No pull request: nothing to fix.
+
+## For the owner
+- Allow hacklynx.com and www.hacklynx.com in this routine's network settings (mail already open).
