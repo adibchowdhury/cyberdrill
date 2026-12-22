@@ -6991,3 +6991,154 @@ test("VMware: a learner completing the whole project finishes every task and kee
   assert.deepEqual(Object.values(vmTasks(reloaded)), Array(7).fill(true));
   assert.match(vmRun(reloaded, "Get-VM").text, /sql01\s+PoweredOn/);
 });
+
+// ---------------------------------------------------------------- Forest recovery project (module 46)
+
+const FOREST_PROJECT = ["windows-administration", "enterprise-infrastructure", "active-directory-forest-recovery", "recover-the-forest-after-ransomware"] as const;
+const FOREST_DN = (name: string) => `CN=${name},CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=contoso,DC=com`;
+const FOREST_SECRET = "(ConvertTo-SecureString -AsPlainText (New-Guid).Guid -Force)";
+
+function forestSteps(state: MachineState, steps: { shell: "ps" | "cmd"; line: string }[]) {
+  return steps.reduce((current, step) => run(current, step.shell, step.line).state, state);
+}
+
+const FOREST_ISOLATE = { shell: "ps" as const, line: "Disable-NetAdapter -Name Ethernet -Confirm:$false" };
+const FOREST_RESTORE = [
+  { shell: "cmd" as const, line: "wbadmin start systemstaterecovery -version:12/09/2026-02:00 -machine:DC02 -quiet" },
+  { shell: "cmd" as const, line: "wbadmin start systemstaterecovery -version:12/09/2026-02:00 -machine:EMEA-DC02 -quiet" },
+];
+const FOREST_ROLES = [
+  { shell: "ps" as const, line: "Move-ADDirectoryServerOperationMasterRole -Identity DC02 -OperationMasterRole 0,1,2,3,4 -Force" },
+  { shell: "ps" as const, line: "Move-ADDirectoryServerOperationMasterRole -Identity EMEA-DC02 -OperationMasterRole 0,1,2 -Force" },
+];
+const FOREST_CLEAN = ["DC01", "DC03", "EMEA-DC01", "EMEA-DC03"].map((name) => ({ shell: "ps" as const, line: `Remove-ADObject -Identity "${FOREST_DN(name)}" -Recursive -Confirm:$false` }));
+const FOREST_RESET = [
+  { shell: "ps" as const, line: `Set-ADAccountPassword -Identity krbtgt -Reset -NewPassword ${FOREST_SECRET}` },
+  { shell: "ps" as const, line: `Set-ADAccountPassword -Identity krbtgt -Reset -NewPassword ${FOREST_SECRET} -Server EMEA-DC02` },
+];
+const FOREST_WAIT = { shell: "ps" as const, line: "Start-Sleep -Seconds 36000" };
+const FOREST_BOOK = {
+  shell: "ps" as const,
+  line: "Set-Content -Path C:\\Recovery\\runbook.txt -Value 'Isolated the host first. Restore of both domains took 40 minutes. Seize of the five roles took 5 minutes. krbtgt reset twice per domain took 10 hours.'",
+};
+
+function forestTasks(state: MachineState) {
+  const project = findSimProject(...FOREST_PROJECT)!;
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+test("forest recovery project is registered and starts with nothing done", () => {
+  const project = findSimProject(...FOREST_PROJECT)!;
+  assert.ok(project);
+  const state = project.machine.create();
+  assert.equal(state.hostname, "DC02");
+  assert.deepEqual(Object.values(forestTasks(state)), [false, false, false, false, false]);
+  assert.match(run(state, "ps", "Get-NetAdapter").text, /Ethernet\s+Microsoft Hyper-V Network Adapter\s+5\s+Up/);
+});
+
+test("forest recovery: nothing in the directory answers before a restore", () => {
+  const state = findSimProject(...FOREST_PROJECT)!.machine.create();
+  assert.match(run(state, "ps", "Get-ADDomainController -Filter *").text, /Unable to find a default server with Active Directory Web Services running/);
+  assert.match(run(state, "cmd", "netdom query fsmo").text, /could not be contacted/);
+  assert.match(run(state, "ps", "Move-ADDirectoryServerOperationMasterRole -Identity DC02 -OperationMasterRole 0 -Force").text, /Unable to find a default server/);
+  assert.match(run(state, "ps", "Get-ADUser krbtgt -Properties PasswordLastSet").text, /Unable to find a default server/);
+});
+
+test("forest recovery: wbadmin lists the backups and rejects an unknown version", () => {
+  const state = findSimProject(...FOREST_PROJECT)!.machine.create();
+  const versions = run(state, "cmd", "wbadmin get versions").text;
+  assert.match(versions, /Version identifier: 12\/18\/2026-02:00/);
+  assert.match(versions, /Version identifier: 12\/09\/2026-02:00/);
+  assert.match(versions, /Version identifier: 11\/11\/2026-02:00/);
+  assert.match(run(state, "cmd", "wbadmin start systemstaterecovery -version:01/01/2020-02:00 -quiet").text, /version identifier .* is not valid/);
+});
+
+test("forest recovery: restoring on the production network or from the infected backup does not count", () => {
+  const start = findSimProject(...FOREST_PROJECT)!.machine.create();
+  const connected = forestSteps(start, FOREST_RESTORE);
+  assert.equal(forestTasks(connected).restore, false);
+  const infected = forestSteps(start, [FOREST_ISOLATE, ...FOREST_RESTORE.map((step) => ({ ...step, line: step.line.replace("12/09/2026", "12/18/2026") }))]);
+  assert.equal(forestTasks(infected).restore, false);
+  const half = forestSteps(start, [FOREST_ISOLATE, FOREST_RESTORE[0]]);
+  assert.equal(forestTasks(half).restore, false);
+  // Restoring again from a clean backup with the adapter off fixes it.
+  const fixed = forestSteps(connected, [FOREST_ISOLATE, ...FOREST_RESTORE]);
+  assert.equal(forestTasks(fixed).restore, true);
+  // The older clean backup is also acceptable.
+  const older = forestSteps(start, [FOREST_ISOLATE, ...FOREST_RESTORE.map((step) => ({ ...step, line: step.line.replace("12/09/2026-02:00", "11/11/2026-02:00") }))]);
+  assert.equal(forestTasks(older).restore, true);
+});
+
+test("forest recovery: roles are seized only with -Force, only on a restored domain controller and only in the right domain", () => {
+  const start = findSimProject(...FOREST_PROJECT)!.machine.create();
+  const restored = forestSteps(start, [FOREST_ISOLATE, ...FOREST_RESTORE]);
+  assert.match(run(restored, "cmd", "netdom query fsmo").text, /Schema master\s+DC01\.contoso\.com/);
+  const transfer = run(restored, "ps", "Move-ADDirectoryServerOperationMasterRole -Identity DC02 -OperationMasterRole 0,1,2,3,4");
+  assert.match(transfer.text, /cannot be transferred\. Seize it with -Force/);
+  assert.equal(forestTasks(transfer.state).roles, false);
+  const child = run(restored, "ps", "Move-ADDirectoryServerOperationMasterRole -Identity EMEA-DC02 -OperationMasterRole 3 -Force");
+  assert.match(child.text, /exists only in the forest root domain/);
+  const dead = run(restored, "ps", "Move-ADDirectoryServerOperationMasterRole -Identity DC01 -OperationMasterRole 0 -Force");
+  assert.match(dead.text, /not a working domain controller/);
+  const onlyRoot = forestSteps(restored, [FOREST_ROLES[0]]);
+  assert.equal(forestTasks(onlyRoot).roles, false);
+  const seized = forestSteps(restored, FOREST_ROLES);
+  assert.equal(forestTasks(seized).roles, true);
+  assert.match(run(seized, "cmd", "netdom query fsmo").text, /Schema master\s+DC02\.contoso\.com/);
+  assert.match(run(seized, "cmd", "netdom query fsmo /domain:emea.contoso.com").text, /PDC\s+EMEA-DC02\.emea\.contoso\.com/);
+});
+
+test("forest recovery: metadata cleanup needs -Recursive, spares the restored controller and removes only the dead ones", () => {
+  const restored = forestSteps(findSimProject(...FOREST_PROJECT)!.machine.create(), [FOREST_ISOLATE, ...FOREST_RESTORE]);
+  assert.match(run(restored, "ps", `Remove-ADObject -Identity "${FOREST_DN("DC01")}" -Confirm:$false`).text, /only on a leaf object/);
+  assert.match(run(restored, "ps", `Remove-ADObject -Identity "${FOREST_DN("DC02")}" -Recursive -Confirm:$false`).text, /still in use/);
+  assert.match(run(restored, "ps", `Remove-ADObject -Identity "${FOREST_DN("DC99")}" -Recursive -Confirm:$false`).text, /Cannot find an object/);
+  assert.match(run(restored, "ps", "Get-ADDomainController -Filter *").text, /DC01[\s\S]*DC02[\s\S]*DC03/);
+  const three = forestSteps(restored, FOREST_CLEAN.slice(0, 3));
+  assert.equal(forestTasks(three).metadata, false);
+  const cleaned = forestSteps(restored, FOREST_CLEAN);
+  assert.equal(forestTasks(cleaned).metadata, true);
+  const listing = run(cleaned, "ps", "Get-ADDomainController -Filter * | Select-Object Name, Domain").text;
+  assert.match(listing, /DC02\s+contoso\.com/);
+  assert.equal(/DC01|DC03/.test(listing), false);
+});
+
+test("forest recovery: krbtgt needs two resets per domain with the ticket-lifetime wait between them", () => {
+  const restored = forestSteps(findSimProject(...FOREST_PROJECT)!.machine.create(), [FOREST_ISOLATE, ...FOREST_RESTORE]);
+  assert.match(run(restored, "ps", "Get-ADUser krbtgt -Properties PasswordLastSet").text, /krbtgt/);
+  assert.match(run(restored, "ps", "Get-ADUser krbtgt -Server EMEA-DC02 -Properties PasswordLastSet | Select-Object Name, PasswordLastSet").text, /3\/14\/2024 9:12:08 AM/);
+  assert.match(run(restored, "ps", "Set-ADAccountPassword -Identity krbtgt -Reset").text, /missing mandatory parameters: NewPassword/);
+  // One reset in each domain is not enough.
+  const once = forestSteps(restored, FOREST_RESET);
+  assert.equal(forestTasks(once).krbtgt, false);
+  assert.notEqual(run(once, "ps", "Get-ADUser krbtgt -Properties PasswordLastSet").text.includes("3/14/2024"), true);
+  // Two resets in a row, no wait: done too fast.
+  const rushed = forestSteps(restored, [...FOREST_RESET, ...FOREST_RESET]);
+  assert.equal(forestTasks(rushed).krbtgt, false);
+  // A short wait is still too soon.
+  const short = forestSteps(restored, [...FOREST_RESET, { shell: "ps", line: "Start-Sleep -Seconds 600" }, ...FOREST_RESET]);
+  assert.equal(forestTasks(short).krbtgt, false);
+  // Only the root domain, waited properly.
+  const rootOnly = forestSteps(restored, [FOREST_RESET[0], FOREST_WAIT, FOREST_RESET[0]]);
+  assert.equal(forestTasks(rootOnly).krbtgt, false);
+  const proper = forestSteps(restored, [...FOREST_RESET, FOREST_WAIT, ...FOREST_RESET]);
+  assert.equal(forestTasks(proper).krbtgt, true);
+});
+
+test("forest recovery: the runbook must name the steps and give times", () => {
+  const start = findSimProject(...FOREST_PROJECT)!.machine.create();
+  assert.match(run(start, "ps", "Get-Content C:\\Recovery\\plan-draft.txt").text, /onto the production network/);
+  assert.equal(forestTasks(start).runbook, false);
+  const vague = forestSteps(start, [{ shell: "ps", line: "Set-Content C:\\Recovery\\runbook.txt -Value 'We recovered the forest.'" }]);
+  assert.equal(forestTasks(vague).runbook, false);
+  assert.equal(forestTasks(forestSteps(start, [FOREST_BOOK])).runbook, true);
+});
+
+test("forest recovery: a learner completing every part finishes the project and keeps it after a reload", () => {
+  const start = findSimProject(...FOREST_PROJECT)!.machine.create();
+  const done = forestSteps(start, [FOREST_ISOLATE, ...FOREST_RESTORE, ...FOREST_ROLES, ...FOREST_CLEAN, ...FOREST_RESET, FOREST_WAIT, ...FOREST_RESET, FOREST_BOOK]);
+  assert.deepEqual(Object.values(forestTasks(done)), [true, true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(forestTasks(reloaded)), [true, true, true, true, true]);
+  assert.match(run(reloaded, "ps", "Get-NetAdapter").text, /Disabled/);
+});
