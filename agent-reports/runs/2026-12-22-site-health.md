@@ -38,3 +38,15 @@ finished: 2026-12-22T04:07:32Z
 health: green. main shows no failed checks; the rebuild replaces the live-site checks, so the live site was not visited this run.
 - N-H26 Network module 26 (Advanced OSPF): PR #1420, branch agent/site-health/sprint-N-H26. Hands-on OSPF areas project; added area types, area range, authentication, redistribute static and show ip ospf database to the network builder.
 - Nothing went wrong. Not modelled: HMAC-SHA key chains, summary-address, virtual links (listed in the PR).
+
+# [site-health] 2026-12-22 did work
+health: amber - main CI green and npm audit clean, but the live site could not be checked (this session's network settings block hacklynx.com)
+started: 2026-12-22T04:56:07Z
+finished: 2026-12-22T04:56:50Z
+- main status success; npm audit 0 vulnerabilities.
+- Live site: all GET requests to hacklynx.com were refused by the agent proxy (HTTP 403, host not allowed), so no status, header or certificate checks were made.
+- Weekly dependency update (Monday, Central): only three.js and @types/three 0.187 to 0.188 are outdated within range. In 0.x that can break, and it touches the 3D workplace, which needs a human look, so I left it. Majors left alone: eslint 10, typescript 7, @types/node 26.
+- Open requests to me (webgl constants licence, diagram e2e 375px timeouts) not started this run; no pull request.
+
+## For the owner
+- Allow hacklynx.com (and www) in this routine's environment network settings so the live site can be checked.
