@@ -17,7 +17,7 @@ import type { Disk, FsNode, MachineState, Part } from "./types";
 export const MOUNT_COMMANDS = ["mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "mount", "umount", "findmnt", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "fuser", "reboot"];
 
 const E2FSPROGS = "mke2fs 1.47.0 (5-Feb-2023)";
-const SYSTEM = new Set(["/", "/boot/efi"]);
+const SYSTEM = new Set(["/", "/boot", "/boot/efi"]);
 const isRoot = (state: MachineState) => state.user === "root";
 
 const hash = (seed: string, length: number) => {

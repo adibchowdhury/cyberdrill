@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createMachine, pressKey, prompt, runCommand } from "./engine";
 import { renderEditor } from "./editor";
 import { parseLinux, serializeLinux } from "./persistence";
+import { initrdGood, installedKernels } from "./kernelboot";
 import { findLinuxProject, linuxProjects, startingMachine } from "./projects";
 import { FAILED_LOGINS } from "./projects/investigate-failed-logins-and-control-log-growth";
 import type { MachineState } from "./types";
@@ -4552,5 +4553,120 @@ test("firewall: the common mistakes do not pass", () => {
   // The notes must name the admin network.
   assert.equal(fwStatus(run(["echo 'opened 22, 80 and 443' > CHG-3030-notes.txt"], fwStart()).state)[10], false);
 });
+
+// ---- kernel crash and boot project (INC-3224) -------------------------------------------------------
+const kbP = findLinuxProject("linux-administration", "kernel-crash-and-boot-debugging", "capture-evidence-from-a-server-that-will-not-boot-after-patching");
+const kbStart = () => startingMachine(kbP);
+const kbStatus = (state: MachineState) => kbP!.tasks.map((task) => task.check(state));
+const KB_NEW = "6.8.0-49-generic";
+const KB_LOOK = ["sudo journalctl -k -b -1", "df -h /boot", "ls -l /boot"];
+const KB_ROOM = ["sudo apt autoremove --purge -y"];
+const KB_REBUILD = [`sudo update-initramfs -u -k ${KB_NEW}`, `lsinitramfs /boot/initrd.img-${KB_NEW} | grep virtio_blk`];
+const KB_SYSCTL = ["echo 'kernel.panic_on_oops = 1' | sudo tee /etc/sysctl.d/90-crash.conf", "echo 'kernel.panic = 30' | sudo tee -a /etc/sysctl.d/90-crash.conf", "sudo sysctl --system"];
+const KB_KDUMP = ["sudo apt install -y linux-crashdump"];
+const KB_END = ["sudo reboot", "uname -r", "cat /proc/cmdline", "sudo kdump-config show"];
+const KB_ALL = [...KB_LOOK, ...KB_ROOM, ...KB_REBUILD, ...KB_SYSCTL, ...KB_KDUMP, ...KB_END];
+
+test("kernel project: app02 starts on the old kernel with a full /boot and a damaged new image", () => {
+  assert.ok(kbP);
+  assert.deepEqual(kbStatus(kbStart()), [false, false, false, false, false, false, false, false]);
+  assert.equal(kbStart().hostname, "app02");
+  assert.equal(out("uname -r", kbStart()), "6.8.0-45-generic\n");
+  assert.match(out("df -h /boot", kbStart()), /\/dev\/sda3 +\d+M +\d+M +[0-3]\.\dM +100% \/boot/);
+  assert.match(out("lsblk", kbStart()), /sda3 .* \/boot/);
+  const listing = out("ls -l /boot", kbStart());
+  assert.match(listing, / 1100000 .*initrd\.img-6\.8\.0-49-generic\n/);
+  assert.match(listing, /initrd\.img-6\.8\.0-45-generic/);
+  assert.match(out("cat /proc/cmdline", kbStart()), /^BOOT_IMAGE=\/boot\/vmlinuz-6\.8\.0-45-generic root=UUID=\S+ ro quiet splash\n$/);
+  assert.equal(out("cat /proc/sys/kernel/panic_on_oops", kbStart()), "0\n");
+  assert.match(out("sudo journalctl -k -b -1", kbStart()), /Initramfs unpacking failed: Decoding failed/);
+  assert.match(out("sudo journalctl -k -b -1", kbStart()), /Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block\(0,0\)/);
+  assert.match(out("lsinitramfs /boot/initrd.img-6.8.0-49-generic", kbStart()), /^kernel\n/);
+  assert.equal(run([`lsinitramfs /boot/initrd.img-${KB_NEW}`], kbStart()).code, 1);
+  assert.match(out(`lsinitramfs /boot/initrd.img-6.8.0-45-generic`, kbStart()), /virtio_blk\.ko\.zst/);
+});
+
+test("kernel project: a rebuild on a full /boot fails and changes nothing", () => {
+  const tried = run([`sudo update-initramfs -u -k ${KB_NEW}`], kbStart());
+  assert.equal(tried.code, 1);
+  assert.match(tried.out, /No space left on device/);
+  assert.match(tried.out, /update-initramfs: failed for \/boot\/initrd\.img-6\.8\.0-49-generic with 1\./);
+  assert.equal(kbStatus(tried.state)[3], false);
+  assert.equal(out("sudo update-initramfs -u -k 6.8.0-99-generic", kbStart()), "update-initramfs: Unable to find /boot/vmlinuz-6.8.0-99-generic\n");
+  assert.equal(out(`update-initramfs -u -k ${KB_NEW}`, kbStart()), "update-initramfs: You need to be root to run this program.\n");
+});
+
+test("kernel project: removing old kernels with apt makes room and keeps the two that matter", () => {
+  const removed = run(["sudo apt remove -y linux-image-6.8.0-31-generic linux-modules-6.8.0-31-generic"], kbStart());
+  assert.equal(removed.code, 0);
+  assert.match(removed.out, /Removing linux-image-6\.8\.0-31-generic/);
+  assert.equal(removed.state.nodes["/boot/vmlinuz-6.8.0-31-generic"], undefined);
+  assert.ok(removed.state.nodes["/boot/vmlinuz-6.8.0-45-generic"]);
+  assert.equal(kbStatus(removed.state)[2], true);
+  // One kernel frees about 88 MB, enough for the rebuild.
+  const rebuilt = run([`sudo update-initramfs -u -k ${KB_NEW}`], removed.state);
+  assert.equal(rebuilt.code, 0);
+  assert.match(rebuilt.out, /update-initramfs: Generating \/boot\/initrd\.img-6\.8\.0-49-generic/);
+  assert.match(out(`ls -l /boot/initrd.img-${KB_NEW}`, rebuilt.state), / 66000000 .*initrd\.img-6\.8\.0-49-generic/);
+  const auto = run(["sudo apt autoremove --purge -y"], kbStart());
+  assert.deepEqual(installedKernels(auto.state), ["6.8.0-45-generic", "6.8.0-49-generic"]);
+  assert.equal(run(["apt autoremove -y"], kbStart()).code, 100);
+  // The running kernel cannot be removed.
+  const running = run(["sudo apt remove -y linux-image-6.8.0-45-generic"], kbStart());
+  assert.equal(running.code, 100);
+  assert.ok(running.state.nodes["/boot/vmlinuz-6.8.0-45-generic"]);
+});
+
+test("kernel project: a learner who reads the evidence, fixes the image, sets kdump and reboots completes it", () => {
+  const done = run(KB_ALL, kbStart());
+  assert.deepEqual(kbStatus(done.state), [true, true, true, true, true, true, true, true]);
+  assert.equal(out("uname -r", done.state), "6.8.0-49-generic\n");
+  assert.match(out("uname -a", done.state), /^Linux app02 6\.8\.0-49-generic #49-Ubuntu /);
+  assert.match(out("cat /proc/cmdline", done.state), /vmlinuz-6\.8\.0-49-generic .* crashkernel=2G-4G:320M/);
+  assert.match(out("sudo kdump-config show", done.state), /current state: +ready to kdump/);
+  assert.equal(out("cat /proc/sys/kernel/panic", done.state), "30\n");
+  assert.equal(out("sysctl kernel.panic_on_oops", done.state), "kernel.panic_on_oops = 1\n");
+  assert.deepEqual(done.state.kb!.boots.map((b) => `${b.kernel}:${b.ok}`).slice(-1), [`${KB_NEW}:true`]);
+  const restored = parseLinux(serializeLinux(done.state));
+  assert.ok(restored);
+  assert.deepEqual(kbStatus(restored), [true, true, true, true, true, true, true, true]);
+});
+
+test("kernel project: the common mistakes do not pass", () => {
+  // Rebooting without fixing falls back to the old kernel, and the new one is not proven.
+  const unfixed = run(["sudo reboot"], kbStart());
+  assert.match(unfixed.out, /Kernel panic - not syncing: VFS: Unable to mount root fs/);
+  assert.match(unfixed.out, /app02 is back up on 6\.8\.0-45-generic/);
+  assert.equal(out("uname -r", unfixed.state), "6.8.0-45-generic\n");
+  assert.equal(kbStatus(unfixed.state)[7], false);
+  // Rebuilding the running kernel's image (no -k) leaves the new one broken and overwrites the working one.
+  const wrong = run([...KB_LOOK, ...KB_ROOM, "sudo update-initramfs -u"], kbStart()).state;
+  assert.equal(kbStatus(wrong)[3], false);
+  assert.equal(initrdGood(wrong, KB_NEW), false);
+  // Removing the new kernel (instead of fixing it) fails the room check and the reboot.
+  const dropped = run([...KB_LOOK, "sudo apt remove -y linux-image-6.8.0-49-generic", "sudo apt autoremove --purge -y"], kbStart()).state;
+  assert.equal(kbStatus(dropped)[2], false);
+  assert.equal(kbStatus(dropped)[3], false);
+  // Removing a different kernel's files by hand with rm also makes room, but the old fallback must stay.
+  const stripped = run([...KB_LOOK, "sudo rm /boot/*-6.8.0-45-generic", "sudo rm /boot/*-6.8.0-31-generic"], kbStart()).state;
+  assert.equal(kbStatus(stripped)[2], false);
+  // A runtime sysctl is not saved: it does not count, and a reboot drops it.
+  const runtime = run(["sudo sysctl -w kernel.panic_on_oops=1", "sudo sysctl -w kernel.panic=30"], kbStart()).state;
+  assert.equal(kbStatus(runtime)[5], false);
+  assert.equal(out("sysctl kernel.panic", runtime), "kernel.panic = 30\n");
+  assert.equal(out("sysctl kernel.panic", run(["sudo reboot"], runtime).state), "kernel.panic = 0\n");
+  // kdump needs the reboot before it is ready, and every step has to happen after it.
+  const early = run([...KB_LOOK, ...KB_ROOM, ...KB_REBUILD, ...KB_SYSCTL, ...KB_KDUMP, "sudo kdump-config show", "cat /proc/cmdline", "uname -r"], kbStart()).state;
+  assert.match(out("sudo kdump-config show", early), /Not ready to kdump/);
+  assert.equal(kbStatus(early)[7], false);
+  // Without linux-crashdump there is no kdump-config.
+  assert.equal(run(["sudo kdump-config show"], kbStart()).code, 127);
+  // Only root can change kernel settings.
+  assert.match(run(["sysctl -w kernel.panic=30"], kbStart()).out, /permission denied/);
+  assert.equal(kbStatus(run(["sysctl kernel.panic"], kbStart()).state)[5], false);
+  // A failed command does not count as reading the evidence.
+  assert.equal(kbStatus(run(["sudo journalctl -k -b -1 --bogus"], kbStart()).state)[0], false);
+});
+
 
 console.log(`linux simulator: ${passed} tests passed`);
