@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-22T15:47:05Z
-updated: 2026-12-22T15:47:31Z
-finished: 2026-12-22T15:47:31Z
-task: Checked #1447, #1458 (ok); no audit (done today).
+# [security] working
+started: 2026-12-22T16:46:56Z
+updated: 2026-12-22T16:46:56Z
+task: Choosing today's work: checking merged pull requests
 
-- 2026-12-22T15:47:31Z Finished the run
+- 2026-12-22T16:46:56Z Started the run
