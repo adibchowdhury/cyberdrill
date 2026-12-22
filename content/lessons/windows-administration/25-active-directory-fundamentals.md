@@ -114,6 +114,8 @@ Get-ADTrust -Filter *
 
 AD DS depends on **DNS**. Computers do not find a domain controller by guessing: they ask DNS. If DNS is wrong, sign-in, group policy and joining the domain all fail, even when the domain controller itself is healthy.
 
+{{visual:ad-dns-find-dc}}
+
 ### Key ideas
 - Domain controllers publish **SRV records** in DNS, such as `_ldap._tcp.dc._msdcs.<domain>`, that tell clients which servers provide directory and Kerberos services.
 - The easiest and most common setup is to install the **DNS Server role on the domain controller** and store zones **AD-integrated**, so they replicate with the directory.
