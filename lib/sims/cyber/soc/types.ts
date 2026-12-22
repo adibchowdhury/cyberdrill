@@ -96,6 +96,8 @@ export type SocScenario = {
   probes: Probe[];
   /** Asset inventory the analyst can read for context. */
   assets: { ip: string; name: string; note: string }[];
+  /** Reference tables a search can join by key, for example `lookup hr_users user`. Table name, then lowercase key, then the columns added. */
+  lookups?: Record<string, Record<string, Record<string, string>>>;
   /** Sensors and rule tuning, for the IDS project. */
   ids?: IdsScenario;
 };
