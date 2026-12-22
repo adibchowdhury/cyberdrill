@@ -1,6 +1,7 @@
 import { filterPackets } from "./packets";
 import { runQuery } from "./query";
 import { evaluate, validateAddress, validatePort } from "./firewall";
+import { applyIdsAction } from "./ids";
 import { SOC_TABS } from "./types";
 import type { SocAction, SocProject, SocState } from "./types";
 
@@ -64,6 +65,13 @@ export function applyAction(project: SocProject, state: SocState, action: SocAct
       [rules[index], rules[target]] = [rules[target], rules[index]];
       return { ...state, rules, ruleMessage: `Moved to position ${target + 1}.` };
     }
+    case "ids.sensor":
+    case "ids.mgmt":
+    case "ids.mode":
+    case "ids.entry.add":
+    case "ids.entry.remove":
+    case "ids.replay":
+      return applyIdsAction(project, state, action);
     case "finding.set":
       if (!(action.field in state.findings)) return state;
       return { ...state, findings: { ...state.findings, [action.field]: action.value.slice(0, MAX_FIELD) } };
