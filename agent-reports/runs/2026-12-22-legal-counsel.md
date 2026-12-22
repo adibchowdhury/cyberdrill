@@ -29,3 +29,8 @@ finished: 2026-12-22T07:38:46Z
 - No open PR touches legal files; no requests to legal-counsel; backlog ticked.
 - Audited cookies, analytics and storage against code: Privacy page missed the password-reset cookie. Opened #1456. Lint and build pass. Mailed owner a summary.
 - Project pilot: no project work done, per conventions. Not a licensed attorney; questions for a lawyer listed in the PR.
+
+## Run 2026-12-22T23:38:21Z (marketing claims, children and security-training audit)
+- Agents switch on. None of the open agent PRs touch legal files; no requests to legal-counsel; backlog ticked. Pilot: no project work.
+- Audit: Terms cover under-13 exclusion, authorised-use-only for security techniques, no job or certification guarantees, trademarks. Site copy (home, about, pricing) has no invented numbers, testimonials or guarantees. No change needed.
+- Not a licensed attorney; a lawyer should still review the Terms and Privacy page before launch.
