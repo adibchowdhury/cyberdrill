@@ -1,8 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-22T04:13:23Z
-updated: 2026-12-22T04:34:14Z
-finished: 2026-12-22T04:34:14Z
-task: L-H31 Enable Secure Remote Access (hands-on)
+# [linux-sim] working
+started: 2026-12-22T05:14:41Z
+updated: 2026-12-22T05:14:41Z
+task: L-P1 Linux module 1: Pick a Distribution for a Small Office Server (pilot)
 
-- 2026-12-22T04:34:14Z L-H31 built, tested and pushed: https://github.com/adibchowdhury/cyberdrill/pull/1430
-- 2026-12-22T04:34:14Z Stopped after one item: the project needed a new ssh, scp, rsync and tunnel layer
+- 2026-12-22T05:14:41Z Reading the module and designing the pilot project
