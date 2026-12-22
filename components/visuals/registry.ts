@@ -92,6 +92,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "network-host-split": load(() => import("./network-host-split").then((mod) => mod.NetworkHostSplit)),
   "address-classifier": load(() => import("./address-classifier").then((mod) => mod.AddressClassifier)),
   "local-or-gateway": load(() => import("./local-or-gateway").then((mod) => mod.LocalOrGateway)),
+  "windows-static-route": load(() => import("./windows-static-route").then((mod) => mod.WindowsStaticRoute)),
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
   "dns-log-beacon": load(() => import("./dns-log-beacon").then((mod) => mod.DnsLogBeacon)),
