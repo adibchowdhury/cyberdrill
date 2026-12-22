@@ -47,7 +47,7 @@ const isCidr = (text: string) => {
   const [ip, len] = text.split("/");
   return isIp(ip) && (len === undefined || (/^\d{1,2}$/.test(len) && Number(len) <= 32));
 };
-const inNet = (ip: string, net: string) => {
+export const inNet = (ip: string, net: string) => {
   const [base, len] = net.split("/");
   const bits = len === undefined ? 32 : Number(len);
   const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
