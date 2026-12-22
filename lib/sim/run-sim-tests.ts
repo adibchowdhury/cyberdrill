@@ -8429,3 +8429,99 @@ test("hybrid identity: the mistakes the lessons warn about do not pass", () => {
   assert.match(run(hyStart(), "ps", `Install-EntraConnect -OU "OU=Nope,DC=harborline,DC=local"`).text, /was not found/);
   assert.match(run(hySteps(hyStart(), [HY_INSTALL]), "ps", "Start-ADSyncSyncCycle").text, /PolicyType/);
 });
+
+// ---- Intune: manage laptops ----
+const IN_PROJECT = ["windows-administration", "cloud-and-hybrid-administration", "microsoft-intune", "manage-laptops-with-intune"] as const;
+const inStart = () => findSimProject(...IN_PROJECT)!.machine.create();
+const inSteps = (state: MachineState, lines: string[]) => lines.reduce((current, line) => run(current, "ps", line).state, state);
+const inTasks = (state: MachineState) => Object.fromEntries(findSimProject(...IN_PROJECT)!.tasks.map((task) => [task.id, task.check(state)]));
+const IN_ENROLL = ["Import-AutopilotDevice -CsvPath C:\\Rollout\\hardware-hashes.csv", "New-AutopilotProfile -Name 'Sales and Finance laptops' -GroupName Sales-Finance-Laptops"];
+const IN_PROFILE = ["New-IntuneConfigProfile -Name 'Laptop baseline' -Setting 'BitLocker=On','Firewall=On','ScreenLockMinutes=5' -AssignTo Pilot-IT", "Get-IntuneProfileStatus -Name 'Laptop baseline'"];
+const IN_COMPLIANCE = ["New-IntuneCompliancePolicy -Name 'Laptop compliance' -RequireBitLocker -RequireSecureBoot -MinimumOSBuild 26100 -GraceDays 1 -AssignTo Sales-Finance-Laptops"];
+const IN_ACCESS = ["New-ConditionalAccessPolicy -Name 'Compliant device for Microsoft 365' -RequireCompliantDevice -State ReportOnly -ExcludeGroup Emergency-Access", "Get-ConditionalAccessReport -Name 'Compliant device for Microsoft 365'", "Set-ConditionalAccessPolicy -Name 'Compliant device for Microsoft 365' -State On"];
+const IN_APP = [
+  "IntuneWinAppUtil.exe -c C:\\Source\\VPN -s setup.msi -o C:\\Output",
+  "New-IntuneWin32App -Name 'Company VPN' -PackagePath C:\\Output\\setup.intunewin -InstallCommand 'msiexec /i setup.msi /qn' -UninstallCommand 'msiexec /x {8A3F5C21-7B4E-4D19-9C60-2E5A1B7F3D84} /qn' -DetectionRule MsiProductCode -ProductCode {8A3F5C21-7B4E-4D19-9C60-2E5A1B7F3D84} -Intent Required -AssignTo Pilot-IT",
+];
+const IN_LOST = ["Invoke-IntuneDeviceAction -DeviceName TARA-LT01 -Action Wipe", "Disable-EntraUser -UserPrincipalName tara.lee@harborline.com", "Revoke-EntraUserSession -UserPrincipalName tara.lee@harborline.com"];
+
+test("Intune: nothing is done at the start and the cmdlets say what is missing", () => {
+  const start = inStart();
+  assert.equal(start.hostname, "HQ-ADM01");
+  assert.deepEqual(Object.values(inTasks(start)), [false, false, false, false, false, false]);
+  assert.match(run(start, "ps", "Get-IntuneDevice").text, /TARA-LT01/);
+  assert.match(run(start, "ps", "Get-Content C:\\Notes\\intune-notes.txt").text, /Tara Lee/);
+  assert.match(run(start, "ps", "Import-AutopilotDevice -CsvPath C:\\Nope.csv").text, /Cannot find path/);
+  assert.match(run(start, "ps", "New-IntuneConfigProfile -Name x -Setting 'Wallpaper=Blue' -AssignTo Pilot-IT").text, /not in the settings catalog/);
+  assert.match(run(start, "ps", "New-IntuneWin32App -Name x -PackagePath C:\\Output\\setup.intunewin -InstallCommand y").text, /Package the installer/);
+  assert.match(run(start, "ps", "IntuneWinAppUtil.exe -c C:\\Source\\VPN -s nothing.msi -o C:\\Output").text, /was not found/);
+});
+
+test("Intune: a learner can finish the project", () => {
+  let state = inSteps(inStart(), IN_ENROLL);
+  assert.equal(inTasks(state).enroll, true);
+  assert.match(run(state, "ps", "Get-IntuneGroup").text, /Sales-Finance-Laptops\s+Device\s+41/);
+  state = inSteps(state, IN_PROFILE);
+  assert.match(run(state, "ps", "Get-IntuneProfileStatus -Name 'Laptop baseline'").text, /IT-LT03\s+Succeeded/);
+  state = inSteps(state, IN_COMPLIANCE);
+  assert.match(run(state, "ps", "Get-IntuneComplianceState").text, /SF-LT01\s+InGracePeriod\s+BitLocker/);
+  assert.match(run(state, "ps", "Get-IntuneComplianceState").text, /IT-LT01\s+Not evaluated/);
+  state = inSteps(state, IN_ACCESS);
+  assert.match(run(state, "ps", "Get-ConditionalAccessPolicy").text, /On\s+true\s+Emergency-Access/);
+  state = inSteps(state, IN_APP);
+  assert.match(run(state, "ps", "Get-IntuneAppStatus -Name 'Company VPN'").text, /IT-LT01\s+Installed/);
+  state = inSteps(state, IN_LOST);
+  assert.match(run(state, "ps", "Get-IntuneDevice -Name TARA-LT01").text, /Wipe/);
+  assert.deepEqual(Object.values(inTasks(state)), [true, true, true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.deepEqual(Object.values(inTasks(reloaded)), [true, true, true, true, true, true]);
+});
+
+test("Intune: the mistakes the lessons warn about do not pass", () => {
+  // Registering the hashes without a deployment profile, or enrolling everyone automatically, is not the Autopilot route.
+  assert.equal(inTasks(inSteps(inStart(), [IN_ENROLL[0]])).enroll, false);
+  assert.equal(inTasks(inSteps(inStart(), [...IN_ENROLL, "Set-IntuneAutoEnrollment -Scope All"])).enroll, false);
+  assert.equal(inTasks(inSteps(inStart(), ["Set-IntuneAutoEnrollment -Scope Pilot", ...IN_ENROLL])).enroll, true);
+  // A profile on every device, or on a user group, or never read, or overlapping and conflicting, does not pass.
+  assert.equal(inTasks(inSteps(inStart(), ["New-IntuneConfigProfile -Name p -Setting 'BitLocker=On','Firewall=On','ScreenLockMinutes=5' -AssignTo All-Devices", "Get-IntuneProfileStatus -Name p"])).profile, false);
+  assert.equal(inTasks(inSteps(inStart(), ["New-IntuneConfigProfile -Name p -Setting 'BitLocker=On','Firewall=On','ScreenLockMinutes=5' -AssignTo Sales-Users", "Get-IntuneProfileStatus -Name p"])).profile, false);
+  assert.equal(inTasks(inSteps(inStart(), [IN_PROFILE[0]])).profile, false);
+  let clash = inSteps(inStart(), [...IN_PROFILE, "New-IntuneConfigProfile -Name second -Setting 'ScreenLockMinutes=15' -AssignTo Pilot-IT"]);
+  assert.match(run(clash, "ps", "Get-IntuneProfileStatus -Name second").text, /Conflict\s+ScreenLockMinutes/);
+  assert.equal(inTasks(clash).profile, false);
+  clash = inSteps(clash, ["Remove-IntuneConfigProfile -Name second"]);
+  assert.equal(inTasks(clash).profile, true);
+  assert.equal(inTasks(inSteps(inStart(), ["New-IntuneConfigProfile -Name p -Setting 'BitLocker=On','Firewall=On','ScreenLockMinutes=30' -AssignTo Pilot-IT", "Get-IntuneProfileStatus -Name p"])).profile, false);
+  // No grace period: unencrypted laptops are blocked at once, and the report says so.
+  const noGrace = inSteps(inStart(), [...IN_ENROLL, "New-IntuneCompliancePolicy -Name c -RequireBitLocker -RequireSecureBoot -MinimumOSBuild 26100 -AssignTo Sales-Finance-Laptops", "New-ConditionalAccessPolicy -Name ca -RequireCompliantDevice -State ReportOnly -ExcludeGroup Emergency-Access"]);
+  assert.equal(inTasks(noGrace).compliance, false);
+  assert.match(run(noGrace, "ps", "Get-ConditionalAccessReport -Name ca").text, /would be blocked: 40/);
+  assert.match(run(inSteps(inStart(), [...IN_ENROLL, ...IN_COMPLIANCE, IN_ACCESS[0]]), "ps", "Get-ConditionalAccessReport -Name 'Compliant device for Microsoft 365'").text, /grace period \(still allowed\): 40/);
+  // Conditional Access switched on without report-only, before a compliance policy, or without the emergency exclusion.
+  assert.equal(inTasks(inSteps(inStart(), [...IN_COMPLIANCE, "New-ConditionalAccessPolicy -Name ca -RequireCompliantDevice -State On -ExcludeGroup Emergency-Access"])).access, false);
+  assert.equal(inTasks(inSteps(inStart(), ["New-ConditionalAccessPolicy -Name ca -RequireCompliantDevice -State ReportOnly -ExcludeGroup Emergency-Access", "Set-ConditionalAccessPolicy -Name ca -State On", ...IN_COMPLIANCE])).access, false);
+  assert.equal(inTasks(inSteps(inStart(), [...IN_COMPLIANCE, "New-ConditionalAccessPolicy -Name ca -RequireCompliantDevice -State ReportOnly", "Set-ConditionalAccessPolicy -Name ca -State On"])).access, false);
+  assert.equal(inTasks(inSteps(inStart(), IN_ACCESS)).access, false);
+  // A bare install command, a wrong detection code, no uninstall command or assigning to everyone fails the app.
+  const pkg = "IntuneWinAppUtil.exe -c C:\\Source\\VPN -s setup.msi -o C:\\Output";
+  const code = "{8A3F5C21-7B4E-4D19-9C60-2E5A1B7F3D84}";
+  const bare = inSteps(inStart(), [pkg, `New-IntuneWin32App -Name 'Company VPN' -PackagePath C:\\Output\\setup.intunewin -InstallCommand 'setup.msi /qn' -UninstallCommand 'msiexec /x ${code} /qn' -DetectionRule MsiProductCode -ProductCode ${code} -AssignTo Pilot-IT`]);
+  assert.equal(inTasks(bare).app, false);
+  assert.match(run(bare, "ps", "Get-IntuneAppStatus -Name 'Company VPN'").text, /Failed[\s\S]*silently as System/);
+  const wrongCode = inSteps(inStart(), [pkg, `New-IntuneWin32App -Name 'Company VPN' -PackagePath C:\\Output\\setup.intunewin -InstallCommand 'msiexec /i setup.msi /qn' -UninstallCommand 'msiexec /x ${code} /qn' -DetectionRule MsiProductCode -ProductCode {00000000-0000-0000-0000-000000000000} -AssignTo Pilot-IT`]);
+  assert.match(run(wrongCode, "ps", "Get-IntuneAppStatus -Name 'Company VPN'").text, /detection rule did not find/);
+  assert.equal(inTasks(wrongCode).app, false);
+  const everyone = inSteps(inStart(), [pkg, `New-IntuneWin32App -Name 'Company VPN' -PackagePath C:\\Output\\setup.intunewin -InstallCommand 'msiexec /i setup.msi /qn' -UninstallCommand 'msiexec /x ${code} /qn' -DetectionRule MsiProductCode -ProductCode ${code} -AssignTo All-Devices`]);
+  assert.equal(inTasks(everyone).app, false);
+  const noDetection = inSteps(inStart(), [pkg, "New-IntuneWin32App -Name 'Company VPN' -PackagePath C:\\Output\\setup.intunewin -InstallCommand 'msiexec /i setup.msi /qn' -AssignTo Pilot-IT"]);
+  assert.match(run(noDetection, "ps", "Get-IntuneAppStatus -Name 'Company VPN'").text, /detection rule/);
+  assert.equal(inTasks(noDetection).app, false);
+  // A retire does not wipe, deleting the record first loses the wipe, and a wipe alone leaves the account open.
+  assert.equal(inTasks(inSteps(inStart(), ["Invoke-IntuneDeviceAction -DeviceName TARA-LT01 -Action Retire", IN_LOST[1], IN_LOST[2]])).lost, false);
+  const deleted = inSteps(inStart(), ["Remove-IntuneDevice -DeviceName TARA-LT01", IN_LOST[0], IN_LOST[1], IN_LOST[2]]);
+  assert.match(run(deleted, "ps", "Invoke-IntuneDeviceAction -DeviceName TARA-LT01 -Action Wipe").text, /was not found/);
+  assert.equal(inTasks(deleted).lost, false);
+  assert.equal(inTasks(inSteps(inStart(), [IN_LOST[0]])).lost, false);
+  assert.match(run(inStart(), "ps", IN_LOST[0]).text, /Status: Pending/);
+  assert.equal(inTasks(inSteps(inStart(), [IN_LOST[0], IN_LOST[1]])).lost, false);
+});

@@ -642,6 +642,22 @@ export type HybridState = {
   lastPolicy: "Initial" | "Delta" | null;
 };
 
+export type IntuneGroup = { name: string; kind: "Device" | "User"; members: string[] };
+export type IntuneDevice = { name: string; user: string; encrypted: boolean; secureBoot: boolean; build: number; lastCheckIn: string; actions: Array<{ action: string; status: "Pending" | "Complete" }> };
+export type IntuneState = {
+  groups: IntuneGroup[];
+  autoEnroll: "None" | "Pilot" | "All";
+  autopilotImported: number;
+  autopilotProfiles: Array<{ name: string; group: string }>;
+  devices: IntuneDevice[];
+  deletedDevices: string[];
+  profiles: Array<{ name: string; settings: Record<string, string>; assignedTo: string[]; statusRead: boolean }>;
+  compliance: Array<{ name: string; bitlocker: boolean; secureBoot: boolean; minBuild: number; graceDays: number; assignedTo: string[] }>;
+  access: Array<{ name: string; requireCompliant: boolean; state: "Off" | "ReportOnly" | "On"; exclude: string[]; wasReportOnly: boolean; hadCompliance: boolean }>;
+  apps: Array<{ name: string; package: string; install: string; uninstall: string; detection: string; productCode: string; intent: string; assignedTo: string[] }>;
+  users: Array<{ upn: string; name: string; enabled: boolean; sessionsRevoked: boolean }>;
+};
+
 export type DirectoryState = {
   // The address of this server, which clients must use for DNS.
   address: string;
@@ -1247,6 +1263,7 @@ export type MachineState = {
   wsus?: WsusState;
   adcs?: AdcsState;
   hybrid?: HybridState;
+  intune?: IntuneState;
   acctsec?: AccountSecState;
   iis?: IisState;
 
