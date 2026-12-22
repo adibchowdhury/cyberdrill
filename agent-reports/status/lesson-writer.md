@@ -1,8 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-22T09:02:00Z
-updated: 2026-12-22T09:40:00Z
-finished: 2026-12-22T09:40:00Z
-task: Diagram for Windows module 19
+# [lesson-writer] working
+started: 2026-12-22T10:02:09Z
+updated: 2026-12-22T10:02:09Z
+task: Writing Windows module 100: Enterprise Migrations
 
-- 2026-12-22T09:02:00Z Started the run
-- 2026-12-22T09:20:00Z Picked diagram: "Diagram for Windows module 19"; opened PR #1446 (remote-admin-paths)
+- 2026-12-22T10:02:09Z Started the run
