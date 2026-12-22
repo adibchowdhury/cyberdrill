@@ -5,6 +5,7 @@ import type { Ping6Result } from "./ipv6";
 import { runAppCommand } from "./apps";
 import { addressed, linkUp, nativeOf, operatingMode, pingResult, send } from "./sim";
 import { ALL_VLANS, formatVlanList, parseVlanList } from "./vlanlist";
+import { DEFAULT_PRIORITY, inStorm, isErrDisabled, logLines, showInconsistentPorts, showSpanningTree, showSpanningTreeSummary, showSpanningTreeVlan, stpAnalysis, vlansOf } from "./stp";
 import type { Outcome, PingResult } from "./sim";
 import type { BDevice, BuilderState, CommandResult, Iface } from "./types";
 
@@ -37,6 +38,7 @@ export function prompt(device: BDevice) {
 
 export function banner(device: BDevice) {
   if (isHost(device.kind)) return `Microsoft Windows [Version 10.0.26100]\nThis is a HackLynx simulation of a command prompt on ${device.name}, not a real computer.`;
+  if (device.unmanaged) return `${device.name} is an unmanaged switch: no command line. It is a HackLynx simulation.`;
   return `${device.name} console. This is a HackLynx simulation of a ${device.kind} command line, not a real device.\nNo password is set in this lab.`;
 }
 
@@ -221,6 +223,7 @@ const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
   "<v6p>": (token) => (parsePrefix6(token) !== null ? token : null),
   "<vlans>": (token) => (parseVlanList(token) !== null ? token : null),
   "<n>": (token) => (/^\d{1,4}$/.test(token) ? token : null),
+  "<vlist>": (token) => (/^\d{1,4}([,-]\d{1,4})*$/.test(token) ? token : null),
   "<name>": (token) => (/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(token) ? token : null),
   "<if>": (token) => token,
 };
@@ -245,6 +248,10 @@ function withIface(device: BDevice, ports: string, change: Partial<Iface>): BDev
   return { ...device, ifaces: { ...device.ifaces, [port]: { ...current, ...change } } };
 }
 
+function setCost(device: BDevice, ports: string, vlan: string, value: number): BDevice {
+  return ports.split(",").reduce((next, port) => withIface(next, port, { stpCost: { ...(next.ifaces[port]?.stpCost ?? {}), [vlan]: value } }), device);
+}
+
 /** An interface name typed by the learner, to a port this device really has. */
 function portFor(device: BDevice, text: string): string | null {
   const name = fullPortName(text);
@@ -256,6 +263,15 @@ function renderConfig(device: BDevice): string {
   if (device.ipv6Routing) lines.push("ipv6 unicast-routing", "!");
   if (device.kind === "switch") {
     for (const [id, name] of Object.entries(device.vlans).sort((a, b) => Number(a[0]) - Number(b[0]))) if (id !== "1") lines.push(`vlan ${id}`, ` name ${name}`, "!");
+  }
+  if (device.kind === "switch") {
+    const stp = device.stp;
+    if (stp?.mode) lines.push(`spanning-tree mode ${stp.mode}`);
+    if (stp?.portfastDefault) lines.push("spanning-tree portfast default");
+    if (stp?.bpduguardDefault) lines.push("spanning-tree portfast bpduguard default");
+    for (const vlan of stp?.off ?? []) lines.push(`no spanning-tree vlan ${vlan}`);
+    for (const [vlan, priority] of Object.entries(stp?.priority ?? {}).sort((a, b) => Number(a[0]) - Number(b[0]))) lines.push(`spanning-tree vlan ${vlan} priority ${priority}`);
+    if (stp?.mode || stp?.portfastDefault || stp?.bpduguardDefault || (stp?.off ?? []).length || Object.keys(stp?.priority ?? {}).length) lines.push("!");
   }
   for (const port of portsOf(device.kind)) {
     const cfg = device.ifaces[port];
@@ -271,6 +287,12 @@ function renderConfig(device: BDevice): string {
       } else if (cfg && cfg.vlan !== 1) lines.push(` switchport access vlan ${cfg.vlan}`, " switchport mode access");
       if (cfg?.nonegotiate) lines.push(" switchport nonegotiate");
       if (cfg?.voiceVlan) lines.push(` switchport voice vlan ${cfg.voiceVlan}`);
+      if (cfg?.portfast === true) lines.push(" spanning-tree portfast");
+      if (cfg?.portfast === false) lines.push(" no spanning-tree portfast");
+      if (cfg?.bpduguard === true) lines.push(" spanning-tree bpduguard enable");
+      if (cfg?.bpduguard === false) lines.push(" spanning-tree bpduguard disable");
+      if (cfg?.guardRoot) lines.push(" spanning-tree guard root");
+      for (const [vlan, value] of Object.entries(cfg?.stpCost ?? {})) lines.push(vlan === "*" ? ` spanning-tree cost ${value}` : ` spanning-tree vlan ${vlan} cost ${value}`);
     } else if (cfg && parseIp(cfg.ip) !== null) lines.push(` ip address ${cfg.ip} ${cfg.mask}`);
     else lines.push(" no ip address");
     for (const address of cfg?.ip6 ?? []) lines.push(` ipv6 address ${address}`);
@@ -427,14 +449,23 @@ function nativeMismatches(state: BuilderState, device: BDevice) {
 }
 
 function showLogging(state: BuilderState, device: BDevice) {
-  return `${["Syslog logging: enabled (0 messages dropped, 0 flushes, 0 overruns)", "    Console logging: level debugging", "", "Log Buffer (8192 bytes):", "", ...nativeMismatches(state, device)].join("\n")}\n`;
+  return `${["Syslog logging: enabled (0 messages dropped, 0 flushes, 0 overruns)", "    Console logging: level debugging", "", "Log Buffer (8192 bytes):", "", ...nativeMismatches(state, device), ...logLines(state, device)].join("\n")}\n`;
 }
 
-function showInterfacesStatus(state: BuilderState, device: BDevice) {
+function showInterfacesStatus(state: BuilderState, device: BDevice, onlyErrDisabled = false) {
+  if (onlyErrDisabled) {
+    const rows = ["Port      Name               Status       Reason               Err-disabled Vlans"];
+    for (const port of portsOf("switch")) if (isErrDisabled(state, device.id, port)) rows.push(`${shortPort(port).padEnd(9)} ${"".padEnd(18)} ${"err-disabled".padEnd(12)} ${"bpduguard".padEnd(20)}`);
+    return `${rows.join("\n")}\n`;
+  }
   const rows = ["Port      Status       Vlan       Duplex  Speed Type"];
   for (const port of portsOf("switch")) {
     const cfg = device.ifaces[port];
     const hasLink = linkUp(state, { device: device.id, port });
+    if (isErrDisabled(state, device.id, port)) {
+      rows.push(`${shortPort(port).padEnd(9)} ${"err-disabled".padEnd(12)} ${String(cfg?.mode === "trunk" ? "trunk" : cfg?.vlan ?? 1).padEnd(10)} auto   auto  10/100BaseTX`);
+      continue;
+    }
     rows.push(`${shortPort(port).padEnd(9)} ${(hasLink ? "connected" : "notconnect").padEnd(12)} ${String(operatingMode(state, device, port) === "trunk" && hasLink ? "trunk" : cfg?.vlan ?? 1).padEnd(10)} ${hasLink ? "a-full" : "auto "}  ${hasLink ? "a-100" : "auto "}  10/100BaseTX`);
   }
   return `${rows.join("\n")}\n`;
@@ -465,6 +496,59 @@ function iosTrace(state: BuilderState, device: BDevice, target: string): Command
   if (outcome.kind === "no-route") lines.push(`  ${index + 1} ${outcome.atIp} !N  !N  !N`);
   else if (outcome.kind !== "reply") for (let i = 1; i <= 3; i += 1) lines.push(`  ${index + i}  *  *  *`);
   return { state: replaceDevice(record(state, device.id, target, result.ok), device), output: `${lines.join("\n")}\n`, code: 0 };
+}
+
+
+/** `10`, `10,20` or `10-12,30` to VLAN ids, or null when out of range. */
+function vlanList(text: string): number[] | null {
+  const ids: number[] = [];
+  for (const part of text.split(",")) {
+    const [from, to] = part.split("-").map(Number);
+    const last = to ?? from;
+    if (!(from >= 1 && last >= from && last <= 4094) || last - from > 200) return null;
+    for (let id = from; id <= last; id += 1) ids.push(id);
+  }
+  return ids;
+}
+
+const PRIORITY_HELP = "% Bridge Priority must be in increments of 4096.\n% Allowed values are:\n  0     4096  8192  12288 16384 20480 24576 28672\n  32768 36864 40960 45056 49152 53248 57344 61440\n";
+
+function withStp(device: BDevice, change: Partial<NonNullable<BDevice["stp"]>>): BDevice {
+  return { ...device, stp: { ...(device.stp ?? {}), ...change } };
+}
+
+function setPriority(state: BuilderState, device: BDevice, ids: number[], priority: (id: number) => number): CommandResult {
+  const next = { ...(device.stp?.priority ?? {}) };
+  for (const id of ids) next[String(id)] = priority(id);
+  return ok(state, withStp(device, { priority: next }));
+}
+
+/** `spanning-tree vlan N root primary`: 24576, or 4096 below the current root when that is lower. */
+function rootPriority(state: BuilderState, device: BDevice, id: number, wanted: "primary" | "secondary") {
+  if (wanted === "secondary") return 28672;
+  const info = stpAnalysis(state, id).bridges.get(device.id);
+  if (!info) return 24576;
+  const rootBase = info.root.priority - id;
+  if (info.isRoot) return Math.min(device.stp?.priority?.[String(id)] ?? DEFAULT_PRIORITY, 24576);
+  return rootBase > 24576 ? 24576 : Math.max(0, rootBase - 4096);
+}
+
+function showProcessesCpu(state: BuilderState, device: BDevice) {
+  const storm = vlansOf(state).some((vlan) => inStorm(state, device.id, vlan));
+  return storm
+    ? "CPU utilization for five seconds: 98%/71%; one minute: 97%; five minutes: 94%\n PID Runtime(ms)     Invoked      uSecs   5Sec   1Min   5Min TTY Process\n 112     8412881    41188310        204 52.31% 51.44% 49.12%   0 Hulc LED Process\n  80     3115702    18104552        172 21.07% 20.88% 19.67%   0 Spanning Tree\n"
+    : "CPU utilization for five seconds: 4%/0%; one minute: 3%; five minutes: 3%\n PID Runtime(ms)     Invoked      uSecs   5Sec   1Min   5Min TTY Process\n 112       41288     4118831         10  0.31%  0.28%  0.27%   0 Hulc LED Process\n  80        3105      180455         17  0.00%  0.01%  0.01%   0 Spanning Tree\n";
+}
+
+/** `show interfaces <port>`: the status line and the counters the storm shows up in. */
+function showInterface(state: BuilderState, device: BDevice, port: string) {
+  const hasLink = linkUp(state, { device: device.id, port });
+  const errd = isErrDisabled(state, device.id, port);
+  const cfg = device.ifaces[port];
+  const looping = vlansOf(state).some((vlan) => stpAnalysis(state, vlan).loopPorts.has(`${device.id}|${port}`));
+  const broadcasts = looping ? 48210377 : hasLink ? 1204 : 0;
+  const status = cfg?.shutdown ? "administratively down, line protocol is down (disabled)" : errd ? "down, line protocol is down (err-disabled)" : hasLink ? "up, line protocol is up (connected)" : "down, line protocol is down (notconnect)";
+  return `${port} is ${status}\n  Hardware is ${port.startsWith("Gigabit") ? "Gigabit" : "Fast"} Ethernet\n  MTU 1500 bytes, BW ${port.startsWith("Gigabit") ? "1000000" : "100000"} Kbit/sec\n  Full-duplex, ${port.startsWith("Gigabit") ? "1000Mb/s" : "100Mb/s"}\n     Received ${broadcasts} broadcasts (0 multicasts)\n`;
 }
 
 /** Applies an allowed VLAN list change to the ports of the session; the full list is stored as no list at all. */
@@ -597,6 +681,69 @@ const patterns: Pattern[] = [
   { words: ["copy", "running-config", "startup-config"], modes: ["privileged"], run: (s) => ({ state: s, output: "Destination filename [startup-config]? \nBuilding configuration...\n[OK]\n", code: 0 }) },
   { words: ["show", "vlan", "brief"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showVlanBrief(s, d), code: 0 }) },
   { words: ["show", "interfaces", "status"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showInterfacesStatus(s, d), code: 0 }) },
+  // spanning tree
+  { words: ["spanning-tree", "mode", "pvst"], modes: ["config"], kinds: ["switch"], run: (s, d) => ok(s, withStp(d, { mode: "pvst" })) },
+  { words: ["spanning-tree", "mode", "rapid-pvst"], modes: ["config"], kinds: ["switch"], run: (s, d) => ok(s, withStp(d, { mode: "rapid-pvst" })) },
+  { words: ["spanning-tree", "vlan", "<vlist>", "priority", "<n>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const ids = vlanList(a[0]);
+    const value = Number(a[1]);
+    if (!ids) return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (value % 4096 !== 0 || value > 61440) return fail(s, PRIORITY_HELP);
+    return setPriority(s, d, ids, () => value);
+  } },
+  { words: ["spanning-tree", "vlan", "<vlist>", "root", "primary"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const ids = vlanList(a[0]);
+    return ids ? setPriority(s, d, ids, (id) => rootPriority(s, d, id, "primary")) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["spanning-tree", "vlan", "<vlist>", "root", "secondary"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const ids = vlanList(a[0]);
+    return ids ? setPriority(s, d, ids, () => 28672) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["no", "spanning-tree", "vlan", "<vlist>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const ids = vlanList(a[0]);
+    return ids ? ok(s, withStp(d, { off: [...new Set([...(d.stp?.off ?? []), ...ids])].sort((x, y) => x - y) })) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["spanning-tree", "vlan", "<vlist>"], modes: ["config"], kinds: ["switch"], run: (s, d, a) => {
+    const ids = vlanList(a[0]);
+    return ids ? ok(s, withStp(d, { off: (d.stp?.off ?? []).filter((id) => !ids.includes(id)) })) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["spanning-tree", "portfast", "default"], modes: ["config"], kinds: ["switch"], run: (s, d) => ok(s, withStp(d, { portfastDefault: true })) },
+  { words: ["no", "spanning-tree", "portfast", "default"], modes: ["config"], kinds: ["switch"], run: (s, d) => ok(s, withStp(d, { portfastDefault: false })) },
+  { words: ["spanning-tree", "portfast", "bpduguard", "default"], modes: ["config"], kinds: ["switch"], run: (s, d) => ok(s, withStp(d, { bpduguardDefault: true })) },
+  { words: ["no", "spanning-tree", "portfast", "bpduguard", "default"], modes: ["config"], kinds: ["switch"], run: (s, d) => ok(s, withStp(d, { bpduguardDefault: false })) },
+  { words: ["spanning-tree", "portfast"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => {
+    const first = d.session.iface!.split(",")[0];
+    const warning = `%Warning: portfast should only be enabled on ports connected to a single\n host. Connecting hubs, concentrators, switches, bridges, etc... to this\n interface  when portfast is enabled, can cause temporary bridging loops.\n Use with CAUTION\n\n%Portfast has been configured on ${first} but will only\n have effect when the interface is in a non-trunking mode.\n`;
+    return ok(s, withIface(d, d.session.iface!, { portfast: true }), warning);
+  } },
+  { words: ["no", "spanning-tree", "portfast"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { portfast: false })) },
+  { words: ["spanning-tree", "bpduguard", "enable"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { bpduguard: true })) },
+  { words: ["spanning-tree", "bpduguard", "disable"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { bpduguard: false })) },
+  { words: ["no", "spanning-tree", "bpduguard"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { bpduguard: undefined })) },
+  { words: ["no", "spanning-tree", "bpduguard", "enable"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { bpduguard: undefined })) },
+  { words: ["spanning-tree", "guard", "root"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { guardRoot: true })) },
+  { words: ["no", "spanning-tree", "guard"], modes: ["config-if"], kinds: ["switch"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { guardRoot: false })) },
+  { words: ["spanning-tree", "cost", "<n>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    const value = Number(a[0]);
+    if (value < 1 || value > 200000000) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, setCost(d, d.session.iface!, "*", value));
+  } },
+  { words: ["spanning-tree", "vlan", "<vlist>", "cost", "<n>"], modes: ["config-if"], kinds: ["switch"], run: (s, d, a) => {
+    const ids = vlanList(a[0]);
+    const value = Number(a[1]);
+    if (!ids || value < 1 || value > 200000000) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, ids.reduce((next, id) => setCost(next, d.session.iface!, String(id), value), d));
+  } },
+  { words: ["show", "spanning-tree"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showSpanningTree(s, d), code: 0 }) },
+  { words: ["show", "spanning-tree", "vlan", "<n>"], modes: SHOW, kinds: ["switch"], run: (s, d, a) => ({ state: s, output: showSpanningTreeVlan(s, d, Number(a[0])), code: 0 }) },
+  { words: ["show", "spanning-tree", "summary"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showSpanningTreeSummary(s, d), code: 0 }) },
+  { words: ["show", "spanning-tree", "inconsistentports"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showInconsistentPorts(s, d), code: 0 }) },
+  { words: ["show", "interfaces", "status", "err-disabled"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showInterfacesStatus(s, d, true), code: 0 }) },
+  { words: ["show", "interfaces", "<if>"], modes: SHOW, kinds: ["switch"], run: (s, d, a) => {
+    const port = portFor(d, a[0]);
+    return port ? { state: s, output: showInterface(s, d, port), code: 0 } : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["show", "processes", "cpu"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showProcessesCpu(s, d), code: 0 }) },
 ];
 
 function matches(word: string, token: string, raw: string): string | null {
@@ -638,6 +785,7 @@ export function runIos(state: BuilderState, device: BDevice, line: string): Comm
 export function runDeviceCommand(state: BuilderState, id: string, line: string): CommandResult {
   const device = state.devices.find((item) => item.id === id);
   if (!device) return { state, output: "", code: 1 };
+  if (device.unmanaged) return { state, output: `${device.name} is an unmanaged switch. It has no command line and no spanning tree settings: it passes frames and BPDUs between its ports.\n`, code: 1 };
   const result = isHost(device.kind) ? runHost(state, device, line) : runIos(state, device, line);
   return result;
 }

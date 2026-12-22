@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import Link from "next/link";
+import { Mascot } from "@/components/brand/mascot";
 import { Check, ChevronDown, ChevronUp, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { CABLES, KINDS, portsOf, shortPort } from "@/lib/sims/network/builder/catalog";
 import { addDevice, builderOwnerId, builderStorageKey, connect, createBuilder, disconnect, moveDevice, parseBuilder, removeDevice, renameDevice, runCommand, serializeBuilder, setHostAddress } from "@/lib/sims/network/builder/engine";
@@ -373,7 +374,8 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
                 Submit project
               </button>
               {submitted && complete ? (
-                <p role="status" className="mt-2 text-sm font-semibold text-[#0b6a0b]">
+                <p role="status" className="mt-2 flex items-center gap-3 text-sm font-semibold text-[#0b6a0b]">
+                  <Mascot mood="celebrate" size={48} />
                   All tasks are complete. Nice work.
                 </p>
               ) : null}

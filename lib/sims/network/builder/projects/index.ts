@@ -3,11 +3,12 @@ import { diagnoseAWebsiteThatWillNotLoad } from "./diagnose-a-website-that-will-
 import { mapHowDataMovesInAnOffice } from "./map-how-data-moves-in-an-office";
 import { planIpv6ForABranchOffice } from "./plan-ipv6-for-a-branch-office";
 import { separateDepartmentsWithVlans } from "./separate-departments-with-vlans";
+import { stopANetworkMeltdown } from "./stop-a-network-meltdown";
 import { subnetAGrowingCompany } from "./subnet-a-growing-company";
 import { wireANewOfficeFloor } from "./wire-a-new-office-floor";
 import type { BuilderProject } from "./types";
 
-export const builderProjects: BuilderProject[] = [mapHowDataMovesInAnOffice, subnetAGrowingCompany, wireANewOfficeFloor, separateDepartmentsWithVlans, planIpv6ForABranchOffice, diagnoseAWebsiteThatWillNotLoad, connectSwitchesAcrossFloors];
+export const builderProjects: BuilderProject[] = [mapHowDataMovesInAnOffice, subnetAGrowingCompany, wireANewOfficeFloor, separateDepartmentsWithVlans, planIpv6ForABranchOffice, diagnoseAWebsiteThatWillNotLoad, stopANetworkMeltdown, connectSwitchesAcrossFloors];
 
 export function findBuilderProject(path: string, module: string, project: string) {
   if (path !== "network-engineering") return null;

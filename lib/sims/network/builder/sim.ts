@@ -1,5 +1,6 @@
 import { formatIp, networkOf, parseIp, prefixOf } from "../addressing";
 import { isHost, isL3, needsCable, portsOf } from "./catalog";
+import { inStorm, isErrDisabled, stpBlocks } from "./stp";
 import { parseVlanList } from "./vlanlist";
 import type { BDevice, BuilderState, Cable, Iface } from "./types";
 
@@ -42,7 +43,7 @@ function ifaceOf(device: BDevice, port: string): Iface {
 }
 
 /** True when the cable carries a link: the cable is right and neither end is shut down. */
-export function linkUp(state: BuilderState, end: End): boolean {
+export function linkUpRaw(state: BuilderState, end: End): boolean {
   const cable = cableAt(state, end);
   if (!cable || cableFault(state, cable)) return false;
   const far = otherEnd(cable, end);
@@ -50,6 +51,13 @@ export function linkUp(state: BuilderState, end: End): boolean {
   const there = getDevice(state, far.device);
   if (!here || !there) return false;
   return !ifaceOf(here, end.port).shutdown && !ifaceOf(there, far.port).shutdown;
+}
+
+/** A link that is up, with neither end shut down by BPDU Guard (err-disabled). */
+export function linkUp(state: BuilderState, end: End): boolean {
+  if (!linkUpRaw(state, end)) return false;
+  const far = otherEnd(cableAt(state, end)!, end);
+  return !isErrDisabled(state, end.device, end.port) && !isErrDisabled(state, far.device, far.port);
 }
 
 /** The native VLAN of a trunk port: the VLAN whose frames cross untagged. */
@@ -94,6 +102,8 @@ export function l2Peers(state: BuilderState, start: End): End[] {
   // An untagged frame takes the access port's VLAN, or the native VLAN on a trunk.
   const startVlan = operatingMode(state, firstDevice, first.port) === "access" ? entry.vlan : nativeOf(entry);
   const queue: { end: End; vlan: number }[] = [{ end: first, vlan: startVlan }];
+  // A forwarding loop is a broadcast storm: nothing in the VLAN gets through, ARP included.
+  if (inStorm(state, first.device, startVlan) || stpBlocks(state, first.device, first.port, startVlan)) return found;
   const seen = new Set<string>([`${first.device}|${startVlan}`]);
   while (queue.length) {
     const { end, vlan } = queue.shift()!;
@@ -102,7 +112,7 @@ export function l2Peers(state: BuilderState, start: End): End[] {
       if (port === end.port) continue;
       const cfg = ifaceOf(device, port);
       const role = operatingMode(state, device, port);
-      if (cfg.shutdown || (role === "access" && cfg.vlan !== vlan)) continue;
+      if (cfg.shutdown || (role === "access" && cfg.vlan !== vlan) || stpBlocks(state, device.id, port, vlan)) continue;
       const here = { device: device.id, port };
       if (!linkUp(state, here)) continue;
       const far = otherEnd(cableAt(state, here)!, here);
@@ -125,7 +135,7 @@ export function l2Peers(state: BuilderState, start: End): End[] {
           if (farDevice.vlans[String(next)] === undefined) continue;
         } else next = tagged ? (farCfg.vlan === vlan ? vlan : null) : farCfg.vlan;
       } else next = farRole === "access" ? farCfg.vlan : nativeOf(farCfg);
-      if (next === null) continue;
+      if (next === null || stpBlocks(state, far.device, far.port, next)) continue;
       const key = `${far.device}|${next}`;
       if (seen.has(key)) continue;
       seen.add(key);
