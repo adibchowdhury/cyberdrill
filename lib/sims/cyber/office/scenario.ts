@@ -134,16 +134,16 @@ export const itemInfo = (id: string) => ITEMS.find((item) => item.id === id);
 /** Where things are, in metres: x east, z south (towards the camera), y up. The 3D office is drawn around these. */
 export const OFFICE_SCENE: SceneSpec = {
   slots: [
-    { id: "tag-cabinet", x: 1.5, y: 1.95, z: 0.35, label: "Payroll cabinet: property tag", accepts: ["tag"] },
-    { id: "tag-pc", x: 6.7, y: 1.55, z: 1.65, label: "Accounts Payable PC: property tag", accepts: ["tag"] },
-    { id: "tag-rack", x: 8.6, y: 2.3, z: 6.0, label: "Server rack: property tag", accepts: ["tag"] },
-    { id: "c-door", x: 0.12, y: 1.3, z: 6.7, label: "Front door", accepts: ["control"] },
-    { id: "c-lobby", x: 0.15, y: 2.4, z: 4.7, label: "Lobby wall", accepts: ["control"] },
-    { id: "c-cabinet", x: 1.5, y: 1.0, z: 0.7, label: "Payroll cabinet front", accepts: ["control"] },
-    { id: "c-pc", x: 6.9, y: 0.85, z: 2.0, label: "Accounts Payable PC", accepts: ["control"], capacity: 2 },
-    { id: "c-rack", x: 8.6, y: 0.5, z: 6.5, label: "Server rack", accepts: ["control"], capacity: 2 },
-    { id: "c-router", x: 5.0, y: 1.0, z: 4.5, label: "Internet router", accepts: ["control"] },
-    { id: "c-board", x: 0.15, y: 1.7, z: 7.4, label: "Staff notice board", accepts: ["control"] },
+    { id: "tag-cabinet", x: 1.275, y: 1.75, z: 0.55, label: "Payroll cabinet: property tag", accepts: ["tag"] },
+    { id: "tag-pc", x: 6.0, y: 1.75, z: 1.55, label: "Accounts Payable PC: property tag", accepts: ["tag"] },
+    { id: "tag-rack", x: 12.0, y: 2.45, z: 0.6, label: "Server rack: property tag", accepts: ["tag"] },
+    { id: "c-door", x: 0.25, y: 1.3, z: 7.2, label: "Front door", accepts: ["control"] },
+    { id: "c-lobby", x: 0.35, y: 2.6, z: 4.3, label: "Lobby wall", accepts: ["control"] },
+    { id: "c-cabinet", x: 1.275, y: 0.95, z: 0.85, label: "Payroll cabinet front", accepts: ["control"] },
+    { id: "c-pc", x: 6.0, y: 1.05, z: 2.15, label: "Accounts Payable PC", accepts: ["control"], capacity: 2 },
+    { id: "c-rack", x: 12.0, y: 0.5, z: 1.4, label: "Server rack", accepts: ["control"], capacity: 2 },
+    { id: "c-router", x: 4.7, y: 1.15, z: 4.25, label: "Internet router", accepts: ["control"] },
+    { id: "c-board", x: 1.3, y: 1.5, z: 3.95, label: "Staff notice board", accepts: ["control"] },
   ],
 };
 
