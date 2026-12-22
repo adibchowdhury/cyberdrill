@@ -827,6 +827,7 @@ test("module 8 mistakes from the lessons do not pass", () => {
   const thinState = applyAction(base, { type: "file.save", name: "estimate.txt", content: thin });
   assert.equal(costDone(thinState)[4], false);
   assert.equal(costDone(thinState)[5], false);
+});
 
 // ---- Module 9: Explain the Access Model ----
 const access = findCloudProject("cloud-administration", "identity-and-access", "identity-and-access-fundamentals", "explain-the-access-model");
