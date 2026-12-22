@@ -96,6 +96,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "windows-ping-outward": load(() => import("./windows-ping-outward").then((mod) => mod.WindowsPingOutward)),
   "windows-share-two-gates": load(() => import("./windows-share-two-gates").then((mod) => mod.WindowsShareTwoGates)),
   "remote-admin-paths": load(() => import("./remote-admin-paths").then((mod) => mod.RemoteAdminPaths)),
+  "invoke-command-fanout": load(() => import("./invoke-command-fanout").then((mod) => mod.InvokeCommandFanout)),
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
   "dns-log-beacon": load(() => import("./dns-log-beacon").then((mod) => mod.DnsLogBeacon)),
