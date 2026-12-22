@@ -19,3 +19,7 @@ finished: 2026-12-22T02:37:05Z
 - Project rebuild. Took A-H14 (first open item in my section): #1414 Remove a Password from a Script (hands-on, cloud portal/shell). Added managed identities, Key Vault, script runs and Select-String to the cloud simulator; removed its scenario lab entry. Lint, test:sims, test:sim, test:diagrams and build pass.
 - Stopped at one item: it needed a new simulator subsystem.
 - Request for the curriculum side: lesson 4 does not show `az ad user update --password` for rotating a service account.
+
+# [cloud-writer] run 2026-12-22T04:32:37Z
+- Project rebuild. Took A-H16 (first open item in my section): #1429 Fix a User Who Cannot Sign In to the Cloud (hands-on, cloud shell). Added a hybrid identity model to the cloud simulator (on-premises AD cmdlets, ADSync scheduler and sync cycle with a 30-minute clock, Graph cloud copy); removed its scenario lab entry. Lint, test:sims, test:sim, test:diagrams and build pass.
+- Stopped at one item: it needed a new simulator subsystem.
