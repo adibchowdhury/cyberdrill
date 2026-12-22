@@ -12,6 +12,7 @@ import "./briefing/tests";
 import "./programme/tests";
 import "./drift/tests";
 import "./segment/tests";
+import "./iot/tests";
 import "./image/tests";
 import "./harden/tests";
 import "./linuxharden/tests";
