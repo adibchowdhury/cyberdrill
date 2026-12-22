@@ -147,6 +147,8 @@ An **IPv4 address** is a 32-bit number written as four decimal **octets**, such 
 
 A host only knows how to reach its own subnet directly. Everything else goes to the **default gateway**, a router that forwards the traffic on. Windows decides where to send every packet using its **routing table**.
 
+{{visual:windows-static-route}}
+
 ### Key ideas
 - For each packet, Windows picks the route with the **longest matching prefix** (the most specific one). If nothing more specific matches, the **default route** `0.0.0.0/0` sends it to the gateway.
 - A route has a destination prefix, a **next hop** (the router to hand the packet to, or "on-link" for the local subnet), an interface and a **metric**. When two routes tie on prefix length, the lower metric wins.
