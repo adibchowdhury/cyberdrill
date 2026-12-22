@@ -255,6 +255,8 @@ export type SystemPayload = {
 
 export type RegistryPayload = { app: "registry"; selected: string };
 
+export type WindowsSecurityPayload = { app: "windows-security" };
+
 export type SettingsPayload = { app: "settings"; page: string };
 
 export type ControlPayload = { app: "control"; page: string };
@@ -275,6 +277,7 @@ export type WindowPayload =
   | SystemPayload
   | SettingsPayload
   | RegistryPayload
+  | WindowsSecurityPayload
   | FirmwarePayload
   | ControlPayload
   | MmcPayload;
@@ -289,6 +292,7 @@ export type ConsoleLaunch =
   | { kind: "cmd" }
   | { kind: "notepad" }
   | { kind: "registry" }
+  | { kind: "windows-security" }
   | { kind: "task-manager" }
   | { kind: "explorer" }
   | { kind: "settings"; page: string };
@@ -887,6 +891,44 @@ export type BackupState = {
   restores: { version: string; source: string; target: string; permissions: boolean }[];
 };
 
+// Microsoft Defender Antivirus on one server: the protection settings (real-time, behavior, cloud, tamper), the scan
+// schedule, exclusions, signature state, the detections so far and the scans that ran. Only machines with
+// state.defender use it. Tamper protection is changed in the Windows Security window, never by Set-MpPreference.
+export type DefenderThreat = {
+  id: number;
+  name: string;
+  path: string;
+  active: boolean;
+  action: "Quarantined" | "Removed" | "None";
+  time: string;
+  source: "realtime" | "scan";
+  severity: number;
+};
+export type DefenderState = {
+  realTime: boolean;
+  behavior: boolean;
+  ioav: boolean;
+  cloud: number;
+  tamper: boolean;
+  scanDay: number;
+  scanTime: string;
+  scanParameters: 1 | 2;
+  signatureInterval: number;
+  signatureUpdated: string;
+  signatureVersion: string;
+  // True once Update-MpSignature has run: the seeded date is a week old, any later update is current.
+  signatureCurrent: boolean;
+  exclusionPath: string[];
+  exclusionExtension: string[];
+  exclusionProcess: string[];
+  threats: DefenderThreat[];
+  // Files that already existed (or were written while protection could not see them): only a scan finds these.
+  known: string[];
+  lastQuickScan: string | null;
+  lastFullScan: string | null;
+  nextThreatId: number;
+};
+
 // Windows deployment on one server: Windows Deployment Services (image store, PXE answer policy, boot and install
 // images), the WIM files DISM can read, images mounted for servicing, the reference computer's disk and the test laptop.
 export type WimImage = {
@@ -1052,6 +1094,7 @@ export type MachineState = {
   cluster?: ClusterState;
   iscsi?: IscsiState;
   backup?: BackupState;
+  defender?: DefenderState;
   forest?: ForestState;
   cm?: CmState;
   iis?: IisState;
