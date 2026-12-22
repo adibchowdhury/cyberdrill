@@ -205,7 +205,7 @@ export type BuilderState = {
   /** What the learner's application tests showed, oldest first (curl, Test-NetConnection, openssl). */
   probes?: string[];
   /** Every port test the learner ran with Test-NetConnection or portqry, the latest per host pair and port. */
-  probes?: ProbeRecord[];
+  portTests?: ProbeRecord[];
   /** Lines entered per device, newest last, for the up-arrow key. */
   history: Record<string, string[]>;
   ticket: { collapsed: boolean };

@@ -39,7 +39,7 @@ const exactRule = (state: BuilderState, need: Need) =>
 
 /** The test was run and the network still gives the same answer now. */
 const proved = (state: BuilderState, from: string, to: string, proto: "tcp" | "udp", port: number, expected: "open" | "silent") =>
-  (state.probes ?? []).some((item) => item.from === from && item.to === to && item.proto === proto && item.port === port && item.result === expected) &&
+  (state.portTests ?? []).some((item) => item.from === from && item.to === to && item.proto === proto && item.port === port && item.result === expected) &&
   probe(state, from, parseIp(to)!, proto, port).result === expected;
 
 const needProved = (state: BuilderState, need: Need) => exactRule(state, need) && proved(state, APP, IP[need.to], need.proto, need.port, "open");

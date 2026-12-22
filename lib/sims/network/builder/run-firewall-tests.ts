@@ -175,7 +175,7 @@ test("the work survives a reload, and a saved state from before this project sti
   assert.deepEqual(reloaded, state);
   assert.deepEqual(done(reloaded), ALL);
   const old = JSON.parse(serializeBuilder(createBuilder("x", [], []))) as Record<string, unknown>;
-  delete old.probes;
+  delete old.portTests;
   assert.ok(parseBuilder(JSON.stringify(old)));
 });
 

@@ -22,8 +22,8 @@ function record(state: BuilderState, from: string, to: string, ok: boolean): Bui
 }
 
 function recordProbe(state: BuilderState, from: string, to: string, proto: "tcp" | "udp", port: number, result: ProbeResult): BuilderState {
-  const probes = (state.probes ?? []).filter((item) => !(item.from === from && item.to === to && item.proto === proto && item.port === port));
-  return { ...state, probes: [...probes, { from, to, proto, port, result }].slice(-60) };
+  const probes = (state.portTests ?? []).filter((item) => !(item.from === from && item.to === to && item.proto === proto && item.port === port));
+  return { ...state, portTests: [...probes, { from, to, proto, port, result }].slice(-60) };
 }
 
 /** Windows `Test-NetConnection <address> -Port <n>`: a TCP connection attempt. */
@@ -283,10 +283,13 @@ export function runHost(state: BuilderState, device: BDevice, line: string): Com
     const result = pingResult(state, device.id, dst);
     return { state: record(state, device.id, target, result.ok), output: hostTrace(state, device, target, dst), code: 0 };
   }
+  // Projects with firewall rules or listening ports use the port-test commands that follow the rule lists.
+  const portModel = state.devices.some((item) => item.rules || item.services);
+  if (portModel && (word === "test-netconnection" || word === "tnc")) return testNetConnection(state, device, tokens);
+  if (word === "portqry") return portQuery(state, device, tokens);
   const app = runAppCommand(state, device, line);
   if (app) return app;
   if (word === "test-netconnection" || word === "tnc") return testNetConnection(state, device, tokens);
-  if (word === "portqry") return portQuery(state, device, tokens);
   return { state, output: `'${tokens[0]}' is not recognized as an internal or external command,\noperable program or batch file.\n`, code: 1 };
 }
 
