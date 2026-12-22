@@ -150,6 +150,8 @@ export function findLogReviewProject(path: string, phase: string, module: string
 
 export function findProtocolsProject(path: string, phase: string, module: string, slug: string) {
   return protocolsProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
+}
+
 export function findEdrProject(path: string, phase: string, module: string, slug: string) {
   return edrProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
 }
