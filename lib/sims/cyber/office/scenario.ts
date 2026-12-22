@@ -131,30 +131,34 @@ export const ITEMS: SceneItem[] = [
 
 export const itemInfo = (id: string) => ITEMS.find((item) => item.id === id);
 
-/** Where things are, in metres: x east, z south (towards the camera), y up. The 3D office is drawn around these. */
+/**
+ * Where things are, in metres: x east, z south (towards the camera), y up. The office is the HackLynx
+ * office kit (`components/scenes/hacklynx-office/`), whose centre is at x 7, z 5 here: the HR, Finance and
+ * server rooms along the north wall, reception and the lobby inside the west door, open-plan desks to the east.
+ */
 export const OFFICE_SCENE: SceneSpec = {
   slots: [
-    { id: "tag-cabinet", x: 1.275, y: 1.75, z: 0.55, label: "Payroll cabinet: property tag", accepts: ["tag"] },
-    { id: "tag-pc", x: 6.0, y: 1.75, z: 1.55, label: "Accounts Payable PC: property tag", accepts: ["tag"] },
-    { id: "tag-rack", x: 12.0, y: 2.45, z: 0.6, label: "Server rack: property tag", accepts: ["tag"] },
-    { id: "c-door", x: 0.25, y: 1.3, z: 7.2, label: "Front door", accepts: ["control"] },
-    { id: "c-lobby", x: 0.35, y: 2.6, z: 4.3, label: "Lobby wall", accepts: ["control"] },
-    { id: "c-cabinet", x: 1.275, y: 0.95, z: 0.85, label: "Payroll cabinet front", accepts: ["control"] },
-    { id: "c-pc", x: 6.0, y: 1.05, z: 2.15, label: "Accounts Payable PC", accepts: ["control"], capacity: 2 },
-    { id: "c-rack", x: 12.0, y: 0.5, z: 1.4, label: "Server rack", accepts: ["control"], capacity: 2 },
-    { id: "c-router", x: 4.7, y: 1.15, z: 4.25, label: "Internet router", accepts: ["control"] },
-    { id: "c-board", x: 1.3, y: 1.5, z: 3.95, label: "Staff notice board", accepts: ["control"] },
+    { id: "tag-cabinet", x: 1.05, y: 2.7, z: 3.43, label: "Payroll cabinet: property tag", accepts: ["tag"] },
+    { id: "tag-pc", x: 7.56, y: 2.85, z: 1.95, label: "Accounts Payable PC: property tag", accepts: ["tag"] },
+    { id: "tag-rack", x: 12.08, y: 2.85, z: 1.85, label: "Server rack: property tag", accepts: ["tag"] },
+    { id: "c-door", x: 0.08, y: 1.2, z: 6.9, label: "Front door", accepts: ["control"] },
+    { id: "c-lobby", x: 0.15, y: 2.55, z: 4.6, label: "Lobby wall", accepts: ["control"] },
+    { id: "c-cabinet", x: 1.5, y: 0.92, z: 3.78, label: "Payroll cabinet front", accepts: ["control"] },
+    { id: "c-pc", x: 7.56, y: 0.95, z: 2.55, label: "Accounts Payable PC", accepts: ["control"], capacity: 2 },
+    { id: "c-rack", x: 12.08, y: 0.6, z: 2.5, label: "Server rack", accepts: ["control"], capacity: 2 },
+    { id: "c-router", x: 3.05, y: 1.1, z: 6.12, label: "Internet router", accepts: ["control"] },
+    { id: "c-board", x: 5.1, y: 1.5, z: 4.45, label: "Staff notice board", accepts: ["control"] },
   ],
 };
 
-/** Everything in the office the learner can click, with where it stands. Used for the scene and the keyboard list. */
-export const OBJECTS: { id: string; label: string }[] = [
-  { id: "payroll-cabinet", label: "Payroll cabinet" },
-  { id: "finance-pc", label: "Accounts Payable PC" },
-  { id: "server-rack", label: "Server rack" },
-  { id: "sticky-note", label: "Yellow note on the Accounts Payable desk" },
-  { id: "visitor", label: "Visitor in a hi-vis vest" },
-  { id: "visitor-log", label: "Visitor book" },
-  { id: "router", label: "Internet router" },
-  { id: "plant", label: "Lobby plant" },
+/** Everything in the office the learner can click, with the point its numbered pin stands on. */
+export const OBJECTS: { id: string; label: string; at: [number, number, number] }[] = [
+  { id: "payroll-cabinet", label: "Payroll cabinet", at: [1.05, 1.02, 3.43] },
+  { id: "finance-pc", label: "Accounts Payable PC", at: [7.56, 1.16, 2.06] },
+  { id: "server-rack", label: "Server rack", at: [12.68, 1.0, 2.19] },
+  { id: "sticky-note", label: "Yellow note on the Accounts Payable desk", at: [8.38, 1.0, 1.91] },
+  { id: "visitor", label: "Visitor in a hi-vis vest", at: [1.0, 1.75, 8.05] },
+  { id: "visitor-log", label: "Visitor book", at: [1.55, 1.06, 6.62] },
+  { id: "router", label: "Internet router", at: [3.05, 1.1, 6.12] },
+  { id: "plant", label: "Lobby plant", at: [4.21, 1.5, 9.19] },
 ];

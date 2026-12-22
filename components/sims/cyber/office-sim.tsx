@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Check, Circle, Lock, RotateCcw, X } from "lucide-react";
+import { Check, Circle, Lock, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { Mascot } from "@/components/brand/mascot";
-import type { StageHandle } from "@/components/scenes/kit3d";
+import type { OfficeStageHandle } from "@/components/scenes/hacklynx-office/stage";
 import { lessonHref } from "@/lib/path/data";
 import { allTasksDone, applyAction, currentTask, effectsOf, gate, notes } from "@/lib/sims/cyber/office/engine";
 import { createBrowserStore } from "@/lib/sims/cyber/office/persistence";
@@ -15,7 +15,7 @@ import { whenProgressReady } from "@/lib/progress/account";
 
 const OfficeScene3D = dynamic(() => import("./office-scene3d").then((mod) => mod.OfficeScene3D), {
   ssr: false,
-  loading: () => <div className="flex h-full items-center justify-center text-sm text-muted">Building the office…</div>,
+  loading: () => <div className="flex h-full items-center justify-center text-sm text-white/70">Building the office…</div>,
 });
 
 const store = createBrowserStore();
@@ -31,7 +31,7 @@ function nextStep(task: number, state: OfficeState): string {
   if (task === -1) return "Every task is done. Look around the office: the safeguards you chose are in place.";
   if (task === 0) {
     const unread = ASSET_IDS.filter((id) => !state.inspected.includes(id));
-    return unread.length ? "Start here: click the glowing arrows to read about the three things this company must protect." : "Now pick a property tag in the tray on the left and drop it on each asset.";
+    return unread.length ? "Start here: click the numbered pins to read about the three things this company must protect." : "Now pick a property tag in the tray on the left and drop it on each asset.";
   }
   if (task === 1) return "Walk the office. Click anything that looks off, read it, then log it as a weakness or a threat in the card on the left.";
   if (task === 2) return "Pick a safeguard in the tray on the left and drop it on the asset it protects.";
@@ -50,7 +50,8 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
   const [hoverLabel, setHoverLabel] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   const stateRef = useRef(state);
-  const stage = useRef<StageHandle>(null);
+  const stage = useRef<OfficeStageHandle>(null);
+  const briefing = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ id: string; sx: number; sy: number; moved: boolean } | null>(null);
   /** A drag ends with a click on the tray button; that click must not pick the item up again. */
   const justDragged = useRef(false);
@@ -170,7 +171,7 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
     window.setTimeout(() => (justDragged.current = false), 300);
     const slotId = stage.current?.pickSlot(event.clientX, event.clientY);
     if (slotId) place(current.id, slotId);
-    else setMessage("Drop it on one of the glowing spots in the office.");
+    else setMessage("Drop it on one of the green numbered spots in the office.");
   };
 
   const arm = (id: string) => {
@@ -181,7 +182,7 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
       return;
     }
     setArmed(armed === id ? null : id);
-    setMessage(armed === id ? "" : `${itemInfo(id)?.label} picked up. Click a glowing spot in the office.`);
+    setMessage(armed === id ? "" : `${itemInfo(id)?.label} picked up. Click a green numbered spot in the office.`);
   };
 
   const onObject = (id: string) => {
@@ -196,11 +197,20 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
     return item ? OFFICE_SCENE.slots.filter((slot) => slot.accepts.includes(item.kind)).map((slot) => slot.id) : [];
   }, [heldItem]);
 
-  const pointAt = useMemo(() => {
-    if (now === 0) return ASSET_IDS.filter((id) => !state.inspected.includes(id)).map((id) => ({ id, color: "#f59e0b" }));
-    if (now === 1) return OBJECTS.filter((object) => !state.inspected.includes(object.id)).map((object) => ({ id: object.id, color: "#38bdf8" }));
-    return [];
-  }, [now, state.inspected]);
+  // what gets a numbered pin: the assets in task 1, everything in the office in task 2
+  const pinned = useMemo<string[]>(() => (now === 0 ? [...ASSET_IDS] : now === 1 ? OBJECTS.map((object) => object.id) : []), [now]);
+
+  // Escape puts down what is held and returns to the opening view, as in the office kit
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || briefing.current?.open) return;
+      setArmed(null);
+      setSelected(null);
+      stage.current?.reset();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const gentle = notes(state);
   const effects = effectsOf(state);
@@ -219,6 +229,9 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
           <h1 className="truncate text-base font-semibold">{title}</h1>
         </div>
         <p className="text-xs text-muted">HackLynx simulation · not affiliated with any security vendor</p>
+        <button type="button" className={button} onClick={() => briefing.current?.showModal()}>
+          Briefing
+        </button>
         <button type="button" className={`${button} inline-flex items-center gap-1`} onClick={() => dispatch({ type: "reset" })}>
           <RotateCcw size={14} aria-hidden="true" /> Start over
         </button>
@@ -289,37 +302,59 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
 
         {/* Middle: the office */}
         <main className="flex min-h-[420px] min-w-0 flex-1 flex-col bg-raised p-3">
-          <section aria-label={`${COMPANY} office`} className="relative min-h-[360px] flex-1 overflow-hidden rounded-lg border border-line bg-[#bcd4e8] shadow-inner">
-            <OfficeScene3D
-              handle={stage}
-              placements={state.placements}
-              selected={selected}
-              inspected={state.inspected}
-              logged={state.logged}
-              pointAt={pointAt}
-              validSlots={validSlots}
-              held={heldItem !== null}
-              hoverSlot={hoverSlot}
-              focused={focused}
-              onObject={onObject}
-              onSlot={(slotId) => (armed ? place(armed, slotId) : setMessage("Choose an item from the tray first."))}
-              onSlotHover={setHoverSlot}
-              onHover={setHoverLabel}
-              onBackground={() => setSelected(null)}
-            />
-            <p className="pointer-events-none absolute left-3 top-3 max-w-[85%] rounded-lg border border-line bg-surface/95 px-3 py-1.5 text-sm shadow" aria-live="polite">
-              <span className="font-semibold">{everythingDone ? "Done. " : `Task ${now + 1} of ${definition.tasks.length}. `}</span>
-              {nextStep(now, state)}
+          <section aria-label={`${COMPANY} office`} className="relative flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-lg bg-[#11141e] shadow-inner">
+            <div className="relative min-h-[320px] flex-1">
+              <OfficeScene3D
+                handle={stage}
+                placements={state.placements}
+                selected={selected}
+                inspected={state.inspected}
+                logged={state.logged}
+                pinned={pinned}
+                validSlots={validSlots}
+                held={heldItem !== null}
+                hoverSlot={hoverSlot}
+                focused={focused}
+                onObject={onObject}
+                onSlot={(slotId) => (armed ? place(armed, slotId) : setMessage("Choose an item from the tray first."))}
+                onSlotHover={setHoverSlot}
+                onHover={setHoverLabel}
+                onFocus={setFocused}
+                onBackground={() => setSelected(null)}
+              />
+            </div>
+            {/* the task card, as in the office kit: the current task only. On a phone it sits above the office. */}
+            <div className="pointer-events-none order-first m-2 mb-0 rounded-[14px] border border-white/10 bg-[#10131bf5] px-4 py-3 text-white shadow-lg sm:absolute sm:left-3 sm:top-3 sm:z-10 sm:m-0 sm:w-[min(300px,calc(100%-24px))]" aria-live="polite">
+              <p className="flex items-baseline justify-between gap-2 text-[11px] font-bold uppercase tracking-[1px] text-[#76a5ff]">
+                <span>{everythingDone ? "All tasks done" : `Task ${now + 1} of ${definition.tasks.length}`}</span>
+                {now === 0 ? <span className="text-xs font-normal normal-case tracking-normal text-[#bec6d5]">{ASSET_IDS.filter((id) => state.inspected.includes(id)).length} / 3 read</span> : null}
+              </p>
+              {everythingDone ? null : <h2 className="mt-1.5 text-base font-semibold leading-snug">{definition.tasks[now].title}</h2>}
+              <p className="mt-1 text-[13px] leading-normal text-[#d6dae5]">{nextStep(now, state)}</p>
+            </div>
+            <p className="pointer-events-none absolute bottom-4 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-[#10131bf5] px-5 py-2.5 text-[13px] text-[#d3d8e5] shadow-lg min-[1200px]:block">
+              Drag to rotate · Scroll to zoom · Right-drag to pan
             </p>
-            {hoverLabel ? <p className="pointer-events-none absolute bottom-3 left-3 rounded bg-foreground px-2 py-1 text-xs text-background">{hoverLabel}</p> : null}
+            <div className="absolute bottom-3 right-3 z-10 flex gap-1 rounded-[14px] border border-white/10 bg-[#10131bf5] p-1 text-white shadow-lg">
+              <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => stage.current?.zoom(0.8)} className="rounded-lg p-2 outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-[#76a5ff]">
+                <Minus size={18} aria-hidden="true" />
+              </button>
+              <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => stage.current?.zoom(1.25)} className="rounded-lg p-2 outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-[#76a5ff]">
+                <Plus size={18} aria-hidden="true" />
+              </button>
+              <button type="button" aria-label="Reset view" title="Reset view" onClick={() => stage.current?.reset()} className="rounded-lg p-2 outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-[#76a5ff]">
+                <RotateCcw size={18} aria-hidden="true" />
+              </button>
+            </div>
+            {hoverLabel ? <p className="pointer-events-none absolute bottom-3 left-3 z-10 rounded bg-white px-2 py-1 text-xs text-[#10131b]">{hoverLabel}</p> : null}
           </section>
           <p className="mt-2 min-h-5 text-sm text-muted" role="status" aria-live="polite">
             {loaded ? message : "Loading your saved work…"}
           </p>
           <div className="sr-only">
-            <h2>Objects in the office</h2>
+            <h2>Other objects in the office</h2>
             <ul>
-              {OBJECTS.map((object) => (
+              {OBJECTS.filter((object) => heldItem !== null || !pinned.includes(object.id)).map((object) => (
                 <li key={object.id}>
                   <button type="button" onFocus={() => setFocused(object.id)} onBlur={() => setFocused(null)} onClick={() => onObject(object.id)}>
                     {object.label}
@@ -328,22 +363,7 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
                 </li>
               ))}
             </ul>
-            <h2>Spots for the item you are holding</h2>
-            {heldItem ? (
-              <ul>
-                {OFFICE_SCENE.slots
-                  .filter((slot) => validSlots.includes(slot.id))
-                  .map((slot) => (
-                    <li key={slot.id}>
-                      <button type="button" onFocus={() => setFocused(slot.id)} onBlur={() => setFocused(null)} onClick={() => (armed ? place(armed, slot.id) : undefined)}>
-                        {slot.label}
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            ) : (
-              <p>Pick an item from the tray first, then choose a spot here.</p>
-            )}
+            {heldItem ? null : <p>To place a tag or safeguard, pick it up from the tray, then choose one of the numbered drop spots.</p>}
           </div>
         </main>
 
@@ -398,6 +418,25 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
           </div>
         </aside>
       </div>
+      <dialog ref={briefing} aria-labelledby="office-briefing-title" className="m-auto max-w-[min(90vw,460px)] rounded-[14px] border border-white/10 bg-[#10131b] p-6 text-white shadow-2xl backdrop:bg-[#020510]/60">
+        <p className="text-[11px] font-bold uppercase tracking-[1px] text-[#76a5ff]">
+          {definition.ticket.id} · {definition.ticket.priority} priority · from {definition.ticket.from}
+        </p>
+        <h2 id="office-briefing-title" className="mt-2 text-lg font-semibold">
+          {definition.ticket.title}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-[#d6dae5]">{definition.ticket.request}</p>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#d6dae5]">
+          {definition.ticket.requirements.map((requirement) => (
+            <li key={requirement}>{requirement}</li>
+          ))}
+        </ul>
+        <form method="dialog">
+          <button type="submit" className="mt-4 rounded-lg bg-[#1853ee] px-4 py-2 text-sm font-medium outline-none hover:bg-[#0035ca] focus-visible:ring-2 focus-visible:ring-white">
+            Continue
+          </button>
+        </form>
+      </dialog>
       {ghost ? (
         <div aria-hidden="true" className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 rounded px-2 py-1 text-xs font-bold text-white shadow-lg" style={{ left: ghost.x, top: ghost.y, background: itemInfo(ghost.id)?.color }}>
           {itemInfo(ghost.id)?.label}
