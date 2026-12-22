@@ -16,7 +16,6 @@ export function acceptSaved(value: unknown, project: string): OfficeState | null
   const state = value as OfficeState;
   if (state.version !== OFFICE_STATE_VERSION || state.project !== project) return null;
   if (!isRecord(state.placements) || !isRecord(state.logged) || !Array.isArray(state.inspected)) return null;
-  if (typeof state.reportDownloaded !== "boolean") return null;
   return state;
 }
 

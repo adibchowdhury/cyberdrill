@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { acceptSaved, createMemoryStore } from "./persistence";
-import { applyAction, effectsOf, notes } from "./engine";
+import { applyAction, currentTask, effectsOf, gate, notes } from "./engine";
 import { explainSecurityToANewHire as project } from "./project";
-import { buildReport } from "./report";
 import { OFFICE_SCENE } from "./scenario";
-import { placeItem } from "../../../scenes/iso";
+import { placeItem } from "../../../scenes/place";
 import { storageKey } from "../persistence";
 import type { OfficeAction, OfficeState } from "./types";
 
@@ -41,19 +40,36 @@ const controls: OfficeAction[] = [
 ];
 const all: OfficeAction[] = [...assets, ...tags, ...findings, ...controls];
 
-test("a fresh project has nothing done", () => assert.deepEqual(done(project.initial()), [false, false, false, false, false]));
+test("a fresh project has nothing done", () => assert.deepEqual(done(project.initial()), [false, false, false, false]));
 
-test("a learner completing every task, then downloading the report", () => {
-  const state = run(all);
-  assert.deepEqual(done(state), [true, true, true, true, false]);
-  const finished = run([{ type: "report.download", at: "2026-12-22T06:00:00Z" }], state);
-  assert.deepEqual(done(finished), [true, true, true, true, true]);
-  assert.ok(finished.completedAt);
+test("a learner completing every task, one after the other", () => {
+  let state = project.initial();
+  assert.equal(currentTask(project, state), 0);
+  state = run([...assets, ...tags], state);
+  assert.deepEqual(done(state), [true, false, false, false]);
+  assert.equal(currentTask(project, state), 1);
+  state = run(findings, state);
+  assert.equal(currentTask(project, state), 2);
+  state = run(controls, state);
+  assert.deepEqual(done(state), [true, true, true, true]);
+  assert.equal(currentTask(project, state), -1);
 });
 
-test("the report cannot be downloaded before the work is done", () => {
-  const state = run([...assets, ...tags, { type: "report.download", at: "x" }]);
-  assert.equal(state.reportDownloaded, false);
+test("tasks unlock one at a time: later work is refused with a reason", () => {
+  const fresh = project.initial();
+  assert.ok(gate(project, fresh, { type: "inspect", id: "sticky-note" }));
+  assert.ok(gate(project, fresh, { type: "place", item: "camera", slot: "c-lobby" }));
+  assert.ok(gate(project, fresh, { type: "log", id: "visitor", kind: "threat" }));
+  assert.equal(gate(project, fresh, { type: "inspect", id: "payroll-cabinet" }), null);
+  assert.equal(gate(project, fresh, { type: "place", item: "tag-integrity", slot: "tag-pc" }), null);
+  assert.deepEqual(run([{ type: "inspect", id: "visitor" }, { type: "place", item: "camera", slot: "c-lobby" }]), fresh);
+  const afterTags = run([...assets, ...tags]);
+  assert.equal(gate(project, afterTags, { type: "inspect", id: "visitor" }), null);
+  assert.ok(gate(project, afterTags, { type: "place", item: "camera", slot: "c-lobby" }));
+  assert.ok(gate(project, afterTags, { type: "place", item: "tag-integrity", slot: "tag-pc" }));
+  const afterFindings = run(findings, afterTags);
+  assert.equal(gate(project, afterFindings, { type: "place", item: "camera", slot: "c-lobby" }), null);
+  assert.ok(gate(project, afterFindings, { type: "log", id: "plant", kind: "vulnerability" }));
 });
 
 test("tags need the assets to be read first, and the right tags", () => {
@@ -65,11 +81,11 @@ test("tags need the assets to be read first, and the right tags", () => {
 });
 
 test("a finding can only be logged on something the learner has read", () => {
-  assert.deepEqual(run([{ type: "log", id: "sticky-note", kind: "vulnerability" }]).logged, {});
+  assert.deepEqual(run([...assets, ...tags, { type: "log", id: "sticky-note", kind: "vulnerability" }]).logged, {});
 });
 
 test("logging furniture or an asset as a weakness does not pass and explains why", () => {
-  const state = run([...assets, ...findings, ...read(["plant", "finance-pc"]), { type: "log", id: "plant", kind: "vulnerability" }, { type: "log", id: "finance-pc", kind: "vulnerability" }]);
+  const state = run([...assets, ...tags, ...read(["plant"]), { type: "log", id: "plant", kind: "vulnerability" }, { type: "log", id: "finance-pc", kind: "vulnerability" }, ...findings]);
   assert.equal(done(state)[1], false);
   const ids = notes(state).map((note) => note.id);
   assert.ok(ids.includes("log-plant") && ids.includes("log-finance-pc"));
@@ -77,22 +93,22 @@ test("logging furniture or an asset as a weakness does not pass and explains why
 });
 
 test("the visitor is a threat, not a weakness", () => {
-  const state = run([...assets, ...findings, { type: "log", id: "visitor", kind: "vulnerability" }]);
+  const state = run([...assets, ...tags, ...read(["sticky-note", "visitor"]), { type: "log", id: "sticky-note", kind: "vulnerability" }, { type: "log", id: "payroll-cabinet", kind: "vulnerability" }, { type: "log", id: "server-rack", kind: "vulnerability" }, { type: "log", id: "visitor", kind: "vulnerability" }]);
   assert.equal(done(state)[1], false);
 });
 
 test("a control in the wrong place does not count and gets a note", () => {
-  const state = run([...assets, ...tags, { type: "place", item: "cabinet-lock", slot: "c-router" }]);
+  const state = run([...assets, ...tags, ...findings, { type: "place", item: "cabinet-lock", slot: "c-router" }]);
   assert.equal(done(state)[2], false);
   assert.ok(notes(state).some((note) => note.id === "ctl-cabinet-lock"));
 });
 
 test("only stopping controls, or one layer, does not pass the layers task", () => {
-  const preventiveOnly = run([{ type: "place", item: "cabinet-lock", slot: "c-cabinet" }, { type: "place", item: "mfa-token", slot: "c-pc" }, { type: "place", item: "ups", slot: "c-rack" }, { type: "place", item: "training", slot: "c-board" }, { type: "place", item: "firewall", slot: "c-router" }]);
+  const preventiveOnly = run([...assets, ...tags, ...findings, { type: "place", item: "cabinet-lock", slot: "c-cabinet" }, { type: "place", item: "mfa-token", slot: "c-pc" }, { type: "place", item: "ups", slot: "c-rack" }, { type: "place", item: "training", slot: "c-board" }, { type: "place", item: "firewall", slot: "c-router" }]);
   assert.equal(done(preventiveOnly)[2], true);
   assert.equal(done(preventiveOnly)[3], false);
   assert.ok(notes(preventiveOnly).some((note) => note.id === "no-detective"));
-  const oneLayer = run([{ type: "place", item: "mfa-token", slot: "c-pc" }, { type: "place", item: "integrity-check", slot: "c-pc" }, { type: "place", item: "backup-drive", slot: "c-rack" }, { type: "place", item: "ups", slot: "c-rack" }, { type: "place", item: "firewall", slot: "c-router" }]);
+  const oneLayer = run([...assets, ...tags, ...findings, { type: "place", item: "mfa-token", slot: "c-pc" }, { type: "place", item: "integrity-check", slot: "c-pc" }, { type: "place", item: "backup-drive", slot: "c-rack" }, { type: "place", item: "ups", slot: "c-rack" }, { type: "place", item: "firewall", slot: "c-router" }]);
   assert.equal(done(oneLayer)[3], false);
   assert.ok(notes(oneLayer).some((note) => note.id === "one-layer"));
 });
@@ -102,33 +118,24 @@ test("placing respects slot kind and capacity, and moving an item frees its old 
   assert.equal(placeItem({}, { id: "camera", kind: "control" }, slot("tag-pc")).error, "wrong-kind");
   assert.equal(placeItem({ "tag-integrity": "tag-pc" }, { id: "tag-availability", kind: "tag" }, slot("tag-pc")).error, "full");
   assert.equal(placeItem({}, { id: "x", kind: "tag" }, undefined).error, "unknown-slot");
-  const moved = run([{ type: "place", item: "camera", slot: "c-lobby" }, { type: "place", item: "camera", slot: "c-door" }]);
+  const moved = run([...assets, ...tags, ...findings, { type: "place", item: "camera", slot: "c-lobby" }, { type: "place", item: "camera", slot: "c-door" }]);
   assert.equal(moved.placements.camera, "c-door");
-  assert.deepEqual(run([{ type: "place", item: "camera", slot: "c-lobby" }, { type: "unplace", item: "camera" }]).placements, {});
-  assert.equal(Object.keys(run([{ type: "place", item: "camera", slot: "tag-pc" }]).placements).length, 0);
+  assert.equal(run([...assets, ...tags, ...findings, { type: "place", item: "camera", slot: "c-lobby" }, { type: "unplace", item: "camera" }]).placements.camera, undefined);
+  assert.equal(run([...assets, ...tags, ...findings, { type: "place", item: "camera", slot: "tag-pc" }]).placements.camera, undefined);
 });
 
 test("placed controls show their effect in the scene log", () => {
-  const state = run([{ type: "place", item: "camera", slot: "c-lobby" }]);
+  const state = run([...assets, ...tags, ...findings, { type: "place", item: "camera", slot: "c-lobby" }]);
   assert.equal(effectsOf(state).length, 1);
 });
 
-test("the report is built from the state, not typed in", () => {
-  const state = run([...all, { type: "report.download", at: "2026-12-22T06:00:00Z" }]);
-  const html = buildReport(project, state, { beforeSvg: "<svg id=\"b\"></svg>", afterSvg: "<svg id=\"a\"></svg>" }, state.completedAt!);
-  assert.ok(html.includes("Payroll cabinet") && html.includes("confidentiality") && html.includes("Cabinet lock") && html.includes("Yellow note"));
-  assert.ok(html.includes("Before: no controls") && html.includes("id=\"a\""));
-  const empty = buildReport(project, project.initial(), { beforeSvg: "", afterSvg: "" }, "2026-12-22T00:00:00Z");
-  assert.ok(empty.includes("Nothing logged") && empty.includes("not tagged"));
-});
-
 test("state survives a reload and stays serializable", () => {
-  const state = run([...all, { type: "report.download", at: "2026-12-22T06:00:00Z" }]);
+  const state = run(all);
   const store = createMemoryStore();
   store.save(project.slug, state);
   const loaded = store.load(project.slug);
   assert.deepEqual(loaded, JSON.parse(JSON.stringify(state)));
-  assert.deepEqual(done(loaded!), [true, true, true, true, true]);
+  assert.deepEqual(done(loaded!), [true, true, true, true]);
   store.clear(project.slug);
   assert.equal(store.load(project.slug), null);
 });

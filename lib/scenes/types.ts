@@ -1,34 +1,18 @@
 /**
- * The isometric scene kit shared by every path's "place and inspect" projects.
- * A scene is plain data: rooms (floor tints), boxes (walls, furniture, equipment), and slots (places an
- * item can be dropped). What the learner has done is a `Placements` map, which checks can read.
+ * The 3D scene kit shared by every path's "place and inspect" projects.
+ * A scene is a real place built from furniture and equipment (components/scenes/), and these are the plain
+ * data parts the checks read: slots (places an item can be dropped) and what the learner has placed.
+ * Units are metres. x runs east, z runs south (towards the camera), y is up.
  */
-
-/** A solid object standing on the floor grid. Units are grid cells; `h` is height in cell-heights. */
-export type SceneBox = {
-  id: string;
-  /** Picks the decoration drawn on the box (`cabinet`, `pc`, `rack`, `door`, ...). */
-  kind: string;
-  x: number;
-  y: number;
-  w: number;
-  d: number;
-  h: number;
-  /** Height of the bottom of the box above the floor. Defaults to 0. */
-  z?: number;
-  color: string;
-  /** Name for the learner and for screen readers. */
-  label: string;
-  /** True when the learner can click it to inspect it. */
-  interactive?: boolean;
-};
 
 /** A place on the floor or on an object where an item can be dropped. */
 export type SceneSlot = {
   id: string;
+  /** World position of the marker, in metres. */
   x: number;
   y: number;
   z: number;
+  /** Name for the learner and for screen readers. */
   label: string;
   /** Item kinds this slot takes. */
   accepts: string[];
@@ -41,19 +25,12 @@ export type SceneItem = {
   id: string;
   kind: string;
   label: string;
-  /** One or two characters shown on the item. */
+  /** One or two characters shown on the item in the tray. */
   glyph: string;
   color: string;
 };
 
-export type SceneRoom = { id: string; x: number; y: number; w: number; d: number; color: string; label: string };
-
 export type SceneSpec = {
-  cols: number;
-  rows: number;
-  wallHeight: number;
-  rooms: SceneRoom[];
-  boxes: SceneBox[];
   slots: SceneSlot[];
 };
 
