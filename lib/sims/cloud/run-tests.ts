@@ -4,6 +4,7 @@ import { canDo } from "./ops";
 import { acceptSavedCloud } from "./persistence";
 import { lockedOutBy, signInRows } from "./entra-ca";
 import { buildMap, buildReport, totalCost } from "./map";
+import { orderedProgress } from "./task-order";
 import { DEV_ID as DEV_SUB, PROD_ID as PROD_SUB } from "./data";
 import { findCloudProject } from "./projects";
 import { runQuery } from "./query";
@@ -1604,6 +1605,23 @@ test("A-H14 a learner completes the project and it survives a reload", () => {
 test("A-H14 the other projects have no workload state", () => {
   assert.equal(project!.create().workload, undefined);
   assert.match(last(wRun(fresh(), "powershell", ".\\deploy-nightly.ps1")).output, /not recognized/);
+});
+
+
+test("A-P1 board project: tasks unlock one at a time", () => {
+  const start = board();
+  assert.equal(orderedProgress(boardProject!, start).current, 0);
+  // Work done out of order does not tick later tasks while an earlier one is open.
+  const early = IN(start, "az login", "az account set -s Contoso-Dev", "az vm deallocate -g rg-dev-sandbox -n vm-test-01");
+  const progress = orderedProgress(boardProject!, early);
+  assert.equal(progress.current, 0);
+  assert.equal(progress.done.filter(Boolean).length, 0);
+  // Finishing the current task moves on exactly one step.
+  const signedIn = IN(start, "az login", "az account set -s Contoso-Prod");
+  assert.equal(orderedProgress(boardProject!, signedIn).current, 1);
+  // The state survives a reload and still unlocks in order.
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(signedIn)));
+  assert.equal(orderedProgress(boardProject!, reloaded!).current, 1);
 });
 
 console.log(`cloud simulator: ${passed} tests passed`);
