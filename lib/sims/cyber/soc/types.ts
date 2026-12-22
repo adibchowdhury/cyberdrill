@@ -103,7 +103,11 @@ export type SocState = {
   searches: SearchSummary[];
   verdicts: Record<string, { verdict: Verdict; note: string }>;
   pcapFilter: string;
+  /** Every display filter the learner applied that Wireshark-style parsing accepted. Older saved work may not have it. */
+  filters?: string[];
   followed: number | null;
+  /** Every stream the learner has followed. Older saved work may not have it. */
+  followedStreams?: number[];
   selectedProc: number | null;
   rules: FwRule[];
   nextRuleId: number;
