@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-22T00:36:00Z
-updated: 2026-12-22T01:20:00Z
-finished: 2026-12-22T01:20:00Z
-task: N-H21
+# [accounts-ux] working
+started: 2026-12-22T01:36:32Z
+updated: 2026-12-22T01:36:32Z
+task: Choosing today's rebuild item (N-H24 first)
 
-- 2026-12-22T01:20:00Z Opened #1366 (N-H21). Next: N-H24.
+- 2026-12-22T01:36:32Z Started the run
