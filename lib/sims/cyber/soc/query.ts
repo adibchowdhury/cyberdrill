@@ -9,6 +9,7 @@ export const FIELDS: Record<LogSource, string[]> = {
   dns: ["src_ip", "query", "rcode"],
   zeek_conn: ["uid", "src_ip", "dst_ip", "dst_port", "proto", "service", "duration", "orig_bytes", "resp_bytes", "gap"],
   zeek_ssl: ["uid", "src_ip", "dst_ip", "server_name", "version", "ja4"],
+  hr_app: ["action", "outcome", "user", "src_ip", "records"],
 };
 const COMMON = ["source", "host", "hour"];
 
