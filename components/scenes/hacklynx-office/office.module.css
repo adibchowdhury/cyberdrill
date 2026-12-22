@@ -1,0 +1,87 @@
+/* The office kit's look (HackLynx-Office-Kit office.css): a dark room light, numbered pins on a white stem. */
+
+.office {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #414554, #1a1f2b 68%, #11141e);
+  isolation: isolate;
+}
+
+.office canvas {
+  filter: drop-shadow(0 18px 18px #0008);
+}
+
+.pin {
+  position: absolute;
+  left: -999px;
+  top: -999px;
+  z-index: 1;
+  transform: translate(-50%, -190%);
+  border: 2px solid white;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  background: #154ff5;
+  color: white;
+  box-shadow: 0 0 0 5px #235dff44, 0 3px 14px #1118;
+  font: bold 16px Arial, sans-serif;
+  cursor: pointer;
+  padding: 0;
+  outline: none;
+}
+
+.pin::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 1px);
+  background: #fff;
+  width: 2px;
+  height: 31px;
+}
+
+.pin::before {
+  content: "";
+  position: absolute;
+  top: calc(100% + 29px);
+  left: calc(50% - 4px);
+  background: white;
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+}
+
+.pin:hover,
+.pin:focus-visible,
+.pinActive {
+  background: #0035ca;
+  box-shadow: 0 0 0 7px #6997ff80;
+}
+
+/* already read: still clickable, quieter */
+.pinDone {
+  background: #475569;
+  box-shadow: 0 0 0 4px #94a3b833, 0 3px 14px #1118;
+}
+
+/* a drop spot for the item the learner is holding */
+.pinDrop {
+  background: #15803d;
+  box-shadow: 0 0 0 5px #22c55e44, 0 3px 14px #1118;
+}
+
+.pinDrop:hover,
+.pinDrop:focus-visible,
+.pinDrop.pinActive {
+  background: #166534;
+  box-shadow: 0 0 0 8px #4ade8099;
+}
+
+@media (max-width: 650px) {
+  .pin {
+    width: 29px;
+    height: 29px;
+    font-size: 14px;
+  }
+}

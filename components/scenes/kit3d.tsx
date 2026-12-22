@@ -136,8 +136,11 @@ export function FloatLabel({ position, text, color }: { position: V3; text: stri
   );
 }
 
-/** A drop target: a glowing marker where a held item can go. `hit` meshes are what drops are tested against. */
-export function SlotMarker({ id, position, active, onChoose, onHover }: { id: string; position: V3; active: boolean; onChoose: (id: string) => void; onHover: (id: string | null) => void }) {
+/**
+ * A drop target: a glowing marker where a held item can go. `hit` meshes are what drops are tested against.
+ * `bare` keeps only the invisible target, for scenes that show their drop spots another way (pins).
+ */
+export function SlotMarker({ id, position, active, onChoose, onHover, bare = false }: { id: string; position: V3; active: boolean; onChoose: (id: string) => void; onHover: (id: string | null) => void; bare?: boolean }) {
   const pulse = useRef<Mesh>(null);
   useFrame(({ clock }) => {
     if (pulse.current) {
@@ -163,14 +166,18 @@ export function SlotMarker({ id, position, active, onChoose, onHover }: { id: st
         <sphereGeometry args={[0.5, 12, 8]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      <mesh ref={pulse}>
-        <sphereGeometry args={[0.2, 20, 14]} />
-        <meshStandardMaterial color={active ? "#22c55e" : "#38bdf8"} emissive={active ? "#22c55e" : "#38bdf8"} emissiveIntensity={active ? 1.2 : 0.7} transparent opacity={active ? 0.65 : 0.45} depthWrite={false} />
-      </mesh>
-      <mesh rotation-x={Math.PI / 2}>
-        <torusGeometry args={[0.3, 0.015, 8, 40]} />
-        <meshBasicMaterial color={active ? "#22c55e" : "#38bdf8"} toneMapped={false} />
-      </mesh>
+      {bare ? null : (
+        <>
+          <mesh ref={pulse}>
+            <sphereGeometry args={[0.2, 20, 14]} />
+            <meshStandardMaterial color={active ? "#22c55e" : "#38bdf8"} emissive={active ? "#22c55e" : "#38bdf8"} emissiveIntensity={active ? 1.2 : 0.7} transparent opacity={active ? 0.65 : 0.45} depthWrite={false} />
+          </mesh>
+          <mesh rotation-x={Math.PI / 2}>
+            <torusGeometry args={[0.3, 0.015, 8, 40]} />
+            <meshBasicMaterial color={active ? "#22c55e" : "#38bdf8"} toneMapped={false} />
+          </mesh>
+        </>
+      )}
     </group>
   );
 }
