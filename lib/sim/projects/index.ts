@@ -40,6 +40,7 @@ import { planAMoveToVirtualServers } from "./plan-a-move-to-virtual-servers";
 import { connectServersToSharedStorage } from "./connect-servers-to-shared-storage";
 import { imageTwentyNewLaptops } from "./image-twenty-new-laptops";
 import { upgradeTheDomainToWindowsServer2025 } from "./upgrade-the-domain-to-windows-server-2025";
+import { restoreADeletedFolderAndFixBackups } from "./restore-a-deleted-folder-and-fix-backups";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -85,6 +86,7 @@ const projects: SimProject[] = [
   upgradeTheDomainToWindowsServer2025,
   planAMoveToVirtualServers,
   connectServersToSharedStorage,
+  restoreADeletedFolderAndFixBackups,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
