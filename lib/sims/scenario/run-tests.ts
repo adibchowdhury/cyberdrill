@@ -343,26 +343,6 @@ test("segmentation lab: the mistakes the lessons warn about are rejected", () =>
   assert.equal(isCorrect(part("order"), ["inventory", "flows", "matrix", "enforce", "logonly", "nmap"]), false);
 });
 
-test("Database server lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "database-administration", "set-up-a-database-server-for-an-app")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Mixed mode "just in case" and a named instance claim are not the faults; a domain admin service account is wrong.
-  assert.equal(isCorrect(part("install-faults"), ["a", "b", "c", "d"]), false);
-  assert.equal(isCorrect(part("svc-accounts"), "b"), false);
-  assert.equal(isCorrect(part("svc-accounts"), "d"), false);
-  // Opening 1433 to the internet is wrong; db_owner or sysadmin for the app is wrong.
-  assert.equal(isCorrect(part("svc-fixes"), ["a", "b", "c", "d"]), false);
-  assert.equal(isCorrect(part("vendor-ask"), "b"), false);
-  assert.equal(isCorrect(part("vendor-ask"), "c"), false);
-  assert.equal(isCorrect(part("access-table"), { "app-grant": "owner", "admins-grant": "sysadmin", "sa-grant": "none" }), false);
-  // Simple recovery is not point-in-time; copying files is not a backup; a backup is not proven until it is restored.
-  assert.equal(isCorrect(part("recovery"), "b"), false);
-  assert.equal(isCorrect(part("backup-steps"), ["take", "schedule", "retention", "verify", "restore"]), false);
-  // Scheduled shrinking and nightly full rebuilds are wrong.
-  assert.equal(isCorrect(part("maintenance"), ["a", "b", "c", "d", "e"]), false);
-});
-
 test("Authentication failure lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "windows-authentication", "trace-an-authentication-failure")!;
   assert.ok(project);

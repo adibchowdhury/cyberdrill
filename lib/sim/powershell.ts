@@ -1,6 +1,7 @@
 import { topologyStatement } from "./adtopology";
 import { backupStatement } from "./backup";
 import { cmStatement } from "./cm";
+import { sqlStatement } from "./sqlserver";
 import { forestStatement } from "./forest";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { iisStatement, isIisSource } from "./iis";
@@ -272,6 +273,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.backup) {
     const kept = backupStatement(state, statement, ctx.now.toISOString());
     if (kept) return { state: kept.state, cwd: ctx.cwd, lines: kept.lines, actions: [] };
+  }
+  if (state.sql) {
+    const served = sqlStatement(state, statement, ctx.now.toISOString(), ctx.cwd);
+    if (served) return { state: served.state, cwd: ctx.cwd, lines: served.lines, actions: [] };
   }
   if (state.iscsi) {
     state = syncIscsi(state);

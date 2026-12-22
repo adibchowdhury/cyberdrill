@@ -1,5 +1,6 @@
 import { isTopologyNative, topologyStatement } from "./adtopology";
 import { backupStatement, isBackupStatement } from "./backup";
+import { sqlStatement } from "./sqlserver";
 import { forestStatement, isForestNative } from "./forest";
 import { pkiStatement, isPkiNative } from "./pki";
 import { deployStatement, isDeployNative } from "./deploy";
@@ -87,6 +88,10 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
   }
   if (state.backup && isBackupStatement(state, statement)) {
     const result = backupStatement(state, statement, stamp);
+    if (result) return { cwd, lines: result.lines, actions: [], clear: false, exit: false, state: result.state };
+  }
+  if (state.sql) {
+    const result = sqlStatement(state, statement, stamp, cwd);
     if (result) return { cwd, lines: result.lines, actions: [], clear: false, exit: false, state: result.state };
   }
   if (state.deploy && isDeployNative(statement)) {

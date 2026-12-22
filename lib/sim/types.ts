@@ -887,6 +887,81 @@ export type BackupState = {
   restores: { version: string; source: string; target: string; permissions: boolean }[];
 };
 
+// SQL Server on one server: the setup media, the installed instance (services, authentication, sysadmins), logins,
+// databases, backup files' catalogue, SQL Server Agent jobs, firewall rules for the SQL port and the Active Directory
+// accounts setup can name. Only machines with state.sql use it.
+export type SqlDirAccount = { name: string; kind: "gmsa" | "user" | "group"; domainAdmin: boolean };
+export type SqlLogin = { name: string; kind: "group" | "windows" | "sql" | "service"; disabled: boolean; roles: string[] };
+export type SqlDbUser = { name: string; login: string; roles: string[]; grants: string[] };
+export type SqlTable = { name: string; pages: number; fragmentation: number };
+export type SqlFile = { logical: string; physical: string };
+export type SqlRecovery = "SIMPLE" | "FULL" | "BULK_LOGGED";
+export type SqlDatabase = {
+  name: string;
+  recovery: SqlRecovery;
+  state: "ONLINE" | "RESTORING";
+  files: SqlFile[];
+  sizeMb: number;
+  users: SqlDbUser[];
+  tables: SqlTable[];
+  // When the last full backup of this database was taken (log backups need one first).
+  lastFull: string | null;
+  checkdb: { time: string; errors: number } | null;
+  statsUpdated: boolean;
+  shrunk: boolean;
+};
+// What a backup file holds: one entry per backup set, with the database as it was when the backup ran.
+export type SqlBackupSet = {
+  database: string;
+  type: "FULL" | "LOG";
+  time: string;
+  checksum: boolean;
+  compressed: boolean;
+  recovery: SqlRecovery;
+  files: SqlFile[];
+  sizeMb: number;
+  users: SqlDbUser[];
+  tables: SqlTable[];
+};
+export type SqlJobStep = { name: string; subsystem: "TSQL" | "PowerShell" | "CmdExec"; command: string; database: string };
+export type SqlJobSchedule = { name: string; freqType: number; freqInterval: number; startTime: number };
+export type SqlJob = {
+  name: string;
+  enabled: boolean;
+  steps: SqlJobStep[];
+  schedules: SqlJobSchedule[];
+  onServer: boolean;
+  history: { time: string; outcome: "Succeeded" | "Failed"; message: string }[];
+};
+export type SqlFirewallRule = { displayName: string; direction: "Inbound" | "Outbound"; protocol: string; localPort: string; remoteAddress: string; action: "Allow" | "Block"; enabled: boolean };
+export type SqlInstall = {
+  features: string[];
+  mixedMode: boolean;
+  tcp: boolean;
+  sysadmins: string[];
+  svcAccount: string;
+  agentAccount: string;
+  dataDir: string;
+  logDir: string;
+  backupDir: string;
+};
+export type SqlState = {
+  directory: SqlDirAccount[];
+  install: SqlInstall | null;
+  logins: SqlLogin[];
+  databases: SqlDatabase[];
+  jobs: SqlJob[];
+  firewall: SqlFirewallRule[];
+  config: { showAdvanced: boolean; maxMemoryMb: number };
+  // Backup files the learner checked with RESTORE VERIFYONLY (and whether the check used WITH CHECKSUM).
+  verified: { path: string; checksum: boolean }[];
+  restores: { target: string; source: string; moved: boolean; overLive: boolean; time: string }[];
+  // Every delete the retention script (Get-ChildItem | Where-Object LastWriteTime -lt (Get-Date).AddDays(-n) | Remove-Item) made in a backup folder.
+  retentionRuns: { time: string; folder: string; days: number; deleted: string[] }[];
+  // Old backup files already in the backup folder when the project started, and when they were written.
+  seeds: { path: string; written: string }[];
+};
+
 // Windows deployment on one server: Windows Deployment Services (image store, PXE answer policy, boot and install
 // images), the WIM files DISM can read, images mounted for servicing, the reference computer's disk and the test laptop.
 export type WimImage = {
@@ -1052,6 +1127,7 @@ export type MachineState = {
   cluster?: ClusterState;
   iscsi?: IscsiState;
   backup?: BackupState;
+  sql?: SqlState;
   forest?: ForestState;
   cm?: CmState;
   iis?: IisState;

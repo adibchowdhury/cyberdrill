@@ -23,6 +23,8 @@ import { createHvHost } from "./machines/hv-host";
 import { createClusterNode } from "./machines/cluster-node";
 import { createIscsiFileServer } from "./machines/iscsi-file-server";
 import { createBackupServer } from "./machines/backup-server";
+import { createSqlServer } from "./machines/sql-server";
+import { writeFile } from "./sqlcommon";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
@@ -6811,6 +6813,438 @@ test("a test restore needs the record, and the record must name the folder and t
 test("the backup state survives being saved and loaded", () => {
   const done = JSON.parse(JSON.stringify(runLines(bkStart(), BK_ALL))) as MachineState;
   assert.equal(Object.values(bkTasks(done)).every(Boolean), true, JSON.stringify(bkTasks(done)));
+});
+
+// ---- Set Up a Database Server for an App (module 47) ----
+
+const SQL_PROJECT = ["windows-administration", "enterprise-infrastructure", "database-administration", "set-up-a-database-server-for-an-app"] as const;
+const sqlTasks = (state: MachineState) => taskStates(findSimProject(...SQL_PROJECT)!, state);
+const sqlDone = (state: MachineState) => Object.entries(sqlTasks(state)).filter(([, ok]) => ok).map(([id]) => id);
+
+// These tests use the real clock because the trial backups on the machine are dated from when it was created.
+function sqlRun(state: MachineState, shell: "ps" | "cmd", line: string, cwd = "C:\\") {
+  const context = { cwd, history: [], now: new Date() };
+  const result = shell === "ps" ? execPowerShell(state, context, line) : execCmd(state, context, line);
+  return { state: result.state, text: textOf(result.lines) };
+}
+// A line starting with "setup:" runs in cmd from the E: media; every other line runs in PowerShell.
+function sqlSteps(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => (line.startsWith("setup:") ? sqlRun(current, "cmd", line.slice(6), "E:\\").state : sqlRun(current, "ps", line).state), state);
+}
+const sqlQ = (text: string, extra = "") => `sqlcmd -S HQ-SQL01 -E ${extra}-Q "${text}"`;
+const sqlEscape = (text: string) => text.replace(/'/g, "''");
+
+const SQL_SETUP = (overrides: Record<string, string | null> = {}) => {
+  const base: Record<string, string | null> = {
+    ACTION: "Install",
+    FEATURES: "SQLENGINE",
+    INSTANCENAME: "MSSQLSERVER",
+    SQLSYSADMINACCOUNTS: '"CORP\\SQL-Admins"',
+    SQLSVCACCOUNT: '"CORP\\svc-sql$"',
+    AGTSVCACCOUNT: '"CORP\\svc-sqlagent$"',
+    AGTSVCSTARTUPTYPE: "Automatic",
+    SQLBACKUPDIR: '"D:\\SQLBackup"',
+    TCPENABLED: "1",
+    IACCEPTSQLSERVERLICENSETERMS: "",
+  };
+  const merged = { ...base, ...overrides };
+  const options = Object.entries(merged)
+    .filter(([, value]) => value !== null)
+    .map(([key, value]) => (value === "" ? `/${key}` : `/${key}=${value}`));
+  return `setup:setup.exe /Q ${options.join(" ")}`;
+};
+const SQL_INSTALL = SQL_SETUP();
+const SQL_FIREWALL = "Set-NetFirewallRule -DisplayName 'SQL Server 1433' -RemoteAddress 192.168.10.0/24";
+const SQL_APP_LOGIN = "[CORP\\LedgerApp-Users]";
+const SQL_DATABASE = sqlQ(`CREATE DATABASE LedgerDB; CREATE LOGIN ${SQL_APP_LOGIN} FROM WINDOWS; USE LedgerDB; CREATE USER ${SQL_APP_LOGIN} FOR LOGIN ${SQL_APP_LOGIN}; ALTER ROLE db_datareader ADD MEMBER ${SQL_APP_LOGIN}; ALTER ROLE db_datawriter ADD MEMBER ${SQL_APP_LOGIN}`);
+const SQL_RECOVERY = sqlQ("ALTER DATABASE LedgerDB SET RECOVERY SIMPLE");
+const SQL_BACKUP_COMMAND = "BACKUP DATABASE LedgerDB TO DISK = 'D:\\SQLBackup\\LedgerDB_full.bak' WITH COMPRESSION, CHECKSUM, INIT";
+const SQL_RETENTION_COMMAND = "Get-ChildItem D:\\SQLBackup -Filter *.bak | Where-Object LastWriteTime -lt (Get-Date).AddDays(-14) | Remove-Item";
+function sqlJob(name: string, steps: { name: string; subsystem?: string; command: string; database?: string }[], schedule: { type: number; time: number } | null, server = true) {
+  const parts = [`EXEC msdb.dbo.sp_add_job @job_name = '${name}'`];
+  for (const step of steps) parts.push(`EXEC msdb.dbo.sp_add_jobstep @job_name = '${name}', @step_name = '${step.name}', @subsystem = '${step.subsystem ?? "TSQL"}', @command = '${sqlEscape(step.command)}', @database_name = '${step.database ?? "master"}'`);
+  if (schedule) parts.push(`EXEC msdb.dbo.sp_add_jobschedule @job_name = '${name}', @name = 'Schedule', @freq_type = ${schedule.type}, @freq_interval = 1, @active_start_time = ${schedule.time}`);
+  if (server) parts.push(`EXEC msdb.dbo.sp_add_jobserver @job_name = '${name}'`);
+  return sqlQ(parts.join("; "));
+}
+const SQL_NIGHTLY = sqlJob("Nightly LedgerDB backup", [{ name: "Backup", command: SQL_BACKUP_COMMAND }, { name: "Retention", subsystem: "PowerShell", command: SQL_RETENTION_COMMAND }], { type: 4, time: 10000 });
+const SQL_START = sqlQ("EXEC msdb.dbo.sp_start_job @job_name = 'Nightly LedgerDB backup'");
+const SQL_VERIFY = sqlQ("RESTORE VERIFYONLY FROM DISK = 'D:\\SQLBackup\\LedgerDB_full.bak' WITH CHECKSUM");
+const SQL_TEST_RESTORE = sqlQ("RESTORE DATABASE LedgerDB_Test FROM DISK = 'D:\\SQLBackup\\LedgerDB_full.bak' WITH MOVE 'LedgerDB' TO 'D:\\SQLTest\\LedgerDB_Test.mdf', MOVE 'LedgerDB_log' TO 'D:\\SQLTest\\LedgerDB_Test.ldf', RECOVERY");
+const SQL_MAINTENANCE = [sqlQ("DBCC CHECKDB (LedgerDB) WITH NO_INFOMSGS"), sqlQ("ALTER INDEX ALL ON dbo.Invoices REBUILD; ALTER INDEX ALL ON dbo.Payments REORGANIZE; EXEC sp_updatestats", "-d LedgerDB ")];
+const SQL_CHECKJOB = sqlJob("Weekly CHECKDB", [{ name: "CHECKDB", command: "DBCC CHECKDB (LedgerDB) WITH NO_INFOMSGS" }], { type: 8, time: 30000 });
+const SQL_ALL = [SQL_INSTALL, SQL_FIREWALL, SQL_DATABASE, SQL_RECOVERY, SQL_NIGHTLY, SQL_START, SQL_VERIFY, SQL_TEST_RESTORE, ...SQL_MAINTENANCE, SQL_CHECKJOB];
+const sqlStart = () => createSqlServer();
+
+test("the database server project starts with media on E:, nothing installed and nothing done", () => {
+  const state = sqlStart();
+  assert.equal(findSimProject(...SQL_PROJECT)?.machine.id, "sql-server");
+  assert.equal(state.hostname, "HQ-SQL01");
+  assert.deepEqual(sqlDone(state), []);
+  assert.match(sqlRun(state, "ps", "Get-ChildItem E:\\").text, /setup\.exe/);
+  assert.equal(state.services.some((service) => /sql/i.test(service.name)), false);
+  assert.match(sqlRun(state, "ps", sqlQ("SELECT @@VERSION")).text, /Could not open a connection to SQL Server/);
+  assert.match(sqlRun(state, "ps", "Get-NetFirewallRule -DisplayName 'SQL Server 1433' | Get-NetFirewallAddressFilter").text, /RemoteAddress : Any/);
+  const backups = sqlRun(state, "ps", "Get-ChildItem D:\\SQLBackup").text;
+  assert.equal(backups.match(/Ledger_trial_/g)?.length, 3);
+  assert.match(sqlRun(state, "ps", "Get-ChildItem D:\\SQLTest").text, /^$|Directory/);
+});
+
+test("setup.exe must run from the media, unattended, with the licence accepted and the required settings", () => {
+  const state = sqlStart();
+  assert.match(sqlRun(state, "cmd", "setup.exe", "C:\\").text, /not recognized/);
+  assert.match(sqlRun(state, "cmd", "setup.exe", "E:\\").text, /wizard is not part of this simulation/);
+  assert.match(sqlRun(state, "cmd", "E:\\setup.exe /Q /ACTION=Install", "C:\\").text, /IACCEPTSQLSERVERLICENSETERMS parameter is required/);
+  assert.match(sqlRun(state, "cmd", "setup.exe /Q /ACTION=Install /IACCEPTSQLSERVERLICENSETERMS", "E:\\").text, /'INSTANCENAME' is not specified/);
+  assert.match(sqlRun(state, "cmd", "setup.exe /Q /ACTION=Install /INSTANCENAME=MSSQLSERVER /IACCEPTSQLSERVERLICENSETERMS", "E:\\").text, /'FEATURES' is not specified/);
+  assert.match(sqlRun(state, "cmd", "setup.exe /Q /ACTION=Install /FEATURES=SQLENGINE /INSTANCENAME=MSSQLSERVER /IACCEPTSQLSERVERLICENSETERMS", "E:\\").text, /'SQLSYSADMINACCOUNTS' is not specified/);
+  assert.match(sqlRun(state, "cmd", SQL_SETUP({ INSTANCENAME: "HQ" }).slice(6), "E:\\").text, /default instance only/);
+  assert.match(sqlRun(state, "cmd", SQL_SETUP({ SQLSYSADMINACCOUNTS: '"CORP\\nobody"' }).slice(6), "E:\\").text, /could not be found/);
+  assert.match(sqlRun(state, "cmd", SQL_SETUP({ SECURITYMODE: "SQL" }).slice(6), "E:\\").text, /SAPWD parameter is required/);
+  assert.match(sqlRun(state, "cmd", SQL_SETUP({ SQLSVCACCOUNT: '"CORP\\svc-sql-old"' }).slice(6), "E:\\").text, /SQLSVCPASSWORD' is not specified/);
+  assert.match(sqlRun(state, "cmd", SQL_SETUP({ SQLSVCACCOUNT: '"CORP\\SQL-Admins"' }).slice(6), "E:\\").text, /not a valid service account/);
+  assert.match(sqlRun(state, "cmd", SQL_SETUP({ FEATURES: "SQLENGINE,BANANA" }).slice(6), "E:\\").text, /'BANANA' is not valid/);
+  // A failed setup changes nothing, and a second install says the instance exists.
+  assert.equal(sqlRun(state, "cmd", SQL_SETUP({ SECURITYMODE: "SQL" }).slice(6), "E:\\").state.sql!.install, null);
+  const installed = sqlSteps(state, [SQL_INSTALL]);
+  assert.match(sqlRun(installed, "cmd", SQL_INSTALL.slice(6), "E:\\").text, /already in use/);
+});
+
+test("a finished install shows the services, the connection and the version", () => {
+  const state = sqlSteps(sqlStart(), [SQL_INSTALL]);
+  const listing = sqlRun(state, "ps", "Get-CimInstance Win32_Service -Filter \"Name like '%SQL%'\" | Select-Object Name, State, StartMode, StartName").text;
+  assert.match(listing, /MSSQLSERVER\s+Running\s+Auto\s+CORP\\svc-sql\$/);
+  assert.match(listing, /SQLSERVERAGENT\s+Running\s+Auto\s+CORP\\svc-sqlagent\$/);
+  assert.match(sqlRun(state, "ps", "Get-Service -Name 'MSSQLSERVER','SQLSERVERAGENT'").text, /Running\s+SQLSERVERAGENT/);
+  assert.match(sqlRun(state, "ps", sqlQ("SELECT @@VERSION")).text, /Microsoft SQL Server 2022[\s\S]*\(1 rows affected\)/);
+  assert.match(sqlRun(state, "ps", sqlQ("SELECT SERVERPROPERTY('IsIntegratedSecurityOnly') AS windows_only")).text, /windows_only\s+-+\s+1/);
+  assert.match(sqlRun(state, "cmd", "sqlcmd -S HQ-SQL01\\NAMED -E -Q \"SELECT 1\"").text, /Could not open a connection to SQL Server/);
+  assert.match(sqlRun(state, "cmd", "sqlcmd -S OTHER01 -E -Q \"SELECT 1\"").text, /Could not open a connection to SQL Server/);
+  assert.match(sqlRun(state, "cmd", "sqlcmd -S HQ-SQL01 -E").text, /no interactive/);
+  assert.match(sqlRun(state, "ps", "Invoke-Sqlcmd -ServerInstance HQ-SQL01 -Query \"SELECT name FROM sys.databases WHERE name = 'msdb'\"").text, /name\s+-+\s+msdb/);
+  const stopped = sqlRun(state, "ps", "Stop-Service -Name MSSQLSERVER -Force").state;
+  assert.match(sqlRun(stopped, "ps", sqlQ("SELECT 1")).text, /Could not open a connection to SQL Server/);
+});
+
+test("a learner who completes the database server project passes every task", () => {
+  const done = sqlSteps(sqlStart(), SQL_ALL);
+  assert.deepEqual(sqlDone(done).length, 13, JSON.stringify(sqlTasks(done)));
+  const files = sqlRun(done, "ps", "Get-ChildItem D:\\SQLBackup").text;
+  assert.match(files, /LedgerDB_full\.bak/);
+  assert.equal(/Ledger_trial_/.test(files) ? files.match(/Ledger_trial_/g)?.length : 0, 1);
+  assert.match(sqlRun(done, "ps", "Get-ChildItem D:\\SQLTest").text, /LedgerDB_Test\.mdf/);
+  assert.match(sqlRun(done, "ps", sqlQ("SELECT name, state_desc FROM sys.databases WHERE name = 'LedgerDB_Test'")).text, /LedgerDB_Test\s+ONLINE/);
+  assert.match(sqlRun(done, "ps", sqlQ("EXEC msdb.dbo.sp_help_job @job_name = 'Nightly LedgerDB backup'")).text, /Nightly LedgerDB backup\s+1\s+1\s+Step 'Backup' succeeded/);
+});
+
+test("the database server tasks pass one at a time as the learner does the work", () => {
+  let state = sqlStart();
+  const order: [string, string[]][] = [
+    ["install", [SQL_INSTALL]],
+    ["firewall", [SQL_FIREWALL]],
+    ["database", [SQL_DATABASE]],
+    ["recovery", [SQL_RECOVERY]],
+    ["job", [SQL_NIGHTLY]],
+    ["proof", [SQL_START, SQL_VERIFY]],
+    ["restore", [SQL_TEST_RESTORE]],
+    ["maintenance", SQL_MAINTENANCE],
+    ["checkjob", [SQL_CHECKJOB]],
+  ];
+  for (const [id, lines] of order) {
+    assert.equal(sqlTasks(state)[id], false, `${id} should not pass before it is done`);
+    state = sqlSteps(state, lines);
+    assert.equal(sqlTasks(state)[id], true, `${id} should pass once it is done: ${JSON.stringify(sqlTasks(state))}`);
+  }
+  assert.deepEqual(sqlDone(state).length, 13);
+});
+
+test("install mistakes do not pass: extra features, mixed mode, a person as sysadmin, domain admin or Local System accounts", () => {
+  const extra = sqlSteps(sqlStart(), [SQL_SETUP({ FEATURES: "SQLENGINE,AS,IS,RS" })]);
+  assert.equal(sqlTasks(extra).install, false);
+  const mixed = sqlSteps(sqlStart(), [SQL_SETUP({ SECURITYMODE: "SQL", SAPWD: "P@ssw0rd!Long" })]);
+  assert.equal(sqlTasks(mixed).install, true);
+  assert.equal(sqlTasks(mixed).auth, false);
+  assert.match(sqlRun(mixed, "ps", sqlQ("SELECT name, is_disabled FROM sys.server_principals WHERE name = 'sa'")).text, /sa\s+0/);
+  // With mixed mode off, sa cannot sign in; with mixed mode on and sa enabled it still cannot, because SQL logins are not simulated.
+  const windowsOnly = sqlSteps(sqlStart(), [SQL_INSTALL]);
+  assert.match(sqlRun(windowsOnly, "cmd", "sqlcmd -S HQ-SQL01 -U sa -P Whatever1! -Q \"SELECT 1\"").text, /Login failed for user 'sa'/);
+  // A disabled sa is the Windows-only default, and disabling it in mixed mode fixes that part.
+  const disabled = sqlRun(mixed, "ps", sqlQ("ALTER LOGIN sa DISABLE")).state;
+  assert.equal(sqlTasks(disabled).auth, false);
+  // A person as the only sysadmin is not the admin group, and locks the admin group out of the instance.
+  const person = sqlSteps(sqlStart(), [SQL_SETUP({ SQLSYSADMINACCOUNTS: '"CORP\\hsingh"' })]);
+  assert.equal(sqlTasks(person).auth, false);
+  assert.match(sqlRun(person, "ps", sqlQ("SELECT 1")).text, /Login failed for user 'CORP\\Administrator'/);
+  // Uninstalling and installing again fixes it.
+  const fixed = sqlSteps(person, ["setup:setup.exe /Q /ACTION=Uninstall /FEATURES=SQLENGINE /INSTANCENAME=MSSQLSERVER /IACCEPTSQLSERVERLICENSETERMS", SQL_INSTALL]);
+  assert.equal(sqlTasks(fixed).auth, true);
+  assert.equal(sqlRun(fixed, "ps", "Get-Service -Name SQLSERVERAGENT").text.includes("Running"), true);
+  // Service accounts: a domain admin or Local System fails; a domain user with a password, a gMSA and the default virtual accounts pass.
+  const admin = sqlSteps(sqlStart(), [SQL_SETUP({ SQLSVCACCOUNT: '"CORP\\Administrator"', SQLSVCPASSWORD: "Secret1!" })]);
+  assert.equal(sqlTasks(admin).accounts, false);
+  const old = sqlSteps(sqlStart(), [SQL_SETUP({ SQLSVCACCOUNT: '"CORP\\svc-sql-old"', SQLSVCPASSWORD: "Secret1!" })]);
+  assert.equal(sqlTasks(old).accounts, false);
+  const system = sqlSteps(sqlStart(), [SQL_SETUP({ SQLSVCACCOUNT: '"NT AUTHORITY\\SYSTEM"' })]);
+  assert.equal(sqlTasks(system).accounts, false);
+  const same = sqlSteps(sqlStart(), [SQL_SETUP({ AGTSVCACCOUNT: '"CORP\\svc-sql$"' })]);
+  assert.equal(sqlTasks(same).accounts, false);
+  const virtual = sqlSteps(sqlStart(), [SQL_SETUP({ SQLSVCACCOUNT: null, AGTSVCACCOUNT: null })]);
+  assert.equal(sqlTasks(virtual).accounts, true);
+  assert.equal(sqlTasks(sqlSteps(sqlStart(), [SQL_INSTALL])).accounts, true);
+  const user = sqlSteps(sqlStart(), [SQL_SETUP({ SQLSVCACCOUNT: '"CORP\\hsingh"', SQLSVCPASSWORD: "Secret1!" })]);
+  assert.equal(sqlTasks(user).accounts, true);
+  const noTcp = sqlSteps(sqlStart(), [SQL_SETUP({ TCPENABLED: "0" })]);
+  assert.equal(sqlTasks(noTcp).install, false);
+});
+
+test("SQL Server Agent must be automatic and running: the default install leaves it stopped", () => {
+  const manual = sqlSteps(sqlStart(), [SQL_SETUP({ AGTSVCSTARTUPTYPE: null })]);
+  assert.equal(sqlTasks(manual).agent, false);
+  assert.match(sqlRun(manual, "ps", "Get-Service -Name SQLSERVERAGENT").text, /Stopped/);
+  const runningOnly = sqlSteps(manual, ["Start-Service -Name SQLSERVERAGENT"]);
+  assert.equal(sqlTasks(runningOnly).agent, false);
+  const fixed = sqlSteps(manual, ["Set-Service -Name SQLSERVERAGENT -StartupType Automatic", "Start-Service -Name SQLSERVERAGENT"]);
+  assert.equal(sqlTasks(fixed).agent, true);
+  // A stopped Agent cannot run a job.
+  const stopped = sqlSteps(sqlStart(), [SQL_INSTALL, "Stop-Service -Name SQLSERVERAGENT", SQL_DATABASE, SQL_NIGHTLY]);
+  assert.equal(sqlTasks(stopped).agent, false);
+  assert.match(sqlRun(stopped, "ps", SQL_START).text, /Msg 22022[\s\S]*SQLServerAgent is not currently running/);
+});
+
+test("port 1433 must be open to 192.168.10.0/24 only: a new rule next to the open one is not enough", () => {
+  const installed = sqlSteps(sqlStart(), [SQL_INSTALL]);
+  assert.equal(sqlTasks(installed).firewall, false);
+  const added = sqlSteps(installed, ["New-NetFirewallRule -DisplayName 'SQL Server app subnet' -Direction Inbound -Protocol TCP -LocalPort 1433 -RemoteAddress 192.168.10.0/24 -Action Allow"]);
+  assert.equal(sqlTasks(added).firewall, false);
+  const replaced = sqlSteps(added, ["Remove-NetFirewallRule -DisplayName 'SQL Server 1433'"]);
+  assert.equal(sqlTasks(replaced).firewall, true);
+  assert.match(sqlRun(replaced, "ps", "Get-NetFirewallRule -DisplayName 'SQL Server app subnet' | Get-NetFirewallPortFilter").text, /LocalPort\s+: 1433/);
+  assert.equal(sqlTasks(sqlSteps(installed, [SQL_FIREWALL])).firewall, true);
+  // A wrong subnet, a disabled rule and a typo are caught.
+  assert.equal(sqlTasks(sqlSteps(installed, ["Set-NetFirewallRule -DisplayName 'SQL Server 1433' -RemoteAddress 192.168.0.0/16"])).firewall, false);
+  assert.match(sqlRun(installed, "ps", "Set-NetFirewallRule -DisplayName 'SQL Server 1433' -RemoteAddress banana").text, /Invalid remote address/);
+  assert.match(sqlRun(installed, "ps", "Set-NetFirewallRule -DisplayName 'No such rule' -RemoteAddress Any").text, /No MSFT_NetFirewallRule objects found/);
+  assert.match(sqlRun(installed, "ps", "New-NetFirewallRule -DisplayName 'SQL Server 1433' -Direction Inbound -LocalPort 1433 -Protocol TCP").text, /already exists/);
+  assert.equal(sqlTasks(sqlSteps(installed, ["Disable-NetFirewallRule -DisplayName 'SQL Server 1433'", "New-NetFirewallRule -DisplayName 'App' -Direction Inbound -Protocol TCP -LocalPort 1433 -RemoteAddress 192.168.10.0/24 -Action Allow"])).firewall, true);
+});
+
+test("logins and users: the app group gets read and write only; db_owner, sysadmin, people and a missing user do not pass", () => {
+  const base = sqlSteps(sqlStart(), [SQL_INSTALL, sqlQ("CREATE DATABASE LedgerDB")]);
+  assert.match(sqlRun(base, "ps", sqlQ("CREATE DATABASE LedgerDB")).text, /Msg 1801[\s\S]*already exists/);
+  assert.match(sqlRun(base, "ps", sqlQ("USE Nothing")).text, /Msg 911/);
+  assert.match(sqlRun(base, "ps", sqlQ(`CREATE LOGIN [CORP\\nobody] FROM WINDOWS`)).text, /Msg 15401[\s\S]*not found/);
+  const withLogin = sqlSteps(base, [sqlQ(`CREATE LOGIN ${SQL_APP_LOGIN} FROM WINDOWS`)]);
+  assert.match(sqlRun(withLogin, "ps", sqlQ(`CREATE LOGIN ${SQL_APP_LOGIN} FROM WINDOWS`)).text, /Msg 15025[\s\S]*already exists/);
+  // A login without a database user connects but cannot use the database.
+  assert.equal(sqlTasks(withLogin).database, false);
+  const noRoles = sqlSteps(withLogin, [sqlQ(`CREATE USER ${SQL_APP_LOGIN} FOR LOGIN ${SQL_APP_LOGIN}`, "-d LedgerDB ")]);
+  assert.equal(sqlTasks(noRoles).database, false);
+  const readOnly = sqlSteps(noRoles, [sqlQ(`ALTER ROLE db_datareader ADD MEMBER ${SQL_APP_LOGIN}`, "-d LedgerDB ")]);
+  assert.equal(sqlTasks(readOnly).database, false);
+  const rw = sqlSteps(readOnly, [sqlQ(`ALTER ROLE db_datawriter ADD MEMBER ${SQL_APP_LOGIN}`, "-d LedgerDB ")]);
+  assert.equal(sqlTasks(rw).database, true);
+  const owner = sqlSteps(rw, [sqlQ(`ALTER ROLE db_owner ADD MEMBER ${SQL_APP_LOGIN}`, "-d LedgerDB ")]);
+  assert.equal(sqlTasks(owner).database, false);
+  const dropped = sqlSteps(owner, [sqlQ(`ALTER ROLE db_owner DROP MEMBER ${SQL_APP_LOGIN}`, "-d LedgerDB ")]);
+  assert.equal(sqlTasks(dropped).database, true);
+  const sysadmin = sqlSteps(rw, [sqlQ(`ALTER SERVER ROLE sysadmin ADD MEMBER ${SQL_APP_LOGIN}`)]);
+  assert.equal(sqlTasks(sysadmin).database, false);
+  assert.equal(sqlTasks(sysadmin).auth, false);
+  assert.match(sqlRun(sysadmin, "ps", sqlQ("SELECT m.name FROM sys.server_role_members rm JOIN sys.server_principals r ON r.principal_id = rm.role_principal_id JOIN sys.server_principals m ON m.principal_id = rm.member_principal_id WHERE r.name = 'sysadmin'")).text, /CORP\\LedgerApp-Users/);
+  const person = sqlSteps(rw, [sqlQ("CREATE LOGIN [CORP\\omar] FROM WINDOWS")]);
+  assert.equal(sqlTasks(person).database, false);
+  assert.match(sqlRun(rw, "ps", sqlQ("ALTER ROLE db_datareader ADD MEMBER [CORP\\nobody]", "-d LedgerDB ")).text, /Msg 15410/);
+  assert.match(sqlRun(rw, "ps", sqlQ("ALTER ROLE no_such_role ADD MEMBER [CORP\\LedgerApp-Users]", "-d LedgerDB ")).text, /Msg 15151/);
+  assert.match(sqlRun(rw, "ps", sqlQ("SELECT name, type_desc FROM sys.database_principals WHERE name = 'CORP\\LedgerApp-Users'", "-d LedgerDB ")).text, /CORP\\LedgerApp-Users\s+WINDOWS_GROUP/);
+});
+
+test("a job without CHECKSUM, a retention step, a nightly schedule or a server does not pass; Full recovery needs log backups", () => {
+  const ready = sqlSteps(sqlStart(), [SQL_INSTALL, SQL_DATABASE]);
+  const job = (name: string, steps: Parameters<typeof sqlJob>[1], schedule: Parameters<typeof sqlJob>[2], server = true) => sqlSteps(ready, [sqlJob(name, steps, schedule, server)]);
+  const backup = { name: "Backup", command: SQL_BACKUP_COMMAND };
+  const retention = { name: "Retention", subsystem: "PowerShell", command: SQL_RETENTION_COMMAND };
+  assert.equal(sqlTasks(job("Nightly LedgerDB backup", [backup, retention], { type: 4, time: 10000 })).job, true);
+  assert.equal(sqlTasks(job("N", [{ ...backup, command: SQL_BACKUP_COMMAND.replace("CHECKSUM, ", "") }, retention], { type: 4, time: 10000 })).job, false);
+  assert.equal(sqlTasks(job("N", [backup], { type: 4, time: 10000 })).job, false);
+  assert.equal(sqlTasks(job("N", [backup, { ...retention, command: SQL_RETENTION_COMMAND.replace("-14", "-1") }], { type: 4, time: 10000 })).job, false);
+  assert.equal(sqlTasks(job("N", [backup, { ...retention, command: SQL_RETENTION_COMMAND.replace("-14", "-30") }], { type: 4, time: 10000 })).job, false);
+  assert.equal(sqlTasks(job("N", [backup, retention], { type: 4, time: 130000 })).job, false);
+  assert.equal(sqlTasks(job("N", [backup, retention], null)).job, false);
+  assert.equal(sqlTasks(job("N", [backup, retention], { type: 4, time: 10000 }, false)).job, false);
+  assert.equal(sqlTasks(job("N", [{ ...backup, command: "BACKUP DATABASE LedgerDB TO DISK = 'C:\\Temp\\LedgerDB.bak' WITH CHECKSUM" }, retention], { type: 4, time: 10000 })).job, false);
+  // A disabled job does not count.
+  const disabled = sqlSteps(job("Nightly", [backup, retention], { type: 4, time: 10000 }), [sqlQ("EXEC msdb.dbo.sp_update_job @job_name = 'Nightly', @enabled = 0")]);
+  assert.equal(sqlTasks(disabled).job, false);
+  assert.match(sqlRun(disabled, "ps", sqlQ("EXEC msdb.dbo.sp_start_job @job_name = 'Nightly'")).text, /disabled/);
+  // The job errors a learner can make.
+  assert.match(sqlRun(ready, "ps", sqlQ("EXEC msdb.dbo.sp_add_jobstep @job_name = 'Nope', @step_name = 'x', @command = 'SELECT 1'")).text, /Msg 14262[\s\S]*does not exist/);
+  assert.match(sqlRun(job("Dup", [backup], null), "ps", sqlQ("EXEC msdb.dbo.sp_add_job @job_name = 'Dup'")).text, /Msg 14261[\s\S]*already exists/);
+  const noServer = job("NoServer", [backup], { type: 4, time: 10000 }, false);
+  assert.match(sqlRun(noServer, "ps", sqlQ("EXEC msdb.dbo.sp_start_job @job_name = 'NoServer'")).text, /sp_add_jobserver/);
+  assert.match(sqlRun(ready, "ps", sqlQ("EXEC msdb.dbo.sp_nothing")).text, /Could not find stored procedure/);
+  // Recovery: the model database makes new databases Full; with no log backup that is the mistake the lesson warns about.
+  assert.match(sqlRun(ready, "ps", sqlQ("SELECT name, recovery_model_desc FROM sys.databases WHERE name = 'LedgerDB'")).text, /LedgerDB\s+FULL/);
+  assert.equal(sqlTasks(ready).recovery, false);
+  assert.match(sqlRun(sqlSteps(ready, [SQL_RECOVERY]), "ps", sqlQ("BACKUP LOG LedgerDB TO DISK = 'D:\\SQLBackup\\LedgerDB_log.trn'")).text, /Msg 4208[\s\S]*SIMPLE/);
+  assert.match(sqlRun(ready, "ps", sqlQ("BACKUP LOG LedgerDB TO DISK = 'D:\\SQLBackup\\LedgerDB_log.trn'")).text, /Msg 4214[\s\S]*no current database backup/);
+  const withLog = job("Log backups", [{ name: "Log", command: "BACKUP LOG LedgerDB TO DISK = 'D:\\SQLBackup\\LedgerDB_log.trn' WITH CHECKSUM" }], { type: 4, time: 30000 });
+  assert.equal(sqlTasks(withLog).recovery, true);
+  assert.equal(sqlTasks(sqlSteps(ready, [sqlQ("ALTER DATABASE LedgerDB SET RECOVERY BULK_LOGGED")])).recovery, false);
+});
+
+test("a backup is only proven once the job has run and the file was checked with CHECKSUM; retention needs the 14-day step to run", () => {
+  const jobbed = sqlSteps(sqlStart(), [SQL_INSTALL, SQL_DATABASE, SQL_RECOVERY, SQL_NIGHTLY]);
+  assert.equal(sqlTasks(jobbed).proof, false);
+  assert.equal(sqlTasks(jobbed).retention, false);
+  assert.match(sqlRun(jobbed, "ps", sqlQ("RESTORE VERIFYONLY FROM DISK = 'D:\\SQLBackup\\LedgerDB_full.bak'")).text, /Msg 3201[\s\S]*Cannot open backup device/);
+  const ran = sqlSteps(jobbed, [SQL_START]);
+  assert.equal(sqlTasks(ran).proof, false);
+  assert.equal(sqlTasks(ran).retention, true);
+  assert.match(sqlRun(ran, "ps", sqlQ("RESTORE VERIFYONLY FROM DISK = 'D:\\SQLBackup\\LedgerDB_full.bak'")).text, /backup set on file 1 is valid/);
+  assert.equal(sqlTasks(sqlSteps(ran, [sqlQ("RESTORE VERIFYONLY FROM DISK = 'D:\\SQLBackup\\LedgerDB_full.bak'")])).proof, false);
+  assert.equal(sqlTasks(sqlSteps(ran, [SQL_VERIFY])).proof, true);
+  // A manual backup without CHECKSUM cannot be verified WITH CHECKSUM.
+  const plain = sqlSteps(ran, [sqlQ("BACKUP DATABASE LedgerDB TO DISK = 'D:\\SQLBackup\\plain.bak' WITH INIT")]);
+  assert.match(sqlRun(plain, "ps", sqlQ("RESTORE VERIFYONLY FROM DISK = 'D:\\SQLBackup\\plain.bak' WITH CHECKSUM")).text, /Msg 3187[\s\S]*does not contain checksum information/);
+  assert.match(sqlRun(ran, "ps", sqlQ("BACKUP DATABASE LedgerDB TO DISK = 'D:\\Nowhere\\x.bak'")).text, /Msg 3201[\s\S]*error 3/);
+  assert.match(sqlRun(ran, "ps", sqlQ("BACKUP DATABASE Nothing TO DISK = 'D:\\SQLBackup\\x.bak'")).text, /Msg 911/);
+  assert.match(sqlRun(ran, "ps", sqlQ("RESTORE VERIFYONLY FROM DISK = 'D:\\SQLTest'")).text, /Msg 3201|Msg 3241/);
+  const bad = sqlSteps(ran, ["Set-Content -Path D:\\SQLBackup\\junk.bak -Value 'not a backup'"]);
+  assert.match(sqlRun(bad, "ps", sqlQ("RESTORE VERIFYONLY FROM DISK = 'D:\\SQLBackup\\junk.bak'")).text, /Msg 3241[\s\S]*media family/);
+  // The retention step with the wrong number of days deletes the recent file too and does not count.
+  const shortSteps = [{ name: "Backup", command: SQL_BACKUP_COMMAND }, { name: "Retention", subsystem: "PowerShell", command: SQL_RETENTION_COMMAND.replace("-14", "-1") }];
+  const wrong = sqlSteps(sqlSteps(sqlStart(), [SQL_INSTALL, SQL_DATABASE, SQL_RECOVERY]), [sqlJob("Nightly LedgerDB backup", shortSteps, { type: 4, time: 10000 }), SQL_START]);
+  assert.equal(sqlTasks(wrong).retention, false);
+  // A step the simulation cannot read fails the job instead of pretending.
+  const odd = sqlSteps(sqlSteps(sqlStart(), [SQL_INSTALL, SQL_DATABASE]), [sqlJob("Odd", [{ name: "Cleanup", subsystem: "PowerShell", command: "Remove-Item D:\\SQLBackup\\*" }], { type: 4, time: 10000 }), sqlQ("EXEC msdb.dbo.sp_start_job @job_name = 'Odd'")]);
+  assert.match(sqlRun(odd, "ps", sqlQ("EXEC msdb.dbo.sp_help_job @job_name = 'Odd'")).text, /Odd\s+1\s+0\s+Step 'Cleanup' failed/);
+  assert.match(sqlRun(odd, "ps", sqlQ("EXEC msdb.dbo.sp_help_jobhistory @job_name = 'Odd'")).text, /Failed|\b0\b/);
+});
+
+test("the retention script runs by hand too, supports -WhatIf and leaves newer files", () => {
+  const state = sqlSteps(sqlStart(), [SQL_INSTALL]);
+  const whatIf = sqlRun(state, "ps", `${SQL_RETENTION_COMMAND} -WhatIf`);
+  assert.equal(whatIf.text.match(/What if: Performing the operation "Remove File"/g)?.length, 2);
+  assert.equal(whatIf.state.sql!.retentionRuns.length, 0);
+  const ran = sqlRun(state, "ps", SQL_RETENTION_COMMAND);
+  const left = sqlRun(ran.state, "ps", "Get-ChildItem D:\\SQLBackup").text;
+  assert.equal(left.match(/Ledger_trial_/g)?.length, 1);
+  assert.equal(ran.state.sql!.retentionRuns.at(-1)!.deleted.length, 2);
+  assert.match(sqlRun(state, "ps", "Get-ChildItem D:\\Nowhere -Filter *.bak | Where-Object LastWriteTime -lt (Get-Date).AddDays(-14) | Remove-Item").text, /Cannot find path/);
+  // Deleting everything by hand does not satisfy the retention task: the recent file must stay.
+  const wiped = sqlSteps(state, ["Remove-Item D:\\SQLBackup\\*.bak", SQL_RETENTION_COMMAND]);
+  assert.equal(sqlTasks(wiped).retention, false);
+});
+
+test("a restore test needs MOVE, a new name and the right logical names; restoring over LedgerDB does not count", () => {
+  const backedUp = sqlSteps(sqlStart(), [SQL_INSTALL, SQL_DATABASE, SQL_RECOVERY, SQL_NIGHTLY, SQL_START]);
+  const file = "D:\\SQLBackup\\LedgerDB_full.bak";
+  const withoutMove = sqlRun(backedUp, "ps", sqlQ(`RESTORE DATABASE LedgerDB_Test FROM DISK = '${file}' WITH RECOVERY`));
+  assert.match(withoutMove.text, /Msg 1834[\s\S]*being used by database 'LedgerDB'[\s\S]*Msg 3156[\s\S]*Use WITH MOVE/);
+  assert.equal(sqlTasks(withoutMove.state).restore, false);
+  assert.match(sqlRun(backedUp, "ps", sqlQ(`RESTORE DATABASE LedgerDB_Test FROM DISK = '${file}' WITH MOVE 'Wrong' TO 'D:\\SQLTest\\x.mdf', RECOVERY`)).text, /Msg 3234[\s\S]*Logical file 'wrong' is not part of database/i);
+  assert.match(sqlRun(backedUp, "ps", sqlQ(`RESTORE DATABASE LedgerDB_Test FROM DISK = '${file}' WITH MOVE 'LedgerDB' TO 'D:\\Nowhere\\x.mdf', MOVE 'LedgerDB_log' TO 'D:\\SQLTest\\x.ldf', RECOVERY`)).text, /Msg 5133/);
+  const over = sqlRun(backedUp, "ps", sqlQ(`RESTORE DATABASE LedgerDB FROM DISK = '${file}' WITH RECOVERY`));
+  assert.equal(sqlTasks(over.state).restore, false);
+  assert.equal(over.state.sql!.restores.at(-1)!.overLive, true);
+  // Even a good test restore afterwards cannot hide that the live database was overwritten.
+  assert.equal(sqlTasks(sqlSteps(over.state, [SQL_TEST_RESTORE])).restore, false);
+  const done = sqlSteps(backedUp, [SQL_TEST_RESTORE]);
+  assert.equal(sqlTasks(done).restore, true);
+  // Restoring onto another existing database needs REPLACE.
+  const second = sqlSteps(done, [sqlQ("CREATE DATABASE Other")]);
+  assert.match(sqlRun(second, "ps", sqlQ(`RESTORE DATABASE Other FROM DISK = '${file}' WITH MOVE 'LedgerDB' TO 'D:\\SQLTest\\o.mdf', MOVE 'LedgerDB_log' TO 'D:\\SQLTest\\o.ldf'`)).text, /Msg 3154[\s\S]*other than the existing 'Other' database/);
+  // NORECOVERY leaves the copy restoring, so it is not usable and does not count.
+  const norecovery = sqlSteps(backedUp, [SQL_TEST_RESTORE.replace("RECOVERY", "NORECOVERY")]);
+  assert.equal(sqlTasks(norecovery).restore, false);
+  assert.match(sqlRun(norecovery, "ps", sqlQ("USE LedgerDB_Test")).text, /Msg 927[\s\S]*middle of a restore/);
+  assert.match(sqlRun(backedUp, "ps", sqlQ(`RESTORE FILELISTONLY FROM DISK = '${file}'`)).text, /LedgerDB_log\s+.+\.ldf\s+L/);
+  assert.match(sqlRun(backedUp, "ps", sqlQ(`RESTORE DATABASE T FROM DISK = '${file}' WITH FILE = 9`)).text, /Msg 3111|Backup set 9 does not exist/);
+  const progress = sqlRun(backedUp, "ps", sqlQ(`RESTORE DATABASE LedgerDB_Test FROM DISK = '${file}' WITH MOVE 'LedgerDB' TO 'D:\\SQLTest\\t.mdf', MOVE 'LedgerDB_log' TO 'D:\\SQLTest\\t.ldf', STATS = 25`)).text;
+  assert.match(progress, /25 percent processed\.[\s\S]*100 percent processed\.[\s\S]*RESTORE DATABASE successfully processed/);
+});
+
+test("maintenance tasks need CHECKDB, the fragmented indexes fixed and fresh statistics, and shrinking fails them", () => {
+  const ready = sqlSteps(sqlStart(), [SQL_INSTALL, SQL_DATABASE]);
+  assert.equal(sqlTasks(ready).maintenance, false);
+  const frag = sqlRun(ready, "ps", "Invoke-Sqlcmd -ServerInstance HQ-SQL01 -Database LedgerDB -Query \"SELECT OBJECT_NAME(ips.object_id) AS table_name, ips.avg_fragmentation_in_percent, ips.page_count FROM sys.dm_db_index_physical_stats(DB_ID('LedgerDB'), NULL, NULL, NULL, 'LIMITED') ips WHERE ips.page_count > 1000 ORDER BY ips.avg_fragmentation_in_percent DESC\"").text;
+  assert.match(frag, /Invoices\s+45\.0\s+5200[\s\S]*Payments\s+18\.0[\s\S]*Customers\s+6\.0/);
+  assert.equal(/AuditLog/.test(frag), false);
+  const [checkdb, rest] = SQL_MAINTENANCE;
+  const onlyCheck = sqlSteps(ready, [checkdb]);
+  assert.equal(sqlTasks(onlyCheck).maintenance, false);
+  assert.equal(sqlTasks(sqlSteps(onlyCheck, [sqlQ("ALTER INDEX ALL ON dbo.Invoices REBUILD; ALTER INDEX ALL ON dbo.Payments REORGANIZE", "-d LedgerDB ")])).maintenance, false);
+  const noStats = sqlSteps(onlyCheck, [sqlQ("ALTER INDEX ALL ON [dbo].[Invoices] REBUILD; ALTER INDEX ALL ON dbo.Payments REORGANIZE", "-d LedgerDB ")]);
+  assert.equal(sqlTasks(sqlSteps(noStats, [sqlQ("EXEC sp_updatestats", "-d LedgerDB ")])).maintenance, true);
+  const done = sqlSteps(ready, SQL_MAINTENANCE);
+  assert.equal(sqlTasks(done).maintenance, true);
+  assert.match(sqlRun(ready, "ps", sqlQ("DBCC CHECKDB (LedgerDB)")).text, /CHECKDB found 0 allocation errors and 0 consistency errors in database 'LedgerDB'/);
+  const shrunk = sqlSteps(done, [sqlQ("DBCC SHRINKFILE (LedgerDB, 100)", "-d LedgerDB ")]);
+  assert.equal(sqlTasks(shrunk).maintenance, false);
+  assert.match(sqlRun(ready, "ps", sqlQ("ALTER INDEX ALL ON dbo.Nothing REBUILD", "-d LedgerDB ")).text, /Msg 1088/);
+  assert.match(sqlRun(ready, "ps", sqlQ("DBCC CHECKDB (Nothing)")).text, /Msg 911/);
+  assert.match(rest, /sp_updatestats/);
+});
+
+test("the weekly integrity job must be weekly, outside business hours and not in the backup's hour", () => {
+  const ready = sqlSteps(sqlStart(), [SQL_INSTALL, SQL_DATABASE, SQL_RECOVERY, SQL_NIGHTLY]);
+  const check = (type: number, time: number) => sqlSteps(ready, [sqlJob("Weekly CHECKDB", [{ name: "CHECKDB", command: "DBCC CHECKDB (LedgerDB) WITH NO_INFOMSGS" }], { type, time })]);
+  assert.equal(sqlTasks(check(8, 30000)).checkjob, true);
+  assert.equal(sqlTasks(check(4, 30000)).checkjob, false);
+  assert.equal(sqlTasks(check(8, 100000)).checkjob, false);
+  assert.equal(sqlTasks(check(8, 10000)).checkjob, false);
+  assert.equal(sqlTasks(sqlSteps(ready, [sqlJob("Weekly CHECKDB", [{ name: "Shrink", command: "DBCC SHRINKDATABASE (LedgerDB)" }], { type: 8, time: 30000 })])).checkjob, false);
+});
+
+test("T-SQL basics: batches with GO, script files, syntax errors, sp_configure and the catalog views", () => {
+  const state = sqlSteps(sqlStart(), [SQL_INSTALL]);
+  const scripted = structuredClone(state);
+  writeFile(scripted, "C:\\create.sql", "CREATE DATABASE LedgerDB\nGO\nUSE LedgerDB\nGO\nSELECT DB_NAME() AS current_db\nGO\n", now.toISOString());
+  const oneLine = sqlSteps(state, ["Set-Content -Path C:\\one.sql -Value 'SELECT 1 AS one; SELECT 2 AS two'"]);
+  assert.match(sqlRun(oneLine, "ps", "sqlcmd -S HQ-SQL01 -E -i C:\\one.sql").text, /one\s+-+\s+1[\s\S]*two\s+-+\s+2/);
+  const fromFile = sqlRun(scripted, "ps", "sqlcmd -S HQ-SQL01 -E -i C:\\create.sql");
+  assert.match(fromFile.text, /Changed database context to 'LedgerDB'[\s\S]*current_db\s+-+\s+LedgerDB/);
+  assert.match(sqlRun(state, "ps", "sqlcmd -S HQ-SQL01 -E -i C:\\nothing.sql").text, /Cannot open input file/);
+  assert.match(sqlRun(state, "ps", sqlQ("FLY AWAY")).text, /Msg 102, Level 15[\s\S]*Incorrect syntax near 'FLY'/);
+  assert.match(sqlRun(state, "ps", sqlQ("SELECT nothing FROM sys.databases")).text, /Msg 207[\s\S]*Invalid column name 'nothing'/);
+  assert.match(sqlRun(state, "ps", sqlQ("SELECT * FROM dbo.Invoices")).text, /Msg 208[\s\S]*Invalid object name/);
+  // A failed statement ends its batch; the next batch still runs.
+  assert.match(sqlRun(state, "ps", sqlQ("USE Nothing\nGO\nSELECT 1 AS one")).text, /Msg 911[\s\S]*one\s+-+\s+1/);
+  // Memory: the advanced option must be shown first.
+  assert.match(sqlRun(state, "ps", sqlQ("EXEC sp_configure 'max server memory (MB)', 26624; RECONFIGURE")).text, /Msg 15123/);
+  const memory = sqlRun(state, "ps", sqlQ("EXEC sp_configure 'show advanced options', 1; RECONFIGURE; EXEC sp_configure 'max server memory (MB)', 26624; RECONFIGURE"));
+  assert.match(memory.text, /changed from 0 to 1[\s\S]*changed from 2147483647 to 26624/);
+  assert.match(sqlRun(memory.state, "ps", sqlQ("SELECT name, value_in_use FROM sys.configurations WHERE name = 'max server memory (MB)'")).text, /max server memory \(MB\)\s+26624/);
+  assert.match(sqlRun(state, "ps", sqlQ("EXEC xp_fixeddrives")).text, /C\s+\d+[\s\S]*D\s+\d+/);
+  assert.match(sqlRun(state, "ps", sqlQ("EXEC sp_readerrorlog 0, 1, 'error'")).text, /ready for client connections/);
+  assert.match(sqlRun(state, "ps", sqlQ("SELECT SUSER_SNAME() AS me, IS_SRVROLEMEMBER('sysadmin') AS admin")).text, /CORP\\SQL-Admins\s+1/);
+  assert.match(sqlRun(state, "ps", sqlQ("PRINT 'hello'")).text, /hello/);
+  assert.match(sqlRun(state, "ps", "Invoke-Sqlcmd -ServerInstance HQ-SQL01 -Query \"USE Nothing\"").text, /Invoke-Sqlcmd : Database 'Nothing' does not exist/);
+  assert.match(sqlRun(state, "ps", "Invoke-Sqlcmd -ServerInstance HQ-SQL01").text, /missing mandatory parameters: Query/);
+  assert.match(sqlRun(sqlSteps(state, [sqlQ("CREATE DATABASE T1"), sqlQ("DROP DATABASE T1")]), "ps", sqlQ("SELECT name FROM sys.databases WHERE name = 'T1'")).text, /\(0 rows affected\)/);
+  assert.match(sqlRun(state, "ps", sqlQ("DROP DATABASE Nothing")).text, /Msg 3701/);
+  // Backups append without INIT and the header lists every set.
+  const twice = sqlSteps(sqlSteps(state, [sqlQ("CREATE DATABASE LedgerDB")]), [sqlQ("BACKUP DATABASE LedgerDB TO DISK = 'D:\\SQLBackup\\two.bak'"), sqlQ("BACKUP DATABASE LedgerDB TO DISK = 'D:\\SQLBackup\\two.bak'")]);
+  assert.equal(sqlRun(twice, "ps", sqlQ("RESTORE HEADERONLY FROM DISK = 'D:\\SQLBackup\\two.bak'")).text.match(/LedgerDB\s+HQ-SQL01/g)?.length, 2);
+  assert.match(sqlRun(twice, "ps", sqlQ("BACKUP DATABASE LedgerDB TO DISK = 'D:\\SQLBackup\\two.bak' WITH INIT")).text, /successfully processed/);
+});
+
+test("without the sysadmin role the connection is refused or the statement is denied", () => {
+  const state = sqlSteps(sqlStart(), [SQL_INSTALL]);
+  const demoted = sqlRun(state, "ps", sqlQ("ALTER SERVER ROLE sysadmin DROP MEMBER [CORP\\SQL-Admins]")).state;
+  assert.match(sqlRun(demoted, "ps", sqlQ("CREATE DATABASE LedgerDB")).text, /Msg 15247[\s\S]*does not have permission/);
+  assert.match(sqlRun(demoted, "ps", sqlQ("SELECT name FROM sys.databases")).text, /Msg 15247/);
+  assert.match(sqlRun(demoted, "ps", sqlQ("SELECT 1 AS one")).text, /one\s+-+\s+1/);
+});
+
+test("the database server state survives being saved and loaded", () => {
+  const done = JSON.parse(JSON.stringify(sqlSteps(sqlStart(), SQL_ALL))) as MachineState;
+  assert.equal(sqlDone(done).length, 13, JSON.stringify(sqlTasks(done)));
+  assert.match(sqlRun(done, "ps", sqlQ("SELECT name FROM sys.databases WHERE name = 'LedgerDB_Test'")).text, /LedgerDB_Test/);
+  assert.equal(acceptSaved(JSON.parse(JSON.stringify(done)))?.sql?.jobs.length, 2);
+  // A restart keeps the engine and the Agent running because both start automatically.
+  const restarted = JSON.parse(JSON.stringify(sqlSteps(sqlStart(), [SQL_INSTALL]))) as MachineState;
+  assert.match(sqlRun(restarted, "ps", sqlQ("SELECT 1 AS up")).text, /up\s+-+\s+1/);
 });
 
 // ---------------------------------------------------------------- VMware project (module 40)
