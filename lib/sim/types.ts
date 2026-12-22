@@ -790,6 +790,28 @@ export type ClusterState = {
   };
 };
 
+// Forest recovery on one restore host: the offline backups, the restored domain controllers, FSMO roles, stale domain
+// controller records and the krbtgt resets, for two domains. Only machines with state.forest use it.
+export type ForestBackup = { id: string; ageDays: number; clean: boolean };
+export type ForestRoleName = "PDCEmulator" | "RIDMaster" | "InfrastructureMaster" | "SchemaMaster" | "DomainNamingMaster";
+export type ForestDc = { name: string; ip: string; gc: boolean };
+export type ForestDomain = {
+  name: string;
+  root: boolean;
+  // The domain controller this host restores for the domain, and what has been restored onto it.
+  host: string;
+  restoredFrom: string | null;
+  restoredIsolated: boolean;
+  dcs: ForestDc[];
+  roles: Partial<Record<ForestRoleName, string>>;
+  krbtgtResets: number;
+  // Seconds waited since the last reset, and whether a reset came too soon after the one before.
+  waited: number;
+  rushed: boolean;
+  passwordLastSet: string;
+};
+export type ForestState = { nicEnabled: boolean; backups: ForestBackup[]; domains: ForestDomain[] };
+
 export type HyperVSwitch = { name: string; type: "External" | "Internal" | "Private"; netAdapter: string | null; allowManagementOS: boolean };
 export type HyperVCheckpoint = { name: string; created: string };
 export type HyperVMachine = {
@@ -1019,6 +1041,7 @@ export type MachineState = {
   cluster?: ClusterState;
   iscsi?: IscsiState;
   backup?: BackupState;
+  forest?: ForestState;
   iis?: IisState;
 
   deploy?: DeployState;
