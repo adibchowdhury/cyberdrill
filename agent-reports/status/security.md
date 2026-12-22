@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-22T14:47:16Z
-updated: 2026-12-22T14:47:31Z
-finished: 2026-12-22T14:47:31Z
-task: Checked #1453, #1454, #1457 (ok); no audit (done today).
+# [security] working
+started: 2026-12-22T15:47:05Z
+updated: 2026-12-22T15:47:05Z
+task: Checking merged PRs #1447, #1458
 
-- 2026-12-22T14:47:31Z Finished the run
+- 2026-12-22T15:47:05Z Started the run
