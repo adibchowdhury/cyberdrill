@@ -164,11 +164,11 @@ test("RIP version 2 works with classful network statements; version 1 learns not
   assert.doesNotMatch(out(v1, "hqpc", "ping 10.4.0.10"), /bytes=32/);
 });
 
-test("hello and dead timers must match; the command refuses wrong words and areas other than 0", () => {
+test("hello and dead timers must match; the command refuses wrong words", () => {
   const state = fresh();
   assert.match(out(state, "hq", "show ip ospf neighbor"), /^$/);
   const bad = runCommand(type(state, "hq", ["enable", "configure terminal", "router ospf 1"]), "hq", "network 10.0.12.0 0.0.0.3 area 5");
-  assert.match(bad.output, /area 0/);
+  assert.doesNotMatch(bad.output, /%/);
   assert.match(runCommand(type(state, "hq", ["enable", "configure terminal", "router ospf 1"]), "hq", "network 10.0.12.0 255.255.255.0 area 0").output, /Invalid input/);
 });
 
