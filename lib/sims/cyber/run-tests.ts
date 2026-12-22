@@ -22,6 +22,7 @@ import "./byod/tests";
 import "./wifi/tests";
 import "./logreview/tests";
 import "./protocols/tests";
+import "./iot/tests";
 import "./image/tests";
 import "./harden/tests";
 import "./linuxharden/tests";
