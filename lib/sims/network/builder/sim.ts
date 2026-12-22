@@ -258,7 +258,7 @@ export function send(state: BuilderState, fromId: string, dst: number, ttl = 128
         nextIp = gw;
       } else {
         // Router or firewall: longest matching static route, resolved to a connected next hop.
-        const statics = at.routes.map((route) => ({ net: parseIp(route.network), prefix: prefixOf(route.mask) ?? (route.mask === "0.0.0.0" ? 0 : null), next: parseIp(route.next), distance: 1, metric: 0 }));
+        const statics = at.routes.map((route) => ({ net: parseIp(route.network), prefix: prefixOf(route.mask) ?? (route.mask === "0.0.0.0" ? 0 : null), next: parseIp(route.next), distance: route.distance ?? 1, metric: 0 }));
         const learned = dynamicRoutes(state, at.id).map((route) => ({ net: route.network as number | null, prefix: route.prefix as number | null, next: parseIp(route.next), distance: route.distance, metric: route.metric }));
         // The longest prefix wins; between equal prefixes the lower administrative distance (static 1, OSPF 110, RIP 120) wins.
         const candidates = [...statics, ...learned]

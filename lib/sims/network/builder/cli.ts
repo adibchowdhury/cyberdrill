@@ -309,6 +309,7 @@ const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
   "<v6>": (token) => (parseIp6(token) !== null && parseIp(token) === null && !token.includes("%") ? token : null),
   "<v6p>": (token) => (parsePrefix6(token) !== null ? token : null),
   "<vlans>": (token) => (parseVlanList(token) !== null ? token : null),
+  "<dist>": (token) => (/^\d{1,3}$/.test(token) && Number(token) >= 1 && Number(token) <= 255 ? token : null),
   "<n>": (token) => (/^\d{1,4}$/.test(token) ? token : null),
   "<big>": (token) => (/^\d{1,7}$/.test(token) ? token : null),
   "<vlist>": (token) => (/^\d{1,4}([,-]\d{1,4})*$/.test(token) ? token : null),
@@ -322,6 +323,13 @@ const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
 
 function setSession(device: BDevice, mode: Mode, iface: string | null = null): BDevice {
   return { ...device, session: { mode, iface } };
+}
+
+/** `ip route`: the same network, mask and next hop is one route, so typing it again changes its distance. */
+function addRoute(state: BuilderState, device: BDevice, network: string, mask: string, next: string, distance: number): CommandResult {
+  const route = { network, mask, next, ...(distance === 1 ? {} : { distance }) };
+  const others = device.routes.filter((item) => !(item.network === network && item.mask === mask && item.next === next));
+  return ok(state, { ...device, routes: [...others, route] });
 }
 
 function ok(state: BuilderState, device: BDevice, output = ""): CommandResult {
@@ -430,7 +438,7 @@ function renderConfig(device: BDevice): string {
     if (cfg.shutdown) lines.push(" shutdown");
     lines.push("!");
   }
-  for (const route of device.routes) lines.push(`ip route ${route.network} ${route.mask} ${route.next}`);
+  for (const route of device.routes) lines.push(`ip route ${route.network} ${route.mask} ${route.next}${route.distance && route.distance !== 1 ? ` ${route.distance}` : ""}`);
   lines.push(...dynConfigLines(device));
   for (const rule of device.rules ?? []) lines.push(`access-list POLICY ${formatRule(rule)}`);
   lines.push("end");
@@ -455,26 +463,46 @@ function showIpRouteProtocol(device: BDevice, state: BuilderState, code: "D" | "
   return rows.length ? `${rows.join("\n")}\n` : "";
 }
 
-function showIpRoute(device: BDevice, state: BuilderState) {
+function showIpRoute(device: BDevice, state: BuilderState, only: "static" | null = null) {
   // A switch that has not been told to route has no routing table, only a default gateway setting.
   if (device.kind === "switch" && !device.ipRouting) return "Default gateway is not set\n\nHost               Gateway           Last Use    Total Uses  Interface\nICMP redirect cache is empty\n";
-  const gateway = device.routes.find((route) => route.network === "0.0.0.0");
-  const rows = ["Codes: C - connected, S - static, R - RIP, O - OSPF, D - EIGRP", "", `Gateway of last resort is ${gateway ? `${gateway.next} to network 0.0.0.0` : "not set"}`, ""];
   const live = addressed(device).filter((owner) => linkUp(state, { device: device.id, port: owner.port }));
-  for (const owner of live) rows.push(`C    ${formatIp(networkOf(owner.ip, owner.prefix))}/${owner.prefix} is directly connected, ${owner.port}`);
-  const installed = new Set<string>();
-  for (const route of device.routes) {
+  // A static route is installed only while its next hop is on a working connected network. When several routes
+  // go to the same network, only those with the lowest administrative distance are installed: a floating route waits.
+  const usable = device.routes.filter((route) => {
     const next = parseIp(route.next)!;
-    // A static route is installed only while its next hop is on a working connected network.
-    if (live.some((owner) => networkOf(next, owner.prefix) === networkOf(owner.ip, owner.prefix))) {
-      rows.push(`S    ${route.network}/${prefixOf(route.mask) ?? 0} [1/0] via ${route.next}`);
-      installed.add(`${route.network}/${prefixOf(route.mask) ?? 0}`);
-    }
+    return live.some((owner) => networkOf(next, owner.prefix) === networkOf(owner.ip, owner.prefix));
+  });
+  const key = (route: BDevice["routes"][number]) => `${route.network}/${prefixOf(route.mask) ?? 0}`;
+  const best = new Map<string, number>();
+  for (const route of usable) best.set(key(route), Math.min(best.get(key(route)) ?? 255, route.distance ?? 1));
+  const installed = usable.filter((route) => (route.distance ?? 1) === best.get(key(route)));
+  const gateway = installed.find((route) => route.network === "0.0.0.0" && route.mask === "0.0.0.0");
+  const rows = [only ? "" : "Codes: C - connected, S - static, R - RIP, O - OSPF, D - EIGRP", "", `Gateway of last resort is ${gateway ? `${gateway.next} to network 0.0.0.0` : "not set"}`, ""];
+  if (!only) for (const owner of live) rows.push(`C    ${formatIp(networkOf(owner.ip, owner.prefix))}/${owner.prefix} is directly connected, ${owner.port}`);
+  for (const route of installed) {
+    const star = route.network === "0.0.0.0" && route.mask === "0.0.0.0" ? "S*  " : "S   ";
+    rows.push(`${star} ${key(route)} [${route.distance ?? 1}/0] via ${route.next}`);
   }
   // A learned route is hidden by a static route to the same network (administrative distance 1 beats 110 and 120).
-  const hidden = (line: string) => [...installed].some((key) => line.includes(` ${key} `));
-  for (const line of routeLines(state, device)) if (!hidden(line)) rows.push(line);
-  return `${rows.join("\n")}\n`;
+  if (!only) {
+    const hidden = (line: string) => installed.some((route) => line.includes(` ${key(route)} `));
+    for (const line of routeLines(state, device)) if (!hidden(line)) rows.push(line);
+  }
+  return `${rows.join("\n").replace(/^\n/, "")}\n`;
+}
+
+/** `show ip route <address>`: the route the router would use for one destination. */
+function showRouteFor(device: BDevice, state: BuilderState, target: string) {
+  const table = showIpRoute(device, state).split("\n");
+  const ip = parseIp(target)!;
+  const best = table
+    .map((line) => /^(?:C|S\*?|O|R)\s+(\d+\.\d+\.\d+\.\d+)\/(\d+)/.exec(line.trim().length ? line : ""))
+    .filter((match): match is RegExpExecArray => !!match && networkOf(ip, Number(match[2])) === networkOf(parseIp(match[1])!, Number(match[2])))
+    .sort((x, y) => Number(y[2]) - Number(x[2]))[0];
+  if (!best) return "% Network not in table\n";
+  const line = table.find((item) => item.includes(`${best[1]}/${best[2]}`))!;
+  return `Routing entry for ${best[1]}/${best[2]}\n  Known via "${line.startsWith("C") ? "connected" : line.startsWith("S") ? "static" : "dynamic"}"\n${line}\n`;
 }
 
 const upper = (ip: bigint) => formatIp6(ip).toUpperCase();
@@ -741,11 +769,10 @@ const patterns: Pattern[] = [
   { words: ["no", "ip", "address"], modes: ["config-if"], kinds: ["l3", "switch"], run: (s, d) => d.kind === "switch" && !/^Vlan\d+$/.test(d.session.iface!) ? fail(s, "% Invalid input detected at '^' marker.\n") : ok(s, withIface(d, d.session.iface!, { ip: "", mask: "" })) },
   { words: ["shutdown"], modes: ["config-if"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { shutdown: true, psecErr: false })) },
   { words: ["no", "shutdown"], modes: ["config-if"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { shutdown: false })) },
-  { words: ["ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => {
-    if (d.routes.some((route) => route.network === a[0] && route.mask === a[1] && route.next === a[2])) return ok(s, d);
-    return ok(s, { ...d, routes: [...d.routes, { network: a[0], mask: a[1], next: a[2] }] });
-  } },
+  { words: ["ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => addRoute(s, d, a[0], a[1], a[2], 1) },
+  { words: ["ip", "route", "<ip>", "<mask>", "<ip>", "<dist>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => addRoute(s, d, a[0], a[1], a[2], Number(a[3])) },
   { words: ["no", "ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => ok(s, { ...d, routes: d.routes.filter((route) => !(route.network === a[0] && route.mask === a[1] && route.next === a[2])) }) },
+  { words: ["no", "ip", "route", "<ip>", "<mask>", "<ip>", "<dist>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => ok(s, { ...d, routes: d.routes.filter((route) => !(route.network === a[0] && route.mask === a[1] && route.next === a[2] && (route.distance ?? 1) === Number(a[3]))) }) },
   // dynamic routing: OSPF (area 0) and RIP
   { words: ["router", "ospf", "<n>"], modes: ["config", "config-if", "config-router"], kinds: ["l3"], run: (s, d, a) => {
     const pid = Number(a[0]);
@@ -899,6 +926,8 @@ const patterns: Pattern[] = [
   { words: ["show", "ip", "rip", "database"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showRipDatabase(s, d), code: 0 }) },
   { words: ["show", "ip", "interface", "brief"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d) => ({ state: s, output: showIpInterfaceBrief(s, d), code: 0 }) },
   { words: ["show", "ip", "route"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d) => ({ state: s, output: showIpRoute(d, s), code: 0 }) },
+  { words: ["show", "ip", "route", "static"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d) => ({ state: s, output: showIpRoute(d, s, "static"), code: 0 }) },
+  { words: ["show", "ip", "route", "<ip>"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d, a) => ({ state: s, output: showRouteFor(d, s, a[0]), code: 0 }) },
   { words: ["ping", "<ip>"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d, a) => iosPing(s, d, a[0]) },
   { words: ["traceroute", "<ip>"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d, a) => iosTrace(s, d, a[0]) },
   // IPv6 on routers and firewalls
