@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent } from "react";
+import type { KeyboardEvent } from "react";
 import Link from "next/link";
 import { Mascot } from "@/components/brand/mascot";
-import { Check, ChevronDown, ChevronUp, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Cable as CableIcon, Check, ChevronDown, ChevronUp, Download, Plus, RotateCcw, Settings, Trash2, X } from "lucide-react";
 import { CABLES, KINDS, portsOf, shortPort } from "@/lib/sims/network/builder/catalog";
 import { addDevice, builderOwnerId, builderStorageKey, connect, createBuilder, disconnect, moveDevice, parseBuilder, removeDevice, renameDevice, runCommand, serializeBuilder, setHostAddress } from "@/lib/sims/network/builder/engine";
 import { banner, prompt } from "@/lib/sims/network/builder/cli";
@@ -15,6 +15,8 @@ import { lessonHref } from "@/lib/path/data";
 import { parseIp } from "@/lib/sims/network/addressing";
 import { whenProgressReady, writeLocal } from "@/lib/progress/account";
 import { TopologyCanvas } from "./topology-canvas";
+import { hintFor, notesFor } from "@/lib/sims/network/builder/pilot/guidance";
+import { buildReport } from "@/lib/sims/network/builder/pilot/report";
 import type { SimulatorProps } from "@/lib/sims/registry";
 
 /** A ping or tracert from a host: the path the first packet takes, so the canvas can show it moving. */
@@ -45,7 +47,12 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
   const [submitted, setSubmitted] = useState(false);
   const [message, setMessage] = useState("");
   const [packet, setPacket] = useState<{ key: number; path: string[]; ok: boolean } | null>(null);
-  const [cableForm, setCableForm] = useState<{ a: string; aPort: string; b: string; bPort: string; type: CableType }>({ a: "", aPort: "", b: "", bPort: "", type: "straight" });
+  const [cableType, setCableType] = useState<CableType | null>(null);
+  const [cableFrom, setCableFrom] = useState<string | null>(null);
+  const [ends, setEnds] = useState<{ a: string; b: string; aPort: string; bPort: string } | null>(null);
+  const [ipFor, setIpFor] = useState<string | null>(null);
+  const [stuckAt, setStuckAt] = useState<string | null>(null);
+  const [dismissedAt, setDismissedAt] = useState<string | null>(null);
   const owner = useRef("guest");
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -81,6 +88,15 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
   const device = state.devices.find((item) => item.id === selected) ?? state.devices[0];
   const done = project.tasks.filter((task) => task.check(state)).length;
   const complete = done === project.tasks.length;
+
+  const notes = useMemo(() => notesFor(state), [state]);
+  const progressKey = `${done}-${state.cables.length}-${state.devices.length}-${state.tests.length}`;
+  const stuckHint = stuckAt === progressKey && !complete ? hintFor(project, state) : null;
+  useEffect(() => {
+    if (!ready || complete) return;
+    const timer = window.setTimeout(() => setStuckAt(progressKey), 45000);
+    return () => window.clearTimeout(timer);
+  }, [progressKey, ready, complete]);
 
   const nodes = useMemo(() => state.devices.map((item) => ({ id: item.id, label: item.name, kind: item.kind, x: item.x, y: item.y, detail: item.kind })), [state.devices]);
   const links = useMemo(
@@ -130,9 +146,25 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
     setMessage(`Removed ${device.name} and its cables.`);
   }
 
-  function plug(event: FormEvent) {
-    event.preventDefault();
-    const result = connect(state, { device: cableForm.a, port: cableForm.aPort }, { device: cableForm.b, port: cableForm.bPort }, cableForm.type);
+  function startCable(from: string, to: string) {
+    if (!cableType) return;
+    if (!from) {
+      setCableFrom(to);
+      setMessage(`Cable started at ${state.devices.find((item) => item.id === to)?.name}. Choose the device at the other end.`);
+      return;
+    }
+    if (from === to) {
+      setCableFrom(null);
+      setMessage("Cable cancelled.");
+      return;
+    }
+    setCableFrom(null);
+    setEnds({ a: from, b: to, aPort: freePorts(from)[0] ?? "", bPort: freePorts(to)[0] ?? "" });
+  }
+
+  function plugIn() {
+    if (!ends || !cableType) return;
+    const result = connect(state, { device: ends.a, port: ends.aPort }, { device: ends.b, port: ends.bPort }, cableType);
     if (result.error) {
       setMessage(result.error);
       return;
@@ -140,7 +172,8 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
     setState(result.state);
     const cable = result.state.cables[result.state.cables.length - 1];
     const fault = cableFault(result.state, cable);
-    setMessage(fault ? `Cable plugged in, but the link is down: ${fault}` : "Cable plugged in.");
+    setMessage(fault ? `Cable plugged in, but the link is down: ${fault}` : "Cable plugged in. The link is up.");
+    setEnds(null);
   }
 
   function reset() {
@@ -170,8 +203,18 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
     return [from.name, ...outcome.hops.map((hop) => hop.name)];
   }, [state, project.pathTarget]);
 
+  const [before] = useState(fresh);
+  function download() {
+    const blob = new Blob([buildReport(project, state, before)], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${project.ticket.id}-report.html`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   const host = device.kind === "pc" || device.kind === "server";
-  const nic = device.ifaces.Ethernet0;
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-[#0f1115] text-[#e6e6e6]">
@@ -202,44 +245,25 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
               ))}
               <span className="text-xs text-[#8a93a5]">Drag a device, or focus it and use the arrow keys. Green cable: link up. Red dashed: link down.</span>
             </div>
-            <TopologyCanvas packet={packet} nodes={nodes} links={links} selected={device.id} onSelect={(id) => { setSelected(id); setInput(""); setRecall(null); }} onMove={(id, x, y) => setState((previous) => moveDevice(previous, id, x, y))} label="Network diagram" className="mt-2 h-56 md:h-64" />
-            <form onSubmit={plug} className="mt-2 flex flex-wrap items-end gap-2 text-xs" aria-label="Run a cable">
-              {(["a", "b"] as const).map((end) => (
-                <fieldset key={end} className="flex items-end gap-1">
-                  <legend className="sr-only">Cable end {end === "a" ? "one" : "two"}</legend>
-                  <label className="flex flex-col gap-0.5">
-                    <span className="text-[#b4bac6]">{end === "a" ? "From device" : "To device"}</span>
-                    <select value={cableForm[end]} onChange={(event) => setCableForm((previous) => ({ ...previous, [end]: event.target.value, [`${end}Port`]: "" }))} className={darkField}>
-                      <option value="">Choose</option>
-                      {state.devices.map((item) => (
-                        <option key={item.id} value={item.id}>{item.name}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-0.5">
-                    <span className="text-[#b4bac6]">Port</span>
-                    <select value={cableForm[`${end}Port` as "aPort" | "bPort"]} onChange={(event) => setCableForm((previous) => ({ ...previous, [`${end}Port`]: event.target.value }))} className={darkField}>
-                      <option value="">Choose</option>
-                      {freePorts(cableForm[end]).map((port) => (
-                        <option key={port} value={port}>{port}</option>
-                      ))}
-                    </select>
-                  </label>
-                </fieldset>
+            <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Cables">
+              <span className="text-xs font-semibold text-[#b4bac6]">Cable:</span>
+              {CABLES.filter((item) => item.type === "straight" || item.type === "crossover" || item.type === "fibre").map((item) => (
+                <button key={item.type} type="button" aria-pressed={cableType === item.type} onClick={() => { setCableType(cableType === item.type ? null : item.type); setCableFrom(null); setEnds(null); }} className={`${button} ${cableType === item.type ? "border-[#ffd166] bg-[#4a3b10]" : ""}`}>
+                  <CableIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {item.label}
+                </button>
               ))}
-              <label className="flex flex-col gap-0.5">
-                <span className="text-[#b4bac6]">Cable</span>
-                <select value={cableForm.type} onChange={(event) => setCableForm((previous) => ({ ...previous, type: event.target.value as CableType }))} className={darkField}>
-                  {CABLES.map((item) => (
-                    <option key={item.type} value={item.type}>{item.label}</option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit" disabled={!cableForm.a || !cableForm.b || !cableForm.aPort || !cableForm.bPort} className={`${button} disabled:opacity-50`}>
-                Plug in cable
-              </button>
-            </form>
+              <span className="text-xs text-[#8a93a5]">{cableType ? "Drag from one device to another, or press Enter on one device and then on the other." : "Choose a cable, then connect two devices."}</span>
+            </div>
+            <TopologyCanvas packet={packet} cableMode={Boolean(cableType)} onCable={startCable} cableFrom={cableFrom} onDoubleClick={(id) => { setSelected(id); const found = state.devices.find((item) => item.id === id); if (found && (found.kind === "pc" || found.kind === "server")) setIpFor(id); }} nodes={nodes} links={links} selected={device.id} onSelect={(id) => { setSelected(id); setInput(""); setRecall(null); }} onMove={(id, x, y) => setState((previous) => moveDevice(previous, id, x, y))} label="Network diagram" className="mt-2 h-56 md:h-64" />
             <p role="status" aria-live="polite" className="mt-1 min-h-4 text-xs text-[#ffd479]">{message}</p>
+            {notes.length ? (
+              <ul aria-label="Things to check" className="mt-1 space-y-0.5 text-xs text-[#ffd479]">
+                {notes.map((note) => (
+                  <li key={note}>• {note}</li>
+                ))}
+              </ul>
+            ) : null}
             {state.cables.length ? (
               <ul aria-label="Cables" className="mt-1 grid gap-1 text-xs sm:grid-cols-2">
                 {state.cables.map((cable) => {
@@ -280,25 +304,10 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
                 </>
               ) : null}
               {host ? (
-                <form
-                  className="flex flex-wrap items-center gap-1"
-                  aria-label={`${device.name} network adapter settings`}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const data = new FormData(event.currentTarget);
-                    setState((previous) => setHostAddress(previous, device.id, String(data.get("ip") ?? ""), String(data.get("mask") ?? ""), String(data.get("gateway") ?? "")));
-                    setMessage(`Saved the network settings of ${device.name}.`);
-                  }}
-                  key={`${device.id}-${nic.ip}-${nic.mask}-${device.gateway}`}
-                >
-                  {([["ip", "IP address", nic.ip], ["mask", "Subnet mask", nic.mask], ["gateway", "Default gateway", device.gateway]] as const).map(([name, label, value]) => (
-                    <label key={name} className="flex items-center gap-1">
-                      <span className="text-[#b4bac6]">{label}</span>
-                      <input name={name} defaultValue={value} inputMode="decimal" autoComplete="off" spellCheck={false} className={`${darkField} w-28 font-mono`} />
-                    </label>
-                  ))}
-                  <button type="submit" className={button}>Apply</button>
-                </form>
+                <button type="button" onClick={() => setIpFor(device.id)} className={button}>
+                  <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+                  IP settings
+                </button>
               ) : null}
             </div>
             <div ref={scroller} className="min-h-0 flex-1 overflow-auto p-4 font-mono text-sm leading-relaxed">
@@ -392,10 +401,84 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
                   <p>All tasks are complete. Nice work.</p>
                 </div>
               ) : null}
+              {complete ? (
+                <button type="button" onClick={download} className="mt-3 inline-flex h-8 items-center gap-1 rounded border border-[#0067c0] px-3 text-sm font-semibold text-[#0067c0] outline-none hover:bg-[#0067c0]/10 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Download report
+                </button>
+              ) : null}
             </div>
           ) : null}
         </aside>
       </div>
+      {ends ? (
+        <div role="dialog" aria-modal="true" aria-label="Choose the ports for this cable" className="absolute inset-0 z-50 grid place-items-center bg-black/60 p-4">
+          <div className="w-full max-w-lg rounded border border-white/25 bg-[#171a21] p-4 text-sm">
+            <h2 className="flex items-center gap-2 text-base font-semibold"><CableIcon className="h-4 w-4" aria-hidden="true" />Plug in a {CABLES.find((item) => item.type === cableType)?.label.toLowerCase()} cable</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {(["a", "b"] as const).map((end) => {
+                const dev = state.devices.find((item) => item.id === ends[end])!;
+                const port = end === "a" ? "aPort" : "bPort";
+                return (
+                  <fieldset key={end}>
+                    <legend className="mb-1 font-semibold">{dev.name}</legend>
+                    <div className="flex flex-wrap gap-1">
+                      {portsOf(dev.kind).map((name) => {
+                        const taken = occupied(dev.id, name);
+                        return (
+                          <button key={name} type="button" disabled={taken} aria-pressed={ends[port] === name} onClick={() => setEnds({ ...ends, [port]: name })} className={`${button} font-mono disabled:opacity-40 ${ends[port] === name ? "border-[#ffd166] bg-[#4a3b10]" : ""}`}>
+                            {shortPort(name)}
+                            {taken ? <span className="sr-only"> (in use)</span> : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                );
+              })}
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => setEnds(null)} className={button}>Cancel</button>
+              <button type="button" disabled={!ends.aPort || !ends.bPort} onClick={plugIn} className={`${button} border-[#9ecbff] disabled:opacity-50`}>Plug in</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {ipFor ? <IpDialog key={ipFor} device={state.devices.find((item) => item.id === ipFor)!} onClose={() => setIpFor(null)} onSave={(ip, mask, gateway) => { setState((previous) => setHostAddress(previous, ipFor, ip, mask, gateway)); setMessage("Saved the network settings."); setIpFor(null); }} /> : null}
+      {stuckHint && dismissedAt !== progressKey ? (
+        <div role="status" className="absolute bottom-4 left-4 z-40 flex max-w-sm items-start gap-2 rounded border border-[#ffd166]/60 bg-[#171a21] p-3 text-sm shadow-lg">
+          <Mascot mood="puzzled" size={44} />
+          <p className="flex-1"><span className="block text-xs font-semibold text-[#ffd166]">A hint from the lynx</span>{stuckHint}</p>
+          <button type="button" aria-label="Dismiss hint" onClick={() => setDismissedAt(progressKey)} className="rounded p-1 hover:bg-white/10"><X className="h-4 w-4" aria-hidden="true" /></button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function IpDialog({ device, onClose, onSave }: { device: BuilderState["devices"][number]; onClose: () => void; onSave: (ip: string, mask: string, gateway: string) => void }) {
+  const [ip, setIp] = useState(nic?.ip ?? "");
+  const [mask, setMask] = useState(nic?.mask ?? "");
+  const [gateway, setGateway] = useState(device.gateway ?? "");
+  const field = "h-8 w-44 rounded border border-[#7a7a7a] bg-white px-2 font-mono text-sm text-[#1b1b1b] outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0]";
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`${device.name} Internet Protocol Version 4 (TCP/IPv4) Properties`} onKeyDown={(event) => { if (event.key === "Escape") onClose(); }} className="absolute inset-0 z-50 grid place-items-center bg-black/60 p-4">
+      <form onSubmit={(event) => { event.preventDefault(); onSave(ip.trim(), mask.trim(), gateway.trim()); }} className="w-full max-w-md rounded-md border border-[#9a9a9a] bg-[#f0f0f0] text-[#1b1b1b] shadow-2xl">
+        <div className="rounded-t-md bg-white px-3 py-2 text-sm font-semibold">{device.name}: Internet Protocol Version 4 (TCP/IPv4) Properties</div>
+        <div className="space-y-3 p-4 text-sm">
+          <p className="text-xs">Enter the IP settings for this computer. Ask the network administrator which values to use.</p>
+          {([["IP address", ip, setIp, true], ["Subnet mask", mask, setMask, false], ["Default gateway", gateway, setGateway, false]] as const).map(([label, value, set, first]) => (
+            <label key={label} className="flex items-center justify-between gap-2">
+              <span>{label}:</span>
+              <input autoFocus={first} value={value} onChange={(event) => set(event.target.value)} inputMode="decimal" autoComplete="off" spellCheck={false} className={field} />
+            </label>
+          ))}
+        </div>
+        <div className="flex justify-end gap-2 border-t border-[#d0d0d0] px-4 py-3">
+          <button type="submit" className="h-8 rounded border border-[#0067c0] bg-[#0067c0] px-4 text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0] focus-visible:ring-offset-2">OK</button>
+          <button type="button" onClick={onClose} className="h-8 rounded border border-[#7a7a7a] bg-[#e1e1e1] px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0]">Cancel</button>
+        </div>
+      </form>
     </div>
   );
 }
