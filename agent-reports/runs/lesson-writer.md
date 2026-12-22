@@ -49,3 +49,9 @@ started: 2026-12-22T15:01:00Z
 finished: 2026-12-22T15:30:00Z
 - Diagram for Windows module 32 (lesson 5): a printer deployed by Group Policy appears after sign-in. PR #1459. test:diagrams, lint, test:sim, build and the 1280px/375px layout check pass.
 - Next: diagram for launch module 34 (IIS Administration).
+
+# [lesson-writer] 2026-12-22 did work
+started: 2026-12-22T16:02:00Z
+finished: 2026-12-22T16:20:00Z
+- Pilot is on: no project work. Every Windows module has a lesson file. Diagram for Windows module 34 (lesson 2, Sites and bindings): new `iis-host-header-bindings`, PR #1460. Lint, test:sim, test:diagrams, build and the e2e layout check at 1280 px and 375 px pass. Not viewed in a screenshot.
+- Launch modules without a diagram are now done. Next: non-launch modules 21, 24, 38, 40, 43, 45 (no {{visual}} yet) per the backlog order, then Sunday editing.
