@@ -1,7 +1,7 @@
 # [cyber-writer] finished
-started: 2026-12-22T03:16:30Z
-finished: 2026-12-22T03:29:14Z
-updated: 2026-12-22T03:29:14Z
-task: Project rebuild C-H31, C-H34, C-H28
+started: 2026-12-22T04:16:27Z
+finished: 2026-12-22T04:35:46Z
+updated: 2026-12-22T04:35:46Z
+task: Project rebuild C-H37, C-H40, C-H43
 
-- 2026-12-22T03:29:14Z Opened #1410 (C-H31 Investigate Failed Logons), #1412 (C-H34 Onboard a Log Source to the SIEM) and #1413 (C-H28 Prepare for a Traffic Flood), all hands-on. Lint, test:sims, test:sim, test:diagrams and build pass.
+- 2026-12-22T04:35:46Z Opened #1425 (C-H37 Convert a Sigma Rule and Prove It Fires), #1427 (C-H40 Measure Our Detection Coverage) and #1432 (C-H43 Run a Small Threat Hunt), all hands-on. Lint, test:sims, test:sim, test:diagrams and build pass.
