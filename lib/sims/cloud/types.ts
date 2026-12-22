@@ -108,6 +108,26 @@ export type DirGroup = {
 };
 export type DirSku = { name: string; seats: number };
 export type DirDomain = { name: string; verified: boolean; isDefault: boolean };
+export type AuthMethod = "microsoftAuthenticator" | "fido2" | "phone" | "temporaryAccessPass";
+export type CaState = "enabled" | "disabled" | "enabledForReportingButNotEnforced";
+/** A Conditional Access policy. `includeRoles` is used when `includeAll` is false. */
+export type CaPolicy = {
+  id: string;
+  displayName: string;
+  state: CaState;
+  includeAll: boolean;
+  includeRoles: string[];
+  /** User object IDs the policy does not apply to. */
+  excludeUsers: string[];
+  /** "legacy" targets only legacy authentication clients (IMAP, SMTP and so on). */
+  clientApps: "all" | "legacy";
+  grant: "mfa" | "phishingResistant" | "block";
+  /** True once the policy has been in report-only mode. */
+  wasReportOnly: boolean;
+};
+/** One sign-in in the log. `proof` is what the person actually did at that sign-in. */
+export type DirSignIn = { id: string; time: string; upn: string; app: string; clientApp: string; legacy: boolean; interactive: boolean; proof: "password" | "mfa" | "phishingResistant" };
+
 /** The Entra ID tenant: users, groups, license plans and domains. Absent in projects that do not use it. */
 export type Directory = {
   seq: number;
@@ -118,6 +138,32 @@ export type Directory = {
   domains: DirDomain[];
   /** The Microsoft Graph PowerShell session. */
   graph: { connected: boolean; scopes: string[] };
+  /** Directory roles held by each user (by object ID). Only in projects about Conditional Access. */
+  roles?: Record<string, string[]>;
+  /** Registered sign-in methods by user object ID. A password is always there. */
+  methods?: Record<string, AuthMethod[]>;
+  caPolicies?: CaPolicy[];
+  signIns?: DirSignIn[];
+};
+
+/** One statement of an IAM policy document. */
+export type AwsStatement = { Effect: "Allow" | "Deny"; Action: string[]; Resource: string[]; Principal?: string[] };
+export type AwsPolicyDoc = { Version: string; Statement: AwsStatement[] };
+export type AwsUser = { name: string; groups: string[]; attached: string[]; created: string };
+export type AwsGroup = { name: string; attached: string[] };
+export type AwsCustomPolicy = { name: string; arn: string; document: AwsPolicyDoc };
+export type AwsRole = { name: string; arn: string; trust: AwsPolicyDoc; attached: string[] };
+/** An AWS account for the IAM projects: root user, IAM users, groups, customer managed policies and roles. */
+export type AwsAccount = {
+  accountId: string;
+  rootMfa: boolean;
+  /** Access key IDs that belong to the root user. */
+  rootKeys: string[];
+  rootSignIns: number;
+  users: AwsUser[];
+  groups: AwsGroup[];
+  policies: AwsCustomPolicy[];
+  roles: AwsRole[];
 };
 
 export type ShellKind = "bash" | "powershell";
@@ -161,6 +207,8 @@ export type CloudState = {
   powershell: Session;
   /** The Entra ID directory. Saved states from before it existed, and projects that do not use it, have none. */
   directory?: Directory;
+  /** The AWS account. Absent in projects that do not use it. */
+  aws?: AwsAccount;
   /** Files the learner can see in the terminal and the notes app, keyed by file name. */
   files: Record<string, string>;
   history: HistoryEntry[];

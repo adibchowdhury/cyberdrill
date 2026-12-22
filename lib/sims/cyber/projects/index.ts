@@ -24,6 +24,7 @@ import type { SocProject } from "../soc/types";
 import { briefTheTeamOnRansomware } from "../soc/ransomware";
 import { triageAnEndpointAlert } from "../soc/edr";
 import { analyseASuspiciousCapture } from "../soc/capture";
+import { traceTheProcessTreeFromAMacroAlert } from "../soc/macro";
 import { findTheBeaconInTheZeekLogs } from "../soc/zeek";
 import { placeAndTuneAnIds } from "../soc/ids";
 import { buildASafePracticeLab } from "../lab/project";
@@ -40,6 +41,8 @@ import type { WifiProject } from "../wifi/types";
 import type { ByodProject } from "../byod/types";
 import { fixGapsInOurLogging } from "../logreview/project";
 import type { LogReviewProject } from "../logreview/types";
+import { retireInsecureProtocols } from "../protocols/project";
+import type { ProtocolsProject } from "../protocols/types";
 import type { CyberProject } from "../types";
 
 const projects: CyberProject[] = [explainASuspiciousConnection];
@@ -53,7 +56,7 @@ const linuxHardenProjects: LinuxHardenProject[] = [secureANewLinuxServer];
 const firewallProjects: FirewallProject[] = [reviewAFirewallRuleSet];
 const loggingProjects: LoggingProject[] = [turnOnUsefulEndpointLogs];
 const phishProjects: PhishProject[] = [investigateAReportedPhish];
-const socProjects: SocProject[] = [investigateRepeatedSshFailures, briefTheTeamOnRansomware, triageAnEndpointAlert, findTheBeaconInTheZeekLogs, analyseASuspiciousCapture, placeAndTuneAnIds];
+const socProjects: SocProject[] = [investigateRepeatedSshFailures, briefTheTeamOnRansomware, triageAnEndpointAlert, findTheBeaconInTheZeekLogs, analyseASuspiciousCapture, placeAndTuneAnIds, traceTheProcessTreeFromAMacroAlert];
 const labProjects: LabProject[] = [buildASafePracticeLab];
 const programmeProjects: ProgrammeProject[] = [chooseAFrameworkForASmallFirm];
 const driftProjects: DriftProject[] = [stopConfigurationDrift];
@@ -61,6 +64,7 @@ const segmentProjects: SegmentProject[] = [segmentAFlatNetwork];
 const byodProjects: ByodProject[] = [writeABYODAndUsbPolicy];
 const wifiProjects: WifiProject[] = [secureTheOfficeWiFi];
 const logReviewProjects: LogReviewProject[] = [fixGapsInOurLogging];
+const protocolsProjects: ProtocolsProject[] = [retireInsecureProtocols];
 
 export function findCyberProject(path: string, phase: string, module: string, slug: string) {
   return projects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
@@ -138,7 +142,11 @@ export function findLogReviewProject(path: string, phase: string, module: string
   return logReviewProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
 }
 
+export function findProtocolsProject(path: string, phase: string, module: string, slug: string) {
+  return protocolsProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
+}
+
 /** True when the Cybersecurity simulator has a working project for this module. */
 export function hasCyberProject(path: string, phase: string, module: string, slug: string) {
-  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null || findImageProject(path, phase, module, slug) !== null || findHardenProject(path, phase, module, slug) !== null || findLinuxHardenProject(path, phase, module, slug) !== null || findFirewallProject(path, phase, module, slug) !== null || findLoggingProject(path, phase, module, slug) !== null || findPhishProject(path, phase, module, slug) !== null || findSocProject(path, phase, module, slug) !== null || findLabProject(path, phase, module, slug) !== null || findProgrammeProject(path, phase, module, slug) !== null || findDriftProject(path, phase, module, slug) !== null || findSegmentProject(path, phase, module, slug) !== null || findByodProject(path, phase, module, slug) !== null || findWifiProject(path, phase, module, slug) !== null || findLogReviewProject(path, phase, module, slug) !== null;
+  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null || findImageProject(path, phase, module, slug) !== null || findHardenProject(path, phase, module, slug) !== null || findLinuxHardenProject(path, phase, module, slug) !== null || findFirewallProject(path, phase, module, slug) !== null || findLoggingProject(path, phase, module, slug) !== null || findPhishProject(path, phase, module, slug) !== null || findSocProject(path, phase, module, slug) !== null || findLabProject(path, phase, module, slug) !== null || findProgrammeProject(path, phase, module, slug) !== null || findDriftProject(path, phase, module, slug) !== null || findSegmentProject(path, phase, module, slug) !== null || findByodProject(path, phase, module, slug) !== null || findWifiProject(path, phase, module, slug) !== null || findProtocolsProject(path, phase, module, slug) !== null || findLogReviewProject(path, phase, module, slug) !== null;
 }

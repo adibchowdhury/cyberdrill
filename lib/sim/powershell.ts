@@ -2,6 +2,7 @@ import { topologyStatement } from "./adtopology";
 import { backupStatement } from "./backup";
 import { cmStatement } from "./cm";
 import { wsusStatement } from "./wsus";
+import { accountSecStatement } from "./accountsec";
 import { defenderBlockedMessage, defenderStatement } from "./defender";
 import { hardeningStatement } from "./hardening";
 import { forestStatement } from "./forest";
@@ -348,6 +349,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.time) {
     const timed = timeStatement(state, statement, ctx.now.toISOString());
     if (timed) return { state: timed.state, cwd: ctx.cwd, lines: timed.lines, actions: [] };
+  }
+  if (state.acctsec) {
+    const secured = accountSecStatement(state, statement, ctx.now.toISOString());
+    if (secured) return { state: secured.state, cwd: ctx.cwd, lines: secured.lines, actions: [] };
   }
   if (state.wsus) {
     const updated = wsusStatement(state, statement, ctx.now.toISOString(), ctx.cwd);

@@ -5,6 +5,8 @@ import { diagnoseAWebsiteThatWillNotLoad } from "./diagnose-a-website-that-will-
 import { doubleTheUplinkCapacity } from "./double-the-uplink-capacity";
 import { lockDownTheAccessLayer } from "./lock-down-the-access-layer";
 import { documentWhatTheFirewallMustAllow } from "./document-what-the-firewall-must-allow";
+import { takeOverAnInheritedEigrpNetwork } from "./take-over-an-inherited-eigrp-network";
+import { letDepartmentsReachSharedServers } from "./let-departments-reach-shared-servers";
 import { mapHowDataMovesInAnOffice } from "./map-how-data-moves-in-an-office";
 import { planIpv6ForABranchOffice } from "./plan-ipv6-for-a-branch-office";
 import { separateDepartmentsWithVlans } from "./separate-departments-with-vlans";
@@ -13,7 +15,7 @@ import { subnetAGrowingCompany } from "./subnet-a-growing-company";
 import { wireANewOfficeFloor } from "./wire-a-new-office-floor";
 import type { BuilderProject } from "./types";
 
-export const builderProjects: BuilderProject[] = [mapHowDataMovesInAnOffice, subnetAGrowingCompany, wireANewOfficeFloor, separateDepartmentsWithVlans, planIpv6ForABranchOffice, diagnoseAWebsiteThatWillNotLoad, stopANetworkMeltdown, connectSwitchesAcrossFloors, lockDownTheAccessLayer, doubleTheUplinkCapacity, chooseARoutingProtocol, documentWhatTheFirewallMustAllow, bringUpOspfAcrossThreeSites];
+export const builderProjects: BuilderProject[] = [mapHowDataMovesInAnOffice, subnetAGrowingCompany, wireANewOfficeFloor, separateDepartmentsWithVlans, planIpv6ForABranchOffice, diagnoseAWebsiteThatWillNotLoad, stopANetworkMeltdown, connectSwitchesAcrossFloors, lockDownTheAccessLayer, doubleTheUplinkCapacity, chooseARoutingProtocol, documentWhatTheFirewallMustAllow, bringUpOspfAcrossThreeSites, letDepartmentsReachSharedServers, takeOverAnInheritedEigrpNetwork];
 
 export function findBuilderProject(path: string, module: string, project: string) {
   if (path !== "network-engineering") return null;

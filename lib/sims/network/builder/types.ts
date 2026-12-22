@@ -66,7 +66,9 @@ export type Iface = {
 /** Dynamic routing configured on a router: OSPF and RIP. */
 export type DynConfig = {
   /** `passiveDefault` is `passive-interface default`: every interface is passive except those in `active` (`no passive-interface`). */
-  ospf?: { pid: number; networks: { network: string; wildcard: string; area: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; routerId?: string; refBw?: number };
+  ospf?: { pid: number; networks: { network: string; wildcard: string; area: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; routerId?: string; refBw?: number; distance?: number };
+  /** EIGRP: autonomous system number, `network` statements, passive interfaces and `eigrp stub` (connected, summary or both). */
+  eigrp?: { asn: number; networks: { network: string; wildcard: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; stub?: string };
   rip?: { version: 1 | 2; networks: string[]; passive: string[] };
 };
 
@@ -182,6 +184,8 @@ export type BDevice = {
   lag?: { loadBalance?: string };
   /** An unmanaged switch: no command line, no VLANs, and it passes spanning tree messages along. */
   unmanaged?: boolean;
+  /** Layer 3 switches: `ip routing` is on, so the switch routes between its VLAN interfaces. */
+  ipRouting?: boolean;
   /** True for devices the scenario places that the learner cannot remove. */
   fixed: boolean;
   /** Servers: the ports that answer. A host with no list answers on nothing. */

@@ -3,17 +3,24 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { SKU_E3, dirOf, licenseErrorText, licenseReport } from "@/lib/sims/cloud/entra";
+import { ADMIN_ROLES, CA_GRANT_LABEL, CA_STATE_LABEL, METHOD_LABEL, lockedOutBy, methodsOf, rolesOf, signInRows } from "@/lib/sims/cloud/entra-ca";
 import type { CloudAction, CloudState, DirGroup, DirUser } from "@/lib/sims/cloud/types";
 import { OpForm, button, td, th } from "./cloud-services";
 
 type Dispatch = (action: CloudAction) => void;
-type Tab = "users" | "groups" | "licenses" | "domains";
+type Tab = "users" | "groups" | "licenses" | "domains" | "policies" | "methods" | "signins";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "users", label: "Users" },
   { id: "groups", label: "Groups" },
   { id: "licenses", label: "Licenses" },
   { id: "domains", label: "Custom domain names" },
+];
+
+const SECURITY_TABS: { id: Tab; label: string }[] = [
+  { id: "policies", label: "Conditional Access" },
+  { id: "methods", label: "Authentication methods" },
+  { id: "signins", label: "Sign-in logs" },
 ];
 
 const LOCATIONS = ["GB", "US", "IE", "DE", "FR", "NL"];
@@ -50,6 +57,11 @@ export function EntraView({ state, dispatch }: { state: CloudState; dispatch: Di
   const group = dir.groups.find((item) => item.id === selected) ?? null;
   const nameOf = (id: string) => dir.users.find((user) => user.id === id)?.displayName ?? id;
   const sub = state.cli.subscriptionId;
+  const hasSecurity = Boolean(dir.caPolicies);
+  const tabs = hasSecurity ? [...TABS, ...SECURITY_TABS] : TABS;
+  const [creatingPolicy, setCreatingPolicy] = useState(false);
+  const [excluding, setExcluding] = useState<string | null>(null);
+  const policies = dir.caPolicies ?? [];
 
   function licenseCell(user: DirUser) {
     const have = report.licensed[user.id] ?? [];
@@ -67,7 +79,7 @@ export function EntraView({ state, dispatch }: { state: CloudState; dispatch: Di
         Tenant {dir.tenantName}. Users, groups and licenses for the company directory.
       </p>
       <div role="tablist" aria-label="Entra ID sections" className="mt-3 flex flex-wrap gap-1 border-b border-[#d1d1d1]">
-        {TABS.map((item) => (
+        {tabs.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={`px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0078d4] ${tab === item.id ? "border-b-2 border-[#0f6cbd] font-semibold" : ""}`} onClick={() => setTab(item.id)}>
             {item.label}
           </button>
@@ -212,6 +224,109 @@ export function EntraView({ state, dispatch }: { state: CloudState; dispatch: Di
             ))}
           </Table>
           <p className="mt-3 text-sm text-[#323130]">Only a verified domain can be used in a user principal name.</p>
+        </div>
+      ) : null}
+
+      {tab === "policies" && hasSecurity ? (
+        <div role="tabpanel" aria-label="Conditional Access">
+          <p className="mt-3 text-sm text-[#323130]">Policies decide when a sign-in must prove more. A new policy should start in Report-only, which logs what it would do without enforcing it.</p>
+          <div className="mt-3">
+            <button type="button" className={button} aria-expanded={creatingPolicy} onClick={() => setCreatingPolicy(!creatingPolicy)}>
+              New policy
+            </button>
+          </div>
+          {creatingPolicy ? (
+            <OpForm
+              op="entra.ca.create"
+              sub={sub}
+              state={state}
+              dispatch={dispatch}
+              submit="Create"
+              onDone={() => setCreatingPolicy(false)}
+              fields={[
+                { name: "displayName", label: "Name", placeholder: "CA01-Admins-RequireMFA" },
+                { name: "scope", label: "Users", options: ["Directory roles", "All users"], initial: "Directory roles" },
+                { name: "roles", label: "Directory roles (comma separated)", placeholder: ADMIN_ROLES.slice(0, 2).join(", "), optional: true },
+                { name: "exclude", label: "Exclude users (comma separated sign-in names)", placeholder: "breakglass1@contoso.com", optional: true },
+                { name: "clientApps", label: "Client apps", options: ["All client apps", "Legacy authentication clients only"], initial: "All client apps" },
+                { name: "grant", label: "Grant", options: [CA_GRANT_LABEL.mfa, CA_GRANT_LABEL.phishingResistant, CA_GRANT_LABEL.block], initial: CA_GRANT_LABEL.mfa },
+                { name: "state", label: "Enable policy", options: ["Report-only", "On", "Off"], initial: "Report-only" },
+              ]}
+            />
+          ) : null}
+          <Table label="Conditional Access policies" head={["Name", "State", "Users", "Excluded", "Client apps", "Grant", "Actions"]}>
+            {policies.map((policy) => {
+              const out = lockedOutBy(dir, policy);
+              return (
+                <tr key={policy.id}>
+                  <td className={td}>{policy.displayName}</td>
+                  <td className={td}>{CA_STATE_LABEL[policy.state]}</td>
+                  <td className={td}>{policy.includeAll ? "All users" : policy.includeRoles.join(", ")}</td>
+                  <td className={td}>{policy.excludeUsers.length ? policy.excludeUsers.map(nameOf).join(", ") : "None"}</td>
+                  <td className={td}>{policy.clientApps === "legacy" ? "Legacy authentication clients" : "All"}</td>
+                  <td className={td}>
+                    {CA_GRANT_LABEL[policy.grant]}
+                    {out.length ? <span className="block text-xs text-[#a4262c]">Would lock out: {out.map((user) => user.displayName).join(", ")}</span> : null}
+                  </td>
+                  <td className={td}>
+                    <div className="flex flex-wrap gap-1">
+                      {(["Report-only", "On", "Off"] as const).map((label) => (
+                        <button key={label} type="button" className={button} aria-label={`Set ${policy.displayName} to ${label}`} aria-pressed={CA_STATE_LABEL[policy.state] === label} onClick={() => dispatch({ type: "portal.op", op: "entra.ca.state", params: { policy: policy.id, state: label, subscription: "" } })}>
+                          {label}
+                        </button>
+                      ))}
+                      <button type="button" className={button} aria-label={`Exclude a user from ${policy.displayName}`} aria-expanded={excluding === policy.id} onClick={() => setExcluding(excluding === policy.id ? null : policy.id)}>
+                        Exclude
+                      </button>
+                      <button type="button" className={button} aria-label={`Delete ${policy.displayName}`} onClick={() => op(dispatch, "entra.ca.delete", { policy: policy.id })}>
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </Table>
+          {policies.length === 0 ? <p className="mt-2 text-sm text-[#323130]">No policies yet.</p> : null}
+          {excluding ? <OpForm key={excluding} op="entra.ca.exclude" sub={sub} state={state} dispatch={dispatch} fixed={{ policy: excluding }} submit="Exclude" onDone={() => setExcluding(null)} fields={[{ name: "user", label: "User to exclude", options: dir.users.map((user) => user.upn) }]} /> : null}
+        </div>
+      ) : null}
+
+      {tab === "methods" && hasSecurity ? (
+        <div role="tabpanel" aria-label="Authentication methods">
+          <p className="mt-3 text-sm text-[#323130]">What each person has registered. A password is always there; it is the only thing a phished account has.</p>
+          <Table label="Authentication methods" head={["User", "Directory roles", "Registered methods", "Actions"]}>
+            {dir.users.map((user) => (
+              <tr key={user.id}>
+                <td className={td}>{user.displayName}</td>
+                <td className={td}>{rolesOf(dir, user).join(", ") || "None"}</td>
+                <td className={td}>{methodsOf(dir, user).map((method) => METHOD_LABEL[method]).join(", ") || "Password only"}</td>
+                <td className={td}>
+                  <button type="button" className={button} aria-label={`Issue a Temporary Access Pass to ${user.displayName}`} onClick={() => dispatch({ type: "portal.op", op: "entra.method.pass", params: { user: user.id, subscription: "" } })}>
+                    Temporary Access Pass
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </Table>
+        </div>
+      ) : null}
+
+      {tab === "signins" && hasSecurity ? (
+        <div role="tabpanel" aria-label="Sign-in logs">
+          <p className="mt-3 text-sm text-[#323130]">Each sign-in with the result of every policy that applies. Report-only results start with reportOnly.</p>
+          <Table label="Sign-in logs" head={["Time (UTC)", "User", "Application", "Client app", "Signed in with", "Policy results"]}>
+            {signInRows(dir).map(({ signIn, applied }) => (
+              <tr key={signIn.id}>
+                <td className={td}>{signIn.time}</td>
+                <td className={`${td} break-all`}>{signIn.upn}</td>
+                <td className={td}>{signIn.app}</td>
+                <td className={td}>{signIn.clientApp}</td>
+                <td className={td}>{signIn.proof === "password" ? "Password" : signIn.proof === "mfa" ? "Password + MFA" : "Security key"}</td>
+                <td className={td}>{applied.length ? applied.map((item) => `${item.policy.displayName}: ${item.text}`).join("; ") : "No policy applied"}</td>
+              </tr>
+            ))}
+          </Table>
         </div>
       ) : null}
     </section>

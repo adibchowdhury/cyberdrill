@@ -5029,3 +5029,104 @@ test("shared folder: proof needs the right client, the right order and both side
   assert.equal(out("ssh reports01 sudo umount /mnt/hr", viaFstab), "");
   assert.equal(viaFstab.share!.clientMount !== null, true);
 });
+
+// ---- name resolution project (INC-3027) ---------------------------------------------------------------
+const nrP = findLinuxProject("linux-administration", "name-resolution-and-hostnames", "fix-an-application-that-cannot-resolve-a-name");
+const nrStart = () => startingMachine(nrP);
+const nrStatus = (state: MachineState) => nrP!.tasks.map((task) => task.check(state));
+const NR_LOOK = ["getent hosts db01", "cat /var/log/orders/app.log"];
+const NR_DNS = ["dig +short db01.corp.example.com"];
+const NR_FILES = ["cat /etc/hosts", "grep ^hosts /etc/nsswitch.conf", "ls -l /etc/resolv.conf", "resolvectl query db01"];
+const NR_FIX = ["grep -v db01 /etc/hosts > ~/hosts.new", "sudo cp ~/hosts.new /etc/hosts"];
+const NR_FLUSH = ["sudo resolvectl flush-caches"];
+const NR_PROVE = ["getent hosts db01", "dig +short db01.corp.example.com", "nc -zv db01 5432"];
+const NR_NOTES = ["echo 'db01 was pinned to the old 192.168.10.30 in /etc/hosts, which beats DNS. I removed the stale line.' > ~/INC-3027-notes.txt"];
+const NR_ALL = [...NR_LOOK, ...NR_DNS, ...NR_FILES, ...NR_FIX, ...NR_FLUSH, ...NR_PROVE, ...NR_NOTES];
+
+test("name resolution: app01 starts with a stale hosts line beating DNS, and nothing is done", () => {
+  assert.ok(nrP);
+  assert.deepEqual(nrStatus(nrStart()), [false, false, false, false, false, false, false, false, false]);
+  assert.equal(nrStart().hostname, "app01");
+  assert.equal(out("getent hosts db01", nrStart()), "192.168.10.30   db01.corp.example.com db01\n");
+  assert.equal(out("dig +short db01.corp.example.com", nrStart()), "192.168.10.40\n");
+  assert.equal(out("getent hosts nothere", nrStart()), "");
+  assert.equal(run(["getent hosts nothere"], nrStart()).code, 2);
+  assert.match(out("ls -l /etc/resolv.conf", nrStart()), /\/etc\/resolv\.conf -> \.\.\/run\/systemd\/resolve\/stub-resolv\.conf/);
+  assert.match(out("cat /etc/resolv.conf", nrStart()), /nameserver 127\.0\.0\.53\noptions edns0 trust-ad\nsearch corp\.example\.com\n$/);
+  assert.match(out("grep ^hosts /etc/nsswitch.conf", nrStart()), /^hosts: +files mdns4_minimal \[NOTFOUND=return\] dns\n$/);
+  assert.match(out("resolvectl status", nrStart()), /DNS Servers: 192\.168\.10\.2 192\.168\.10\.3\n +DNS Domain: corp\.example\.com/);
+  assert.match(out("cat dana-note.txt", nrStart()), /I do not want anyone changing DNS/);
+  assert.match(out("tail -2 /var/log/orders/app.log", nrStart()), /timed out after 30s/);
+});
+
+test("name resolution: dig and host go to DNS and ignore /etc/hosts", () => {
+  const dig = out("dig db01.corp.example.com", nrStart());
+  assert.match(dig, /status: NOERROR/);
+  assert.match(dig, /;; ANSWER SECTION:\ndb01\.corp\.example\.com\.\t3600\tIN\tA\t192\.168\.10\.40/);
+  assert.match(dig, /;; SERVER: 127\.0\.0\.53#53/);
+  assert.match(out("dig @192.168.10.2 db01.corp.example.com", nrStart()), /flags: qr aa rd ra/);
+  assert.equal(out("dig @192.168.10.3 db01.corp.example.com +short", nrStart()), "192.168.10.40\n");
+  // dig does not use the search list: the short name is NXDOMAIN, while host does use it.
+  assert.match(out("dig db01", nrStart()), /status: NXDOMAIN/);
+  assert.equal(out("host db01", nrStart()), "db01.corp.example.com has address 192.168.10.40\n");
+  assert.equal(out("host nothere", nrStart()), "Host nothere not found: 3(NXDOMAIN)\n");
+  // A name with no AAAA record is NOERROR with an empty answer, not a dead server.
+  assert.match(out("dig db01.corp.example.com AAAA", nrStart()), /status: NOERROR, id: \d+\n;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1/);
+  assert.equal(out("dig db01.corp.example.com AAAA +short", nrStart()), "");
+  assert.equal(out("dig -x 192.168.10.40 +short", nrStart()), "db01.corp.example.com.\n");
+  assert.equal(out("dig corp.example.com MX +short", nrStart()), "10 mail01.corp.example.com.\n");
+  assert.match(out("dig @192.168.10.9 db01.corp.example.com", nrStart()), /communications error to 192\.168\.10\.9#53: timed out[\s\S]*no servers could be reached/);
+  assert.match(out("dig +trace example.com", nrStart()), /does not have/);
+  assert.equal(out("resolvectl query db01", run(NR_FIX, nrStart()).state).split("\n")[0], "db01: 192.168.10.40           -- link: ens33");
+  assert.match(out("resolvectl query db01", nrStart()), /db01: 192\.168\.10\.30/);
+  assert.match(out("nc -zv nothere 5432", nrStart()), /getaddrinfo for host "nothere" port 5432: Name or service not known/);
+});
+
+test("name resolution: the whole fix completes every task and survives a reload", () => {
+  const done = run(NR_ALL, nrStart()).state;
+  assert.deepEqual(nrStatus(done), [true, true, true, true, true, true, true, true, true]);
+  assert.equal(out("getent hosts db01", done), "192.168.10.40   db01.corp.example.com\n");
+  assert.equal(out("nc -zv db01 5432", done), "Connection to db01 (192.168.10.40) 5432 port [tcp/postgresql] succeeded!\n");
+  assert.match(out("cat /etc/hosts", done), /^127\.0\.0\.1 localhost\n192\.168\.10\.20 +app01\.corp\.example\.com app01\n/);
+  const restored = parseLinux(serializeLinux(done));
+  assert.ok(restored);
+  assert.deepEqual(nrStatus(restored), [true, true, true, true, true, true, true, true, true]);
+  assert.equal(out("getent hosts db01", restored), "192.168.10.40   db01.corp.example.com\n");
+});
+
+test("name resolution: the common mistakes do not pass the checks", () => {
+  // Pinning the new address in /etc/hosts works but is the wrong layer: it will go stale again.
+  const pinned = run(["printf '127.0.0.1 localhost\\n192.168.10.20 app01.corp.example.com app01\\n192.168.10.40 db01.corp.example.com db01\\n' | sudo tee /etc/hosts"], nrStart()).state;
+  assert.equal(out("getent hosts db01", pinned), "192.168.10.40   db01.corp.example.com db01\n");
+  assert.equal(nrStatus(pinned)[4], false);
+  // Adding a second line leaves the stale one first.
+  const second = run(["echo '192.168.10.40 db01' | sudo tee -a /etc/hosts"], nrStart()).state;
+  assert.match(out("getent hosts db01", second), /^192\.168\.10\.30 /);
+  assert.equal(nrStatus(second)[4], false);
+  // Replacing the managed resolv.conf link with a file, or reordering nsswitch, is not the fix and fails the check.
+  const hand = run([...NR_FIX, "sudo rm /etc/resolv.conf", "printf 'nameserver 192.168.10.2\\nsearch corp.example.com\\n' | sudo tee /etc/resolv.conf"], nrStart()).state;
+  assert.equal(out("getent hosts db01", hand), "192.168.10.40   db01.corp.example.com\n");
+  assert.equal(nrStatus(hand)[4], false);
+  const swapped = run([...NR_FIX, "printf 'hosts: dns files\\n' | sudo tee /etc/nsswitch.conf"], nrStart()).state;
+  assert.equal(nrStatus(swapped)[4], false);
+  // A dead nameserver in a hand-written resolv.conf breaks every DNS lookup; the stub link is what keeps it working.
+  const dead = run(["sudo rm /etc/resolv.conf", "printf 'nameserver 192.168.10.9\\n' | sudo tee /etc/resolv.conf"], nrStart()).state;
+  assert.equal(out("getent hosts db01", dead), "192.168.10.30   db01.corp.example.com db01\n");
+  assert.equal(run([...NR_FIX, "getent hosts db01"], dead).code, 2);
+  // Proof run before the fix does not count, and neither does a connection test before the fix.
+  const early = run([...NR_LOOK, ...NR_DNS, ...NR_FILES, ...NR_PROVE, ...NR_FIX, ...NR_FLUSH, ...NR_NOTES], nrStart()).state;
+  assert.equal(nrStatus(early)[6], false);
+  assert.equal(nrStatus(early)[7], false);
+  assert.match(out("nc -zv db01 5432", nrStart()), /connect to db01 \(192\.168\.10\.30\) port 5432 \(tcp\) timed out/);
+  assert.equal(run(["nc -zv db01 5432"], nrStart()).code, 1);
+  // Fixing first and reading afterwards leaves the diagnosis tasks open.
+  const blind = run([...NR_FIX, ...NR_LOOK, ...NR_DNS, ...NR_FILES], nrStart()).state;
+  assert.deepEqual(nrStatus(blind).slice(0, 4), [false, false, false, false]);
+  // Flushing needs root and has to come after the fix.
+  assert.match(out("resolvectl flush-caches", nrStart()), /Interactive authentication required/);
+  assert.equal(nrStatus(run([...NR_FLUSH, ...NR_FIX], nrStart()).state)[5], false);
+  // The notes have to say what was wrong.
+  assert.equal(nrStatus(run(["echo done > ~/INC-3027-notes.txt"], nrStart()).state)[8], false);
+  // Wrong port still fails even with the right name.
+  assert.equal(run([...NR_FIX, "nc -zv db01 5433"], nrStart()).code, 1);
+});
