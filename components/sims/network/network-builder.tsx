@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import Link from "next/link";
 import { Mascot } from "@/components/brand/mascot";
-import { Cable as CableIcon, Check, ChevronDown, ChevronUp, Download, Plus, RotateCcw, Settings, Trash2, X } from "lucide-react";
+import { Cable as CableIcon, Check, ChevronDown, ChevronUp, Lock, Plus, RotateCcw, Settings, Trash2, X } from "lucide-react";
 import { CABLES, KINDS, portsOf, shortPort } from "@/lib/sims/network/builder/catalog";
 import { addDevice, builderOwnerId, builderStorageKey, connect, createBuilder, disconnect, moveDevice, parseBuilder, removeDevice, renameDevice, runCommand, serializeBuilder, setHostAddress } from "@/lib/sims/network/builder/engine";
 import { banner, prompt } from "@/lib/sims/network/builder/cli";
@@ -15,8 +15,8 @@ import { lessonHref } from "@/lib/path/data";
 import { parseIp } from "@/lib/sims/network/addressing";
 import { whenProgressReady, writeLocal } from "@/lib/progress/account";
 import { TopologyCanvas } from "./topology-canvas";
-import { hintFor, notesFor } from "@/lib/sims/network/builder/pilot/guidance";
-import { buildReport } from "@/lib/sims/network/builder/pilot/report";
+import { FINISH_CURRENT, allows, currentTask, hintFor, notesFor, stepFor } from "@/lib/sims/network/builder/pilot/guidance";
+import type { Step } from "@/lib/sims/network/builder/pilot/guidance";
 import type { SimulatorProps } from "@/lib/sims/registry";
 
 /** A ping or tracert from a host: the path the first packet takes, so the canvas can show it moving. */
@@ -31,6 +31,14 @@ function packetFor(state: BuilderState, fromId: string, command: string) {
 }
 
 type Line = { prompt: string; command: string; output: string };
+
+const STEP_TEXT: Record<string, string> = {
+  add: "press the PC button, then the Switch button, above the diagram.",
+  cable: "choose a cable above the diagram, then drag between two devices.",
+  address: "select the PC, then open IP settings.",
+  gateway: "click the PC's command prompt and ping the gateway.",
+  mail: "ping the mail service from the PC's command prompt.",
+};
 
 const darkField = "h-8 min-w-0 rounded border border-white/30 bg-[#0f1115] px-2 text-xs text-[#e6e6e6] outline-none focus-visible:ring-2 focus-visible:ring-[#9ecbff]";
 const button = "inline-flex h-8 items-center gap-1 rounded border border-white/25 px-2 text-xs outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#9ecbff]";
@@ -88,6 +96,15 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
   const device = state.devices.find((item) => item.id === selected) ?? state.devices[0];
   const done = project.tasks.filter((task) => task.check(state)).length;
   const complete = done === project.tasks.length;
+  const current = currentTask(project, state);
+  const pointAt = stepFor(project, state);
+  const may = (step: Step) => allows(project, state, step);
+  const point = (step: Step) => (pointAt === step ? " ring-2 ring-[#ffd166] animate-pulse" : "");
+  const locked = (step: Step) => {
+    if (may(step)) return false;
+    setMessage(FINISH_CURRENT);
+    return true;
+  };
 
   const notes = useMemo(() => notesFor(state), [state]);
   const progressKey = `${done}-${state.cables.length}-${state.devices.length}-${state.tests.length}`;
@@ -133,6 +150,7 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
   }
 
   function add(kind: DeviceKind) {
+    if (locked("device")) return;
     const next = addDevice(state, kind);
     setState(next);
     setSelected(next.devices[next.devices.length - 1].id);
@@ -140,14 +158,14 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
   }
 
   function remove() {
-    if (device.fixed) return;
+    if (device.fixed || locked("device")) return;
     setState(removeDevice(state, device.id));
     setSelected(state.devices[0].id);
     setMessage(`Removed ${device.name} and its cables.`);
   }
 
   function startCable(from: string, to: string) {
-    if (!cableType) return;
+    if (!cableType || locked("cable")) return;
     if (!from) {
       setCableFrom(to);
       setMessage(`Cable started at ${state.devices.find((item) => item.id === to)?.name}. Choose the device at the other end.`);
@@ -204,17 +222,6 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
     return [from.name, ...outcome.hops.map((hop) => hop.name)];
   }, [state, project.pathTarget]);
 
-  const [before] = useState(fresh);
-  function download() {
-    const blob = new Blob([buildReport(project, state, before)], { type: "text/html" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${project.ticket.id}-report.html`;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
   const host = device.kind === "pc" || device.kind === "server";
 
   return (
@@ -239,7 +246,7 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-[#b4bac6]">Add a device:</span>
               {KINDS.map((item) => (
-                <button key={item.kind} type="button" onClick={() => add(item.kind)} className={button}>
+                <button key={item.kind} type="button" onClick={() => add(item.kind)} className={`${button}${point("device")}`}>
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   {item.label}
                 </button>
@@ -249,14 +256,14 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
             <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Cables">
               <span className="text-xs font-semibold text-[#b4bac6]">Cable:</span>
               {CABLES.filter((item) => item.type === "straight" || item.type === "crossover" || item.type === "fibre").map((item) => (
-                <button key={item.type} type="button" aria-pressed={cableType === item.type} onClick={() => { setCableType(cableType === item.type ? null : item.type); setCableFrom(null); setEnds(null); }} className={`${button} ${cableType === item.type ? "border-[#ffd166] bg-[#4a3b10]" : ""}`}>
+                <button key={item.type} type="button" aria-pressed={cableType === item.type} onClick={() => { if (locked("cable")) return; setCableType(cableType === item.type ? null : item.type); setCableFrom(null); setEnds(null); }} className={`${button} ${cableType === item.type ? "border-[#ffd166] bg-[#4a3b10]" : ""}${point("cable")}`}>
                   <CableIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   {item.label}
                 </button>
               ))}
               <span className="text-xs text-[#8a93a5]">{cableType ? "Drag from one device to another, or press Enter on one device and then on the other." : "Choose a cable, then connect two devices."}</span>
             </div>
-            <TopologyCanvas packet={packet} cableMode={Boolean(cableType)} onCable={startCable} cableFrom={cableFrom} onDoubleClick={(id) => { setSelected(id); const found = state.devices.find((item) => item.id === id); if (found && (found.kind === "pc" || found.kind === "server")) setIpFor(id); }} nodes={nodes} links={links} selected={device.id} onSelect={(id) => { setSelected(id); setInput(""); setRecall(null); }} onMove={(id, x, y) => setState((previous) => moveDevice(previous, id, x, y))} label="Network diagram" className="mt-2 h-56 md:h-64" />
+            <TopologyCanvas packet={packet} cableMode={Boolean(cableType)} onCable={startCable} cableFrom={cableFrom} onDoubleClick={(id) => { setSelected(id); const found = state.devices.find((item) => item.id === id); if (found && (found.kind === "pc" || found.kind === "server") && !locked("address")) setIpFor(id); }} nodes={nodes} links={links} selected={device.id} onSelect={(id) => { setSelected(id); setInput(""); setRecall(null); }} onMove={(id, x, y) => setState((previous) => moveDevice(previous, id, x, y))} label="Network diagram" className="mt-2 h-56 md:h-64" />
             <p role="status" aria-live="polite" className="mt-1 min-h-4 text-xs text-[#ffd479]">{message}</p>
             {notes.length ? (
               <ul aria-label="Things to check" className="mt-1 space-y-0.5 text-xs text-[#ffd479]">
@@ -279,9 +286,9 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
                         {a.name} {shortPort(cable.a.port)} to {b.name} {shortPort(cable.b.port)} · {cable.type}
                         {fault ? <span className="block text-[#ffb3b3]">{fault}</span> : null}
                       </span>
-                      <button type="button" aria-label={`Remove cable ${a.name} ${shortPort(cable.a.port)} to ${b.name} ${shortPort(cable.b.port)}`} onClick={() => setState((previous) => disconnect(previous, cable.id))} className="rounded p-1 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#9ecbff]">
+                      {a.fixed && b.fixed ? null : <button type="button" aria-label={`Remove cable ${a.name} ${shortPort(cable.a.port)} to ${b.name} ${shortPort(cable.b.port)}`} onClick={() => { if (!locked("cable")) setState((previous) => disconnect(previous, cable.id)); }} className="rounded p-1 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#9ecbff]">
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                      </button>}
                     </li>
                   );
                 })}
@@ -305,7 +312,7 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
                 </>
               ) : null}
               {host ? (
-                <button type="button" onClick={() => setIpFor(device.id)} className={button}>
+                <button type="button" onClick={() => { if (!locked("address")) setIpFor(device.id); }} className={`${button}${point("address")}`}>
                   <Settings className="h-3.5 w-3.5" aria-hidden="true" />
                   IP settings
                 </button>
@@ -329,11 +336,30 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
                   <span className="sr-only">Command prompt: </span>
                   {prompt(device)}
                 </label>
-                <input id="builder-input" ref={inputRef} value={input} autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false} onChange={(event) => setInput(event.target.value)} onKeyDown={onKeyDown} className="min-w-0 flex-1 bg-transparent font-mono text-sm text-[#e6e6e6] caret-[#e6e6e6] outline-none" />
+                <input id="builder-input" ref={inputRef} value={input} autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false} onChange={(event) => setInput(event.target.value)} onKeyDown={onKeyDown} readOnly={!may("console")} placeholder={may("console") ? "" : "Finish the current task first"} className={`min-w-0 flex-1 bg-transparent font-mono text-sm text-[#e6e6e6] caret-[#e6e6e6] outline-none${pointAt === "console" ? " ring-2 ring-[#ffd166]" : ""}`} />
               </div>
             </div>
           </section>
         </div>
+        <aside aria-label="Briefing" className="order-first max-h-[35vh] shrink-0 overflow-auto border-b border-white/15 bg-[#171a21] p-3 text-sm md:order-first md:max-h-none md:w-72 md:border-b-0 md:border-r">
+          <p className="text-[11px] font-semibold tracking-[0.08em] text-[#b4bac6]">{project.ticket.id} · {project.ticket.priority} priority</p>
+          <h2 className="mt-1 text-base font-semibold">{project.ticket.title}</h2>
+          <p className="mt-1 text-xs text-[#b4bac6]">From {project.ticket.from}</p>
+          <blockquote className="mt-2 text-[#e6e6e6]">{project.ticket.request}</blockquote>
+          <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#b4bac6]">THE NETWORK</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[#d0d4dc]">
+            {project.facts.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          {traced ? (
+            <>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#b4bac6]">PATH YOUR PING TOOK</h3>
+              <p className="mt-1 text-xs">{traced.join(" → ")}</p>
+              <p className="mt-1 text-xs text-[#b4bac6]">Switches pass frames along inside a LAN without appearing as a hop; each router is one hop.</p>
+            </>
+          ) : null}
+        </aside>
         <aside aria-label="Ticket" className="max-h-[45vh] shrink-0 overflow-auto border-t border-white/15 bg-[#fff] text-[#1b1b1b] md:max-h-none md:w-80 md:border-l md:border-t-0">
           <div className="flex items-center gap-2 border-b border-[#e5e5e5] px-3 py-2">
             <div className="flex-1">
@@ -346,48 +372,37 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
           </div>
           {ticketOpen ? (
             <div className="px-3 py-3 text-sm">
-              <h2 className="text-base font-semibold">{project.ticket.title}</h2>
-              <p className="mt-1 text-xs text-[#3f3f46]">{project.ticket.priority} priority · {project.ticket.from}</p>
-              <blockquote className="mt-2">{project.ticket.request}</blockquote>
-              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">REQUIREMENTS</h3>
-              <ul className="mt-1 list-disc space-y-1 pl-4">
+              <h3 className="text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">REQUIREMENTS</h3>
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">
                 {project.ticket.requirements.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
-              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
-              <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[#3f3f46]">
-                {project.facts.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-              {traced ? (
-                <>
-                  <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">PATH YOUR PING TOOK</h3>
-                  <p className="mt-1 text-xs">{traced.join(" → ")}</p>
-                  <p className="mt-1 text-xs text-[#3f3f46]">Switches pass frames along inside a LAN without appearing as a hop; each router is one hop.</p>
-                </>
-              ) : null}
               <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">TASKS</h3>
-              <ul className="mt-1 space-y-2">
+              <ol className="mt-1 space-y-2">
                 {project.tasks.map((task) => {
                   const taskDone = task.check(state);
+                  const isCurrent = current?.id === task.id;
+                  const isLocked = !taskDone && !isCurrent;
                   return (
-                    <li key={task.id} className="flex items-start gap-2">
-                      <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full ${taskDone ? "bg-[#107c10] text-white" : "border border-[#5f5f5f]"}`} aria-hidden="true">
-                        {taskDone ? <Check className="h-3 w-3" /> : null}
+                    <li key={task.id} aria-current={isCurrent ? "step" : undefined} className={`flex items-start gap-2 rounded px-1.5 py-1 ${isCurrent ? "bg-[#fff4d1] ring-1 ring-[#e0a800]" : ""} ${isLocked ? "text-[#7a7a7a]" : ""}`}>
+                      <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full ${taskDone ? "bg-[#107c10] text-white" : isCurrent ? "border-2 border-[#b07d00]" : "border border-[#9a9a9a]"}`} aria-hidden="true">
+                        {taskDone ? <Check className="h-3 w-3" /> : isLocked ? <Lock className="h-2.5 w-2.5" /> : null}
                       </span>
                       <span>
-                        <span className="sr-only">{taskDone ? "Complete. " : "Not complete. "}</span>
+                        <span className="sr-only">{taskDone ? "Complete. " : isCurrent ? "Current task. " : "Locked until the task before is done. "}</span>
                         {task.title}
-                        <a className="mt-0.5 block text-xs text-[#0067c0] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#0067c0]" href={lessonHref(path, projectSlug, `lesson-${task.lesson}`)} target="_blank" rel="noreferrer">
-                          Review lesson {task.lesson}
-                        </a>
+                        {isCurrent ? <span className="mt-0.5 block text-xs font-semibold text-[#8a5d00]">Start here: {STEP_TEXT[task.id]}</span> : null}
+                        {isLocked ? null : (
+                          <a className="mt-0.5 block text-xs text-[#0067c0] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#0067c0]" href={lessonHref(path, projectSlug, `lesson-${task.lesson}`)} target="_blank" rel="noreferrer">
+                            Review lesson {task.lesson}
+                          </a>
+                        )}
                       </span>
                     </li>
                   );
                 })}
-              </ul>
+              </ol>
               <div className="mt-4" role="progressbar" aria-valuemin={0} aria-valuemax={project.tasks.length} aria-valuenow={done} aria-label={`${done} of ${project.tasks.length} tasks`}>
                 <div className="h-1.5 overflow-hidden rounded-full bg-[#e5e5e5]">
                   <div className="h-full bg-[#107c10]" style={{ width: `${(done / project.tasks.length) * 100}%` }} />
@@ -396,17 +411,11 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
               <button type="button" disabled={!complete} onClick={() => setSubmitted(true)} className="mt-3 h-8 rounded bg-[#0067c0] px-3 text-sm font-semibold text-white outline-none hover:bg-[#005a9e] focus-visible:ring-2 focus-visible:ring-[#0067c0] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-[#9a9a9a]">
                 Submit project
               </button>
-              {submitted && complete ? (
+              {complete ? (
                 <div role="status" className="mt-2 flex items-center gap-2 text-sm font-semibold text-[#0b6a0b]">
                   <Mascot mood="celebrate" size={48} />
-                  <p>All tasks are complete. Nice work.</p>
+                  <p>{submitted ? "Ticket complete. Nice work." : "Every task is done. Submit the ticket."}</p>
                 </div>
-              ) : null}
-              {complete ? (
-                <button type="button" onClick={download} className="mt-3 inline-flex h-8 items-center gap-1 rounded border border-[#0067c0] px-3 text-sm font-semibold text-[#0067c0] outline-none hover:bg-[#0067c0]/10 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  Download report
-                </button>
               ) : null}
             </div>
           ) : null}
