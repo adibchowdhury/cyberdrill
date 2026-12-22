@@ -1,4 +1,4 @@
-import { formatIp, networkOf } from "../addressing";
+import { formatIp, networkOf, parseIp } from "../addressing";
 import { bgpRoutes, redistributeVerdict } from "./bgp";
 import { isL3 } from "./catalog";
 import { eigrpNeighbours, eigrpParts, eigrpRoutes } from "./eigrp";
@@ -87,7 +87,7 @@ function received(state: BuilderState, device: BDevice, origins: Origin[]): DynR
         if (dist === undefined || !first) continue;
         // Type 2 keeps the seed metric across the network; type 1 adds the cost to the boundary router, so the nearer one wins.
         const metric = origin.type1 ? origin.metric + dist : origin.metric;
-        route = { protocol: "O", network: origin.network, prefix: origin.prefix, next: formatIp(first.next), metric, distance: device.dyn!.ospf!.distance ?? OSPF_DISTANCE, port: first.port, external: true, tag: origin.tag, type1: origin.type1 };
+        route = { protocol: "O", network: origin.network, prefix: origin.prefix, next: formatIp(first.next), metric, distance: device.dyn!.ospf!.distance ?? OSPF_DISTANCE, port: first.port, external: true, tag: origin.tag, type1: origin.type1, asbr: origin.asbr };
         rank = origin.type1 ? metric : metric * 1_000_000 + dist;
       } else {
         const hop = hops!.get(origin.asbr);
@@ -129,6 +129,21 @@ function sourcesOf(state: BuilderState, asbr: BDevice, from: Proto, origins: Ori
   return out;
 }
 
+/** The static routes a router has installed (next hop on a working connected network), apart from the default route. */
+function staticSources(state: BuilderState, asbr: BDevice): Source[] {
+  const live = addressed(asbr).filter((owner) => linkUp(state, { device: asbr.id, port: owner.port }));
+  const out: Source[] = [];
+  for (const route of asbr.routes) {
+    const next = parseIp(route.next);
+    const mask = parseIp(route.mask);
+    const network = parseIp(route.network);
+    if (next === null || mask === null || network === null || route.network === "0.0.0.0") continue;
+    if (!live.some((owner) => networkOf(next, owner.prefix) === networkOf(owner.ip, owner.prefix))) continue;
+    out.push({ network, prefix: 32 - Math.log2((~mask >>> 0) + 1), tag: 0, external: false });
+  }
+  return out;
+}
+
 const cache = new WeakMap<BuilderState, Origin[]>();
 
 /** Every route the boundary routers advertise into a protocol, worked out round by round until nothing changes. */
@@ -143,8 +158,10 @@ export function redistOrigins(state: BuilderState): Origin[] {
       for (const into of ["ospf", "eigrp"] as Proto[]) {
         for (const cfg of configs(asbr, into)) {
           const from = cfg.source;
-          if (from === into || idOf(asbr, from) !== cfg.id || !asbr.dyn?.[into]) continue;
-          for (const src of sourcesOf(state, asbr, from, origins)) {
+          if (from === "static") {
+            if (into !== "ospf" || !asbr.dyn?.ospf) continue;
+          } else if (from === into || idOf(asbr, from) !== cfg.id || !asbr.dyn?.[into]) continue;
+          for (const src of from === "static" ? staticSources(state, asbr) : sourcesOf(state, asbr, from, origins)) {
             // Without `subnets`, OSPF takes only classful networks. EIGRP and RIP need a seed metric or the routes are not advertised.
             if (into === "ospf" && !cfg.subnets && src.prefix !== classfulPrefix(src.network)) continue;
             const seed = cfg.metric ?? (into === "eigrp" ? asbr.dyn?.eigrp?.defaultMetric?.value : undefined);
@@ -178,7 +195,7 @@ export const feedbackOrigins = (state: BuilderState) => redistOrigins(state).fil
 /** The `redistribute` lines of a `router ospf` or `router eigrp` section. */
 export function redistributeLines(items: Redistribute[] | undefined, into: Proto): string[] {
   return (items ?? []).map((item) => {
-    const parts = [`redistribute ${item.source} ${item.id}`];
+    const parts = [item.source === "static" ? "redistribute static" : `redistribute ${item.source} ${item.id}`];
     if (into === "ospf") {
       if (item.metric !== undefined) parts.push(`metric ${item.metric}`);
       if (item.type1) parts.push("metric-type 1");
