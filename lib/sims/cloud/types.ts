@@ -188,6 +188,30 @@ export type WorkloadState = {
   lastRun: { script: string; signIn: "identity" | "password" | "none"; ok: boolean } | null;
 };
 
+/** One person in the on-premises Active Directory. `dn` holds the OU the user sits in. */
+export type AdUser = { sam: string; name: string; upn: string; dn: string; department: string; enabled: boolean; groups: string[] };
+/** The cloud copy of a synced user. `immutableId` is the source anchor and never changes. */
+export type CloudCopy = { upn: string; displayName: string; immutableId: string; department: string; groups: string[]; lastSync: string; deleted: boolean };
+export type SyncRun = { policy: "Delta" | "Initial"; source: "manual" | "scheduled"; time: string; exported: boolean };
+/** Hybrid identity projects: an on-premises directory, a sync server and the cloud copies it feeds. */
+export type HybridState = {
+  adUsers: AdUser[];
+  /** Group names that exist on-premises and in the cloud. */
+  groups: string[];
+  /** OUs (distinguished names) the sync server sends to the cloud. */
+  scope: string[];
+  scheduler: { enabled: boolean; staging: boolean; intervalMinutes: number; lastSync: number; nextSync: number };
+  /** Minutes since midnight UTC on the day of the ticket. */
+  now: number;
+  cloud: CloudCopy[];
+  runs: SyncRun[];
+  /** True once a sync deleted a cloud account that the learner had not meant to lose. */
+  everDeleted: boolean;
+  graph: { connected: boolean; scopes: string[] };
+  /** Set when the learner looked at the cloud account after the sync brought the fix. */
+  confirmed: { department: boolean; groups: boolean };
+};
+
 export type ShellKind = "bash" | "powershell";
 
 export type HistoryEntry = { shell: ShellKind; input: string; output: string; ok: boolean };
@@ -233,6 +257,8 @@ export type CloudState = {
   aws?: AwsAccount;
   /** Managed identities, key vaults and a service account. Absent in projects that do not use them. */
   workload?: WorkloadState;
+  /** An on-premises directory, a sync server and the cloud copies. Absent in projects that do not use them. */
+  hybrid?: HybridState;
   /** Files the learner can see in the terminal and the notes app, keyed by file name. */
   files: Record<string, string>;
   history: HistoryEntry[];
