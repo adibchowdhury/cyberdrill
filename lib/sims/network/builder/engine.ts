@@ -17,6 +17,11 @@ export type StartDevice = {
   routes?: BDevice["routes"];
   ipv6Routing?: boolean;
   app?: BDevice["app"];
+  /** Switches: VLANs that exist from the start, id to name (VLAN 1 always exists). */
+  vlans?: Record<string, string>;
+  mac?: string;
+  stp?: BDevice["stp"];
+  unmanaged?: boolean;
 };
 
 export type StartCable = { type: CableType; a: [string, string]; b: [string, string] };
@@ -33,9 +38,12 @@ export function makeDevice(spec: StartDevice, fixed: boolean): BDevice {
     ifaces,
     gateway: spec.gateway ?? "",
     routes: spec.routes ?? [],
-    vlans: spec.kind === "switch" ? { "1": "default" } : {},
+    vlans: spec.kind === "switch" ? { "1": "default", ...(spec.vlans ?? {}) } : {},
     session: { mode: "user", iface: null },
     ...(spec.ipv6Routing ? { ipv6Routing: true } : {}),
+    ...(spec.mac ? { mac: spec.mac } : {}),
+    ...(spec.stp ? { stp: structuredClone(spec.stp) } : {}),
+    ...(spec.unmanaged ? { unmanaged: true } : {}),
     fixed,
     ...(spec.app ? { app: structuredClone(spec.app) } : {}),
   };

@@ -51,6 +51,7 @@ test("every path has a scenario projects file and the registry finds the first l
   assert.ok(findScenarioProject("network-engineering", "ipv4-addressing", "nope") === null);
   // Rebuilt as a hands-on project in the network builder.
   assert.equal(findScenarioProject("network-engineering", "vlans", "separate-departments-with-vlans"), null);
+  assert.equal(findScenarioProject("network-engineering", "spanning-tree-protocol", "stop-a-network-meltdown"), null);
   assert.equal(findScenarioProject("linux-administration", "physical-layer-and-cabling", "wire-a-new-office-floor"), null);
   // Rebuilt as a hands-on project in the network builder.
   assert.equal(findScenarioProject("network-engineering", "physical-layer-and-cabling", "wire-a-new-office-floor"), null);
@@ -355,21 +356,6 @@ test("VMware lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("old"), ["sql", "app", "file", "web"]), false);
   assert.equal(isCorrect(part("retire"), "b"), false);
 
-});
-
-test("spanning tree lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("network-engineering", "spanning-tree-protocol", "stop-a-network-meltdown")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // The root is the lowest MAC at equal priority, not a core switch by default.
-  assert.equal(isCorrect(part("root"), "core1"), false);
-  assert.equal(isCorrect(part("root"), "old"), true);
-  // Blocking is normal, turning STP off or putting PortFast on a switch link is not protection.
-  assert.equal(isCorrect(part("roles"), { g1: "root", g2: "broken", g5: "desg" }), false);
-  assert.equal(isCorrect(part("protect"), ["portfast", "bpduguard", "rapid", "stpoff", "pfswitch"]), false);
-  assert.equal(isCorrect(part("fixroot"), "b"), false);
-  // Re-protecting before removing the cable is the wrong order.
-  assert.equal(isCorrect(part("response"), ["protect", "why", "find", "remove"]), false);
 });
 
 test("routing lab: the mistakes the lessons warn about are rejected", () => {

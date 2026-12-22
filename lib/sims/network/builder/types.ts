@@ -23,6 +23,27 @@ export type Iface = {
   raSuppress?: boolean;
   /** Switch access ports: the voice VLAN an attached IP phone tags its traffic with. */
   voiceVlan?: number;
+  /** Switch ports, spanning tree: `spanning-tree portfast` (explicit setting; unset follows the global default). */
+  portfast?: boolean;
+  /** Switch ports: `spanning-tree bpduguard enable` (explicit setting; unset follows the global default). */
+  bpduguard?: boolean;
+  /** Switch ports: `spanning-tree guard root`. */
+  guardRoot?: boolean;
+  /** Switch ports: spanning tree path cost set by hand, by VLAN id; the key `*` applies to every VLAN. */
+  stpCost?: Record<string, number>;
+};
+
+/** Spanning tree settings of a managed switch. Anything unset is the Cisco default. */
+export type StpConfig = {
+  mode?: "pvst" | "rapid-pvst";
+  /** Bridge priority by VLAN id, in steps of 4096. Default 32768. */
+  priority?: Record<string, number>;
+  /** VLANs on which spanning tree is switched off (`no spanning-tree vlan N`). */
+  off?: number[];
+  /** `spanning-tree portfast default`: every access port is an edge port. */
+  portfastDefault?: boolean;
+  /** `spanning-tree portfast bpduguard default`: every edge port has BPDU Guard. */
+  bpduguardDefault?: boolean;
 };
 
 export type Route = { network: string; mask: string; next: string };
@@ -66,6 +87,12 @@ export type BDevice = {
   ipv6Routing?: boolean;
   /** Services and certificates on a Windows host (projects that test application protocols). */
   app?: HostApp;
+  /** Switches: the bridge MAC address used in the spanning tree election, such as `00a0.c900.0105`. */
+  mac?: string;
+  /** Switches: spanning tree settings. */
+  stp?: StpConfig;
+  /** An unmanaged switch: no command line, no VLANs, and it passes spanning tree messages along. */
+  unmanaged?: boolean;
   /** True for devices the scenario places that the learner cannot remove. */
   fixed: boolean;
 };
