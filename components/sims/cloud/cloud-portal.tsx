@@ -6,8 +6,9 @@ import type { CloudAction, CloudResource, CloudState } from "@/lib/sims/cloud/ty
 import { CostView, IamView, MonitorView, NsgBlade, NsgsView, PolicyView, StorageBlade, StorageView, VmBlade, VmsView, VnetBlade, VnetsView } from "./cloud-services";
 import type { OpenBlade } from "./cloud-services";
 import { EntraView } from "./cloud-entra";
+import { AwsView } from "./cloud-aws";
 
-export type PortalView = "home" | "groups" | "resources" | "subscriptions" | "vms" | "vnets" | "nsgs" | "storage" | "iam" | "policy" | "monitor" | "cost" | "entra" | "notes";
+export type PortalView = "home" | "groups" | "resources" | "subscriptions" | "vms" | "vnets" | "nsgs" | "storage" | "iam" | "policy" | "monitor" | "cost" | "entra" | "aws" | "notes";
 
 const MENU: { view: PortalView; label: string; icon: typeof Home }[] = [
   { view: "home", label: "Home", icon: Home },
@@ -20,6 +21,7 @@ const MENU: { view: PortalView; label: string; icon: typeof Home }[] = [
   { view: "storage", label: "Storage accounts", icon: HardDrive },
   { view: "iam", label: "Access control (IAM)", icon: Users },
   { view: "entra", label: "Microsoft Entra ID", icon: KeyRound },
+  { view: "aws", label: "AWS IAM (read-only)", icon: KeyRound },
   { view: "policy", label: "Policy", icon: ShieldAlert },
   { view: "monitor", label: "Monitor", icon: Activity },
   { view: "cost", label: "Cost Management", icon: Receipt },
@@ -28,7 +30,7 @@ const MENU: { view: PortalView; label: string; icon: typeof Home }[] = [
 
 /** The Entra ID page only appears in projects that have a directory. */
 function menuFor(state: CloudState) {
-  return MENU.filter((item) => item.view !== "entra" || state.directory);
+  return MENU.filter((item) => (item.view !== "entra" || state.directory) && (item.view !== "aws" || state.aws));
 }
 
 const th = "border-b border-[#d1d1d1] bg-[#f3f2f1] px-3 py-2 text-left text-xs font-semibold text-[#323130]";
@@ -307,6 +309,7 @@ export function CloudPortal({
               </div>
             </section>
           ) : null}
+          {!blade && !typedBlade && view === "aws" && state.aws ? <AwsView account={state.aws} /> : null}
           {!blade && !typedBlade && view === "notes" ? <NotesView key={notesFile} state={state} dispatch={dispatch} file={notesFile} hint={notesHint} /> : null}
         </main>
       </div>
