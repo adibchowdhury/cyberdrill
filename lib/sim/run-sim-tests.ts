@@ -24,6 +24,7 @@ import { createClusterNode } from "./machines/cluster-node";
 import { createIscsiFileServer } from "./machines/iscsi-file-server";
 import { createBackupServer } from "./machines/backup-server";
 import { createSqlServer } from "./machines/sql-server";
+import { createHqFs01Baseline } from "./machines/hq-fs01-baseline";
 import { setTamperProtection } from "./defender";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
@@ -7823,4 +7824,83 @@ test("firewall: a learner completing every part finishes the project and keeps i
   const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
   assert.deepEqual(Object.values(fwTasks(reloaded)), [true, true, true, true, true, true, true, true]);
   assert.match(run(reloaded, "ps", "Get-NetFirewallProfile | Select-Object Name, LogBlocked").text, /Public\s+True/);
+});
+
+// ---- Harden a Server to a Baseline (module 56) ----
+
+const HD_PROJECT = ["windows-administration", "windows-security-administration", "security-hardening", "harden-a-server-to-a-baseline"] as const;
+const hdTasks = (state: MachineState) => taskStates(findSimProject(...HD_PROJECT)!, state);
+const HD_AUDIT = "Set-SmbServerConfiguration -AuditSmb1Access $true -Confirm:$false";
+const HD_STEPS = [
+  HD_AUDIT,
+  "Get-WinEvent -LogName Microsoft-Windows-SMBServer/Audit",
+  "Set-SmbServerConfiguration -EnableSMB1Protocol $false -Confirm:$false",
+  'Set-ItemProperty -Path "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa" -Name LmCompatibilityLevel -Value 5',
+  'auditpol /set /subcategory:"Logon" /success:enable /failure:enable',
+  "Test-ScanUpload",
+];
+const HD_RECORD =
+  'Set-Content -Path C:\\IT\\Hardening-Record.txt -Value "HQ-FS01 baseline. Before: 0 of 4. After: 3 of 4. Exception: SMB signing not required. Reason: the floor-2 label scanner cannot sign and would stop saving scans. Owner: Priya Raman. Review: 2027-03-31."';
+const hdDone = () => runLines(createHqFs01Baseline(), [...HD_STEPS, HD_RECORD]);
+
+test("the hardening project starts on HQ-FS01 with the baseline unmet and nothing done", () => {
+  const state = createHqFs01Baseline();
+  assert.equal(findSimProject(...HD_PROJECT)?.machine.id, "hq-fs01-baseline");
+  assert.equal(Object.values(hdTasks(state)).filter(Boolean).length, 0);
+  assert.match(run(state, "ps", "Get-SmbServerConfiguration | Select-Object EnableSMB1Protocol, EnableSMB2Protocol, RequireSecuritySignature").text, /EnableSMB1Protocol EnableSMB2Protocol RequireSecuritySignature\n-+ -+ -+\nTrue\s+True\s+False/);
+  assert.match(run(state, "ps", 'Get-ItemProperty -Path "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa" -Name LmCompatibilityLevel').text, /LmCompatibilityLevel : 1/);
+  assert.match(run(state, "ps", 'auditpol /get /subcategory:"Logon"').text, /Logon\s+No Auditing/);
+  assert.match(run(state, "cmd", 'auditpol /get /subcategory:"Logon"').text, /Logon\s+No Auditing/);
+  const score = run(state, "ps", "Get-BaselineScore").text;
+  assert.match(score, /Score: 0 of 4 settings met/);
+});
+
+test("a learner who hardens HQ-FS01 and documents the signing exception passes every task", () => {
+  const done = hdDone();
+  assert.deepEqual(Object.values(hdTasks(done)).every(Boolean), true, JSON.stringify(hdTasks(done)));
+  assert.match(run(done, "ps", "Get-BaselineScore").text, /Score: 3 of 4 settings met/);
+  assert.match(run(done, "ps", "Get-SmbServerConfiguration | Select-Object EnableSMB1Protocol").text, /False/);
+  assert.match(run(done, "ps", 'auditpol /get /subcategory:"Logon"').text, /Success and Failure/);
+  assert.match(run(done, "ps", "Test-ScanUpload").text, /OK\s+Test scan saved/);
+});
+
+test("hardening mistakes do not pass: requiring signing breaks the scanner, SMBv1 off before auditing, no record", () => {
+  // Requiring SMB signing (the baseline wants it) stops the scanner saving scans, so the scanner task cannot pass.
+  const signed = runLines(createHqFs01Baseline(), [...HD_STEPS, "Set-SmbServerConfiguration -RequireSecuritySignature $true -Confirm:$false"]);
+  assert.match(run(signed, "ps", "Test-ScanUpload").text, /FAILED\s+The scanner does not support SMB signing/);
+  assert.equal(hdTasks(signed).scanner, false);
+  assert.match(run(signed, "ps", "Get-BaselineScore").text, /Score: 4 of 4/);
+  // Disabling SMBv1 without auditing who uses it first does not count.
+  const unaudited = runLines(createHqFs01Baseline(), ["Set-SmbServerConfiguration -EnableSMB1Protocol $false -Confirm:$false"]);
+  assert.equal(hdTasks(unaudited).smb1, false);
+  // Auditing afterwards does not fix it, but turning SMBv1 on and off again in the safe order does.
+  const later = runLines(unaudited, [HD_AUDIT, "Set-SmbServerConfiguration -EnableSMB1Protocol $true -Confirm:$false", "Set-SmbServerConfiguration -EnableSMB1Protocol $false -Confirm:$false"]);
+  assert.equal(hdTasks(later).smb1, true);
+  // The wrong NTLM level, Success-only Logon auditing and an exception with no owner are not enough.
+  const level3 = runLines(createHqFs01Baseline(), ['Set-ItemProperty -Path "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa" -Name LmCompatibilityLevel -Value 3']);
+  assert.equal(hdTasks(level3).ntlm, false);
+  const successOnly = runLines(createHqFs01Baseline(), ['auditpol /set /subcategory:"Logon" /success:enable']);
+  assert.equal(hdTasks(successOnly).logon, false);
+  const noOwner = runLines(createHqFs01Baseline(), [...HD_STEPS, 'Set-Content -Path C:\\IT\\Hardening-Record.txt -Value "HQ-FS01 baseline. Before: 0 of 4. After: 3 of 4. Exception: SMB signing not required because of the scanner."']);
+  assert.equal(hdTasks(noOwner).record, false);
+  const wrongScore = runLines(createHqFs01Baseline(), [...HD_STEPS, HD_RECORD.replace("After: 3 of 4", "After: 4 of 4")]);
+  assert.equal(hdTasks(wrongScore).record, false);
+  // A record written before the work is done does not pass.
+  assert.equal(hdTasks(runLines(createHqFs01Baseline(), [HD_RECORD])).record, false);
+});
+
+test("the hardening commands reject bad input", () => {
+  const state = createHqFs01Baseline();
+  assert.match(run(state, "ps", "Set-SmbServerConfiguration -EnableSMB1Protocol maybe").text, /Cannot convert value "maybe" to type "System.Boolean"/);
+  assert.match(run(state, "ps", "Set-SmbServerConfiguration -Bogus $true").text, /A parameter cannot be found that matches parameter name 'Bogus'/);
+  assert.match(run(state, "ps", 'auditpol /set /subcategory:"Nope" /success:enable').text, /The parameter is incorrect/);
+  assert.match(run(state, "ps", "Get-WinEvent -LogName Microsoft-Windows-SMBServer/Audit").text, /No events were found/);
+  assert.match(run(state, "ps", "auditpol /get /category:*").text, /Logon\/Logoff[\s\S]*Logon\s+No Auditing/);
+});
+
+test("the hardening state survives a page reload", () => {
+  const done = hdDone();
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(hdTasks(reloaded)).every(Boolean), true);
+  assert.match(run(reloaded, "ps", "Get-BaselineScore").text, /Score: 3 of 4/);
 });

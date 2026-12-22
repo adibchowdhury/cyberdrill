@@ -3,6 +3,7 @@ import { backupStatement } from "./backup";
 import { cmStatement } from "./cm";
 import { wsusStatement } from "./wsus";
 import { defenderBlockedMessage, defenderStatement } from "./defender";
+import { hardeningStatement } from "./hardening";
 import { forestStatement } from "./forest";
 import { fwStatement } from "./fw";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
@@ -277,6 +278,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.defender) {
     const guarded = defenderStatement(state, statement, ctx.now.toISOString());
     if (guarded) return { state: guarded.state, cwd: ctx.cwd, lines: guarded.lines, actions: [] };
+  }
+  if (state.hardening) {
+    const hardened = hardeningStatement(state, statement);
+    if (hardened) return { state: hardened.state, cwd: ctx.cwd, lines: hardened.lines, actions: [] };
   }
   if (state.backup) {
     const kept = backupStatement(state, statement, ctx.now.toISOString());

@@ -981,6 +981,22 @@ export type DefenderState = {
   nextThreatId: number;
 };
 
+// Security hardening on one member server: SMB server settings, the advanced audit policy and the learner's progress through
+// the safe order (audit SMBv1 before turning it off, test the scanner after). Only machines with state.hardening use it.
+export type AuditSetting = { success: boolean; failure: boolean };
+export type HardeningState = {
+  smb1: boolean;
+  signing: boolean;
+  auditSmb1: boolean;
+  // SMBv1 auditing was switched on at some point.
+  audited: boolean;
+  // SMBv1 was last turned off before anyone audited who uses it.
+  disabledUnaudited: boolean;
+  // The scanner test passed (and has not been invalidated since).
+  scanTest: boolean;
+  audit: Record<string, AuditSetting>;
+};
+
 // Windows deployment on one server: Windows Deployment Services (image store, PXE answer policy, boot and install
 // images), the WIM files DISM can read, images mounted for servicing, the reference computer's disk and the test laptop.
 export type WimImage = {
@@ -1147,6 +1163,7 @@ export type MachineState = {
   iscsi?: IscsiState;
   backup?: BackupState;
   defender?: DefenderState;
+  hardening?: HardeningState;
   forest?: ForestState;
   cm?: CmState;
   fw?: FwState;
