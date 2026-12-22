@@ -4,6 +4,8 @@
 
 A fresh Windows Server does very little. It becomes a file server, web server or domain controller when you add the right pieces. Windows groups those pieces into **roles**, **role services** and **features**, and knowing which is which makes every later task easier.
 
+{{visual:role-vs-feature}}
+
 ### Key ideas
 - A **role** is the main job a server does for other computers, such as File and Storage Services, Web Server (IIS), DNS Server, DHCP Server or Active Directory Domain Services.
 - A **role service** is one optional part of a role. The Web Server (IIS) role has role services such as Static Content, Default Document and Windows Authentication. You install only the ones you need.
