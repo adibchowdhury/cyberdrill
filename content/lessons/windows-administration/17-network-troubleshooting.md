@@ -17,6 +17,8 @@
 - Change one thing at a time and retest after each change. If you change three settings and it works, you do not know which one fixed it, and you may have broken something else.
 - Write down every test and its result. The notes are your evidence, the handover for the next technician and the closing text of the ticket.
 
+{{visual:windows-ping-outward}}
+
 ### In practice
 - Run the same few commands on a broken machine, in this order:
   ```powershell
