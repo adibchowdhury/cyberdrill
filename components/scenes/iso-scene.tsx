@@ -135,7 +135,7 @@ function Decor({ box }: { box: SceneBox }) {
 }
 
 function Marker({ box, mark }: { box: SceneBox; mark: { color: string; text: string } }) {
-  const p = project(box.x + box.w / 2, box.y + box.d / 2, (box.z ?? 0) + box.h + 0.5);
+  const p = project(box.x + box.w / 2, box.y + box.d + 0.55, (box.z ?? 0) + 0.05);
   return (
     <g pointerEvents="none">
       <rect x={p.sx - 34} y={p.sy - 12} width={68} height={18} rx={9} fill={mark.color} />
@@ -165,9 +165,10 @@ function SlotPlate({
   const cap = slot.capacity ?? 1;
   const filled = occupants.length > 0;
   const open = filled || glow;
-  const w = open ? 20 + cap * 22 : 24;
+  const slots = filled ? Math.max(occupants.length, 1) : cap;
+  const w = open ? 20 + slots * 22 : 24;
   const h = open ? 26 : 24;
-  const name = `${slot.label}${filled ? `, holds ${occupants.map((o) => o.label).join(" and ")}` : ", empty"}`;
+  const name = `${slot.accepts.includes("tag") ? "Tag spot" : "Safeguard spot"}: ${slot.label.replace(": property tag", "")}${filled ? `, holds ${occupants.map((o) => o.label).join(" and ")}` : ", empty"}`;
   if (!interactive && !filled) return null;
   return (
     <g
@@ -213,8 +214,8 @@ function SlotPlate({
       ) : null}
       {filled ? (
         occupants.map((item, index) => {
-          const x = cap === 1 ? -17 : -w / 2 + 3 + index * 22;
-          const bw = cap === 1 ? 34 : 20;
+          const x = slots === 1 ? -17 : -w / 2 + 3 + index * 22;
+          const bw = slots === 1 ? 34 : 20;
           return (
             <g key={item.id}>
               <rect x={x} y={-10} width={bw} height={20} rx={5} fill={item.color} />
@@ -301,7 +302,7 @@ export function IsoScene({ spec, items, placements, interactive = true, selected
           <SlotPlate key={slot.id} slot={slot} occupants={occupantsOf(slot.id)} glow={validSlots.includes(slot.id)} armed={!!armedItem && validSlots.includes(slot.id)} interactive={interactive} onSlot={onSlot} />
         ))}
         {spec.rooms.map((room) => {
-          const at = project(room.x + room.w / 2, room.y + room.d / 2);
+          const at = project(room.x + room.w / 2, room.y + room.d - 0.3);
           return (
             <text key={room.id} x={at.sx} y={at.sy + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="rgb(30 41 59 / 80%)" stroke="rgb(255 255 255 / 85%)" strokeWidth={3} paintOrder="stroke" pointerEvents="none" style={{ letterSpacing: "0.05em", textTransform: "uppercase" }}>
               {room.label}

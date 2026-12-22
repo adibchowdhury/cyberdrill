@@ -1,4 +1,4 @@
-import { ASSET_IDS, COMPANY, INSPECT, controlInfo, itemInfo } from "./scenario";
+import { ASSET_IDS, COMPANY, INSPECT, OFFICE_SCENE, controlInfo, itemInfo } from "./scenario";
 import { tagOn } from "./engine";
 import type { OfficeProject, OfficeState } from "./types";
 
@@ -20,7 +20,7 @@ export function buildReport(definition: OfficeProject, state: OfficeState, views
     .filter(([item]) => controlInfo(item))
     .map(([item, slot]) => {
       const info = controlInfo(item)!;
-      return `<li><b>${esc(info.name)}</b> at ${esc(slot.replace(/^c-/, ""))}: ${esc(info.layer)}, ${esc(info.role)}</li>`;
+      return `<li><b>${esc(info.name)}</b> at ${esc((OFFICE_SCENE.slots.find((entry) => entry.id === slot)?.label ?? slot).toLowerCase())}: ${esc(info.layer)}, ${esc(info.role)}</li>`;
     })
     .join("");
   const date = esc(when.slice(0, 10));
