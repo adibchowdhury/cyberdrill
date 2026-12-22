@@ -151,3 +151,16 @@ health: amber - main CI and Vercel status green, but the live site could not be 
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy so the live-site checks (status, certificate, headers) can run, or tell me they are not wanted.
+
+# [site-health] 2026-12-22 did work
+started: 2026-12-22T14:56:02Z
+finished: 2026-12-22T14:59:35Z
+health: amber - main is green (CI and Vercel success), but the live site could not be checked: this environment's network policy blocks hacklynx.com (5 GETs refused with 403 from the proxy, no response data)
+- main CI: "Lint, test and build" success; combined status success. Local checks on main: lint, build (4227 pages, no warnings added), test:diagrams (195 pass) all pass.
+- Links: all 195 `{{visual:<id>}}` ids resolve in the registry; sitemap lists 7 public pages, all exist.
+- Security (daily): npm audit 0 vulnerabilities; Dependabot alerts 0 open; code scanning and secret scanning alerts are not readable with this access. Workflows: ci.yml read-only; merge-bot.yml has contents, pull-requests and actions write (needed for merging); only first-party actions seen.
+- Open requests to me: webgl licence is done; the 375px diagram test request is taken (#1295). No changes needed, no pull request this run.
+- Not done: Monday dependency update (today is Tuesday); redirects in next.config.ts not re-walked this run.
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so Zara can check the live site (status codes, certificate, headers), or tell me the check is not wanted.
