@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowRight, Check, Circle, Lock, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Check, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { Mascot } from "@/components/brand/mascot";
 import type { OfficeStageHandle } from "@/components/scenes/hacklynx-office/stage";
 import { lessonHref } from "@/lib/path/data";
@@ -261,42 +261,21 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref, next }: 
         ) : null}
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto min-[1000px]:flex-row min-[1000px]:overflow-hidden">
-        {/* Left: the ticket, its tasks and the lynx */}
-        <aside aria-label="Ticket" className="order-last shrink-0 overflow-y-auto min-[1000px]:order-none border-t border-line bg-surface p-4 min-[1000px]:w-80 min-[1000px]:border-r min-[1000px]:border-t-0">
-          <p className="text-xs text-muted">
-            {definition.ticket.id} · {definition.ticket.priority} priority
+        {/* Left: the ticket and the lynx. The tasks live in the card over the office. */}
+        <aside aria-label="Ticket" className="order-last shrink-0 overflow-y-auto min-[1000px]:order-none border-t border-line bg-surface p-4 min-[1000px]:w-72 min-[1000px]:border-r min-[1000px]:border-t-0">
+          <p className="flex items-center justify-between gap-2 text-xs text-muted">
+            <span>
+              {definition.ticket.id} · {definition.ticket.priority} priority
+            </span>
+            {everythingDone ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 font-semibold text-success">
+                <Check size={12} aria-hidden="true" /> Done
+              </span>
+            ) : null}
           </p>
           <h2 className="mt-1 text-sm font-semibold">{definition.ticket.title}</h2>
           <p className="mt-1 text-xs text-muted">From {definition.ticket.from}</p>
           <p className="mt-2 text-sm">{definition.ticket.request}</p>
-          <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Tasks</h3>
-          <ol className="mt-1 space-y-2">
-            {definition.tasks.map((task, index) => {
-              const done = results[index];
-              const current = index === now;
-              const locked = !done && !current;
-              return (
-                <li key={task.id} aria-current={current ? "step" : undefined} className={`flex items-start gap-2 rounded-md border p-2 text-sm ${current ? "border-accent bg-accent/10" : "border-transparent"} ${locked ? "text-muted" : ""}`}>
-                  {done ? <Check size={16} className="mt-0.5 shrink-0 text-success" aria-hidden="true" /> : locked ? <Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> : <Circle size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />}
-                  <span>
-                    <span className="sr-only">{done ? "Done: " : current ? "Current task: " : "Locked: "}</span>
-                    {current ? <span className="mb-0.5 block text-[10px] font-bold uppercase tracking-wide text-accent">Do this now</span> : null}
-                    {task.title}
-                    {!locked ? (
-                      <a className="block text-xs text-accent underline-offset-2 hover:underline" href={lessonHref(definition.path, definition.slug, task.lessonSlug)} target="_blank" rel="noreferrer">
-                        Review lesson {task.lesson}
-                      </a>
-                    ) : (
-                      <span className="block text-xs">Unlocks when the task above is done</span>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="mt-3 text-xs text-muted" role="status">
-            {everythingDone ? "Every task passed. Well done." : `${doneCount} of ${results.length} tasks done. Progress is saved in this browser.`}
-          </p>
           <div className="mt-4 flex items-start gap-2" aria-live="polite">
             <Mascot mood={everythingDone ? "celebrate" : hintOpen ? "puzzled" : "idle"} size={56} />
             {everythingDone && allTasksDone(definition, state) ? (
@@ -317,6 +296,7 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref, next }: 
               <p className="p-2 text-xs text-muted">Take your time. I will nudge you if you stall.</p>
             )}
           </div>
+          <p className="mt-3 text-xs text-muted">Progress is saved in this browser.</p>
         </aside>
 
         {/* The office, with the one task card over it */}
@@ -347,12 +327,40 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref, next }: 
             <div ref={taskCard} className="order-first m-2 mb-0 flex flex-col rounded-[14px] border border-white/10 bg-[#10131bf5] text-white shadow-lg sm:absolute sm:left-3 sm:top-3 sm:z-10 sm:m-0 sm:max-h-[calc(100%-84px)] sm:w-[min(340px,calc(100%-24px))]">
               <div className="overflow-y-auto px-4 py-3">
                 <div aria-live="polite">
-                  <p className="flex items-baseline justify-between gap-2 text-[11px] font-bold uppercase tracking-[1px] text-[#76a5ff]">
-                    <span>{everythingDone ? "All tasks done" : `Task ${now + 1} of ${definition.tasks.length}`}</span>
-                    {now === 0 ? <span className="text-xs font-normal normal-case tracking-normal text-[#bec6d5]">{ASSET_IDS.filter((id) => state.inspected.includes(id)).length} / 3 read</span> : null}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <p className="text-[11px] font-bold uppercase tracking-[1px] text-[#76a5ff]">{everythingDone ? "All tasks done" : `Task ${now + 1} of ${definition.tasks.length}`}</p>
+                    <div
+                      className="flex flex-1 gap-1"
+                      role="img"
+                      aria-label={everythingDone ? `All ${definition.tasks.length} tasks done` : `Task ${now + 1} of ${definition.tasks.length}, ${doneCount} done`}
+                    >
+                      {definition.tasks.map((task, index) => (
+                        <span key={task.id} className={`h-1.5 flex-1 rounded-full ${results[index] ? "bg-[#22c55e]" : index === now ? "bg-[#4f86ff]" : "bg-white/15"}`} />
+                      ))}
+                    </div>
+                    {now === 0 ? <span className="text-xs text-[#bec6d5]">{ASSET_IDS.filter((id) => state.inspected.includes(id)).length} / 3 read</span> : null}
+                  </div>
                   {everythingDone ? null : <h2 className="mt-1.5 text-base font-semibold leading-snug">{definition.tasks[now].title}</h2>}
                   <p className="mt-1 text-[13px] leading-normal text-[#d6dae5]">{nextStep(now, state)}</p>
+                  {everythingDone ? (
+                    <ol className="mt-2 space-y-1.5 text-[13px]">
+                      {definition.tasks.map((task) => (
+                        <li key={task.id} className="flex items-start gap-2">
+                          <Check size={14} className="mt-0.5 shrink-0 text-[#22c55e]" aria-hidden="true" />
+                          <span>
+                            {task.title}{" "}
+                            <a className="whitespace-nowrap text-[#76a5ff] underline-offset-2 hover:underline" href={lessonHref(definition.path, definition.slug, task.lessonSlug)} target="_blank" rel="noreferrer">
+                              Review lesson {task.lesson}
+                            </a>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <a className="mt-1 inline-block text-xs text-[#76a5ff] underline-offset-2 hover:underline" href={lessonHref(definition.path, definition.slug, definition.tasks[now].lessonSlug)} target="_blank" rel="noreferrer">
+                      Review lesson {definition.tasks[now].lesson}
+                    </a>
+                  )}
                 </div>
                 {trayItems.length > 0 ? (
                   <section aria-label={now === 0 ? "Property tags" : "Safeguards"} className="mt-3">
