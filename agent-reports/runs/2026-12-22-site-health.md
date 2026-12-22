@@ -230,3 +230,12 @@ finished: 2026-12-22T20:58:32Z
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy so Zara can check the live site (status codes, certificate, security headers), or tell me the check is not wanted.
+
+# [site-health] 2026-12-22 nothing to do
+health: amber - main (b1c9bd755) CI and status green, but the live site could not be checked (1 GET refused by the proxy with 403, host not allowed)
+started: 2026-12-22T21:56:03Z
+finished: 2026-12-22T21:56:18Z
+- npm audit (prod) rechecked. No open [site-health] pull request; no new request to me. No pull request this run.
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy (mail already open).
