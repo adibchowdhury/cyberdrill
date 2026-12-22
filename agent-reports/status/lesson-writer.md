@@ -1,8 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-22T00:01:59Z
-updated: 2026-12-22T00:13:45Z
-finished: 2026-12-22T00:13:45Z
-task: Project rebuild W-H46 Recover the Forest After Ransomware
+# [lesson-writer] working
+started: 2026-12-22T01:02:06Z
+updated: 2026-12-22T01:02:06Z
+task: Project rebuild W-H49 Inventory and Update Every Endpoint
 
-- 2026-12-22T00:13:45Z Rebased PR #1330 (W-H40) onto main, checks pass
-- 2026-12-22T00:13:45Z Opened PR #1357 for W-H46 (lint, tests, build pass). Next: W-H49.
+- 2026-12-22T01:02:06Z Started the run; main green, picking W-H49 (W-H43 has an open PR)
