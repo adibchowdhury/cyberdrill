@@ -13,6 +13,7 @@ import { PageContainer } from "@/components/layout/page-container";
 
 const nav = [
   { href: "/path", label: "Learning paths" },
+  { href: "/interview-academy", label: "Interview Academy" },
   ...(EVERYTHING_FREE ? [] : [{ href: "/pricing", label: "Pricing" }]),
 ] as const;
 
