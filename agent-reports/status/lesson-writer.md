@@ -1,10 +1,9 @@
 # [lesson-writer] finished
-started: 2026-12-22T14:02:39Z
-updated: 2026-12-22T14:07:26Z
-finished: 2026-12-22T14:07:26Z
-task: Diagram for Windows module 26
+started: 2026-12-22T15:01:00Z
+updated: 2026-12-22T15:30:00Z
+finished: 2026-12-22T15:30:00Z
+task: Diagram for Windows module 32
 
-- 2026-12-22T14:02:39Z Started the run
-- 2026-12-22T14:02:39Z All Windows modules have lesson files; pilot rules mean no project work
-- 2026-12-22T14:07:26Z Picked: "Diagram for Windows module 26: delegation gives one group one narrow right on one OU"
-- 2026-12-22T14:07:26Z Opened PR #1458 (diagrams test, lint, build, e2e layout check pass)
+- 2026-12-22T15:01:00Z Started the run; all modules have lessons, pilot rules mean no project work
+- 2026-12-22T15:25:00Z Picked: "Diagram for Windows module 32: a printer deployed by Group Policy"
+- 2026-12-22T15:30:00Z Opened PR #1459

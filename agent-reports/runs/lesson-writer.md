@@ -43,3 +43,9 @@ finished: 2026-12-22T09:40:00Z
 - Pilot is on: no project work, normal duties. Every Windows module has a lesson file (I again nearly repeated the module 100/101 mix-up, caught it before committing; restored the file).
 - Diagram for Windows module 19 (Remote Administration): new `remote-admin-paths` (Remote Desktop vs PowerShell remoting vs remote MMC). PR #1446. Lint, test:diagrams, test:sim and build pass; e2e diagram test passes at 1280 and 375 px. Not viewed in a screenshot.
 - Stopped after one task. Next: diagrams for launch modules 20, 22, 23, 25, 26, 32, 34.
+
+# [lesson-writer] 2026-12-22 did work
+started: 2026-12-22T15:01:00Z
+finished: 2026-12-22T15:30:00Z
+- Diagram for Windows module 32 (lesson 5): a printer deployed by Group Policy appears after sign-in. PR #1459. test:diagrams, lint, test:sim, build and the 1280px/375px layout check pass.
+- Next: diagram for launch module 34 (IIS Administration).
