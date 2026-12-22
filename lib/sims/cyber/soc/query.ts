@@ -7,6 +7,8 @@ export const FIELDS: Record<LogSource, string[]> = {
   firewall: ["action", "src_ip", "dst_ip", "dst_port", "proto"],
   proxy: ["src_ip", "user", "url_host", "method", "status"],
   dns: ["src_ip", "query", "rcode"],
+  zeek_conn: ["uid", "src_ip", "dst_ip", "dst_port", "proto", "service", "duration", "orig_bytes", "resp_bytes", "gap"],
+  zeek_ssl: ["uid", "src_ip", "dst_ip", "server_name", "version", "ja4"],
 };
 const COMMON = ["source", "host"];
 
@@ -55,7 +57,7 @@ export function runQuery(scenario: SocScenario, query: string): QueryResult {
       if (token.toLowerCase() === "and") continue;
       return { ok: false, error: `"${token}" is not supported. Terms are combined with AND; use field!=value to exclude, or run two searches.` };
     }
-    const match = /^([A-Za-z_]+)(!=|=)(.*)$/.exec(token);
+    const match = /^([A-Za-z_0-9]+)(!=|=)(.*)$/.exec(token);
     if (match) {
       terms.push({ field: match[1].toLowerCase(), op: match[2] as "=" | "!=", value: unquote(match[3]) });
     } else {
@@ -84,7 +86,7 @@ export function runQuery(scenario: SocScenario, query: string): QueryResult {
     const parts = stage.split(/\s+/);
     const name = parts[0]?.toLowerCase();
     if (name === "stats") {
-      const match = /^stats\s+count(?:\s+by\s+([A-Za-z_]+))?$/i.exec(stage);
+      const match = /^stats\s+count(?:\s+by\s+([A-Za-z_0-9]+))?$/i.exec(stage);
       if (!match) return { ok: false, error: "Use: stats count by <field>" };
       const by = match[1]?.toLowerCase();
       if (by && !events.some((event) => fieldValue(event, by) !== undefined) && events.length > 0) return { ok: false, error: `Field "${by}" is not in these events.` };
