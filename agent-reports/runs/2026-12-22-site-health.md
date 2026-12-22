@@ -239,3 +239,16 @@ finished: 2026-12-22T21:56:18Z
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy (mail already open).
+
+# [site-health] 2026-12-22 did work
+health: amber - main CI green, npm audit clean, but the live site could not be checked (hacklynx.com refused by this session's network policy, HTTP 403 from the proxy)
+started: 2026-12-22T22:56:00Z
+finished: 2026-12-22T22:56:28Z
+- main: status success, check run "Lint, test and build" success. No open [site-health] pull requests.
+- npm audit: 0 vulnerabilities. Dependabot alerts: 0 open. Code scanning and secret scanning alerts could not be read with this access.
+- Links: all 198 distinct {{visual:<id>}} ids used in lessons exist in the registry.
+- Live site: GETs to /, /path and /robots.txt were refused by the proxy; no status, certificate or header data. Stopped at 3 requests.
+- Open request (diagram e2e 375px timeouts) is already taken by PR #1295. No pull request this run.
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so live-site checks can run (also asked on earlier runs).
