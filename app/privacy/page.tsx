@@ -30,7 +30,7 @@ export default function PrivacyPage() {
         title="Privacy Policy"
         description="What HackLynx collects, why, who it is shared with, and the choices you have. We keep it short and we collect as little as we can."
       />
-      <p className="text-sm text-muted">Last updated December 21, 2026.</p>
+      <p className="text-sm text-muted">Last updated December 22, 2026.</p>
 
       <Section id="summary" title="1. In short">
         <ul className="list-disc space-y-2 pl-5">
@@ -56,8 +56,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Learning progress.</strong> Which lessons you finished, when you started and last visited them, the project you were last working on,
-            and the state of projects you work on in the simulator. When you are signed in, lesson and project progress is saved to your account so it
-            follows you between devices.
+            and the state of projects you work on in the simulator. When you are signed in, your lesson and project progress and the saved state of the simulators, scenario labs and Interview Academy
+            (what you typed, changed or answered while working) are saved to your account so they follow you between devices.
           </li>
           <li>
             <strong>Payment and subscription details</strong> (if you subscribe to {PRO_PLAN.name}). Stripe collects your card or other payment details, billing
@@ -130,7 +130,7 @@ export default function PrivacyPage() {
           <li>
             <strong>Local storage and IndexedDB.</strong> Your browser stores your lesson progress, your last visited page, the simulator&apos;s saved
             machine state for the projects you work on, and small preferences such as your Interview Academy role and whether you have dismissed a hint.
-            This stays in your browser unless the feature saving it says otherwise, and you can clear it in your browser&apos;s settings. Clearing it removes
+            When you are signed in, copies of the simulator and project saves are also stored in your account (see section 2); otherwise this stays in your browser, and you can clear it in your browser&apos;s settings. Clearing it removes
             progress that is not saved to your account.
           </li>
         </ul>
