@@ -1,8 +1,7 @@
-# [lesson-writer] finished
-started: 2026-12-22T04:01:00Z
-updated: 2026-12-22T04:35:00Z
-finished: 2026-12-22T04:35:00Z
-task: Project rebuild W-H58
+# [lesson-writer] working
+started: 2026-12-22T05:02:17Z
+updated: 2026-12-22T05:02:17Z
+task: Writing Windows module 100: Enterprise Migrations
 
-- 2026-12-22T04:02:00Z Picked item: W-H58 (no open pull request, scenario lab still present).
-- 2026-12-22T04:35:00Z Opened PR #1422 (lint, test:sim, test:sims, test:diagrams, build pass). Stopped after one item: it needed a new scan-server simulation.
+- 2026-12-22T05:02:17Z Started the run
+- 2026-12-22T05:02:17Z Picked module: "Windows module 100: Enterprise Migrations" (then 101 Infrastructure Design); both have no lesson file or open pull request
