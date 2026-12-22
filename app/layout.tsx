@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { siteUrl } from "@/lib/site";
 import { Suspense } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { Bebas_Neue, Geist, Geist_Mono } from "next/font/google";
 import { ProgressSync } from "@/components/auth/progress-sync";
 import { HeaderFallback, HeaderSession } from "@/components/layout/header-actions";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <ProgressSync />
         </SiteChrome>
+        <Analytics />
       </body>
     </html>
   );

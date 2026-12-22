@@ -30,12 +30,12 @@ export default function PrivacyPage() {
         title="Privacy Policy"
         description="What HackLynx collects, why, who it is shared with, and the choices you have. We keep it short and we collect as little as we can."
       />
-      <p className="text-sm text-muted">Last updated December 17, 2026.</p>
+      <p className="text-sm text-muted">Last updated December 21, 2026.</p>
 
       <Section id="summary" title="1. In short">
         <ul className="list-disc space-y-2 pl-5">
           <li>We collect your email address and password to run your account, and the progress you make so it can follow you between devices.</li>
-          <li>We do not sell your personal information, and we do not use advertising or analytics trackers on the site.</li>
+          <li>We do not sell your personal information and we do not use advertising trackers. We count page visits with Vercel Web Analytics, which uses no cookies and does not identify you.</li>
           <li>Card details are handled by our payment provider, Stripe. They never reach HackLynx&apos;s own servers.</li>
           <li>HackLynx is not for children under 13, and we do not knowingly collect their information.</li>
         </ul>
@@ -101,11 +101,13 @@ export default function PrivacyPage() {
             privacy policy.
           </li>
           <li>
-            <strong>Resend</strong> delivers the email we send when you cancel a subscription. It receives your email address and the message, and handles them
-            only to deliver it.
+            <strong>Resend</strong> delivers the emails we send: the link to confirm your account, password reset links, and the email when you cancel a
+            subscription. It receives your email address and the message, and handles them only to deliver it.
           </li>
           <li>
-            <strong>Vercel</strong> hosts the website and receives the technical data described above when your browser requests a page.
+            <strong>Vercel</strong> hosts the website and receives the technical data described above when your browser requests a page. Its Web
+            Analytics counts visits for us: the page, the referring site, your country, and your browser, device and operating system type. It sets no
+            cookies, keeps no IP address, and cannot recognise you on another site or on a later day.
           </li>
         </ul>
         <p>
@@ -133,8 +135,8 @@ export default function PrivacyPage() {
           </li>
         </ul>
         <p>
-          We do not use advertising cookies or third-party analytics or tracking tools. If that changes, we will update this policy first and ask for consent
-          where the law requires it. Because we do not track you across sites, we have nothing to switch off for browser &ldquo;Do Not Track&rdquo; or Global
+          We do not use advertising cookies or tracking tools. Our only analytics is Vercel Web Analytics (described in section 4), which sets no cookies and
+          stores nothing in your browser. If that changes, we will update this policy first and ask for consent where the law requires it. Because we do not track you across sites, we have nothing to switch off for browser &ldquo;Do Not Track&rdquo; or Global
           Privacy Control signals.
         </p>
       </Section>
