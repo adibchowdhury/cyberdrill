@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Download, Globe, NotebookPen, RotateCcw, SquareTerminal, LayoutGrid } from "lucide-react";
+import { Check, Globe, Lock, NotebookPen, RotateCcw, SquareTerminal, LayoutGrid } from "lucide-react";
 import { Mascot } from "@/components/brand/mascot";
 import { pressKey, prompt } from "@/lib/sims/linux/engine";
 import type { DesktopProject } from "@/lib/sims/linux/desktop/distro-project";
@@ -52,7 +52,6 @@ export function LinuxDesktop({ project, path, slug, title, eyebrow, backHref }: 
   const [compact, setCompact] = useState(false);
   const [front, setFront] = useState<AppId>("terminal");
   const [hintOpen, setHintOpen] = useState(false);
-  const [showReport, setShowReport] = useState(false);
   const owner = useRef("guest");
   const area = useRef<HTMLDivElement>(null);
   const zTop = useRef(3);
@@ -134,22 +133,11 @@ export function LinuxDesktop({ project, path, slug, title, eyebrow, backHref }: 
     if (!window.confirm("Reset both test machines, the browser and your documents? Your work in this project will be lost.")) return;
     setLab(createLab());
     setLines(emptyLines());
-    setShowReport(false);
   }
 
   function arrange() {
     zTop.current = 3;
     setWins(arranged());
-  }
-
-  function download() {
-    const blob = new Blob([project.reportHtml(lab)], { type: "text/html" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${project.ticket.id}-report.html`;
-    link.click();
-    URL.revokeObjectURL(url);
   }
 
   const apps: AppId[] = ["terminal", "browser", "editor"];
@@ -275,23 +263,26 @@ export function LinuxDesktop({ project, path, slug, title, eyebrow, backHref }: 
             <ul className="mt-1 space-y-2">
               {project.tasks.map((task, index) => {
                 const taskDone = results[index];
-                const note = taskDone ? null : task.note?.(lab);
+                const current = task === next;
+                const locked = !taskDone && !current;
+                const note = current ? task.note?.(lab) : null;
                 return (
-                  <li key={task.id} className="flex items-start gap-2">
-                    <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full ${taskDone ? "bg-[#107c10] text-white" : "border border-[#5f5f5f]"}`} aria-hidden="true">
-                      {taskDone ? <Check className="h-3 w-3" /> : null}
+                  <li key={task.id} aria-current={current ? "step" : undefined} className={`flex items-start gap-2 rounded px-1.5 py-1 ${current ? "border border-[#0067c0] bg-[#eaf3fc]" : ""} ${locked ? "text-[#767676]" : ""}`}>
+                    <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full ${taskDone ? "bg-[#107c10] text-white" : locked ? "border border-[#b0b0b0] text-[#767676]" : "border-2 border-[#0067c0]"}`} aria-hidden="true">
+                      {taskDone ? <Check className="h-3 w-3" /> : locked ? <Lock className="h-2.5 w-2.5" /> : null}
                     </span>
                     <span>
-                      <span className="sr-only">{taskDone ? "Complete. " : "Not complete. "}</span>
+                      <span className="sr-only">{taskDone ? "Complete. " : locked ? "Locked until the task before it is done. " : "Current task. "}</span>
+                      {current ? <span className="mb-0.5 block text-[10px] font-semibold tracking-[0.08em] text-[#0067c0]">{done === 0 ? "START HERE · CURRENT TASK" : "CURRENT TASK"}</span> : null}
                       {task.title}
                       {note ? (
                         <span role="status" className="mt-1 block rounded bg-[#fff4d6] px-2 py-1 text-xs text-[#5a3d00]">
                           {note}
                         </span>
                       ) : null}
-                      <a className="mt-0.5 block text-xs text-[#0067c0] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#0067c0]" href={lessonHref(path, slug, `lesson-${task.lesson}`)} target="_blank" rel="noreferrer">
+                      {locked ? null : <a className="mt-0.5 block text-xs text-[#0067c0] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#0067c0]" href={lessonHref(path, slug, `lesson-${task.lesson}`)} target="_blank" rel="noreferrer">
                         Review lesson
-                      </a>
+                      </a>}
                     </span>
                   </li>
                 );
@@ -306,28 +297,6 @@ export function LinuxDesktop({ project, path, slug, title, eyebrow, backHref }: 
               <div role="status" className="mt-3 text-sm font-semibold text-[#0b6a0b]">
                 <Mascot mood="celebrate" size={64} />
                 <p className="mt-1">All tasks are complete. Nice work.</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <button type="button" onClick={download} className="inline-flex h-8 items-center gap-1 rounded bg-[#0067c0] px-3 text-sm font-semibold text-white outline-none hover:bg-[#005a9e] focus-visible:ring-2 focus-visible:ring-[#0067c0] focus-visible:ring-offset-1">
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    Download report
-                  </button>
-                  <button type="button" onClick={() => setShowReport((open) => !open)} aria-haspopup="dialog" className="h-8 rounded border border-[#8a8a8a] px-3 text-sm font-semibold text-[#1b1b1b] outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
-                    Preview report
-                  </button>
-                </div>
-                {showReport ? (
-                  <div role="dialog" aria-modal="true" aria-label="Report preview" className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4" onKeyDown={(event) => event.key === "Escape" && setShowReport(false)}>
-                    <div className="flex h-full max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg bg-white text-[#1b1b1b] shadow-2xl">
-                      <div className="flex items-center justify-between border-b border-[#e5e5e5] px-4 py-2">
-                        <p className="text-sm font-semibold">Report preview</p>
-                        <button type="button" autoFocus onClick={() => setShowReport(false)} className="h-8 rounded border border-[#8a8a8a] px-3 text-sm font-semibold outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
-                          Close
-                        </button>
-                      </div>
-                      <iframe title="Report preview" sandbox="" srcDoc={project.reportHtml(lab)} className="min-h-0 flex-1 bg-white" />
-                    </div>
-                  </div>
-                ) : null}
               </div>
             ) : null}
           </div>
