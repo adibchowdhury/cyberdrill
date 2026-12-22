@@ -98,6 +98,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "remote-admin-paths": load(() => import("./remote-admin-paths").then((mod) => mod.RemoteAdminPaths)),
   "invoke-command-fanout": load(() => import("./invoke-command-fanout").then((mod) => mod.InvokeCommandFanout)),
   "static-server-address": load(() => import("./static-server-address").then((mod) => mod.StaticServerAddress)),
+  "role-vs-feature": load(() => import("./role-vs-feature").then((mod) => mod.RoleVsFeature)),
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
   "dns-log-beacon": load(() => import("./dns-log-beacon").then((mod) => mod.DnsLogBeacon)),
