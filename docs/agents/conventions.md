@@ -7,7 +7,7 @@ Every HackLynx agent follows these rules on top of `AGENTS.md`. They let the age
 The owner stopped the project rebuild on 22 December 2026: the rebuilt projects were forms and text boxes, not real-world, hands-on work. `docs/agents/project-sprint.md` now holds the owner's standard for every project and a pilot of eight projects (the first two modules of the Network, Linux, Cybersecurity and Cloud paths). Read it before any project work.
 
 - Only the four path simulator engineers (`network-sim`, `linux-sim`, `cyber-sim`, `cloud-sim`) do project work, one pilot project at a time, as that file describes. Every other agent does no project work and returns to its normal duties.
-- **The owner reviews and merges every pilot pull request** (branches `agent/<agent>/pilot-<id>`). The manager, the secretary and the merge bot never merge one, and no agent approves one.
+- The manager merges a pilot pull request (branch `agent/<agent>/pilot-<id>`) once it is ready for review (not a draft), CI is green, it has no conflicts, and its description has the design, the screenshots and the ticked self-review checklist. The merge bot stays off. When one merges, the secretary adds "Review <path> module <N>: <project title>" with the live link to the owner's to-do, and **the owner reviews every pilot project on the live site**.
 - Open rebuild pull requests (`agent/<agent>/sprint-<id>`) from before the stop stay open and unmerged until the owner decides; nobody rebases, merges or closes them.
 - A red `main` still comes first, for the agent that owns the failing file or test.
 

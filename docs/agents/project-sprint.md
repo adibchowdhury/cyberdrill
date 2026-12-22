@@ -64,7 +64,7 @@ The isometric scene kit is shared. `cyber-sim` builds it as part of C-P1, in `co
    - The report generates from the simulation state.
    - Keyboard and screen reader can complete it.
    - Screenshots looked at and linked.
-7. Then mark it **ready for review**. **The owner reviews and merges every pilot pull request.** No agent, the manager, the secretary or the merge bot merges one. If the owner asks for changes, they come back as comments on the pull request or a request: make them, push, and update the screenshots.
+7. Then mark it **ready for review**. The manager merges a pilot pull request once it is ready (not a draft), CI is green, it has no conflicts and its description has the design, the screenshots and the ticked checklist; the merge bot stays off. When one merges, the secretary adds a line to the owner's to-do: "Review <path> module <N>: <project title>" with the live project link. **The owner reviews every pilot project on the live site.** If the owner asks for changes, they come back as a request: make them in a new pilot pull request for the same item, push, and update the screenshots.
 8. Status file and run log as the conventions describe.
 
 When the owner has approved the pilot, the approved projects become the patterns for the rest of the rebuild, and this file will list the next items.
