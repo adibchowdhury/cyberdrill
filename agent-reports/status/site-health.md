@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-22T17:55:55Z
-updated: 2026-12-22T17:56:16Z
-finished: 2026-12-22T17:56:16Z
-task: Site health check finished
+# [site-health] working
+started: 2026-12-22T18:56:03Z
+updated: 2026-12-22T18:56:03Z
+task: Checking main CI, live site and site health
 
-- 2026-12-22T17:56:16Z Finished: amber, live site blocked by network policy; main green, npm audit clean
+- 2026-12-22T18:56:03Z Started the run
