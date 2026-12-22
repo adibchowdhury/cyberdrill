@@ -79,6 +79,47 @@ export type MetricAlert = {
 };
 export type ActivityEvent = { seq: number; subscriptionId: string; caller: string; operation: string; resourceId: string; status: "Succeeded" | "Failed" };
 
+/** One person in the Entra ID directory. A guest has userType "Guest". */
+export type DirUser = {
+  id: string;
+  displayName: string;
+  upn: string;
+  mailNickname: string;
+  mail: string;
+  userType: "Member" | "Guest";
+  department: string;
+  /** Two-letter country code. A license cannot be assigned until it is set. */
+  usageLocation: string;
+  accountEnabled: boolean;
+  forceChange: boolean;
+  created: string;
+};
+export type DirGroup = {
+  id: string;
+  displayName: string;
+  mailNickname: string;
+  kind: "Security" | "Microsoft 365";
+  membership: "Assigned" | "Dynamic";
+  /** User object IDs. */
+  owners: string[];
+  members: string[];
+  /** License plans assigned to the group (group-based licensing). */
+  licenses: string[];
+};
+export type DirSku = { name: string; seats: number };
+export type DirDomain = { name: string; verified: boolean; isDefault: boolean };
+/** The Entra ID tenant: users, groups, license plans and domains. Absent in projects that do not use it. */
+export type Directory = {
+  seq: number;
+  tenantName: string;
+  users: DirUser[];
+  groups: DirGroup[];
+  skus: DirSku[];
+  domains: DirDomain[];
+  /** The Microsoft Graph PowerShell session. */
+  graph: { connected: boolean; scopes: string[] };
+};
+
 export type ShellKind = "bash" | "powershell";
 
 export type HistoryEntry = { shell: ShellKind; input: string; output: string; ok: boolean };
@@ -118,6 +159,8 @@ export type CloudState = {
   activity: ActivityEvent[];
   cli: Session;
   powershell: Session;
+  /** The Entra ID directory. Saved states from before it existed, and projects that do not use it, have none. */
+  directory?: Directory;
   /** Files the learner can see in the terminal and the notes app, keyed by file name. */
   files: Record<string, string>;
   history: HistoryEntry[];

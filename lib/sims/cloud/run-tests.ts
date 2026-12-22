@@ -904,4 +904,162 @@ test("module 9 mistakes do not pass", () => {
   assert.equal(accessDone(bad)[4], false);
 });
 
+// ---- Module 10: Onboard the New Starters ----
+const starters = findCloudProject("cloud-administration", "identity-and-access", "microsoft-entra-id-tenants-users-and-groups", "onboard-the-new-starters");
+assert.ok(starters, "module 10 project registered");
+const startersDone = (state: CloudState) => starters!.tasks.map((task) => task.check(state));
+const NAMES: [string, string][] = [["Ana Silva", "ana.silva"], ["Ben Okoye", "ben.okoye"], ["Chen Wei", "chen.wei"], ["Dara Cole", "dara.cole"], ["Eli Park", "eli.park"]];
+const createCmd = (name: string, upn: string) => `az ad user create --display-name "${name}" --user-principal-name ${upn}@contoso.com --password "Temp#2026pass" --force-change-password-next-sign-in true`;
+const startersBase = () => run(starters!.create(), "bash", "az login", "az account show");
+function addStarters(state: CloudState) {
+  let next = run(state, "bash", ...NAMES.map(([name, upn]) => createCmd(name, upn)));
+  next = run(next, "powershell", 'Connect-MgGraph -Scopes "User.ReadWrite.All"', ...NAMES.map(([, upn]) => `Update-MgUser -UserId ${upn}@contoso.com -Department Finance -UsageLocation GB`));
+  return next;
+}
+function memberOps(state: CloudState) {
+  let next = state;
+  for (const [, upn] of NAMES) next = run(next, "bash", `az ad group member add --group SG-Finance-Users --member-id ${upn}@contoso.com`);
+  return run(next, "bash", "az ad group owner add --group SG-Finance-Users --owner-object-id grace.liu@contoso.com");
+}
+const freeLeavers = (state: CloudState) => run(state, "bash", "az ad group member remove --group SG-M365-Staff --member-id mia.torres@contoso.com", "az ad group member remove --group SG-M365-Staff --member-id owen.clarke@contoso.com", "az ad group member remove --group SG-M365-Staff --member-id yusuf.demir@contoso.com");
+function completeStarters() {
+  let state = addStarters(startersBase());
+  state = memberOps(state);
+  state = run(state, "powershell", 'Connect-MgGraph -Scopes "User.Invite.All"', 'New-MgInvitation -InvitedUserEmailAddress "sam.reyes@fabrikam.example" -InviteRedirectUrl "https://myapps.microsoft.com" -SendInvitationMessage');
+  const sam = state.directory!.users.find((user) => user.userType === "Guest")!;
+  state = run(state, "bash", `az ad group member add --group SG-Finance-Reporting --member-id ${sam.id}`);
+  state = freeLeavers(state);
+  state = applyAction(state, { type: "portal.op", op: "entra.group.license.add", params: { group: "SG-Finance-Users", sku: "Microsoft 365 E3", subscription: "" } });
+  return applyAction(state, { type: "file.save", name: "onboarding-record.txt", content: "Created five Finance starters; added to SG-Finance-Users, owner Grace Liu.\nSam Reyes is a Fabrikam contractor guest in SG-Finance-Reporting only; access ends on 2027-01-21 after a review.\nMicrosoft 365 license: freed three seats from leavers, then assigned the license to the group.\n" });
+}
+
+test("module 10 starts with nothing done and the tenant seeded", () => {
+  const state = starters!.create();
+  assert.deepEqual(startersDone(state), [false, false, false, false, false, false, false]);
+  assert.equal(state.directory!.users.length, 18);
+  assert.match(state.files["grace-message.txt"], /Monday starters/);
+});
+
+test("module 10 az ad user create validates domain, password and duplicates", () => {
+  let state = startersBase();
+  state = run(state, "bash", `az ad user create --display-name "Ana Silva" --user-principal-name ana.silva@contoso.co --password "Temp#2026pass"`);
+  assert.equal(last(state).ok, false);
+  assert.match(last(state).output, /verified domain names/);
+  state = run(state, "bash", `az ad user create --display-name "Ana Silva" --user-principal-name ana.silva@contoso-finance.com --password "Temp#2026pass"`);
+  assert.match(last(state).output, /verified domain names/);
+  state = run(state, "bash", `az ad user create --display-name "Ana Silva" --user-principal-name ana.silva@contoso.com --password "short"`);
+  assert.match(last(state).output, /password complexity/);
+  state = run(state, "bash", createCmd("Ana Silva", "ana.silva"));
+  assert.equal(last(state).ok, true);
+  assert.match(last(state).output, /"userPrincipalName": "ana.silva@contoso.com"/);
+  state = run(state, "bash", createCmd("Ana Silva", "ana.silva"));
+  assert.match(last(state).output, /already exists/);
+  state = run(state, "bash", "az ad user show --id ana.silva@contoso.com --query \"{name:displayName, id:id}\" --output table");
+  assert.match(last(state).output, /Ana Silva/);
+});
+
+test("module 10 signed-out az ad commands ask for az login", () => {
+  const state = run(starters!.create(), "bash", "az ad user list");
+  assert.match(last(state).output, /Please run 'az login'/);
+});
+
+test("module 10 Graph PowerShell needs a connection and the right scope", () => {
+  let state = run(startersBase(), "powershell", "Get-MgUser");
+  assert.match(last(state).output, /Connect-MgGraph/);
+  state = run(state, "powershell", 'Connect-MgGraph -Scopes "Domain.Read.All"', "Get-MgUser");
+  assert.match(last(state).output, /Insufficient privileges/);
+  state = run(state, "powershell", "Get-MgDomain");
+  assert.match(last(state).output, /contoso-finance.com\s+False/);
+  state = run(state, "powershell", 'Connect-MgGraph -Scopes "User.ReadWrite.All"', "Get-MgUser -Filter \"department eq 'Finance'\"");
+  assert.equal(last(state).ok, true);
+  state = run(state, "powershell", 'New-MgInvitation -InvitedUserEmailAddress "sam.reyes@fabrikam.example" -InviteRedirectUrl "https://myapps.microsoft.com"');
+  assert.match(last(state).output, /Insufficient privileges/);
+});
+
+test("module 10 invitations create a guest with a #EXT# name", () => {
+  let state = run(startersBase(), "powershell", 'Connect-MgGraph -Scopes "User.Invite.All"', 'New-MgInvitation -InvitedUserEmailAddress "sam.reyes@fabrikam.example" -InviteRedirectUrl "https://myapps.microsoft.com" -SendInvitationMessage');
+  assert.match(last(state).output, /PendingAcceptance/);
+  const guest = state.directory!.users.find((user) => user.userType === "Guest")!;
+  assert.match(guest.upn, /#EXT#@contoso.onmicrosoft.com$/);
+  state = run(state, "powershell", 'Connect-MgGraph -Scopes "User.Read.All"', "Get-MgUser -Filter \"userType eq 'Guest'\" -ConsistencyLevel eventual | Select-Object DisplayName, Mail");
+  assert.match(last(state).output, /sam.reyes@fabrikam.example/);
+  state = run(state, "powershell", 'Connect-MgGraph -Scopes "User.Invite.All"', 'New-MgInvitation -InvitedUserEmailAddress "someone@contoso.com" -InviteRedirectUrl "https://myapps.microsoft.com"');
+  assert.match(last(state).output, /belongs to this tenant/);
+});
+
+test("module 10 group commands add, list, own and refuse duplicates", () => {
+  let state = addStarters(startersBase());
+  state = run(state, "bash", "az ad group member add --group SG-Finance-Users --member-id ana.silva@contoso.com");
+  assert.equal(last(state).ok, true);
+  state = run(state, "bash", "az ad group member add --group SG-Finance-Users --member-id ana.silva@contoso.com");
+  assert.match(last(state).output, /already exist/);
+  state = run(state, "bash", 'az ad group member list --group SG-Finance-Users --query "[].displayName" --output table');
+  assert.match(last(state).output, /Ana Silva/);
+  state = run(state, "bash", "az ad group member add --group SG-Nope --member-id ana.silva@contoso.com");
+  assert.equal(last(state).ok, false);
+  state = run(state, "bash", 'az ad group create --display-name "SG-Finance-Users" --mail-nickname "sg-finance-users"');
+  assert.match(last(state).output, /already exists/);
+});
+
+test("module 10 group-based licensing runs out of seats until leavers are removed", () => {
+  const state = memberOps(addStarters(startersBase()));
+  const licensed = applyAction(state, { type: "portal.op", op: "entra.group.license.add", params: { group: "SG-Finance-Users", sku: "Microsoft 365 E3", subscription: "" } });
+  assert.equal(startersDone(licensed)[5], false, "three starters have a count violation");
+  const freed = freeLeavers(licensed);
+  assert.equal(startersDone(freed)[5], true);
+  assert.equal(startersDone(freed)[4], true);
+});
+
+test("module 10 a starter without a usage location gets a license error", () => {
+  const base = freeLeavers(startersBase());
+  let state = run(base, "bash", createCmd("Ana Silva", "ana.silva"), "az ad group member add --group SG-Finance-Users --member-id ana.silva@contoso.com");
+  state = applyAction(state, { type: "portal.op", op: "entra.group.license.add", params: { group: "SG-Finance-Users", sku: "Microsoft 365 E3", subscription: "" } });
+  assert.equal(startersDone(state)[5], false);
+  state = applyAction(state, { type: "portal.op", op: "entra.user.update", params: { id: "ana.silva@contoso.com", usageLocation: "GB", department: "Finance", subscription: "" } });
+  assert.equal(state.directory!.users.find((user) => user.upn === "ana.silva@contoso.com")!.usageLocation, "GB");
+});
+
+test("module 10 a learner completing the project passes every task", () => {
+  const state = completeStarters();
+  assert.deepEqual(startersDone(state), [true, true, true, true, true, true, true]);
+});
+
+test("module 10 state survives a reload", () => {
+  const state = completeStarters();
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
+  assert.ok(reloaded);
+  assert.deepEqual(startersDone(reloaded!), [true, true, true, true, true, true, true]);
+});
+
+test("module 10 mistakes do not pass", () => {
+  // No forced password change, or the wrong department, fails the users task.
+  let state = run(startersBase(), "bash", ...NAMES.map(([name, upn]) => `az ad user create --display-name "${name}" --user-principal-name ${upn}@contoso.com --password "Temp#2026pass"`));
+  state = run(state, "powershell", 'Connect-MgGraph -Scopes "User.ReadWrite.All"', ...NAMES.map(([, upn]) => `Update-MgUser -UserId ${upn}@contoso.com -Department Finance -UsageLocation GB`));
+  assert.equal(startersDone(state)[1], false);
+  // The guest in the Finance group (all Finance apps) or the licensed staff group does not pass.
+  const done = completeStarters();
+  const sam = done.directory!.users.find((user) => user.userType === "Guest")!;
+  const wide = run(done, "bash", `az ad group member add --group SG-Finance-Users --member-id ${sam.id}`);
+  assert.equal(startersDone(wide)[2], false);
+  assert.equal(startersDone(wide)[3], false);
+  // Deleting the wrong people to make room frees seats but loses a working colleague's license.
+  const wrong = run(addStarters(startersBase()), "bash", "az ad user delete --id grace.liu@contoso.com");
+  assert.equal(startersDone(wrong)[4], false);
+  // A starter missing from SG-Finance-Users, or a group with no owner, fails the group task.
+  const noOwner = run(done, "bash", "az ad group member remove --group SG-Finance-Users --member-id eli.park@contoso.com");
+  assert.equal(startersDone(noOwner)[2], false);
+  // Notes without the contractor's end date do not pass.
+  const bad = applyAction(done, { type: "file.save", name: "onboarding-record.txt", content: "Created users in SG-Finance-Users and SG-Finance-Reporting.\nLicense seats freed.\n" });
+  assert.equal(startersDone(bad)[6], false);
+  // The portal edit form refuses an invalid usage location.
+  const invalid = applyAction(done, { type: "portal.op", op: "entra.user.update", params: { id: "ana.silva@contoso.com", usageLocation: "United Kingdom", subscription: "" } });
+  assert.equal(invalid.directory!.users.find((user) => user.upn === "ana.silva@contoso.com")!.usageLocation, "GB");
+  assert.match(invalid.notifications.at(-1) ?? "", /usageLocation/);
+});
+
+test("module 10 the other projects have no directory", () => {
+  assert.equal(fresh().directory, undefined);
+  assert.equal(last(run(fresh(), "powershell", "Connect-MgGraph")).ok, true);
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);

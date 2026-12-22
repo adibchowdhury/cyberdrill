@@ -106,6 +106,10 @@ export function runQuery(expression: string, data: Json): Json {
     if (inside.startsWith("?")) return evalProjection(rest, data.filter((item) => evalFilter(inside.slice(1), item)));
     throw new QueryError(`Bad jmespath expression: Unsupported expression '${text}':`);
   }
+  if (text.startsWith("{") && text.endsWith("}") && !Array.isArray(data)) {
+    // A multiselect hash on a single object, such as `{name:displayName, id:id}`.
+    return (evalProjection(`.${text}`, [data]) as Json[])[0];
+  }
   if (text.startsWith("{") || text.startsWith("[")) throw new QueryError(`Bad jmespath expression: Unsupported expression '${text}':`);
   if (Array.isArray(data)) return null;
   return evalPath(text, data);

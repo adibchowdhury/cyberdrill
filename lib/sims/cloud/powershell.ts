@@ -1,15 +1,16 @@
 import { applyTagOperation, findSubscription, findTaggable, resourceId } from "./az";
 import type { CommandResult } from "./az";
 import { USER_NAME } from "./data";
+import { GRAPH_CMDLETS, runGraphCmdlet } from "./entra";
 import { renderTable } from "./format";
 import { canonicalColumn, normalizeCommand, splitOutsideQuotes, tokenize } from "./shell";
 import type { CloudState, ExportRecord } from "./types";
 
 type Row = Record<string, string>;
 /** What flows along the pipeline: objects, and whether Format-Table already turned them into display objects. */
-type Stream = { rows: Row[]; formatted: boolean; order: string[] };
+type Stream = { rows: Row[]; formatted: boolean; order: string[]; /** Columns shown by default, as the real cmdlet shows them. Select-Object and Format-Table replace it. */ defaultColumns?: string[] };
 
-const COMMANDS = ["Connect-AzAccount", "Get-AzSubscription", "Get-AzContext", "Set-AzContext", "Get-AzResourceGroup", "Get-AzResource", "Get-AzVM", "Update-AzTag", "New-AzResourceLock", "Get-AzResourceLock", "Remove-AzResourceLock", "Select-Object", "Sort-Object", "Where-Object", "Format-Table", "Export-Csv", "Get-Content", "Get-ChildItem"];
+const COMMANDS = ["Connect-AzAccount", "Get-AzSubscription", "Get-AzContext", "Set-AzContext", "Get-AzResourceGroup", "Get-AzResource", "Get-AzVM", "Update-AzTag", "New-AzResourceLock", "Get-AzResourceLock", "Remove-AzResourceLock", "Select-Object", "Sort-Object", "Where-Object", "Format-Table", "Export-Csv", "Get-Content", "Get-ChildItem", ...GRAPH_CMDLETS];
 
 function fail(state: CloudState, message: string): CommandResult {
   return { state, output: message, ok: false };
@@ -32,7 +33,7 @@ function paramsOf(words: string[]) {
     if (/^-[A-Za-z]/.test(word)) {
       const name = word.slice(1).toLowerCase();
       const next = words[index + 1];
-      if (name === "notypeinformation" || name === "whatif" || name === "descending" || name === "force") switches.add(name);
+      if (name === "notypeinformation" || name === "whatif" || name === "descending" || name === "force" || name === "all" || name === "sendinvitationmessage") switches.add(name);
       else if (next !== undefined) {
         named.set(name, next);
         index += 1;
@@ -56,7 +57,7 @@ function resourceRows(state: CloudState, subscriptionId: string, group: string |
 
 function printRows(stream: Stream) {
   if (!stream.rows.length) return "";
-  const headers = Object.keys(stream.rows[0]);
+  const headers = stream.defaultColumns && !stream.formatted && !stream.order.length ? stream.defaultColumns : Object.keys(stream.rows[0]);
   return `\n${renderTable(headers, stream.rows.map((row) => headers.map((header) => row[header] ?? "")))}\n`;
 }
 
@@ -95,6 +96,14 @@ export function runPowerShell(state: CloudState, line: string): CommandResult {
       return fail(state, `${cmdlet}: The input object cannot be bound to any parameters for the command either because the command does not take pipeline input.`);
     }
     const subscription = next.subscriptions.find((sub) => sub.id === next.powershell.subscriptionId);
+    if (GRAPH_CMDLETS.includes(cmdlet)) {
+      if (position > 0 && cmdlet !== "Get-MgUser") return fail(state, `${cmdlet}: The input object cannot be bound to any parameters for the command either because the command does not take pipeline input.`);
+      const result = runGraphCmdlet(next, cmdlet, named, positional, switches, table?.[1]);
+      if (result.error) return fail(state, result.error);
+      next = result.state;
+      stream = result.rows ? { rows: result.rows, formatted: false, order: [], defaultColumns: result.defaultColumns } : null;
+      continue;
+    }
     switch (cmdlet) {
       case "Connect-AzAccount": {
         next = { ...next, powershell: { ...next.powershell, signedIn: true } };
