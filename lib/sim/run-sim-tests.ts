@@ -7904,3 +7904,110 @@ test("the hardening state survives a page reload", () => {
   assert.deepEqual(Object.values(hdTasks(reloaded)).every(Boolean), true);
   assert.match(run(reloaded, "ps", "Get-BaselineScore").text, /Score: 3 of 4/);
 });
+
+// ---- AD CS security: close a certificate template hole ----
+const CA_PROJECT = ["windows-administration", "windows-security-administration", "ad-cs-security", "close-a-certificate-template-hole"] as const;
+const caStart = () => findSimProject(...CA_PROJECT)!.machine.create();
+const caSteps = (state: MachineState, lines: string[]) => lines.reduce((current, line) => run(current, line.startsWith("certutil") || line.startsWith("net ") ? "cmd" : "ps", line).state, state);
+const caTasks = (state: MachineState) => Object.fromEntries(findSimProject(...CA_PROJECT)!.tasks.map((task) => [task.id, task.check(state)]));
+const CA_WEB = ["Set-CertTemplate -Name WebServer-Old -EnrollGroup IIS-Admins -WriteGroup 'Domain Admins','Enterprise Admins' -Eku ServerAuth -ManagerApproval $true"];
+const CA_LEGACY = ["Remove-CATemplate -Name Legacy-Project -Force"];
+const CA_SAN = ["certutil -setreg policy\\EditFlags -EDITF_ATTRIBUTESUBJECTALTNAME2", "net stop certsvc && net start certsvc"];
+const CA_WEBENROLL = ["Uninstall-AdcsWebEnrollment", "Uninstall-WindowsFeature ADCS-Web-Enrollment"];
+const CA_KDC = ["Set-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Kdc' -Name StrongCertificateBindingEnforcement -Value 1 -Type DWord"];
+const CA_SCAN = ["Invoke-Locksmith -Mode 0 | Out-File C:\\Reports\\locksmith-after.txt"];
+
+test("ad cs: the project starts with nothing done and the scan finds the holes", () => {
+  const start = caStart();
+  assert.deepEqual(Object.values(caTasks(start)), [false, false, false, false, false, false]);
+  const text = run(start, "ps", "Invoke-Locksmith -Mode 0").text;
+  assert.match(text, /Issues found: 5/);
+  assert.match(text, /ESC1\s+WebServer-Old/);
+  assert.match(text, /ESC1\s+Legacy-Project/);
+  assert.match(text, /ESC4\s+WebServer-Old/);
+  assert.match(text, /ESC6/);
+  assert.match(text, /ESC8/);
+  assert.match(run(start, "ps", "Invoke-Locksmith -Mode 4").text, /not part of the simulation/);
+  assert.match(run(start, "ps", "Invoke-Locksmith").text, /Choose a mode/);
+  assert.match(run(start, "ps", "Get-CertTemplate").text, /WebServer-Old\s+Domain Users\s+Yes\s+ServerAuth,ClientAuth/);
+  assert.match(run(start, "ps", "Get-CertTemplate -Name WebServer-Old").text, /Write\s+: Domain Admins, Enterprise Admins, Domain Users/);
+  assert.match(run(start, "ps", "Get-CertTemplate -Name Nope").text, /not found/);
+  assert.match(run(start, "cmd", "certutil -getreg policy\\EditFlags").text, /EDITF_ATTRIBUTESUBJECTALTNAME2 -- 40000/);
+  assert.match(run(start, "cmd", "certutil -getreg policy\\EditFlags").text, /15014e \(1376590\)/);
+  assert.match(run(start, "ps", "Get-Content C:\\Reports\\kdc-events.txt").text, /Event 41/);
+  assert.match(run(start, "ps", "Get-WindowsFeature ADCS-Web-Enrollment").text, /Installed|\[X\]/);
+});
+
+test("ad cs: the fixes work one task at a time", () => {
+  const web = caSteps(caStart(), CA_WEB);
+  assert.deepEqual(caTasks(web), { "web-template": true, legacy: false, esc6: false, "web-enrollment": false, "strong-mapping": false, scan: false });
+  assert.match(run(web, "ps", "Invoke-Locksmith -Mode 0").text, /Issues found: 3/);
+  const legacy = caSteps(caStart(), CA_LEGACY);
+  assert.equal(caTasks(legacy).legacy, true);
+  assert.match(run(legacy, "cmd", "certutil -catemplates").text, /WebServer-Old/);
+  assert.doesNotMatch(run(legacy, "cmd", "certutil -catemplates").text, /Legacy-Project/);
+  const san = caSteps(caStart(), CA_SAN);
+  assert.equal(caTasks(san).esc6, true);
+  assert.doesNotMatch(run(san, "cmd", "certutil -getreg policy\\EditFlags").text, /ATTRIBUTESUBJECTALTNAME2/);
+  assert.equal(caTasks(caSteps(caStart(), CA_WEBENROLL))["web-enrollment"], true);
+  assert.equal(caTasks(caSteps(caStart(), CA_KDC))["strong-mapping"], true);
+});
+
+test("ad cs: Remove-CATemplate asks for confirmation without -Force", () => {
+  const result = ps(caStart(), "C:\\", "Remove-CATemplate -Name Legacy-Project");
+  assert.ok(result.confirm);
+  assert.equal(caTasks(result.state).legacy, false);
+  assert.match(run(caStart(), "ps", "Remove-CATemplate -Name Nope -Force").text, /was not found/);
+  assert.match(run(caSteps(caStart(), CA_LEGACY), "ps", "Remove-CATemplate -Name Legacy-Project -Force").text, /not issued/);
+});
+
+test("ad cs: the mistakes the lessons warn about do not pass", () => {
+  // Leaving ClientAuth in, keeping Domain Users enrolled, or skipping approval leaves the hole.
+  assert.equal(caTasks(caSteps(caStart(), ["Set-CertTemplate -Name WebServer-Old -EnrollGroup IIS-Admins -WriteGroup 'Domain Admins' -ManagerApproval $true"]))["web-template"], false);
+  assert.equal(caTasks(caSteps(caStart(), ["Set-CertTemplate -Name WebServer-Old -EnrollGroup IIS-Admins,'Domain Users' -WriteGroup 'Domain Admins' -Eku ServerAuth -ManagerApproval $true"]))["web-template"], false);
+  assert.equal(caTasks(caSteps(caStart(), ["Set-CertTemplate -Name WebServer-Old -EnrollGroup IIS-Admins -WriteGroup 'Domain Admins' -Eku ServerAuth"]))["web-template"], false);
+  // Checking enrollment but not write permission leaves ESC4.
+  assert.equal(caTasks(caSteps(caStart(), ["Set-CertTemplate -Name WebServer-Old -EnrollGroup IIS-Admins -Eku ServerAuth -ManagerApproval $true"]))["web-template"], false);
+  // Unticking the name setting breaks the intranet (the IIS team types the name by hand).
+  assert.equal(caTasks(caSteps(caStart(), [...CA_WEB, "Set-CertTemplate -Name WebServer-Old -SupplyInRequest $false"]))["web-template"], false);
+  // Unpublishing the template the intranet needs does not pass either.
+  assert.equal(caTasks(caSteps(caStart(), [...CA_WEB, "Remove-CATemplate -Name WebServer-Old -Force"]))["web-template"], false);
+  // Giving Everyone write on a template is a hole of its own.
+  assert.equal(caTasks(caSteps(caStart(), [...CA_WEB, "Set-CertTemplate -Name WebServer-Old -WriteGroup Everyone"]))["web-template"], false);
+  assert.match(run(caStart(), "ps", "Set-CertTemplate -Name WebServer-Old -EnrollGroup Nobody").text, /was not found in the directory/);
+  assert.match(run(caStart(), "ps", "Set-CertTemplate -Name WebServer-Old -Eku Nonsense").text, /Unknown EKU/);
+  assert.match(run(caStart(), "ps", "Set-CertTemplate -Name WebServer-Old").text, /Nothing to change/);
+  // Unpublishing User breaks the other templates people use.
+  assert.equal(caTasks(caSteps(caStart(), [...CA_LEGACY, "Remove-CATemplate -Name User -Force"])).legacy, false);
+  assert.equal(caTasks(caSteps(caStart(), [...CA_LEGACY, "Set-CertTemplate -Name Computer -EnrollGroup 'Domain Users'"])).legacy, false);
+  // Clearing the flag without restarting the CA service changes nothing yet.
+  const saved = caSteps(caStart(), [CA_SAN[0]]);
+  assert.equal(caTasks(saved).esc6, false);
+  assert.match(run(saved, "ps", "Invoke-Locksmith -Mode 0").text, /ESC6/);
+  assert.match(run(caStart(), "cmd", "certutil -setreg policy\\EditFlags -SOMETHING").text, /parameter is incorrect/);
+  assert.match(run(caStart(), "cmd", "certutil -getreg CA\\AuditFilter").text, /policy\\EditFlags only/);
+  // Uninstalling only the configuration, or only the feature, is not enough.
+  assert.equal(caTasks(caSteps(caStart(), [CA_WEBENROLL[0]]))["web-enrollment"], false);
+  assert.equal(caTasks(caSteps(caStart(), [CA_WEBENROLL[1]]))["web-enrollment"], false);
+  assert.match(run(caSteps(caStart(), [CA_WEBENROLL[0]]), "ps", CA_WEBENROLL[0]).text, /not configured/);
+  // Full enforcement with two weak mappings outstanding, or doing nothing, does not pass.
+  assert.equal(caTasks(caSteps(caStart(), [CA_KDC[0].replace("-Value 1", "-Value 2")]))["strong-mapping"], false);
+  assert.equal(caTasks(caSteps(caStart(), [CA_KDC[0].replace("-Value 1", "-Value 0")]))["strong-mapping"], false);
+  // A scan saved before the fixes, or saved after only some, does not count.
+  assert.equal(caTasks(caSteps(caStart(), CA_SCAN)).scan, false);
+  assert.equal(caTasks(caSteps(caStart(), [...CA_WEB, ...CA_SCAN])).scan, false);
+  assert.match(run(caStart(), "ps", "Invoke-Locksmith -Mode 0 | Out-File").text, /FilePath/);
+  assert.match(run(caStart(), "ps", "Invoke-Locksmith -Mode 0 | Out-File C:\\Nope\\x.txt").text, /Could not find a part/);
+  assert.match(run(caStart(), "ps", "Get-CertTemplate | Sort-Object Name").text, /not supported/);
+});
+
+test("ad cs: a learner completing every part finishes the project and keeps it after a reload", () => {
+  const done = caSteps(caStart(), [...CA_WEB, ...CA_LEGACY, ...CA_SAN, ...CA_WEBENROLL, ...CA_KDC, ...CA_SCAN]);
+  assert.deepEqual(Object.values(caTasks(done)), [true, true, true, true, true, true]);
+  assert.match(run(done, "ps", "Get-Content C:\\Reports\\locksmith-after.txt").text, /No issues found/);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(caTasks(reloaded)), [true, true, true, true, true, true]);
+  assert.match(run(reloaded, "ps", "Get-CertTemplate -Name WebServer-Old").text, /Eku\s+: ServerAuth/);
+  // Breaking something afterwards takes the scan task back.
+  assert.equal(caTasks(caSteps(done, ["Set-CertTemplate -Name WebServer-Old -ManagerApproval $false -EnrollGroup 'Domain Users' -Eku ServerAuth,ClientAuth"])).scan, false);
+});
