@@ -1562,4 +1562,128 @@ test("A-H14 the other projects have no workload state", () => {
   assert.match(last(wRun(fresh(), "powershell", ".\\deploy-nightly.ps1")).output, /not recognized/);
 });
 
+// ---------- A-H16 fix a user who cannot sign in ----------
+
+const hProject = findCloudProject("cloud-administration", "identity-and-access", "hybrid-identity-and-directory-sync", "fix-a-user-who-cannot-sign-in");
+assert.ok(hProject, "A-H16 project registered");
+const hStart = () => hProject!.create();
+const hRun = (state: CloudState, ...lines: string[]) => run(state, "powershell", ...lines);
+const hDone = (state: CloudState) => hProject!.tasks.map((task) => task.check(state));
+const H_FIX = [
+  "Set-ADUser chris -Department Finance",
+  'Move-ADObject -Identity "CN=Chris Okoye,OU=Sales,OU=Staff,DC=contoso,DC=com" -TargetPath "OU=Finance,OU=Staff,DC=contoso,DC=com"',
+  "Add-ADGroupMember -Identity Finance-Apps -Members chris",
+  "Remove-ADGroupMember -Identity Sales-Apps -Members chris -Confirm:$false",
+];
+const H_LOOK = ["Get-ADUser chris -Properties Department,MemberOf | Select-Object Department,DistinguishedName", "Get-ADPrincipalGroupMembership chris | Select-Object Name", "Get-ADSyncScheduler"];
+const H_CONFIRM = ['Connect-MgGraph -Scopes "User.Read.All"', "Get-MgUser -UserId chris@contoso.com -Property DisplayName,Department,OnPremisesLastSyncDateTime | Select-Object DisplayName,Department,OnPremisesLastSyncDateTime", "Get-MgUserMemberOf -UserId chris@contoso.com"];
+const H_NOTE = "Cause: Chris's Active Directory account was never updated, so the cloud copy still showed Sales. Fix: set his department, OU and group to Finance in Active Directory and ran a delta sync. The cloud now shows Finance. Please ask Chris to sign out and in again; group access can take a few minutes.";
+const hComplete = () => applyAction(hRun(hStart(), ...H_LOOK, ...H_FIX, "Start-ADSyncSyncCycle -PolicyType Delta", ...H_CONFIRM), { type: "file.save", name: "resolution-note.txt", content: H_NOTE });
+
+test("A-H16 the starting state shows Chris still in Sales on-premises and in the cloud", () => {
+  const s = hRun(hStart(), "Get-ADUser chris -Properties Department,MemberOf | Select-Object Department,DistinguishedName");
+  assert.match(last(s).output, /Sales\s+CN=Chris Okoye,OU=Sales,OU=Staff,DC=contoso,DC=com/);
+  assert.deepEqual(hDone(hStart()), [false, false, false, false, false, false, false]);
+  const sched = hRun(hStart(), "Get-ADSyncScheduler");
+  assert.match(last(sched).output, /StagingModeEnabled\s+: False/);
+  assert.match(last(sched).output, /NextSyncCycleStartTimeInUTC\s+: 12\/21\/2026 9:42:00 AM/);
+  assert.match(last(hRun(hStart(), "Get-ADUser nobody")).output, /Cannot find an object with identity: 'nobody'/);
+});
+
+test("A-H16 the cloud reads need Connect-MgGraph and the right scope", () => {
+  assert.match(last(hRun(hStart(), "Get-MgUser -UserId chris@contoso.com")).output, /Connect-MgGraph/);
+  const narrow = hRun(hStart(), "Connect-MgGraph -Scopes Domain.Read.All", "Get-MgUser -UserId chris@contoso.com");
+  assert.match(last(narrow).output, /Insufficient privileges/);
+  const ok = hRun(hStart(), ...H_CONFIRM.slice(0, 1), "Get-MgUser -UserId chris@contoso.com -Property Department");
+  assert.match(last(ok).output, /Chris Okoye/);
+  assert.match(last(hRun(hStart(), "Connect-MgGraph -Scopes User.Read.All", "Get-MgDomain")).output, /Insufficient/);
+});
+
+test("A-H16 the cloud copy does not change until a sync runs, and a cloud edit is refused", () => {
+  const s = hRun(hStart(), ...H_CONFIRM.slice(0, 1), ...H_FIX);
+  assert.equal(s.hybrid!.cloud[0].department, "Sales");
+  const refused = hRun(s, "Connect-MgGraph -Scopes User.ReadWrite.All", "Update-MgUser -UserId chris@contoso.com -Department Finance");
+  assert.equal(last(refused).ok, false);
+  assert.match(last(refused).output, /on-premises mastered/);
+  assert.equal(refused.hybrid!.cloud[0].department, "Sales");
+  assert.equal(hDone(s)[2], true);
+  assert.equal(hDone(s)[3], false);
+});
+
+test("A-H16 a delta sync carries the fix up and keeps the same account", () => {
+  const s = hRun(hStart(), ...H_FIX, "Start-ADSyncSyncCycle -PolicyType Delta");
+  assert.match(last(s).output, /Success/);
+  const copy = s.hybrid!.cloud[0];
+  assert.equal(copy.department, "Finance");
+  assert.deepEqual(copy.groups, ["Finance-Apps"]);
+  assert.equal(copy.immutableId, "k9QpX2mR7ehDfA1ZtC0o3w==");
+  assert.equal(hDone(s)[3], true);
+  assert.equal(hDone(s)[4], true);
+});
+
+test("A-H16 waiting for the next scheduled cycle also works", () => {
+  let s = hRun(hStart(), ...H_FIX);
+  assert.equal(s.hybrid!.cloud[0].department, "Sales");
+  s = hRun(s, ...Array.from({ length: 10 }, () => "Get-ADSyncScheduler"));
+  assert.equal(s.hybrid!.cloud[0].department, "Finance");
+  assert.equal(s.hybrid!.runs.at(-1)?.source, "scheduled");
+  assert.equal(hDone(s)[3], true);
+});
+
+test("A-H16 a full sync does not pass the delta task", () => {
+  const s = hRun(hStart(), ...H_FIX, "Start-ADSyncSyncCycle -PolicyType Initial");
+  assert.equal(s.hybrid!.cloud[0].department, "Finance");
+  assert.equal(hDone(s)[3], false);
+  assert.match(last(hRun(hStart(), "Start-ADSyncSyncCycle -PolicyType Wrong")).output, /ValidateSet/);
+  assert.match(last(hRun(hStart(), "Start-ADSyncSyncCycle")).output, /PolicyType/);
+});
+
+test("A-H16 moving Chris to an OU outside the sync scope deletes the cloud account", () => {
+  const s = hRun(hStart(), 'Move-ADObject -Identity "CN=Chris Okoye,OU=Sales,OU=Staff,DC=contoso,DC=com" -TargetPath "OU=Contractors,OU=Staff,DC=contoso,DC=com"', "Start-ADSyncSyncCycle -PolicyType Delta");
+  assert.equal(s.hybrid!.cloud[0].deleted, true);
+  assert.equal(s.hybrid!.everDeleted, true);
+  const back = hRun(s, ...H_FIX.map((line) => line.replace("OU=Sales,OU=Staff", "OU=Contractors,OU=Staff")).slice(0, 3), "Start-ADSyncSyncCycle -PolicyType Delta");
+  assert.equal(back.hybrid!.cloud[0].deleted, false);
+  assert.equal(hDone(back)[4], false);
+  assert.match(last(hRun(hStart(), 'Move-ADObject -Identity chris -TargetPath "OU=Nowhere,DC=contoso,DC=com"')).output, /not found/);
+});
+
+test("A-H16 the AD cmdlets reject mistakes", () => {
+  assert.match(last(hRun(hStart(), "Add-ADGroupMember -Identity Sales-Apps -Members chris")).output, /already a member/);
+  assert.match(last(hRun(hStart(), "Remove-ADGroupMember -Identity Finance-Apps -Members chris")).output, /not a member/);
+  assert.match(last(hRun(hStart(), "Add-ADGroupMember -Identity Nope -Members chris")).output, /Cannot find/);
+  assert.match(last(hRun(hStart(), "Set-ADUser chris")).output, /Nothing to change/);
+  assert.match(last(hRun(hStart(), "New-ADUser chris")).output, /not recognized/);
+});
+
+test("A-H16 a half fix does not pass: department only, or groups only", () => {
+  const deptOnly = hRun(hStart(), H_FIX[0], "Start-ADSyncSyncCycle -PolicyType Delta");
+  assert.equal(hDone(deptOnly)[2], false);
+  const groupOnly = hRun(hStart(), H_FIX[1], H_FIX[2], H_FIX[3]);
+  assert.equal(hDone(groupOnly)[2], false);
+});
+
+test("A-H16 the confirm task needs the cloud to show the fix, and the note needs the real cause", () => {
+  const before = hRun(hStart(), ...H_CONFIRM);
+  assert.equal(hDone(before)[5], false);
+  const s = hComplete();
+  assert.equal(hDone(s)[5], true);
+  const empty = applyAction(s, { type: "file.save", name: "resolution-note.txt", content: "Fixed. Please close the ticket." });
+  assert.equal(hDone(empty)[6], false);
+  const recreated = applyAction(s, { type: "file.save", name: "resolution-note.txt", content: `${H_NOTE} I recreated the account too.` });
+  assert.equal(hDone(recreated)[6], false);
+});
+
+test("A-H16 a learner completes the project and it survives a reload", () => {
+  const s = hComplete();
+  assert.deepEqual(hDone(s), [true, true, true, true, true, true, true]);
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(s)));
+  assert.deepEqual(hDone(reloaded!), [true, true, true, true, true, true, true]);
+});
+
+test("A-H16 other projects have no hybrid state", () => {
+  assert.equal(project!.create().hybrid, undefined);
+  assert.match(last(run(fresh(), "powershell", "Get-ADUser chris")).output, /not recognized/);
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);

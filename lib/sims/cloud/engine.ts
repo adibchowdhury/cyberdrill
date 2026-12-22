@@ -3,6 +3,7 @@ import type { CommandResult } from "./az";
 import { runPowerShell } from "./powershell";
 import { runAws, runRootConsole } from "./aws";
 import { runSsh, runSshKeygen, runTestNetConnection } from "./net";
+import { isHybridCmdlet, runHybrid } from "./hybrid";
 import { runOp } from "./ops";
 import { runScript, runSelectString } from "./workload";
 import { splitOutsideQuotes, tokenize } from "./shell";
@@ -43,6 +44,7 @@ export function runShell(state: CloudState, shell: ShellKind, line: string): Com
   if (shell === "bash" && first === "ssh-keygen") return runSshKeygen(state, text);
   if (shell === "bash" && first === "ssh") return runSsh(state, text);
   if (shell === "powershell" && /^(Test-NetConnection|tnc)$/i.test(first)) return runTestNetConnection(state, text);
+  if (shell === "powershell" && state.hybrid && isHybridCmdlet(first)) return runHybrid(state, text);
   if (shell === "powershell" && /^Select-String$/i.test(first) && splitOutsideQuotes(text, "|").length === 1) return runSelectString(state, text);
   if (shell === "powershell" && /^\.[\\/][^\s]+\.ps1$/i.test(text)) return runScript(state, text.replace(/^\.[\\/]/, ""));
   if (shell === "bash") {
