@@ -216,6 +216,8 @@ const CONSOLE_COMMANDS: Record<string, ConsoleLaunch> = {
   notepad: { kind: "notepad" },
   regedit: { kind: "registry" },
   "regedit.exe": { kind: "registry" },
+  "windowsdefender:": { kind: "windows-security" },
+  "ms-settings:windowsdefender": { kind: "windows-security" },
   taskmgr: { kind: "task-manager" },
   "taskmgr.exe": { kind: "task-manager" },
   explorer: { kind: "explorer" },

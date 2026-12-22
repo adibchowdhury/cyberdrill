@@ -1,5 +1,6 @@
 import { isTopologyNative, topologyStatement } from "./adtopology";
 import { backupStatement, isBackupStatement } from "./backup";
+import { defenderBlockedMessage } from "./defender";
 import { forestStatement, isForestNative } from "./forest";
 import { pkiStatement, isPkiNative } from "./pki";
 import { deployStatement, isDeployNative } from "./deploy";
@@ -36,13 +37,15 @@ export function execCmd(state: MachineState, ctx: ShellContext, line: string): S
   const stamp = ctx.now.toISOString();
   for (const statement of splitStatements(line)) {
     const step = runCmd(current, cwd, statement, stamp);
+    const before = current;
     current = step.state ?? step.actions.reduce((item, action) => reduce(item, action, stamp), current);
     cwd = step.cwd;
     if (step.launch) launch = step.launch;
+    const blocked = current.defender ? defenderBlockedMessage(before, current, statement) : null;
     if (step.clear) {
       lines = [];
       clear = true;
-    } else lines.push(...step.lines);
+    } else lines.push(...step.lines, ...(blocked ? [blocked] : []));
     if (step.confirm) return { state: current, cwd, lines, clear, confirm: step.confirm, launch };
     if (step.exit) return { state: current, cwd, lines, clear, exit: true, launch };
   }

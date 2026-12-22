@@ -23,6 +23,8 @@ import { createHvHost } from "./machines/hv-host";
 import { createClusterNode } from "./machines/cluster-node";
 import { createIscsiFileServer } from "./machines/iscsi-file-server";
 import { createBackupServer } from "./machines/backup-server";
+import { createSqlServer } from "./machines/sql-server";
+import { setTamperProtection } from "./defender";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
@@ -6811,6 +6813,170 @@ test("a test restore needs the record, and the record must name the folder and t
 test("the backup state survives being saved and loaded", () => {
   const done = JSON.parse(JSON.stringify(runLines(bkStart(), BK_ALL))) as MachineState;
   assert.equal(Object.values(bkTasks(done)).every(Boolean), true, JSON.stringify(bkTasks(done)));
+});
+
+// ---- Configure and Verify Endpoint Protection (module 53) ----
+
+const EP_PROJECT = ["windows-administration", "windows-security-administration", "endpoint-protection", "configure-and-verify-endpoint-protection"] as const;
+const epTasks = (state: MachineState) => taskStates(findSimProject(...EP_PROJECT)!, state);
+const epStart = () => createSqlServer();
+const EP_EICAR = "'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'";
+const EP_FIX = [
+  "Set-MpPreference -DisableRealtimeMonitoring $false",
+  "Set-MpPreference -ScanScheduleDay 1 -ScanScheduleTime 03:00:00 -ScanParameters FullScan",
+  "Set-MpPreference -ExclusionPath 'D:\\SQLData'",
+  "Remove-MpPreference -ExclusionExtension '.exe'",
+  "Set-MpPreference -SignatureUpdateInterval 24",
+  "Update-MpSignature",
+];
+const EP_TEST = [`Set-Content -Path C:\\Users\\Public\\Downloads\\eicar.txt -Value ${EP_EICAR}`];
+const EP_SCAN = ["Start-MpScan -ScanType FullScan", "Remove-MpThreat"];
+const EP_RECORD = 'Set-Content -Path C:\\IT\\Endpoint-Test.txt -Value "SQL01: the EICAR test file written to C:\\Users\\Public\\Downloads was blocked and quarantined by real-time protection. A full scan then found Wacatac in Downloads and Remove-MpThreat removed it."';
+const epAll = () => setTamperProtection(runLines(epStart(), [...EP_FIX, ...EP_TEST, ...EP_SCAN, EP_RECORD]), true);
+
+test("the endpoint project starts on SQL01 with the drifted settings and nothing done", () => {
+  const state = epStart();
+  assert.equal(findSimProject(...EP_PROJECT)?.machine.id, "sql-endpoint-server");
+  assert.equal(Object.values(epTasks(state)).filter(Boolean).length, 0);
+  const status = run(state, "ps", "Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureLastUpdated, AMRunningMode").text;
+  assert.match(status, /RealTimeProtectionEnabled\s+: False/);
+  assert.match(status, /AntivirusSignatureLastUpdated\s+: 12\/12\/2026 4:40:00 PM/);
+  assert.match(status, /AMRunningMode\s+: Normal/);
+  assert.match(run(state, "ps", "(Get-MpPreference).ExclusionPath").text, /^C:\\\nD:\\Shares$/);
+  assert.match(run(state, "ps", "Get-MpPreference | Select-Object DisableRealtimeMonitoring, ScanScheduleDay").text, /DisableRealtimeMonitoring ScanScheduleDay\n-+ -+\nTrue\s+2/);
+  assert.match(run(state, "ps", "Get-MpComputerStatus | Select-Object IsTamperProtected, RealTimeProtectionEnabled").text, /False\s+False/);
+});
+
+test("a learner who finishes the endpoint project passes every task", () => {
+  const done = epAll();
+  assert.deepEqual(Object.values(epTasks(done)).every(Boolean), true, JSON.stringify(epTasks(done)));
+  assert.match(run(done, "ps", "Get-MpThreat | Select-Object ThreatName, IsActive").text, /Virus:DOS\/EICAR_Test_File\s+False/);
+  assert.match(run(done, "ps", "Get-MpThreat | Select-Object ThreatName, IsActive").text, /Trojan:Win32\/Wacatac\.B!ml\s+False/);
+  assert.match(run(done, "ps", "Get-MpComputerStatus | Select-Object -ExpandProperty IsTamperProtected").text, /True/);
+  assert.match(run(done, "ps", "(Get-MpPreference).ScanScheduleTime").text, /03:00:00/);
+});
+
+test("with real-time protection on, writing the EICAR file is blocked and the file is quarantined", () => {
+  const ready = runLines(epStart(), ["Set-MpPreference -DisableRealtimeMonitoring $false", "Set-MpPreference -ExclusionPath 'D:\\SQLData'"]);
+  const result = run(ready, "ps", EP_TEST[0]);
+  assert.match(result.text, /Set-Content : Operation did not complete successfully because the file contains a virus/);
+  assert.match(run(result.state, "ps", "Test-Path C:\\Users\\Public\\Downloads\\eicar.txt").text, /False/);
+  const threat = run(result.state, "ps", "Get-MpThreat").text;
+  assert.match(threat, /ThreatName\s+: Virus:DOS\/EICAR_Test_File/);
+  assert.match(threat, /IsActive\s+: False/);
+  assert.match(threat, /Resources\s+: \{file:_C:\\Users\\Public\\Downloads\\eicar\.txt\}/);
+  assert.match(run(result.state, "ps", "Get-MpThreatDetection | Select-Object InitialDetectionTime, ProcessName, Resources").text, /powershell\.exe/);
+  const events = run(result.state, "ps", "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; Id=1116,1117} -MaxEvents 10").text;
+  assert.match(events, /1116/);
+  assert.match(events, /1117/);
+});
+
+test("the common mistakes do not pass: excluding C:\\, leaving real-time off and testing without it", () => {
+  // The EICAR test while C:\ is still excluded, or real-time protection is still off, is not caught.
+  const excluded = runLines(epStart(), ["Set-MpPreference -DisableRealtimeMonitoring $false", ...EP_TEST]);
+  assert.equal(epTasks(excluded).eicar, false);
+  assert.match(run(excluded, "ps", "Test-Path C:\\Users\\Public\\Downloads\\eicar.txt").text, /True/);
+  const off = runLines(epStart(), ["Set-MpPreference -ExclusionPath 'D:\\SQLData'", ...EP_TEST]);
+  assert.equal(epTasks(off).eicar, false);
+  // A scan with real-time off still finds the test file once the exclusions are right.
+  const scanned = runLines(off, ["Start-MpScan -ScanType FullScan"]);
+  assert.equal(epTasks(scanned).eicar, true);
+  assert.equal(epTasks(scanned).cleanup, false);
+});
+
+test("exclusions: an extension or process exclusion, or a second path, fails the standard", () => {
+  const base = runLines(epStart(), ["Set-MpPreference -ExclusionPath 'D:\\SQLData'", "Set-MpPreference -ExclusionExtension @()"]);
+  assert.equal(epTasks(runLines(epStart(), ["Set-MpPreference -ExclusionPath 'D:\\SQLData'"])).exclusions, false);
+  assert.equal(epTasks(runLines(epStart(), EP_FIX)).exclusions, true);
+  assert.equal(epTasks(runLines(epStart(), [...EP_FIX, "Add-MpPreference -ExclusionPath 'C:\\Users'"])).exclusions, false);
+  assert.equal(epTasks(runLines(epStart(), [...EP_FIX, "Add-MpPreference -ExclusionProcess 'sqlservr.exe'"])).exclusions, false);
+  assert.equal(epTasks(runLines(epStart(), [...EP_FIX, "Add-MpPreference -ExclusionPath 'D:\\Shares'", "Remove-MpPreference -ExclusionPath 'D:\\Shares'"])).exclusions, true);
+  assert.equal(epTasks(runLines(epStart(), [...EP_FIX, "Remove-MpPreference -ExclusionPath 'd:\\sqldata\\'"])).exclusions, false);
+  assert.match(run(runLines(epStart(), EP_FIX), "ps", "(Get-MpPreference).ExclusionPath").text, /^D:\\SQLData$/);
+  assert.equal(base.defender!.exclusionPath.length, 1);
+});
+
+test("the scan schedule needs a full scan on Sunday at 3 AM: the wrong day, time or type does not pass", () => {
+  const set = (args: string) => epTasks(runLines(epStart(), [`Set-MpPreference ${args}`])).schedule;
+  assert.equal(set("-ScanScheduleDay 1 -ScanScheduleTime 03:00:00 -ScanParameters FullScan"), true);
+  assert.equal(set("-ScanScheduleDay Sunday -ScanScheduleTime 3:00 -ScanParameters 2"), true);
+  assert.equal(set("-ScanScheduleDay 7 -ScanScheduleTime 03:00:00 -ScanParameters FullScan"), false);
+  assert.equal(set("-ScanScheduleDay 0 -ScanScheduleTime 03:00:00 -ScanParameters QuickScan"), false);
+  assert.equal(set("-ScanScheduleDay 1 -ScanScheduleTime 15:00:00 -ScanParameters FullScan"), false);
+  assert.match(run(epStart(), "ps", "Set-MpPreference -ScanScheduleDay Someday").text, /Cannot process argument transformation on parameter 'ScanScheduleDay'/);
+  assert.match(run(epStart(), "ps", "Set-MpPreference -ScanScheduleTime noon").text, /ScanScheduleTime/);
+});
+
+test("signatures need an update and a daily or faster check", () => {
+  assert.equal(epTasks(runLines(epStart(), ["Update-MpSignature"])).signatures, false);
+  assert.equal(epTasks(runLines(epStart(), ["Set-MpPreference -SignatureUpdateInterval 24"])).signatures, false);
+  assert.equal(epTasks(runLines(epStart(), ["Update-MpSignature", "Set-MpPreference -SignatureUpdateInterval 48"])).signatures, false);
+  const done = runLines(epStart(), ["Update-MpSignature", "Set-MpPreference -SignatureUpdateInterval 8"]);
+  assert.equal(epTasks(done).signatures, true);
+  assert.match(run(done, "ps", "Get-MpComputerStatus | Select-Object -ExpandProperty AntivirusSignatureAge").text, /^0$/);
+  assert.match(run(epStart(), "ps", "Get-MpComputerStatus | Select-Object -ExpandProperty AntivirusSignatureAge").text, /^\d+$/);
+});
+
+test("tamper protection cannot be turned on by PowerShell, and it blocks turning protection off", () => {
+  const tried = runLines(epStart(), ["Set-MpPreference -DisableTamperProtection $false", "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Features\" /v TamperProtection /t REG_DWORD /d 5 /f"]);
+  assert.equal(epTasks(tried).tamper, false);
+  assert.match(run(epStart(), "ps", "Set-MpPreference -DisableTamperProtection $false").text, /A parameter cannot be found that matches parameter name 'disabletamperprotection'/);
+  // Only the Windows Security setting turns it on, and then Set-MpPreference cannot switch real-time protection off.
+  const on = setTamperProtection(runLines(epStart(), ["Set-MpPreference -DisableRealtimeMonitoring $false"]), true);
+  assert.equal(epTasks(on).tamper, true);
+  const blocked = run(on, "ps", "Set-MpPreference -DisableRealtimeMonitoring $true");
+  assert.equal(blocked.text, "");
+  assert.match(run(blocked.state, "ps", "Get-MpPreference | Select-Object -ExpandProperty DisableRealtimeMonitoring").text, /False/);
+  assert.match(run(blocked.state, "ps", "Get-MpComputerStatus | Select-Object IsTamperProtected, RealTimeProtectionEnabled").text, /True\s+True/);
+  // With tamper protection off the same command works, which is the drift the ticket describes.
+  const open = run(runLines(epStart(), ["Set-MpPreference -DisableRealtimeMonitoring $false"]), "ps", "Set-MpPreference -DisableRealtimeMonitoring $true");
+  assert.equal(open.state.defender!.realTime, false);
+});
+
+test("a scan finds the threat a C:\\ exclusion was hiding, and only Remove-MpThreat cleans it", () => {
+  const hidden = runLines(epStart(), ["Set-MpPreference -DisableRealtimeMonitoring $false", "Start-MpScan -ScanType FullScan"]);
+  assert.match(run(hidden, "ps", "Get-MpThreat").text, /^$/);
+  const fixed = runLines(epStart(), [...EP_FIX, "Start-MpScan -ScanType QuickScan"]);
+  assert.match(run(fixed, "ps", "Get-MpThreat | Select-Object ThreatName, IsActive").text, /Trojan:Win32\/Wacatac\.B!ml\s+True/);
+  assert.equal(epTasks(fixed).cleanup, false);
+  assert.match(run(fixed, "ps", "Test-Path C:\\Users\\Public\\Downloads\\invoice_1209.exe").text, /True/);
+  const removed = runLines(fixed, ["Remove-MpThreat"]);
+  assert.equal(epTasks(removed).cleanup, true);
+  assert.match(run(removed, "ps", "Test-Path C:\\Users\\Public\\Downloads\\invoice_1209.exe").text, /False/);
+  // A custom scan of a folder does not look elsewhere.
+  const custom = runLines(epStart(), [...EP_FIX, "Start-MpScan -ScanType CustomScan -ScanPath D:\\Shares"]);
+  assert.match(run(custom, "ps", "Get-MpThreat").text, /^$/);
+  assert.match(run(epStart(), "ps", "Start-MpScan -ScanType CustomScan").text, /-ScanPath/);
+  assert.match(run(epStart(), "ps", "Start-MpScan -ScanType Weekly").text, /ScanType/);
+});
+
+test("excluding the EICAR folder to stop the alert leaves the standard failing", () => {
+  const hushed = runLines(epStart(), [...EP_FIX, "Add-MpPreference -ExclusionPath 'C:\\Users\\Public\\Downloads'"]);
+  assert.equal(epTasks(hushed).exclusions, false);
+  const after = runLines(hushed, EP_TEST);
+  assert.equal(epTasks(after).eicar, false);
+});
+
+test("the record must name the machine, the test file and the quarantine", () => {
+  const tested = runLines(epStart(), [...EP_FIX, ...EP_TEST]);
+  assert.equal(epTasks(tested).record, false);
+  assert.equal(epTasks(runLines(tested, ['Set-Content -Path C:\\IT\\Endpoint-Test.txt -Value "All good, protection works fine on this server."'])).record, false);
+  assert.equal(epTasks(runLines(tested, [EP_RECORD])).record, true);
+  assert.equal(epTasks(runLines(epStart(), [EP_RECORD])).record, false);
+});
+
+test("the endpoint state survives being saved and loaded", () => {
+  const done = JSON.parse(JSON.stringify(epAll())) as MachineState;
+  assert.equal(Object.values(epTasks(done)).every(Boolean), true, JSON.stringify(epTasks(done)));
+  const mid = JSON.parse(JSON.stringify(runLines(epStart(), EP_FIX))) as MachineState;
+  assert.equal(epTasks(mid).exclusions, true);
+  assert.match(run(mid, "ps", "Get-MpPreference | Select-Object -ExpandProperty ExclusionPath").text, /D:\\SQLData/);
+});
+
+test("Windows Security opens from the command line and the Start menu entry exists for the endpoint machine", () => {
+  const result = ps(epStart(), "C:\\", "start windowsdefender:");
+  assert.equal(result.launch?.kind, "windows-security");
+  assert.equal(epStart().defender !== undefined, true);
 });
 
 // ---------------------------------------------------------------- VMware project (module 40)

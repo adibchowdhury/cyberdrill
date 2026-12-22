@@ -12,6 +12,7 @@ export type Launch =
   | { kind: "coming-soon"; label: string }
   | { kind: "recycle" }
   | { kind: "registry" }
+  | { kind: "windows-security" }
   | { kind: "firmware" }
   | { kind: "task-manager" }
   | { kind: "server-manager" }
@@ -34,6 +35,7 @@ export function consoleToLaunch(launch: ConsoleLaunch): Launch {
   if (launch.kind === "powershell") return { kind: "powershell" };
   if (launch.kind === "cmd") return { kind: "cmd" };
   if (launch.kind === "registry") return { kind: "registry" };
+  if (launch.kind === "windows-security") return { kind: "windows-security" };
   if (launch.kind === "task-manager") return { kind: "task-manager" };
   return { kind: "notepad" };
 }
