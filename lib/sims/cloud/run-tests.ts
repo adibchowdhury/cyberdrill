@@ -1266,4 +1266,173 @@ test("A-H13 the other projects have no policies", () => {
   assert.equal(starters!.create().directory!.caPolicies, undefined);
 });
 
+// ---------- A-H15 Replace Standing Admin Rights ----------
+const pimProject = findCloudProject("cloud-administration", "identity-and-access", "privileged-access-and-just-in-time-access", "replace-standing-admin-rights");
+assert.ok(pimProject, "module 15 project registered");
+const pimDone = (state: CloudState) => pimProject!.tasks.map((task) => task.check(state));
+const pOp = (state: CloudState, op: string, params: Record<string, string>) => applyAction(state, { type: "portal.op", op, params: { ...params, subscription: "" } });
+const pAddr = (nick: string) => `${nick}@contoso.com`;
+const PBG2 = "bg-admin-02@contoso.onmicrosoft.com";
+const PBG1 = "bg-admin-01@contoso.onmicrosoft.com";
+const P_RECORD = "Change record CHG-3015.\nGlobal Administrator rules: old 24 hours with no approval, new 2 hours with justification, ticket, MFA and approval by Dana Cole and Priya Shah.\nMarcus and Leah are eligible and activate when needed (just-in-time); Anita and Sam are eligible for Helpdesk Administrator.\nEmergency accounts bg-admin-01 and bg-admin-02 use security keys kept in a safe, an alert fires on any sign-in and we test them every quarter.\nQuarterly access review of Global Administrator by Dana Cole with auto apply.\n";
+const pBase = () => run(pimProject!.create(), "powershell", 'Connect-MgGraph -Scopes "RoleManagement.ReadWrite.Directory","User.Read.All"');
+function pEmergency(state: CloudState) {
+  let next = run(state, "bash", "az login", `az ad user create --display-name "Emergency Admin 02" --user-principal-name ${PBG2} --password "LongRandom#Pass2026x"`);
+  next = pOp(next, "entra.pim.assign", { user: PBG2, role: "Global Administrator", type: "Active (permanent)" });
+  for (const address of [PBG1, PBG2]) next = pOp(next, "entra.method.add", { user: address, method: "FIDO2 security key" });
+  return pOp(next, "entra.method.remove", { user: PBG1 });
+}
+function pEligible(state: CloudState) {
+  let next = state;
+  for (const nick of ["marcus.webb", "leah.kim"]) next = pOp(next, "entra.pim.assign", { user: pAddr(nick), role: "Global Administrator", type: "Eligible" });
+  for (const nick of ["anita.rao", "sam.ortiz"]) next = pOp(next, "entra.pim.assign", { user: pAddr(nick), role: "Helpdesk Administrator", type: "Eligible" });
+  return next;
+}
+function pStanding(state: CloudState) {
+  let next = state;
+  for (const nick of ["marcus.webb", "anita.rao", "leah.kim", "sam.ortiz"]) next = pOp(next, "entra.pim.remove", { user: pAddr(nick), role: "Global Administrator", type: "active" });
+  return next;
+}
+function pTom(state: CloudState) {
+  const removed = pOp(state, "entra.pim.remove", { user: pAddr("tom.eze"), role: "Global Administrator", type: "active" });
+  return pOp(removed, "entra.user.update", { id: pAddr("tom.eze"), accountEnabled: "false" });
+}
+const pRules = (state: CloudState, extra: Record<string, string> = {}) => pOp(state, "entra.pim.settings", { role: "Global Administrator", maxHours: "2", justification: "On", ticket: "On", mfa: "On", approval: "On", approvers: `${pAddr("dana.cole")}, ${pAddr("priya.shah")}`, ...extra });
+function pTest(state: CloudState) {
+  let next = pOp(state, "entra.pim.activate", { user: pAddr("marcus.webb"), role: "Global Administrator", justification: "INC-4812 reset password for finance admin", ticket: "INC-4812", hours: "1" });
+  const request = next.directory!.pim!.activations.at(-1)!.id;
+  next = pOp(next, "entra.pim.approve", { request, approver: pAddr("dana.cole") });
+  return next;
+}
+const pReview = (state: CloudState, extra: Record<string, string> = {}) => pOp(state, "entra.review.create", { name: "Quarterly admin review", role: "Global Administrator", reviewers: pAddr("dana.cole"), recurrence: "Quarterly", autoApply: "On", noResponse: "Remove access", ...extra });
+function pComplete() {
+  let state = pEmergency(pBase());
+  state = pEligible(state);
+  state = pStanding(state);
+  state = pTom(state);
+  state = pRules(state);
+  state = pTest(state);
+  state = pReview(state);
+  return applyAction(state, { type: "file.save", name: "pim-change-record.txt", content: P_RECORD });
+}
+
+test("A-H15 starts with five permanent Global Administrators and one emergency account", () => {
+  const state = pimProject!.create();
+  assert.deepEqual(pimDone(state), [false, false, false, false, false, false, false, false, false]);
+  const dir = state.directory!;
+  const holders = dir.users.filter((user) => dir.roles![user.id].includes("Global Administrator")).map((user) => user.upn);
+  assert.equal(holders.length, 6);
+  assert.ok(state.files["marcus-note.txt"]);
+});
+
+test("A-H15 a learner completing the project passes every task", () => {
+  assert.deepEqual(pimDone(pComplete()), [true, true, true, true, true, true, true, true, true]);
+});
+
+test("A-H15 state survives a reload", () => {
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(pComplete())));
+  assert.ok(reloaded);
+  assert.deepEqual(pimDone(reloaded!), [true, true, true, true, true, true, true, true, true]);
+});
+
+test("A-H15 the last Global Administrator cannot be removed", () => {
+  const base = pBase();
+  const dropped = pStanding(pTom(base));
+  assert.equal(dropped.directory!.users.filter((user) => dropped.directory!.roles![user.id].includes("Global Administrator")).length, 1);
+  const last = pOp(dropped, "entra.pim.remove", { user: PBG1, role: "Global Administrator", type: "active" });
+  assert.match(last.notifications.at(-1) ?? "", /without a permanent Global Administrator/);
+  assert.equal(last.directory!.roles![last.directory!.users.find((user) => user.upn === PBG1)!.id].length, 1);
+});
+
+test("A-H15 mistakes do not pass", () => {
+  // Making people eligible but leaving the permanent assignment keeps standing access.
+  const stillStanding = pTom(pEligible(pEmergency(pBase())));
+  assert.equal(pimDone(stillStanding)[2], true);
+  assert.equal(pimDone(stillStanding)[3], false);
+  // Removing access without making Marcus and Leah eligible leaves them unable to work.
+  assert.equal(pimDone(pStanding(pEmergency(pBase())))[2], false);
+  // The contractor still enabled fails, even with no role.
+  const enabled = pOp(pimProject!.create(), "entra.pim.remove", { user: pAddr("tom.eze"), role: "Global Administrator", type: "active" });
+  assert.equal(pimDone(enabled)[4], false);
+  // Giving Anita and Sam an eligible Global Administrator is not least privilege.
+  const wide = pOp(pOp(pBase(), "entra.pim.assign", { user: pAddr("anita.rao"), role: "Global Administrator", type: "Eligible" }), "entra.pim.assign", { user: pAddr("sam.ortiz"), role: "Global Administrator", type: "Eligible" });
+  assert.equal(pimDone(wide)[2], false);
+  // The longest duration, no ticket, or an eligible approver fails the rules.
+  assert.equal(pimDone(pRules(pBase(), { maxHours: "24" }))[5], false);
+  assert.equal(pimDone(pRules(pBase(), { ticket: "Off" }))[5], false);
+  assert.equal(pimDone(pRules(pBase(), { justification: "Off" }))[5], false);
+  assert.equal(pimDone(pRules(pBase(), { approvers: `${pAddr("dana.cole")}, ${pAddr("marcus.webb")}` }))[5], false);
+  assert.equal(pimDone(pRules(pBase(), { approvers: pAddr("dana.cole") }))[5], false);
+  // Requiring approval for Helpdesk Administrator as well pushes admins to work around PIM.
+  const everywhere = pOp(pRules(pBase()), "entra.pim.settings", { role: "Helpdesk Administrator", approval: "On", approvers: pAddr("dana.cole") });
+  assert.equal(pimDone(everywhere)[5], false);
+  // Reviewing yourself, auto apply off or keeping access on no response fail the review task.
+  assert.equal(pimDone(pReview(pBase(), { reviewers: pAddr("marcus.webb") }))[7], false);
+  assert.equal(pimDone(pReview(pBase(), { autoApply: "Off" }))[7], false);
+  assert.equal(pimDone(pReview(pBase(), { noResponse: "Keep access" }))[7], false);
+  assert.equal(pimDone(pReview(pBase(), { recurrence: "Annual" }))[7], false);
+  // Emergency accounts left on a phone number fail.
+  const phone = run(pBase(), "bash", "az login", `az ad user create --display-name "Emergency Admin 02" --user-principal-name ${PBG2} --password "LongRandom#Pass2026x"`);
+  assert.equal(pimDone(pOp(phone, "entra.pim.assign", { user: PBG2, role: "Global Administrator", type: "Active (permanent)" }))[1], false);
+  // A record with no emergency account line or review line does not pass.
+  const thin = applyAction(pComplete(), { type: "file.save", name: "pim-change-record.txt", content: "Moved everyone to eligible and activate when needed. Approval is required, 2 hours.\n" });
+  assert.equal(pimDone(thin)[8], false);
+});
+
+test("A-H15 activation follows the role settings", () => {
+  let state = pRules(pEligible(pEmergency(pBase())));
+  const noReason = pOp(state, "entra.pim.activate", { user: pAddr("marcus.webb"), role: "Global Administrator", ticket: "INC-1" });
+  assert.match(noReason.notifications.at(-1) ?? "", /justification/);
+  const noTicket = pOp(state, "entra.pim.activate", { user: pAddr("marcus.webb"), role: "Global Administrator", justification: "fix" });
+  assert.match(noTicket.notifications.at(-1) ?? "", /ticket/);
+  const tooLong = pOp(state, "entra.pim.activate", { user: pAddr("marcus.webb"), role: "Global Administrator", justification: "fix", ticket: "INC-1", hours: "8" });
+  assert.match(tooLong.notifications.at(-1) ?? "", /longer than the 2 hours/);
+  const notEligible = pOp(state, "entra.pim.activate", { user: pAddr("sam.ortiz"), role: "Global Administrator", justification: "fix", ticket: "INC-1" });
+  assert.match(notEligible.notifications.at(-1) ?? "", /not eligible/);
+  state = pOp(state, "entra.pim.activate", { user: pAddr("marcus.webb"), role: "Global Administrator", justification: "fix", ticket: "INC-1", hours: "1" });
+  assert.equal(state.directory!.pim!.activations[0].status, "pendingApproval");
+  const self = pOp(state, "entra.pim.approve", { request: "act-1", approver: pAddr("marcus.webb") });
+  assert.match(self.notifications.at(-1) ?? "", /not an approver/);
+  const wrong = pOp(state, "entra.pim.approve", { request: "act-1", approver: pAddr("sam.ortiz") });
+  assert.match(wrong.notifications.at(-1) ?? "", /not an approver/);
+  const approved = pOp(state, "entra.pim.approve", { request: "act-1", approver: pAddr("priya.shah") });
+  assert.equal(approved.directory!.pim!.activations[0].status, "active");
+  const ended = pOp(approved, "entra.pim.end", { request: "act-1" });
+  assert.equal(ended.directory!.pim!.activations.length, 0);
+  const nobody = pOp(pBase(), "entra.pim.settings", { role: "Global Administrator", approval: "On" });
+  assert.match(nobody.notifications.at(-1) ?? "", /at least one approver/);
+  const range = pOp(pBase(), "entra.pim.settings", { role: "Global Administrator", maxHours: "30" });
+  assert.match(range.notifications.at(-1) ?? "", /between 0.5 and 24/);
+});
+
+test("A-H15 the Graph cmdlets list, assign and activate roles", () => {
+  const scoped = run(pimProject!.create(), "powershell", "Get-MgRoleManagementDirectoryRoleEligibilityScheduleInstance -All");
+  assert.equal(last(scoped).ok, false);
+  assert.match(last(scoped).output, /Authentication needed/);
+  let state = run(pimProject!.create(), "powershell", 'Connect-MgGraph -Scopes "User.Read.All"', "Get-MgRoleManagementDirectoryRoleAssignmentScheduleInstance -All");
+  assert.match(last(state).output, /RoleManagement/);
+  state = pBase();
+  state = run(state, "powershell", "Get-MgRoleManagementDirectoryRoleAssignmentScheduleInstance -All");
+  assert.equal(last(state).ok, true);
+  assert.match(last(state).output, /marcus.webb@contoso.com/);
+  assert.match(last(state).output, /Assigned/);
+  state = run(state, "powershell", `Get-MgRoleManagementDirectoryRoleDefinition -Filter "displayName eq 'Global Administrator'"`);
+  assert.match(last(state).output, /62e90394-69f5-4237-9190-012177145e10/);
+  state = run(state, "powershell", `New-MgRoleManagementDirectoryRoleEligibilityScheduleRequest -Action adminAssign -PrincipalId ${pAddr("marcus.webb")} -RoleDefinitionId 62e90394-69f5-4237-9190-012177145e10 -DirectoryScopeId "/"`);
+  assert.equal(last(state).ok, true);
+  state = run(state, "powershell", "Get-MgRoleManagementDirectoryRoleEligibilityScheduleInstance -All");
+  assert.match(last(state).output, /marcus.webb@contoso.com/);
+  state = run(state, "powershell", `New-MgRoleManagementDirectoryRoleAssignmentScheduleRequest -Action selfActivate -PrincipalId ${pAddr("marcus.webb")} -RoleDefinitionId 62e90394-69f5-4237-9190-012177145e10 -Justification "INC-1 fix"`);
+  assert.equal(last(state).ok, true);
+  assert.match(last(run(state, "powershell", "Get-MgRoleManagementDirectoryRoleAssignmentScheduleInstance -All")).output, /Activated/);
+  state = run(state, "powershell", `New-MgRoleManagementDirectoryRoleAssignmentScheduleRequest -Action adminRemove -PrincipalId ${pAddr("tom.eze")} -RoleDefinitionId 62e90394-69f5-4237-9190-012177145e10`);
+  assert.equal(last(state).ok, true);
+  state = run(state, "powershell", `New-MgRoleManagementDirectoryRoleAssignmentScheduleRequest -Action wrong -PrincipalId ${pAddr("tom.eze")} -RoleDefinitionId 62e90394-69f5-4237-9190-012177145e10`);
+  assert.equal(last(state).ok, false);
+});
+
+test("A-H15 the other projects have no PIM state", () => {
+  assert.equal(mfa!.create().directory!.pim, undefined);
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);

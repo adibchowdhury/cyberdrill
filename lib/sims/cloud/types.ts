@@ -128,6 +128,14 @@ export type CaPolicy = {
 /** One sign-in in the log. `proof` is what the person actually did at that sign-in. */
 export type DirSignIn = { id: string; time: string; upn: string; app: string; clientApp: string; legacy: boolean; interactive: boolean; proof: "password" | "mfa" | "phishingResistant" };
 
+/** Activation rules for one directory role in Privileged Identity Management. */
+export type PimSettings = { maxHours: number; justification: boolean; ticket: boolean; mfa: boolean; approval: boolean; /** User object IDs. */ approvers: string[] };
+/** One request to activate an eligible role. */
+export type PimActivation = { id: string; userId: string; role: string; justification: string; ticket: string; hours: number; status: "pendingApproval" | "active"; approvedBy: string };
+export type AccessReview = { id: string; name: string; role: string; reviewers: string[]; recurrence: "weekly" | "monthly" | "quarterly" | "annual"; autoApply: boolean; noResponse: "remove" | "keep" };
+/** Privileged Identity Management: eligible assignments (by user ID), role settings, activations and access reviews. Permanent active roles stay in `Directory.roles`. */
+export type PimState = { eligible: Record<string, string[]>; settings: Record<string, PimSettings>; activations: PimActivation[]; reviews: AccessReview[] };
+
 /** The Entra ID tenant: users, groups, license plans and domains. Absent in projects that do not use it. */
 export type Directory = {
   seq: number;
@@ -144,6 +152,7 @@ export type Directory = {
   methods?: Record<string, AuthMethod[]>;
   caPolicies?: CaPolicy[];
   signIns?: DirSignIn[];
+  pim?: PimState;
 };
 
 /** One statement of an IAM policy document. */
