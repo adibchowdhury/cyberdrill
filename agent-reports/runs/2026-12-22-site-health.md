@@ -31,3 +31,10 @@ health: amber - main CI green, but the live site could not be checked (this run'
 - Rebuild item N-H23 (Network module 23, Connect a Small Branch with Static Routes): PR #1404. Added administrative distance to static routes, floating routes, show ip route static and show ip route <address>, a new builder project with tests, and removed its scenario lab.
 - Only one item taken this run (time spent on the engine change); the next open item in my list is N-H26.
 - Rebuild mode replaces the usual security checks, so npm audit and alerts were not run today.
+
+# [site-health] 2026-12-22 did work
+started: 2026-12-22T03:56:09Z
+finished: 2026-12-22T04:07:32Z
+health: green. main shows no failed checks; the rebuild replaces the live-site checks, so the live site was not visited this run.
+- N-H26 Network module 26 (Advanced OSPF): PR #1420, branch agent/site-health/sprint-N-H26. Hands-on OSPF areas project; added area types, area range, authentication, redistribute static and show ip ospf database to the network builder.
+- Nothing went wrong. Not modelled: HMAC-SHA key chains, summary-address, virtual links (listed in the PR).
