@@ -1,6 +1,6 @@
-# [network-sim] run 2026-12-21 23:06 UTC
+# [network-sim] run 2026-12-22 00:06 UTC
 
-Rebuild item N-H7 (Module 7, Plan IPv6 for a Branch Office) as #1346. I added IPv6 to the network builder: addresses, ipv6 unicast-routing, Router Advertisements and SLAAC on the PCs, IPv6 ping and tracert, and the show ipv6 commands. The learner configures the router and proves it with pings, including a link-local ping with its zone. The scenario lab was removed. Lint, test:sims, test:sim, test:diagrams and build pass. I did not check the canvas in a browser, because project pages need sign-in. Main's CI was red because of a diagram label; two fix pull requests (#1341, #1328) were already open. One item this run: the next ones (N-H17 onwards) need more simulator work than fits in the rest of the run.
+Rebuild item N-H19 (Module 19, Stop a Network Meltdown) as #1358. I added spanning tree to the network builder: root election per VLAN, port roles, Rapid PVST+, PortFast, BPDU Guard (err-disabled ports), Root Guard, and loops that become broadcast storms, with the show commands. The learner finds the storm, restores spanning tree, sets the root, protects the edge and proves the office reaches the file server. The scenario lab was removed. Lint, test:sims, test:sim, test:diagrams and build pass. I did not check the canvas in a browser. One item this run: the new spanning tree model took the run.
 
 ## For the owner
 Nothing.
