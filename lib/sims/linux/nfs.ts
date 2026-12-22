@@ -1,6 +1,7 @@
 import { CLOCK, resolve } from "./fs";
 import type { Ctx, Result } from "./commands";
 import { procsOf, spawn } from "./procs";
+import { inputs } from "./text";
 import type { MachineState, NfsMount, NfsState } from "./types";
 
 /**
@@ -240,32 +241,68 @@ function runPing(args: string[]): Result {
   return ok(lines.join("\n") + "\n");
 }
 
-const AWK_HELP = "awk: this simulator reads standard input and supports a program like '$2 ~ /D/', '{print $1, $4}' or both together\n";
+const AWK_HELP = "awk: this simulator reads standard input or files and supports a program like '$2 ~ /D/', '$3 == 0 {print $1}', '{print $1, $4}' or both together, with -F SEP\n";
 
 function runAwk(ctx: Ctx, args: string[]): Result {
-  const program = args.find((a) => !a.startsWith("-"));
+  // Options: -F SEP or -FSEP. The first other word is the program; any words after it are files (or standard input when there are none).
+  let separator: string | null = null;
+  const rest: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === "-F") separator = args[(i += 1)] ?? "";
+    else if (arg.startsWith("-F")) separator = arg.slice(2);
+    else rest.push(arg);
+  }
+  const program = rest[0];
   if (program === undefined) return fail("usage: awk [POSIX or GNU style options] -f progfile [--] file ...\n", 2);
-  if (ctx.stdin === null) return fail(AWK_HELP, 2);
-  const match = /^\s*(?:\$(\d+)\s*~\s*\/(.*?)\/)?\s*(?:\{\s*print\s*([^}]*)\})?\s*$/.exec(program);
-  if (!match || (match[1] === undefined && match[3] === undefined)) return fail(AWK_HELP, 2);
+  const files = rest.slice(1);
+  if (ctx.stdin === null && !files.length) return fail(AWK_HELP, 2);
+  const match = /^\s*(?:\$(\d+)\s*(==|!=|>=|<=|>|<|!~|~)\s*(?:\/(.*?)\/|"([^"]*)"|(-?\d+(?:\.\d+)?))\s*)?(?:\{\s*print\s*([^}]*)\})?\s*$/.exec(program);
+  if (!match || (match[1] === undefined && match[6] === undefined)) return fail(AWK_HELP, 2);
+  const [, column, op, regexText, quoted, number, printed] = match;
   let pattern: RegExp | null = null;
-  if (match[2] !== undefined) {
+  if (regexText !== undefined) {
     try {
-      pattern = new RegExp(match[2]);
+      pattern = new RegExp(regexText);
     } catch {
-      return fail(`awk: ${match[2]}: invalid regular expression\n`, 2);
+      return fail(`awk: ${regexText}: invalid regular expression\n`, 2);
     }
   }
-  const columns = match[3]?.split(",").map((c) => c.trim()).filter(Boolean);
+  const columns = printed?.split(",").map((c) => c.trim()).filter(Boolean);
   if (columns?.some((c) => !/^\$\d+$/.test(c))) return fail(AWK_HELP, 2);
+  const split = (line: string) => (separator === null || separator === " " ? line.trim().split(/\s+/) : separator.length === 1 ? line.split(separator) : line.split(new RegExp(separator)));
+  const selected = (field: string) => {
+    if (op === undefined) return true;
+    if (pattern) return op === "!~" ? !pattern.test(field) : pattern.test(field);
+    const wanted = quoted ?? number ?? "";
+    const numeric = number !== undefined && field.trim() !== "" && !Number.isNaN(Number(field));
+    const left = numeric ? Number(field) : field;
+    const right = numeric ? Number(wanted) : wanted;
+    switch (op) {
+      case "==": return left === right;
+      case "!=": return left !== right;
+      case ">": return left > right;
+      case "<": return left < right;
+      case ">=": return left >= right;
+      case "<=": return left <= right;
+      default: return false;
+    }
+  };
+  let text = ctx.stdin ?? "";
+  let err = "";
+  if (files.length) {
+    const read = inputs(ctx.state, "awk", files, ctx.stdin);
+    text = read.items.map((i) => i.text).join("");
+    err = read.err.replace(/^awk: (.*): No such file or directory$/gm, "awk: fatal: cannot open file `$1' for reading: No such file or directory");
+  }
   let out = "";
-  for (const line of ctx.stdin.split("\n")) {
+  for (const line of text.split("\n")) {
     if (!line.trim()) continue;
-    const fields = line.trim().split(/\s+/);
-    if (pattern && !pattern.test(fields[Number(match[1]) - 1] ?? "")) continue;
+    const fields = split(line);
+    if (column !== undefined && !selected(fields[Number(column) - 1] ?? "")) continue;
     out += columns?.length ? columns.map((c) => (c === "$0" ? line : (fields[Number(c.slice(1)) - 1] ?? ""))).join(" ") + "\n" : line + "\n";
   }
-  return ok(out);
+  return { out, err, code: err ? 2 : 0 };
 }
 
 /** Runs one of the NFS commands, or returns null when `umount` was not about an NFS mount. */
