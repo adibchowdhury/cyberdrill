@@ -3,6 +3,7 @@ import type { CommandResult } from "./az";
 import { USER_NAME } from "./data";
 import { GRAPH_CMDLETS, runGraphCmdlet } from "./entra";
 import { CA_CMDLETS, runCaCmdlet } from "./entra-ca";
+import { RISK_CMDLETS, runRiskCmdlet } from "./entra-risk";
 import { renderTable } from "./format";
 import { canonicalColumn, normalizeCommand, splitOutsideQuotes, tokenize } from "./shell";
 import type { CloudState, ExportRecord } from "./types";
@@ -11,7 +12,7 @@ type Row = Record<string, string>;
 /** What flows along the pipeline: objects, and whether Format-Table already turned them into display objects. */
 type Stream = { rows: Row[]; formatted: boolean; order: string[]; /** Columns shown by default, as the real cmdlet shows them. Select-Object and Format-Table replace it. */ defaultColumns?: string[] };
 
-const COMMANDS = ["Connect-AzAccount", "Get-AzSubscription", "Get-AzContext", "Set-AzContext", "Get-AzResourceGroup", "Get-AzResource", "Get-AzVM", "Update-AzTag", "New-AzResourceLock", "Get-AzResourceLock", "Remove-AzResourceLock", "Select-Object", "Sort-Object", "Where-Object", "Format-Table", "Export-Csv", "Get-Content", "Get-ChildItem", ...GRAPH_CMDLETS, ...CA_CMDLETS];
+const COMMANDS = ["Connect-AzAccount", "Get-AzSubscription", "Get-AzContext", "Set-AzContext", "Get-AzResourceGroup", "Get-AzResource", "Get-AzVM", "Update-AzTag", "New-AzResourceLock", "Get-AzResourceLock", "Remove-AzResourceLock", "Select-Object", "Sort-Object", "Where-Object", "Format-Table", "Export-Csv", "Get-Content", "Get-ChildItem", ...GRAPH_CMDLETS, ...CA_CMDLETS, ...RISK_CMDLETS];
 
 function fail(state: CloudState, message: string): CommandResult {
   return { state, output: message, ok: false };
@@ -100,6 +101,14 @@ export function runPowerShell(state: CloudState, line: string): CommandResult {
     if (CA_CMDLETS.includes(cmdlet)) {
       if (position > 0) return fail(state, `${cmdlet}: The input object cannot be bound to any parameters for the command either because the command does not take pipeline input.`);
       const result = runCaCmdlet(next, cmdlet, named, positional);
+      if (result.error) return fail(state, result.error);
+      next = result.state;
+      stream = result.rows ? { rows: result.rows, formatted: false, order: [], defaultColumns: result.defaultColumns } : null;
+      continue;
+    }
+    if (RISK_CMDLETS.includes(cmdlet)) {
+      if (position > 0) return fail(state, `${cmdlet}: The input object cannot be bound to any parameters for the command either because the command does not take pipeline input.`);
+      const result = runRiskCmdlet(next, cmdlet, named, positional);
       if (result.error) return fail(state, result.error);
       next = result.state;
       stream = result.rows ? { rows: result.rows, formatted: false, order: [], defaultColumns: result.defaultColumns } : null;

@@ -1266,4 +1266,96 @@ test("A-H13 the other projects have no policies", () => {
   assert.equal(starters!.create().directory!.caPolicies, undefined);
 });
 
+// ---------- A-H17 Investigate a Suspicious Sign-In ----------
+const siProject = findCloudProject("cloud-administration", "identity-and-access", "identity-governance-and-monitoring", "investigate-a-suspicious-sign-in");
+assert.ok(siProject, "module 17 project registered");
+const siDone = (state: CloudState) => siProject!.tasks.map((task) => task.check(state));
+const sOp = (state: CloudState, op: string, params: Record<string, string>) => applyAction(state, { type: "portal.op", op, params: { ...params, subscription: "" } });
+const S_NOTE = "Incident note INC-3017.\nFlagged sign-in 09:40 UTC from Romania (203.0.113.9) on a Linux device, after two failed MFA attempts (50074); Dana normally signs in from Chicago on Windows.\nThe audit log shows a new phone method and consent to MailSync Pro created from the same address.\nDecision: confirmed compromised, Dana was in the office.\nActions: password reset, sessions revoked, attacker phone method removed.\n";
+const sBase = () => run(siProject!.create(), "powershell", 'Connect-MgGraph -Scopes "IdentityRiskyUser.ReadWrite.All","AuditLog.Read.All","User.ReadWrite.All","User.RevokeSessions.All","UserAuthenticationMethod.ReadWrite.All"');
+const sLook = (state: CloudState) => run(state, "powershell", "Get-MgRiskyUser", "Get-MgAuditLogSignIn -Filter \"userPrincipalName eq 'dana@contoso.com'\"", "Get-MgAuditLogDirectoryAudit");
+function sContain(state: CloudState) {
+  const dana = state.directory!.users.find((user) => user.upn === "dana@contoso.com")!.id;
+  return run(state, "powershell", `Confirm-MgRiskyUserCompromised -UserIds ${dana}`, `Update-MgUser -UserId dana@contoso.com -PasswordProfile @{ Password = 'Tr1cky#Pass2026x'; ForceChangePasswordNextSignIn = $true }`, "Revoke-MgUserSignInSession -UserId dana@contoso.com", `Remove-MgUserAuthenticationPhoneMethod -UserId dana@contoso.com -PhoneAuthenticationMethodId 2b7d4c10-5a2e-4f3b-9c61-8e0d3a7f21c1`);
+}
+const sComplete = () => applyAction(sContain(sLook(sBase())), { type: "file.save", name: "incident-note.txt", content: S_NOTE });
+
+test("A-H17 starts with a flagged account and nothing done", () => {
+  const state = siProject!.create();
+  assert.deepEqual(siDone(state), [false, false, false, false, false, false, false]);
+  assert.equal(state.directory!.security!.risk[state.directory!.users[0].id].state, "atRisk");
+  assert.ok(state.files["nina-alert.txt"]);
+});
+
+test("A-H17 a learner completing the project passes every task", () => {
+  const state = sComplete();
+  assert.deepEqual(siDone(state), [true, true, true, true, true, true, true]);
+  assert.equal(state.history.every((entry) => entry.ok), true);
+});
+
+test("A-H17 state survives a reload", () => {
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(sComplete())));
+  assert.ok(reloaded);
+  assert.deepEqual(siDone(reloaded!), [true, true, true, true, true, true, true]);
+});
+
+test("A-H17 the sign-in and audit logs show the evidence", () => {
+  const state = sLook(sBase());
+  const outputs = state.history.map((entry) => entry.output).join("\n");
+  assert.match(outputs, /203\.0\.113\.9/);
+  assert.match(outputs, /RO/);
+  assert.match(outputs, /50074/);
+  assert.match(outputs, /User registered security info/);
+  assert.match(outputs, /Consent to application/);
+  assert.match(outputs, /atypicalTravel/);
+  const onlyOmar = run(sBase(), "powershell", "Get-MgAuditLogSignIn -Filter \"userPrincipalName eq 'omar.reed@contoso.com'\"");
+  assert.doesNotMatch(last(onlyOmar).output, /dana@contoso.com/);
+});
+
+test("A-H17 mistakes do not pass", () => {
+  // Confirming Dana safe, or dismissing, is the wrong decision.
+  const dana = sBase().directory!.users.find((user) => user.upn === "dana@contoso.com")!.id;
+  for (const verdict of ["Safe", "Dismiss"]) assert.equal(siDone(sOp(sBase(), "entra.risk.confirm", { user: dana, verdict }))[2], false);
+  // Touching Omar's low-risk alert fails the decision task even when Dana is confirmed.
+  const omar = sBase().directory!.users.find((user) => user.upn === "omar.reed@contoso.com")!.id;
+  assert.equal(siDone(sOp(sContain(sBase()), "entra.user.revoke", { user: omar }))[2], false);
+  assert.equal(siDone(sOp(sContain(sBase()), "entra.risk.confirm", { user: omar, verdict: "Compromised" }))[2], false);
+  // A password reset without revoking sessions leaves the stolen token working.
+  const resetOnly = sOp(sBase(), "entra.user.update", { id: dana, password: "Tr1cky#Pass2026x" });
+  assert.equal(siDone(resetOnly)[3], true);
+  assert.equal(siDone(resetOnly)[4], false);
+  // Removing the phone method leaves her own Authenticator; there is no way to remove the Authenticator in the sim, and without the removal the task fails.
+  assert.equal(siDone(sBase())[5], false);
+  // Skipping the logs leaves the look and audit tasks open.
+  assert.deepEqual(siDone(sContain(sBase())).slice(0, 2), [false, false]);
+  // A note without the evidence or the decision does not pass.
+  const thin = applyAction(sComplete(), { type: "file.save", name: "incident-note.txt", content: "Closed the alert. Password reset and sessions revoked.\n" });
+  assert.equal(siDone(thin)[6], false);
+  const undecided = applyAction(sComplete(), { type: "file.save", name: "incident-note.txt", content: S_NOTE.replace(/compromised/g, "suspicious") });
+  assert.equal(siDone(undecided)[6], false);
+});
+
+test("A-H17 operations validate their input", () => {
+  const unknown = sOp(sBase(), "entra.risk.confirm", { user: "nobody@contoso.com", verdict: "Safe" });
+  assert.match(unknown.notifications.at(-1) ?? "", /was not found/);
+  const nina = sOp(sBase(), "entra.risk.confirm", { user: "nina.haas@contoso.com", verdict: "Safe" });
+  assert.match(nina.notifications.at(-1) ?? "", /not a risky user/);
+  const weak = sOp(sBase(), "entra.user.update", { id: "dana@contoso.com", password: "abc" });
+  assert.match(weak.notifications.at(-1) ?? "", /complexity/);
+  const twice = sOp(sOp(sBase(), "entra.phone.remove", { user: "dana@contoso.com" }), "entra.phone.remove", { user: "dana@contoso.com" });
+  assert.match(twice.notifications.at(-1) ?? "", /no phone number/);
+  const scoped = run(siProject!.create(), "powershell", 'Connect-MgGraph -Scopes "User.Read.All"', "Get-MgRiskyUser");
+  assert.equal(last(scoped).ok, false);
+  assert.match(last(scoped).output, /IdentityRiskyUser/);
+  const audit = run(sBase(), "powershell", "Get-MgAuditLogDirectoryAudit -Filter \"category eq 'ApplicationManagement'\"");
+  assert.match(last(audit).output, /Consent to application/);
+  assert.doesNotMatch(last(audit).output, /Reset password/);
+  const after = sContain(sBase());
+  assert.ok(after.directory!.security!.audit.some((event) => event.activity === "Revoke all refresh tokens for user"));
+});
+
+test("A-H17 the other projects have no security state", () => {
+  assert.equal(mfa!.create().directory!.security, undefined);
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);

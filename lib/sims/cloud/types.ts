@@ -93,6 +93,8 @@ export type DirUser = {
   accountEnabled: boolean;
   forceChange: boolean;
   created: string;
+  /** True once an administrator has set a new password. */
+  passwordReset?: boolean;
 };
 export type DirGroup = {
   id: string;
@@ -126,7 +128,12 @@ export type CaPolicy = {
   wasReportOnly: boolean;
 };
 /** One sign-in in the log. `proof` is what the person actually did at that sign-in. */
-export type DirSignIn = { id: string; time: string; upn: string; app: string; clientApp: string; legacy: boolean; interactive: boolean; proof: "password" | "mfa" | "phishingResistant" };
+export type DirSignIn = { id: string; time: string; upn: string; app: string; clientApp: string; legacy: boolean; interactive: boolean; proof: "password" | "mfa" | "phishingResistant"; ip?: string; country?: string; device?: string; /** 0 is success, 50074 means MFA was required and not completed. */ errorCode?: number };
+
+export type AuditEvent = { id: string; time: string; category: string; activity: string; by: string; target: string; result: "success" | "failure"; detail: string };
+export type RiskState = "atRisk" | "confirmedCompromised" | "confirmedSafe" | "dismissed";
+/** Identity Protection and the directory audit log. `risk` is by user object ID. */
+export type SecurityState = { risk: Record<string, { level: "low" | "medium" | "high"; state: RiskState; detection: string }>; audit: AuditEvent[]; /** User IDs whose sign-in sessions were revoked. */ revoked: string[] };
 
 /** The Entra ID tenant: users, groups, license plans and domains. Absent in projects that do not use it. */
 export type Directory = {
@@ -144,6 +151,7 @@ export type Directory = {
   methods?: Record<string, AuthMethod[]>;
   caPolicies?: CaPolicy[];
   signIns?: DirSignIn[];
+  security?: SecurityState;
 };
 
 /** One statement of an IAM policy document. */

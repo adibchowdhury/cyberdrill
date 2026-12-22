@@ -170,6 +170,7 @@ function updateUser(state: CloudState, p: Params): OpResult {
     usageLocation: location ? location.toUpperCase() : user.usageLocation,
     accountEnabled: p.accountEnabled !== undefined ? truthy(p.accountEnabled, true) : user.accountEnabled,
     forceChange: p.forceChange !== undefined ? truthy(p.forceChange, false) : p.password ? false : user.forceChange,
+    passwordReset: p.password ? true : user.passwordReset,
   };
   const next = withDir(state, { ...dir, users: dir.users.map((item) => (item === user ? updated : item)) });
   return ok(next, `User ${updated.displayName} updated.`, { user: userJson(updated) });
@@ -519,6 +520,8 @@ export function runGraphCmdlet(state: CloudState, cmdlet: string, named: Map<str
         usageLocation: named.get("usagelocation") ?? "",
         accountEnabled: named.get("accountenabled") ?? "",
         displayName: named.get("displayname") ?? "",
+        password: tableValues(table).password ?? "",
+        forceChange: tableValues(table).forcechangepasswordnextsignin ?? "",
       }));
       if (!result.ok) return bad(result.error.replace(/^ERROR: /, "Update-MgUser: "));
       return { state: result.state };

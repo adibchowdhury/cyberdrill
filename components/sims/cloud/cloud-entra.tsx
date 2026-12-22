@@ -3,12 +3,13 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { SKU_E3, dirOf, licenseErrorText, licenseReport } from "@/lib/sims/cloud/entra";
+import { RISK_LABEL, securityOf } from "@/lib/sims/cloud/entra-risk";
 import { ADMIN_ROLES, CA_GRANT_LABEL, CA_STATE_LABEL, METHOD_LABEL, lockedOutBy, methodsOf, rolesOf, signInRows } from "@/lib/sims/cloud/entra-ca";
 import type { CloudAction, CloudState, DirGroup, DirUser } from "@/lib/sims/cloud/types";
 import { OpForm, button, td, th } from "./cloud-services";
 
 type Dispatch = (action: CloudAction) => void;
-type Tab = "users" | "groups" | "licenses" | "domains" | "policies" | "methods" | "signins";
+type Tab = "users" | "groups" | "licenses" | "domains" | "policies" | "methods" | "signins" | "risky" | "audit";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "users", label: "Users" },
@@ -21,6 +22,11 @@ const SECURITY_TABS: { id: Tab; label: string }[] = [
   { id: "policies", label: "Conditional Access" },
   { id: "methods", label: "Authentication methods" },
   { id: "signins", label: "Sign-in logs" },
+];
+
+const RISK_TABS: { id: Tab; label: string }[] = [
+  { id: "risky", label: "Risky users" },
+  { id: "audit", label: "Audit logs" },
 ];
 
 const LOCATIONS = ["GB", "US", "IE", "DE", "FR", "NL"];
@@ -58,10 +64,13 @@ export function EntraView({ state, dispatch }: { state: CloudState; dispatch: Di
   const nameOf = (id: string) => dir.users.find((user) => user.id === id)?.displayName ?? id;
   const sub = state.cli.subscriptionId;
   const hasSecurity = Boolean(dir.caPolicies);
-  const tabs = hasSecurity ? [...TABS, ...SECURITY_TABS] : TABS;
+  const hasRisk = Boolean(dir.security);
+  const tabs = [...TABS, ...(hasSecurity ? SECURITY_TABS : []), ...(hasRisk ? RISK_TABS : [])];
   const [creatingPolicy, setCreatingPolicy] = useState(false);
   const [excluding, setExcluding] = useState<string | null>(null);
   const policies = dir.caPolicies ?? [];
+  const [resetting, setResetting] = useState<string | null>(null);
+  const security = securityOf(dir);
 
   function licenseCell(user: DirUser) {
     const have = report.licensed[user.id] ?? [];
@@ -315,15 +324,77 @@ export function EntraView({ state, dispatch }: { state: CloudState; dispatch: Di
       {tab === "signins" && hasSecurity ? (
         <div role="tabpanel" aria-label="Sign-in logs">
           <p className="mt-3 text-sm text-[#323130]">Each sign-in with the result of every policy that applies. Report-only results start with reportOnly.</p>
-          <Table label="Sign-in logs" head={["Time (UTC)", "User", "Application", "Client app", "Signed in with", "Policy results"]}>
+          <Table label="Sign-in logs" head={["Time (UTC)", "User", "Application", "Client app", "IP address", "Country", "Device", "Result", "Signed in with", "Policy results"]}>
             {signInRows(dir).map(({ signIn, applied }) => (
               <tr key={signIn.id}>
                 <td className={td}>{signIn.time}</td>
                 <td className={`${td} break-all`}>{signIn.upn}</td>
                 <td className={td}>{signIn.app}</td>
                 <td className={td}>{signIn.clientApp}</td>
+                <td className={td}>{signIn.ip ?? "—"}</td>
+                <td className={td}>{signIn.country ?? "—"}</td>
+                <td className={td}>{signIn.device ?? "—"}</td>
+                <td className={td}>{signIn.errorCode ? `Failure (${signIn.errorCode})` : "Success"}</td>
                 <td className={td}>{signIn.proof === "password" ? "Password" : signIn.proof === "mfa" ? "Password + MFA" : "Security key"}</td>
                 <td className={td}>{applied.length ? applied.map((item) => `${item.policy.displayName}: ${item.text}`).join("; ") : "No policy applied"}</td>
+              </tr>
+            ))}
+          </Table>
+        </div>
+      ) : null}
+
+      {tab === "risky" && hasRisk ? (
+        <div role="tabpanel" aria-label="Risky users">
+          <p className="mt-3 text-sm text-[#323130]">Identity Protection flags accounts that may be compromised. Check the sign-in and audit logs before you decide.</p>
+          <Table label="Risky users" head={["User", "Risk level", "Risk state", "Detection", "Registered methods", "Actions"]}>
+            {Object.entries(security.risk).map(([id, entry]) => (
+              <tr key={id}>
+                <td className={td}>{nameOf(id)}</td>
+                <td className={td}>{entry.level}</td>
+                <td className={td}>{RISK_LABEL[entry.state]}</td>
+                <td className={td}>{entry.detection}</td>
+                <td className={td}>{methodsOf(dir, dir.users.find((user) => user.id === id)!).map((method) => METHOD_LABEL[method]).join(", ") || "Password only"}</td>
+                <td className={td}>
+                  <div className="flex flex-wrap gap-1">
+                    {(["Compromised", "Safe", "Dismiss"] as const).map((verdict) => (
+                      <button key={verdict} type="button" className={button} aria-label={`${verdict === "Compromised" ? "Confirm compromised" : verdict === "Safe" ? "Confirm safe" : "Dismiss risk"} for ${nameOf(id)}`} onClick={() => dispatch({ type: "portal.op", op: "entra.risk.confirm", params: { user: id, verdict, subscription: "" } })}>
+                        {verdict === "Compromised" ? "Confirm compromised" : verdict === "Safe" ? "Confirm safe" : "Dismiss"}
+                      </button>
+                    ))}
+                    <button type="button" className={button} aria-label={`Reset the password of ${nameOf(id)}`} aria-expanded={resetting === id} onClick={() => setResetting(resetting === id ? null : id)}>
+                      Reset password
+                    </button>
+                    <button type="button" className={button} aria-label={`Revoke the sessions of ${nameOf(id)}`} onClick={() => dispatch({ type: "portal.op", op: "entra.user.revoke", params: { user: id, subscription: "" } })}>
+                      Revoke sessions
+                    </button>
+                    {methodsOf(dir, dir.users.find((user) => user.id === id)!).includes("phone") ? (
+                      <button type="button" className={button} aria-label={`Remove the phone method of ${nameOf(id)}`} onClick={() => dispatch({ type: "portal.op", op: "entra.phone.remove", params: { user: id, subscription: "" } })}>
+                        Remove phone method
+                      </button>
+                    ) : null}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </Table>
+          {resetting ? <OpForm key={resetting} op="entra.user.update" sub={sub} state={state} dispatch={dispatch} fixed={{ id: resetting }} submit="Reset password" onDone={() => setResetting(null)} fields={[{ name: "password", label: "New temporary password", type: "password" }]} /> : null}
+          <p className="mt-2 text-sm text-[#323130]">Sessions revoked for: {security.revoked.length ? security.revoked.map(nameOf).join(", ") : "nobody yet"}.</p>
+        </div>
+      ) : null}
+
+      {tab === "audit" && hasRisk ? (
+        <div role="tabpanel" aria-label="Audit logs">
+          <p className="mt-3 text-sm text-[#323130]">Changes made in the directory: who did what, and when.</p>
+          <Table label="Audit logs" head={["Time (UTC)", "Category", "Activity", "Initiated by", "Target", "Result", "Details"]}>
+            {security.audit.map((event) => (
+              <tr key={event.id}>
+                <td className={td}>{event.time}</td>
+                <td className={td}>{event.category}</td>
+                <td className={td}>{event.activity}</td>
+                <td className={`${td} break-all`}>{event.by}</td>
+                <td className={`${td} break-all`}>{event.target}</td>
+                <td className={td}>{event.result}</td>
+                <td className={td}>{event.detail}</td>
               </tr>
             ))}
           </Table>
