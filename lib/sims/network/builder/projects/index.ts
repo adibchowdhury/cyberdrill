@@ -1,5 +1,6 @@
 import { connectSwitchesAcrossFloors } from "./connect-switches-across-floors";
 import { diagnoseAWebsiteThatWillNotLoad } from "./diagnose-a-website-that-will-not-load";
+import { lockDownTheAccessLayer } from "./lock-down-the-access-layer";
 import { mapHowDataMovesInAnOffice } from "./map-how-data-moves-in-an-office";
 import { planIpv6ForABranchOffice } from "./plan-ipv6-for-a-branch-office";
 import { separateDepartmentsWithVlans } from "./separate-departments-with-vlans";
@@ -8,7 +9,7 @@ import { subnetAGrowingCompany } from "./subnet-a-growing-company";
 import { wireANewOfficeFloor } from "./wire-a-new-office-floor";
 import type { BuilderProject } from "./types";
 
-export const builderProjects: BuilderProject[] = [mapHowDataMovesInAnOffice, subnetAGrowingCompany, wireANewOfficeFloor, separateDepartmentsWithVlans, planIpv6ForABranchOffice, diagnoseAWebsiteThatWillNotLoad, stopANetworkMeltdown, connectSwitchesAcrossFloors];
+export const builderProjects: BuilderProject[] = [mapHowDataMovesInAnOffice, subnetAGrowingCompany, wireANewOfficeFloor, separateDepartmentsWithVlans, planIpv6ForABranchOffice, diagnoseAWebsiteThatWillNotLoad, stopANetworkMeltdown, connectSwitchesAcrossFloors, lockDownTheAccessLayer];
 
 export function findBuilderProject(path: string, module: string, project: string) {
   if (path !== "network-engineering") return null;
