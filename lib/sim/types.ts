@@ -921,6 +921,30 @@ export type FwState = {
   exports: { path: string; atChange: number }[];
 };
 
+// BitLocker on the fleet of laptops the admin manages from the domain controller. Each laptop answers Invoke-Command with
+// its own volume, TPM and key protectors; recovery passwords escrowed to Active Directory are kept in `escrow`.
+export type BlProtector = { id: string; type: "Tpm" | "TpmPin" | "RecoveryPassword"; password?: string };
+export type BlLaptop = {
+  name: string;
+  user: string;
+  tpm: boolean;
+  usedDisk: boolean;
+  status: "FullyDecrypted" | "FullyEncrypted";
+  method: "None" | "XtsAes128" | "XtsAes256";
+  usedSpaceOnly: boolean;
+  protection: "On" | "Off";
+  protectors: BlProtector[];
+  // Set while the laptop sits on the recovery screen: the key ID it shows. It cannot be reached until its current key is typed.
+  recoveryId: string | null;
+};
+export type BlEscrow = { computer: string; id: string; password: string; created: string };
+export type BitlockerState = {
+  laptops: BlLaptop[];
+  escrow: BlEscrow[];
+  vars: Record<string, { kind: "computer" | "computers"; names: string[] }>;
+  next: number;
+};
+
 export type HyperVSwitch = { name: string; type: "External" | "Internal" | "Private"; netAdapter: string | null; allowManagementOS: boolean };
 export type HyperVCheckpoint = { name: string; created: string };
 export type HyperVMachine = {
@@ -1210,6 +1234,7 @@ export type MachineState = {
   cm?: CmState;
   fw?: FwState;
   wsus?: WsusState;
+  bitlocker?: BitlockerState;
   adcs?: AdcsState;
   hybrid?: HybridState;
   acctsec?: AccountSecState;

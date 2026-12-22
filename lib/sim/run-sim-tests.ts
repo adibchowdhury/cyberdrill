@@ -8239,3 +8239,216 @@ test("hybrid identity: the mistakes the lessons warn about do not pass", () => {
   assert.match(run(hyStart(), "ps", `Install-EntraConnect -OU "OU=Nope,DC=harborline,DC=local"`).text, /was not found/);
   assert.match(run(hySteps(hyStart(), [HY_INSTALL]), "ps", "Start-ADSyncSyncCycle").text, /PolicyType/);
 });
+
+// ---- Encrypt Company Laptops (module 54) -------------------------------------------------------------------------
+
+const BL_PROJECT = ["windows-administration", "enterprise-infrastructure", "disk-encryption", "encrypt-company-laptops"] as const;
+const BL_OU = "OU=Laptops,OU=Harborline,DC=harborline,DC=local";
+const BL_FVE = "HKLM\\SOFTWARE\\Policies\\Microsoft\\FVE";
+
+function blSteps(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => run(current, "ps", line).state, state);
+}
+
+function blTasks(state: MachineState) {
+  return Object.fromEntries(findSimProject(...BL_PROJECT)!.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const blStart = () => findSimProject(...BL_PROJECT)!.machine.create();
+const BL_POLICY = [
+  'New-GPO -Name "BitLocker - Laptops"',
+  `Set-GPRegistryValue -Name "BitLocker - Laptops" -Key "${BL_FVE}" -ValueName EncryptionMethodWithXtsOs -Type DWord -Value 7`,
+  `Set-GPRegistryValue -Name "BitLocker - Laptops" -Key "${BL_FVE}" -ValueName EncryptionMethodWithXtsFdv -Type DWord -Value 7`,
+  `Set-GPRegistryValue -Name "BitLocker - Laptops" -Key "${BL_FVE}" -ValueName OSRecovery -Type DWord -Value 1`,
+  `Set-GPRegistryValue -Name "BitLocker - Laptops" -Key "${BL_FVE}" -ValueName OSActiveDirectoryBackup -Type DWord -Value 1`,
+  `Set-GPRegistryValue -Name "BitLocker - Laptops" -Key "${BL_FVE}" -ValueName OSRequireActiveDirectoryBackup -Type DWord -Value 1`,
+  `New-GPLink -Name "BitLocker - Laptops" -Target "${BL_OU}"`,
+];
+const BL_NAMES = ["LAPTOP-017", "LAPTOP-021", "LAPTOP-030", "LAPTOP-044", "LAPTOP-052", "LAPTOP-061"];
+const BL_REFRESH = BL_NAMES.map((name) => `Invoke-GPUpdate -Computer ${name} -Force`);
+const blOn = (name: string, body: string) => `Invoke-Command -ComputerName ${name} -ScriptBlock { ${body} }`;
+const BL_ENABLE = [
+  blOn("LAPTOP-017", "Enable-BitLocker -MountPoint C: -TpmProtector -RecoveryPasswordProtector -SkipHardwareTest"),
+  blOn("LAPTOP-021", "Enable-BitLocker -MountPoint C: -TpmProtector -RecoveryPasswordProtector -SkipHardwareTest"),
+  blOn("LAPTOP-030", '$pin = ConvertTo-SecureString "482915" -AsPlainText -Force; Enable-BitLocker -MountPoint C: -TpmAndPinProtector -Pin $pin -RecoveryPasswordProtector -SkipHardwareTest'),
+];
+const BL_BACKUP_052 = blOn("LAPTOP-052", "$id = (Get-BitLockerVolume -MountPoint C:).KeyProtector | Where-Object KeyProtectorType -eq 'RecoveryPassword' | Select-Object -ExpandProperty KeyProtectorId; Backup-BitLockerKeyProtector -MountPoint C: -KeyProtectorId $id");
+const BL_LOOKUP = '$c = Get-ADComputer -Identity LAPTOP-061';
+const BL_QUERY = "Get-ADObject -Filter 'objectClass -eq \"msFVE-RecoveryInformation\"' -SearchBase $c.DistinguishedName -Properties msFVE-RecoveryPassword";
+const BL_REPLY = "Set-Content C:\\HelpDesk\\reply-to-dana.txt 482394-118932-704517-093841-220550-551672-330022-667139";
+const BL_ROTATE = blOn("LAPTOP-061", "manage-bde -protectors -delete C: -type RecoveryPassword; manage-bde -protectors -add C: -RecoveryPassword");
+const BL_REPORT = `Invoke-Command -ComputerName ${BL_NAMES.join(",")} -ScriptBlock { Get-BitLockerVolume -MountPoint C: } | Select-Object PSComputerName, VolumeStatus, EncryptionMethod, ProtectionStatus | Out-File C:\\Reports\\bitlocker-status.txt`;
+
+test("encrypt company laptops: the project starts with nothing done and an honest fleet", () => {
+  const state = blStart();
+  assert.deepEqual(Object.values(blTasks(state)), [false, false, false, false, false, false]);
+  assert.equal(state.hostname, "HQ-DC01");
+  const status = run(state, "ps", blOn("LAPTOP-017", "Get-BitLockerVolume -MountPoint C:")).text;
+  assert.match(status, /FullyDecrypted/);
+  assert.match(status, /Off/);
+  assert.match(run(state, "ps", blOn("LAPTOP-044", "Get-Tpm")).text, /TpmPresent\s+: False/);
+  assert.match(run(state, "ps", blOn("LAPTOP-052", "manage-bde -status")).text, /XTS-AES 128/);
+  assert.match(run(state, "ps", "Get-Content C:\\HelpDesk\\call-note-dana.txt").text, /A1B2C3D4/);
+  // Dana's laptop is on the recovery screen and does not answer.
+  assert.match(run(state, "ps", blOn("LAPTOP-061", "Get-BitLockerVolume")).text, /Connecting to remote server LAPTOP-061 failed/);
+  // BitLocker cmdlets are not available on the domain controller itself.
+  assert.doesNotMatch(run(state, "ps", "Get-BitLockerVolume").text, /FullyDecrypted/);
+});
+
+test("encrypt company laptops: policy values and the link decide whether the policy counts", () => {
+  assert.equal(blTasks(blSteps(blStart(), BL_POLICY)).policy, true);
+  // Missing the AD requirement.
+  assert.equal(blTasks(blSteps(blStart(), BL_POLICY.filter((line) => !/OSRequireActiveDirectoryBackup/.test(line)))).policy, false);
+  // XTS-AES 128 is not what Priya asked for.
+  assert.equal(blTasks(blSteps(blStart(), BL_POLICY.map((line) => line.replace("EncryptionMethodWithXtsOs -Type DWord -Value 7", "EncryptionMethodWithXtsOs -Type DWord -Value 6")))).policy, false);
+  // Linked to the whole domain, which holds the servers, is not allowed.
+  const wide = blSteps(blStart(), [...BL_POLICY, 'New-GPLink -Name "BitLocker - Laptops" -Target "DC=harborline,DC=local"']);
+  assert.equal(blTasks(wide).policy, false);
+  // Linked only to the Servers OU is wrong too.
+  assert.equal(blTasks(blSteps(blStart(), BL_POLICY.map((line) => line.replace(BL_OU, "OU=Servers,OU=Harborline,DC=harborline,DC=local")))).policy, false);
+});
+
+test("encrypt company laptops: the method comes from the policy the laptop has applied, so the order matters", () => {
+  // Encrypt before the policy is applied: the default is XTS-AES 128, which the policy rule then refuses to change.
+  const early = blSteps(blStart(), [...BL_POLICY, ...BL_ENABLE]);
+  assert.match(run(early, "ps", blOn("LAPTOP-021", "Get-BitLockerVolume -MountPoint C: | Format-List EncryptionMethod")).text, /XtsAes128/);
+  assert.equal(blTasks(early).encrypt, false);
+  assert.match(run(early, "ps", blOn("LAPTOP-021", "Enable-BitLocker -MountPoint C: -TpmProtector")).text, /already encrypted/);
+  // Decrypting and encrypting again after the refresh fixes it.
+  const redo = blSteps(early, [...BL_REFRESH, ...BL_NAMES.slice(0, 3).map((name) => blOn(name, "Disable-BitLocker -MountPoint C:")), ...BL_ENABLE]);
+  assert.equal(blTasks(redo).encrypt, true);
+  assert.match(run(redo, "ps", blOn("LAPTOP-021", "manage-bde -status")).text, /XTS-AES 256/);
+  // With the policy applied first, a different method is refused.
+  const applied = blSteps(blStart(), [...BL_POLICY, ...BL_REFRESH]);
+  assert.match(run(applied, "ps", blOn("LAPTOP-021", "Enable-BitLocker -MountPoint C: -EncryptionMethod XtsAes128 -TpmProtector -RecoveryPasswordProtector")).text, /conflicts with the Group Policy/);
+  // The policy requires the recovery password, so a TPM-only start is refused.
+  assert.match(run(applied, "ps", blOn("LAPTOP-021", "Enable-BitLocker -MountPoint C: -TpmProtector")).text, /requires the recovery information to be saved/);
+  // A laptop with a policy linked but never refreshed has not applied it.
+  assert.equal(blTasks(blSteps(blStart(), [...BL_POLICY, BL_ENABLE[0]])).encrypt, false);
+});
+
+test("encrypt company laptops: used-space-only, a missing recovery password and a missing TPM do not pass", () => {
+  const applied = blSteps(blStart(), [...BL_POLICY, ...BL_REFRESH]);
+  const usedOnly = blSteps(applied, [BL_ENABLE[0].replace("-SkipHardwareTest", "-UsedSpaceOnly -SkipHardwareTest"), BL_ENABLE[1], BL_ENABLE[2]]);
+  assert.equal(blTasks(usedOnly).encrypt, false);
+  assert.equal(blTasks(blSteps(applied, BL_ENABLE)).encrypt, true);
+  // LAPTOP-044 has no TPM.
+  assert.match(run(applied, "ps", blOn("LAPTOP-044", "Enable-BitLocker -MountPoint C: -TpmProtector -RecoveryPasswordProtector")).text, /Trusted Platform Module/);
+  // Without the policy a TPM-only laptop can be turned on, but its recovery key is not saved.
+  const bare = blSteps(blStart(), [blOn("LAPTOP-021", "Enable-BitLocker -MountPoint C: -TpmProtector -RecoveryPasswordProtector")]);
+  assert.equal(bare.bitlocker!.escrow.length, 2);
+  // A suspended laptop is not protected.
+  const suspended = blSteps(blSteps(applied, BL_ENABLE), [blOn("LAPTOP-017", "Suspend-BitLocker -MountPoint C: -RebootCount 1")]);
+  assert.equal(blTasks(suspended).encrypt, false);
+  assert.equal(blTasks(blSteps(suspended, [blOn("LAPTOP-017", "Resume-BitLocker -MountPoint C:")])).encrypt, true);
+});
+
+test("encrypt company laptops: the executive laptop needs a startup PIN in place of the TPM-only protector", () => {
+  const applied = blSteps(blStart(), [...BL_POLICY, ...BL_REFRESH]);
+  const tpmOnly = blSteps(applied, [BL_ENABLE[0], BL_ENABLE[1], blOn("LAPTOP-030", "Enable-BitLocker -MountPoint C: -TpmProtector -RecoveryPasswordProtector -SkipHardwareTest")]);
+  assert.equal(blTasks(tpmOnly).pin, false);
+  assert.match(run(tpmOnly, "ps", blOn("LAPTOP-030", "Add-BitLockerKeyProtector -MountPoint C: -TpmAndPinProtector -Pin 123456")).text, /secure string/);
+  const added = blSteps(tpmOnly, [blOn("LAPTOP-030", '$pin = ConvertTo-SecureString "482915" -AsPlainText -Force; Add-BitLockerKeyProtector -MountPoint C: -TpmAndPinProtector -Pin $pin')]);
+  assert.equal(blTasks(added).pin, true);
+  assert.match(run(added, "ps", blOn("LAPTOP-030", "manage-bde -protectors -get C:")).text, /TPM And PIN/);
+  assert.equal(blTasks(blSteps(applied, BL_ENABLE)).pin, true);
+});
+
+test("encrypt company laptops: recovery passwords reach Active Directory by policy or by Backup-BitLockerKeyProtector", () => {
+  const applied = blSteps(blStart(), [...BL_POLICY, ...BL_REFRESH, ...BL_ENABLE]);
+  // The policy saved the three new keys; LAPTOP-052 was encrypted by hand and is missing.
+  assert.equal(blTasks(applied).keys, false);
+  assert.match(run(applied, "ps", `$c = Get-ADComputer -Identity LAPTOP-017; ${BL_QUERY.replace("LAPTOP-061", "LAPTOP-017")}`).text, /msFVE-RecoveryPassword\s+: \d{6}-\d{6}/);
+  assert.doesNotMatch(run(applied, "ps", "$c = Get-ADComputer -Identity LAPTOP-052").text, /Cannot find/);
+  const none = run(blSteps(applied, ["$c = Get-ADComputer -Identity LAPTOP-052"]), "ps", BL_QUERY).text;
+  assert.doesNotMatch(none, /msFVE-RecoveryPassword/);
+  const backed = blSteps(applied, [BL_BACKUP_052]);
+  assert.equal(blTasks(backed).keys, true);
+  assert.match(run(blSteps(backed, ["$c = Get-ADComputer -Identity LAPTOP-052"]), "ps", BL_QUERY).text, /msFVE-RecoveryPassword\s+: \d{6}-\d{6}/);
+  // manage-bde -adbackup does the same.
+  const bde = blSteps(applied, [blOn("LAPTOP-052", "manage-bde -protectors -get C:")]);
+  assert.equal(blTasks(bde).keys, false);
+  const id = (run(applied, "ps", blOn("LAPTOP-052", "manage-bde -protectors -get C:")).text.match(/Numerical Password:\s+ID: (\{[0-9A-F-]+\})/) ?? [])[1];
+  assert.ok(id);
+  assert.equal(blTasks(blSteps(applied, [blOn("LAPTOP-052", `manage-bde -protectors -adbackup C: -id ${id}`)])).keys, true);
+  // Unknown computers and ids are refused.
+  assert.match(run(applied, "ps", "$x = Get-ADComputer -Identity LAPTOP-999").text, /Cannot find an object/);
+  assert.match(run(applied, "ps", blOn("LAPTOP-052", "Backup-BitLockerKeyProtector -MountPoint C: -KeyProtectorId '{00000000-0000-0000-0000-000000000000}'")).text, /was not found/);
+  // A used key that is removed from the laptop is no longer needed in AD, but a missing recovery protector fails the task.
+  const stripped = blSteps(backed, [blOn("LAPTOP-021", "manage-bde -protectors -delete C: -type RecoveryPassword")]);
+  assert.equal(blTasks(stripped).keys, false);
+});
+
+test("encrypt company laptops: Dana's key is found by its ID, and a wrong or both keys do not unlock the laptop", () => {
+  const state = blSteps(blStart(), [BL_LOOKUP]);
+  const found = run(state, "ps", BL_QUERY).text;
+  assert.match(found, /A1B2C3D4/);
+  assert.match(found, /482394-118932-704517-093841-220550-551672-330022-667139/);
+  assert.match(found, /5C0E71A2/);
+  const narrowed = run(state, "ps", `${BL_QUERY} | Where-Object Name -like "*A1B2C3D4*"`).text;
+  assert.match(narrowed, /482394-118932/);
+  assert.doesNotMatch(narrowed, /5C0E71A2/);
+  // The old key, or both keys together, do not unlock it.
+  const oldKey = found.match(/5C0E71A2[\s\S]*?msFVE-RecoveryPassword\s+: (\d{6}(?:-\d{6}){7})/)?.[1] ?? run(state, "ps", `${BL_QUERY} | Where-Object Name -like "*5C0E71A2*"`).text.match(/(\d{6}(?:-\d{6}){7})/)![1];
+  const wrong = blSteps(state, [`Set-Content C:\\HelpDesk\\reply-to-dana.txt ${oldKey}`]);
+  assert.equal(blTasks(wrong).recover, false);
+  assert.match(run(wrong, "ps", blOn("LAPTOP-061", "Get-BitLockerVolume")).text, /failed/);
+  const both = blSteps(state, [`Set-Content C:\\HelpDesk\\reply-to-dana.txt "${oldKey} 482394-118932-704517-093841-220550-551672-330022-667139"`, BL_ROTATE]);
+  assert.equal(blTasks(both).recover, false);
+  // The right key in a reply file brings the laptop back.
+  const unlocked = blSteps(state, [BL_REPLY]);
+  assert.match(run(unlocked, "ps", blOn("LAPTOP-061", "Get-BitLockerVolume -MountPoint C:")).text, /FullyEncrypted/);
+  // It is still on the old key until it is replaced.
+  assert.equal(blTasks(unlocked).recover, false);
+});
+
+test("encrypt company laptops: the key that was read out is replaced and the new one is saved to AD", () => {
+  const unlocked = blSteps(blStart(), [BL_LOOKUP, BL_REPLY]);
+  // Deleting and adding by manage-bde saves the new key only if the policy has been applied.
+  const bare = blSteps(unlocked, [BL_ROTATE]);
+  assert.equal(blTasks(bare).recover, false);
+  const manual = blSteps(bare, [blOn("LAPTOP-061", "$id = (Get-BitLockerVolume -MountPoint C:).KeyProtector | Where-Object KeyProtectorType -eq 'RecoveryPassword' | Select-Object -ExpandProperty KeyProtectorId; Backup-BitLockerKeyProtector -MountPoint C: -KeyProtectorId $id")]);
+  assert.equal(blTasks(manual).recover, true);
+  // With the policy applied, adding the protector saves it automatically.
+  const policy = blSteps(unlocked, [...BL_POLICY, "Invoke-GPUpdate -Computer LAPTOP-061 -Force", BL_ROTATE]);
+  assert.equal(blTasks(policy).recover, true);
+  assert.doesNotMatch(run(policy, "ps", blOn("LAPTOP-061", "manage-bde -protectors -get C:")).text, /A1B2C3D4-7E5F/);
+  // Doing nothing about the used key fails.
+  assert.equal(blTasks(unlocked).recover, false);
+  // The old one removed but nothing added leaves no recovery password at all.
+  assert.equal(blTasks(blSteps(unlocked, [blOn("LAPTOP-061", "manage-bde -protectors -delete C: -type RecoveryPassword")])).recover, false);
+  assert.match(run(unlocked, "ps", blOn("LAPTOP-061", "manage-bde -protectors -delete C: -type Nope")).text, /invalid protector type/);
+});
+
+test("encrypt company laptops: the auditor report must come from the laptops, with every laptop and its real status", () => {
+  const ready = blSteps(blStart(), [...BL_POLICY, ...BL_REFRESH, ...BL_ENABLE, BL_BACKUP_052, BL_LOOKUP, BL_REPLY, BL_ROTATE]);
+  // A report made before the work, or one that leaves out a laptop, fails.
+  const before = blSteps(blStart(), [BL_REPORT.replace(",LAPTOP-061", "").replace("LAPTOP-061", "")]);
+  assert.equal(blTasks(before).report, false);
+  const early = blSteps(blStart(), [BL_REPORT]);
+  assert.equal(blTasks(early).report, false);
+  const stale = blSteps(blSteps(blStart(), [blOn("LAPTOP-021", "gpupdate /force")]), []);
+  assert.equal(blTasks(stale).report, false);
+  // A report taken after the work passes, and shows LAPTOP-044 as unprotected.
+  const done = blSteps(ready, [BL_REPORT]);
+  assert.equal(blTasks(done).report, true);
+  const text = run(done, "ps", "Get-Content C:\\Reports\\bitlocker-status.txt").text;
+  assert.match(text, /LAPTOP-044\s+FullyDecrypted\s+None\s+Off/);
+  assert.match(text, /LAPTOP-017\s+FullyEncrypted\s+XtsAes256\s+On/);
+  // The same data as CSV, and the lesson's Format-Table report, pass as well.
+  const csv = blSteps(ready, [`Invoke-Command -ComputerName ${BL_NAMES.join(",")} -ScriptBlock { Get-BitLockerVolume -MountPoint C: } | Select-Object PSComputerName, VolumeStatus, ProtectionStatus | Export-Csv C:\\Reports\\bitlocker.csv`]);
+  assert.equal(blTasks(csv).report, true);
+  const lesson = blSteps(ready, [`$computers = (Get-ADComputer -Filter * -SearchBase "${BL_OU}").Name`, "Invoke-Command -ComputerName $computers -ScriptBlock { Get-BitLockerVolume | Select-Object @{n='Computer';e={$env:COMPUTERNAME}}, MountPoint, VolumeStatus, EncryptionMethod, ProtectionStatus } -ErrorAction SilentlyContinue | Sort-Object Computer | Format-Table -AutoSize | Out-File C:\\Reports\\audit.txt"]);
+  assert.equal(blTasks(lesson).report, true);
+  // A hand-written claim that does not match the laptops fails.
+  const lie = blSteps(ready, [`Set-Content C:\\Reports\\lie.txt "${BL_NAMES.map((name) => `${name} On`).join("; ")}"`]);
+  assert.equal(blTasks(lie).report, false);
+});
+
+test("encrypt company laptops: a learner completing every part finishes the project and keeps it after a reload", () => {
+  const done = blSteps(blStart(), [...BL_POLICY, ...BL_REFRESH, ...BL_ENABLE, BL_BACKUP_052, BL_LOOKUP, BL_REPLY, BL_ROTATE, BL_REPORT]);
+  assert.deepEqual(Object.values(blTasks(done)), [true, true, true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(blTasks(reloaded)), [true, true, true, true, true, true]);
+  assert.match(run(reloaded, "ps", blOn("LAPTOP-030", "manage-bde -status")).text, /TPM And PIN/);
+});

@@ -46,6 +46,7 @@ import { upgradeTheDomainToWindowsServer2025 } from "./upgrade-the-domain-to-win
 import { restoreADeletedFolderAndFixBackups } from "./restore-a-deleted-folder-and-fix-backups";
 import { recoverTheForestAfterRansomware } from "./recover-the-forest-after-ransomware";
 import { inventoryAndUpdateEveryEndpoint } from "./inventory-and-update-every-endpoint";
+import { encryptCompanyLaptops } from "./encrypt-company-laptops";
 import { patchTheCompanySafely } from "./patch-the-company-safely";
 import { configureAndVerifyEndpointProtection } from "./configure-and-verify-endpoint-protection";
 import { lockDownServerNetworkAccess } from "./lock-down-server-network-access";
@@ -99,6 +100,7 @@ const projects: SimProject[] = [
   recoverTheForestAfterRansomware,
   inventoryAndUpdateEveryEndpoint,
   patchTheCompanySafely,
+  encryptCompanyLaptops,
   configureAndVerifyEndpointProtection,
   lockDownServerNetworkAccess,
   hardenAServerToABaseline,
