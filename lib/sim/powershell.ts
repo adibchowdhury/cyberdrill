@@ -1,4 +1,5 @@
 import { topologyStatement } from "./adtopology";
+import { backupStatement } from "./backup";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
@@ -265,6 +266,10 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.backup) {
+    const kept = backupStatement(state, statement, ctx.now.toISOString());
+    if (kept) return { state: kept.state, cwd: ctx.cwd, lines: kept.lines, actions: [] };
+  }
   if (state.iscsi) {
     state = syncIscsi(state);
     const attached = iscsiStatement(state, statement);

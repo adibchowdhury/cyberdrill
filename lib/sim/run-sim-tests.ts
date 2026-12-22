@@ -21,6 +21,7 @@ import { createCertificateServer } from "./machines/certificate-server";
 import { createHvHost } from "./machines/hv-host";
 import { createClusterNode } from "./machines/cluster-node";
 import { createIscsiFileServer } from "./machines/iscsi-file-server";
+import { createBackupServer } from "./machines/backup-server";
 import { createRdsServer } from "./machines/rds-server";
 import { createDeploymentServer } from "./machines/deployment-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
@@ -6701,4 +6702,112 @@ test("the shared storage state survives being saved and loaded", () => {
   assert.match(run(again, "ps", "Get-IscsiSession").text, /IsPersistent\s+: True/);
   const mid = JSON.parse(JSON.stringify(runLines(isStart(), [...IS_SERVICE, IS_PORTAL]))) as MachineState;
   assert.match(run(mid, "ps", "Get-IscsiTargetPortal").text, /10\.20\.50\.10/);
+});
+
+// ---- Restore a Deleted Folder and Fix Backups (module 44) ----
+
+const BK_PROJECT = ["windows-administration", "enterprise-infrastructure", "backup-and-recovery", "restore-a-deleted-folder-and-fix-backups"] as const;
+const bkTasks = (state: MachineState) => taskStates(findSimProject(...BK_PROJECT)!, state);
+const bkStart = () => createBackupServer();
+const BK_INSTALL = "Install-WindowsFeature -Name Windows-Server-Backup";
+const BK_RESTORE = "wbadmin start recovery -version:12/17/2026-21:00 -itemType:File -items:D:\\Finance\\Budgets -recursive -restoreAllPermissions -quiet";
+const BK_POLICY = "wbadmin enable backup -addtarget:E: -include:D: -schedule:21:00 -quiet";
+const BK_SHADOW = ["vssadmin resize shadowstorage /for=D: /on=D: /maxsize=20%", "vssadmin create shadow /for=D:"];
+const BK_TEST = "wbadmin start recovery -version:12/17/2026-21:00 -itemType:File -items:D:\\Finance\\Budgets -recoveryTarget:D:\\Restore -recursive -restoreAllPermissions -quiet";
+const BK_RECORD = 'Set-Content -Path D:\\IT\\Restore-Test.txt -Value "2026-12-17 test restore of Finance Budgets from the 12/17/2026-21:00 backup into D:\\Restore. Files and permissions correct."';
+const BK_ALL = [BK_INSTALL, BK_RESTORE, BK_POLICY, ...BK_SHADOW, BK_TEST, BK_RECORD];
+
+test("the backup project starts with Finance\\Budgets deleted, three backups on E: and nothing else done", () => {
+  const state = bkStart();
+  assert.equal(findSimProject(...BK_PROJECT)?.machine.id, "backup-file-server");
+  assert.deepEqual(Object.values(bkTasks(state)).filter(Boolean).length, 0);
+  assert.match(run(state, "ps", "Test-Path D:\\Finance\\Budgets").text, /False/);
+  assert.match(run(state, "cmd", "wbadmin get versions").text, /not recognized/);
+  assert.match(run(state, "ps", "Get-WBSummary").text, /not recognized/);
+  assert.match(run(state, "cmd", "vssadmin list shadows").text, /No items found/);
+});
+
+test("with the feature installed, wbadmin lists the three backups and the summary shows no schedule", () => {
+  const state = runLines(bkStart(), [BK_INSTALL]);
+  const versions = run(state, "cmd", "wbadmin get versions").text;
+  assert.equal(versions.match(/Version identifier/g)?.length, 3);
+  assert.match(versions, /12\/16\/2026-21:00[\s\S]*12\/17\/2026-21:00[\s\S]*12\/18\/2026-21:00/);
+  const summary = run(state, "ps", "Get-WBSummary").text;
+  assert.match(summary, /NumberOfVersions\s+: 3/);
+  assert.match(summary, /NextBackupTime\s+: *\n/);
+  assert.match(run(state, "ps", "Get-WBBackupSet").text, /VersionId\s+: 12\/17\/2026-21:00/);
+});
+
+test("a learner who finishes the backup project passes every task", () => {
+  const done = runLines(bkStart(), BK_ALL);
+  assert.deepEqual(Object.values(bkTasks(done)).every(Boolean), true, JSON.stringify(bkTasks(done)));
+  assert.match(run(done, "ps", "Get-Content D:\\Finance\\Budgets\\FY2026-budget.xlsx").text, /approved by finance/);
+  assert.match(run(done, "cmd", "vssadmin list shadowstorage").text, /\(20%\)/);
+  assert.match(run(done, "ps", "Get-WBSummary").text, /NextBackupTime\s+: \d/);
+});
+
+test("restoring from the backup taken after the deletion fails, and the older backup restores a stale file", () => {
+  const ready = runLines(bkStart(), [BK_INSTALL]);
+  const latest = run(ready, "cmd", BK_RESTORE.replace("12/17", "12/18"));
+  assert.match(latest.text, /not found in the backup/);
+  assert.match(run(latest.state, "ps", "Test-Path D:\\Finance\\Budgets").text, /False/);
+  const older = runLines(ready, [BK_RESTORE.replace("12/17", "12/16")]);
+  assert.equal(bkTasks(older).restore, false);
+  assert.match(run(older, "ps", "Get-Content D:\\Finance\\Budgets\\FY2026-budget.xlsx").text, /first version/);
+});
+
+test("a restore without -restoreAllPermissions brings the files back but not the folder's permissions", () => {
+  const done = runLines(bkStart(), [BK_INSTALL, BK_RESTORE.replace(" -restoreAllPermissions", "")]);
+  const tasks = bkTasks(done);
+  assert.equal(tasks.restore, true);
+  assert.equal(tasks.permissions, false);
+  assert.match(run(done, "ps", "(Get-Acl D:\\Finance\\Budgets).Access | Format-Table IdentityReference").text, /./);
+});
+
+test("the Windows Server Backup cmdlets build a policy the same way wbadmin does", () => {
+  const lines = [BK_INSTALL, "$policy = New-WBPolicy", '$spec = New-WBFileSpec -FileSpec "D:\\"', "Add-WBFileSpec -Policy $policy -FileSpec $spec", '$target = New-WBBackupTarget -VolumePath "E:"', "Add-WBBackupTarget -Policy $policy -Target $target", 'Set-WBSchedule -Policy $policy -Schedule ([datetime]"21:00")', "Set-WBPolicy -Policy $policy"];
+  const done = runLines(bkStart(), lines);
+  assert.equal(bkTasks(done).policy, true);
+  assert.match(run(done, "ps", "Get-WBPolicy").text, /Schedule\s+: 21:00/);
+});
+
+test("a backup policy that backs up D: onto D:, or runs at the wrong time, does not pass", () => {
+  const ready = runLines(bkStart(), [BK_INSTALL]);
+  assert.match(run(ready, "cmd", "wbadmin enable backup -addtarget:D: -include:D: -schedule:21:00 -quiet").text, /cannot be one of the volumes/);
+  const wrong = runLines(ready, ["wbadmin enable backup -addtarget:E: -include:D: -schedule:09:00 -quiet"]);
+  assert.equal(bkTasks(wrong).policy, false);
+  const ok = runLines(ready, [BK_POLICY]);
+  assert.equal(bkTasks(ok).policy, true);
+});
+
+test("a one-time backup adds a version, and a restore of the PowerShell kind works with a backup set", () => {
+  const ready = runLines(bkStart(), [BK_INSTALL, "wbadmin start backup -backupTarget:E: -include:D: -quiet"]);
+  assert.equal(run(ready, "cmd", "wbadmin get versions").text.match(/Version identifier/g)?.length, 4);
+  const done = runLines(ready, ['$set = Get-WBBackupSet | Where-Object VersionId -eq "12/17/2026-21:00"', 'Start-WBFileRecovery -BackupSet $set -SourcePath "D:\\Finance\\Budgets" -TargetPath "D:\\Restore" -Recursive -RestoreAllPermissions -Option CreateCopyIfExists']);
+  assert.match(run(done, "ps", "Test-Path D:\\Restore\\Budgets\\FY2026-budget.xlsx").text, /True/);
+  assert.equal(bkTasks(done).test, true);
+});
+
+test("shadow copies need both storage of at least 10% and a snapshot", () => {
+  const storageOnly = runLines(bkStart(), ["vssadmin resize shadowstorage /for=D: /on=D: /maxsize=5%", "vssadmin create shadow /for=D:"]);
+  assert.equal(bkTasks(storageOnly).shadow, false);
+  const copyOnly = runLines(bkStart(), ['(Get-WmiObject -List Win32_ShadowCopy).Create("D:\\", "ClientAccessible")']);
+  assert.match(run(copyOnly, "cmd", "vssadmin list shadows").text, /Shadow Copy ID/);
+  assert.match(run(bkStart(), "cmd", "vssadmin list writers").text, /Writer name/);
+  assert.equal(bkTasks(runLines(bkStart(), BK_SHADOW)).shadow, true);
+});
+
+test("a test restore needs the record, and the record must name the folder and the backup", () => {
+  const tested = runLines(bkStart(), [BK_INSTALL, BK_TEST]);
+  assert.equal(bkTasks(tested).test, true);
+  assert.equal(bkTasks(tested).record, false);
+  const vague = runLines(tested, ['Set-Content -Path D:\\IT\\Restore-Test.txt -Value "Looks fine."']);
+  assert.equal(bkTasks(vague).record, false);
+  const noPermissions = runLines(bkStart(), [BK_INSTALL, BK_TEST.replace(" -restoreAllPermissions", ""), BK_RECORD]);
+  assert.equal(bkTasks(noPermissions).test, false);
+});
+
+test("the backup state survives being saved and loaded", () => {
+  const done = JSON.parse(JSON.stringify(runLines(bkStart(), BK_ALL))) as MachineState;
+  assert.equal(Object.values(bkTasks(done)).every(Boolean), true, JSON.stringify(bkTasks(done)));
 });

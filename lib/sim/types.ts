@@ -835,6 +835,25 @@ export type IscsiState = {
   duplicateDisk: number;
 };
 
+// Backup and recovery on one server: the backups already on the backup volume (a catalogue of what each one holds), the
+// backup policy, shadow copy storage and snapshots, and the restores the learner ran. Only machines with state.backup use it.
+export type BackupItem = { path: string; type: "file" | "directory"; content: string; modified: string; acl: Ace[]; inherit: boolean };
+export type BackupSet = { version: string; time: string; target: string; volumes: string[]; items: BackupItem[] };
+export type BackupPolicy = { files: string[]; target: string; schedule: string[] };
+export type BackupVar =
+  | { kind: "policy"; files: string[]; target: string | null; schedule: string[] }
+  | { kind: "filespec"; path: string }
+  | { kind: "target"; volume: string }
+  | { kind: "set"; version: string };
+export type BackupState = {
+  sets: BackupSet[];
+  policy: BackupPolicy | null;
+  vars: Record<string, BackupVar>;
+  shadow: { storage: { volume: string; maxPercent: number } | null; copies: { id: string; time: string; volume: string }[] };
+  // Every restore the learner ran, so the checks can tell a restore with permissions from one without.
+  restores: { version: string; source: string; target: string; permissions: boolean }[];
+};
+
 // Windows deployment on one server: Windows Deployment Services (image store, PXE answer policy, boot and install
 // images), the WIM files DISM can read, images mounted for servicing, the reference computer's disk and the test laptop.
 export type WimImage = {
@@ -997,6 +1016,7 @@ export type MachineState = {
   hyperv?: HyperVState;
   cluster?: ClusterState;
   iscsi?: IscsiState;
+  backup?: BackupState;
   iis?: IisState;
 
   deploy?: DeployState;
