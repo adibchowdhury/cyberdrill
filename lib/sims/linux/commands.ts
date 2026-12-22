@@ -17,6 +17,7 @@ import { BACKUP_COMMANDS, runBackupCommand } from "./backup";
 import { FW_COMMANDS, runFwCommand, runLabSsh } from "./fw";
 import { afterSystemctlHarden, afterVerifyCommand, runSshd } from "./harden";
 import { SHARE_COMMANDS, afterSystemctl, runShareCommand, runShareSsh } from "./shares";
+import { afterSystemctlSshLab, runSshLab, runSshdLab } from "./sshlab";
 import { DNS_COMMANDS, runDnsCommand, runDnsGetent } from "./dns";
 import { TIME_COMMANDS, runLocalDate, runTimeCommand, runTimeGetent, runTimeSsh } from "./time";
 import { RAID_COMMANDS, raidJournal, runMdadm, runSgdisk } from "./raid";
@@ -1038,6 +1039,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       const result = runSystemctl(state, args);
       afterSystemctl(state, args, result);
       afterSystemctlHarden(state, args, result);
+      afterSystemctlSshLab(state, args, result);
       return result;
     }
     case "systemd-analyze":
@@ -1322,6 +1324,14 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       if (TIME_COMMANDS.includes(name)) {
         const clock = runTimeCommand(state, name, args);
         if (clock) return clock;
+      }
+      if (state.sshlab && name === "sshd") {
+        const sshd = runSshdLab(state, args);
+        if (sshd) return sshd;
+      }
+      if (state.sshlab && name === "ssh") {
+        const client = runSshLab(state, args);
+        if (client) return client;
       }
       if (state.harden && name === "sshd") {
         const sshd = runSshd(state, args);
