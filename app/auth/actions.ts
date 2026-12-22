@@ -3,9 +3,11 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { signInErrorMessage, signUpErrorMessage } from "@/lib/auth/messages";
 import { safeNext } from "@/lib/auth/next";
 import { clearRecoveryCookie, hasRecoveryCookie } from "@/lib/auth/recovery";
+import { isNewAccount, notifyOwner } from "@/lib/notify-owner";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
@@ -53,7 +55,7 @@ export async function signup(_state: AuthState, formData: FormData): Promise<Aut
   const next = safeNext(String(formData.get("next") ?? ""), "");
   const confirmPath = next ? `/auth/confirm?next=${encodeURIComponent(next)}` : "/auth/confirm";
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: origin ? { emailRedirectTo: `${origin}${confirmPath}` } : undefined,
@@ -62,6 +64,8 @@ export async function signup(_state: AuthState, formData: FormData): Promise<Aut
   if (error) {
     return { error: signUpErrorMessage(error), message: null };
   }
+
+  if (isNewAccount(data.user, Date.now())) after(() => notifyOwner("signup"));
 
   return { error: null, message: "Check your email to confirm your account" };
 }

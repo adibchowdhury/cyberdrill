@@ -1,6 +1,8 @@
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cancellationAction, cancellationEmail, emailConfig, sendEmail } from "@/lib/billing/cancellation";
 import { shouldReplace, subscriptionIdFromEvent, subscriptionRow, verifyStripeSignature } from "@/lib/billing/webhook";
+import { isNewPro, notifyOwner } from "@/lib/notify-owner";
 
 function text(body: string, status: number) {
   return new Response(body, { status, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
@@ -53,6 +55,7 @@ export async function POST(request: Request) {
 
     const { error } = await supabase.from("subscriptions").upsert(row, { onConflict: "user_id" });
     if (error) return text("Could not save the subscription", 500);
+    if (isNewPro(existing, row)) after(() => notifyOwner("pro"));
 
     // Confirm a cancellation by email, once. Claiming the row first means two
     // events arriving together cannot both send; a failed send releases it so
