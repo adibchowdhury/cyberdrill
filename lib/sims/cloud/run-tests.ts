@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { applyAction } from "./engine";
 import { canDo } from "./ops";
 import { acceptSavedCloud } from "./persistence";
+import { lockedOutBy, signInRows } from "./entra-ca";
 import { findCloudProject } from "./projects";
 import { runQuery } from "./query";
 import type { Json } from "./query";
@@ -1127,6 +1128,142 @@ test("A-H11 state survives a reload", () => {
   const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
   assert.ok(reloaded);
   assert.deepEqual(excessDone(reloaded!), excessDone(state));
+});
+
+// ---- Module 13: Require MFA for Administrators ----
+const mfa = findCloudProject("cloud-administration", "identity-and-access", "multi-factor-authentication-and-conditional-access", "require-mfa-for-admins");
+assert.ok(mfa, "module 13 project registered");
+const mfaDone = (state: CloudState) => mfa!.tasks.map((task) => task.check(state));
+const mCreate = (nick: string) => `az ad user create --display-name "${nick}" --user-principal-name ${nick}@contoso.com --password "LongRandom#Pass2026x" `;
+const mOp = (state: CloudState, op: string, params: Record<string, string>) => applyAction(state, { type: "portal.op", op, params: { ...params, subscription: "" } });
+const M_PLAN = "Rollout plan CHG-3013, Friday.\nEmergency accounts breakglass1 and breakglass2 are cloud-only, excluded from the policy, kept offline and an alert fires on any sign-in.\nsvc-backup is a service account that cannot answer an MFA prompt, so it is excluded until it moves to a managed identity.\nLegacy authentication (the scanner uses SMTP) is blocked in report-only mode first, then we check and move it.\nRollback: turn the policy off from an emergency account.\n";
+const mBase = () => run(mfa!.create(), "bash", "az login");
+const mAccounts = (state: CloudState) => run(state, "bash", mCreate("breakglass1"), mCreate("breakglass2"));
+const mLook = (state: CloudState) =>
+  run(state, "powershell", 'Connect-MgGraph -Scopes "UserAuthenticationMethod.Read.All","AuditLog.Read.All"', "Get-MgUserAuthenticationMethod -UserId ana.silva@contoso.com", "Get-MgUserAuthenticationMethod -UserId kofi.mensah@contoso.com", "Get-MgUserAuthenticationMethod -UserId leila.haddad@contoso.com", "Get-MgAuditLogSignIn");
+const mPolicy = (state: CloudState, exclude = "breakglass1@contoso.com, breakglass2@contoso.com", extra: Record<string, string> = {}) =>
+  mOp(state, "entra.ca.create", { displayName: "CA01-Admins-RequireMFA", scope: "Directory roles", roles: "Global Administrator, User Administrator, Helpdesk Administrator, Exchange Administrator", exclude, clientApps: "All client apps", grant: "Require multifactor authentication", state: "Report-only", ...extra });
+const mLegacy = (state: CloudState) => mOp(state, "entra.ca.create", { displayName: "CA02-Block-Legacy", scope: "All users", exclude: "breakglass1@contoso.com, breakglass2@contoso.com", clientApps: "Legacy authentication clients only", grant: "Block access", state: "Report-only" });
+function mComplete() {
+  let state = mLook(mAccounts(mBase()));
+  state = mPolicy(state);
+  state = mLegacy(state);
+  state = mOp(state, "entra.ca.exclude", { policy: "CA01-Admins-RequireMFA", user: "svc-backup@contoso.com" });
+  state = run(state, "powershell", 'Connect-MgGraph -Scopes "UserAuthenticationMethod.ReadWrite.All","Policy.ReadWrite.ConditionalAccess"', "New-MgUserAuthenticationTemporaryAccessPassMethod -UserId leila.haddad@contoso.com");
+  state = run(state, "powershell", "Update-MgIdentityConditionalAccessPolicy -ConditionalAccessPolicyId CA01-Admins-RequireMFA -State enabled");
+  return applyAction(state, { type: "file.save", name: "mfa-rollout-plan.txt", content: M_PLAN });
+}
+
+test("A-H13 starts with three admins on a password and no policy", () => {
+  const state = mfa!.create();
+  assert.deepEqual(mfaDone(state), [false, false, false, false, false, false, false, false]);
+  assert.equal(state.directory!.caPolicies!.length, 0);
+  assert.match(state.files["hannah-note.txt"], /phishing/);
+});
+
+test("A-H13 a learner doing the whole project passes every task", () => {
+  assert.deepEqual(mfaDone(mComplete()), [true, true, true, true, true, true, true, true]);
+});
+
+test("A-H13 state survives a reload", () => {
+  const state = mComplete();
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
+  assert.ok(reloaded);
+  assert.deepEqual(mfaDone(reloaded!), mfaDone(state));
+});
+
+test("A-H13 the Graph cmdlets list methods, policies and the sign-in log", () => {
+  const state = mLook(mAccounts(mBase()));
+  const methods = run(state, "powershell", "Get-MgUserAuthenticationMethod -UserId ana.silva@contoso.com");
+  assert.match(last(methods).output, /fido2AuthenticationMethod/);
+  assert.match(last(run(state, "powershell", "Get-MgUserAuthenticationMethod -UserId leila.haddad@contoso.com")).output, /passwordAuthenticationMethod/);
+  assert.doesNotMatch(last(run(state, "powershell", "Get-MgUserAuthenticationMethod -UserId leila.haddad@contoso.com")).output, /fido2|microsoftAuthenticator/);
+  const withPolicy = mPolicy(state);
+  const log = run(withPolicy, "powershell", "Get-MgAuditLogSignIn");
+  assert.match(last(log).output, /CA01-Admins-RequireMFA: reportOnlyInterrupted/);
+  assert.match(last(log).output, /CA01-Admins-RequireMFA: reportOnlyFailure/);
+  const listed = run(withPolicy, "powershell", 'Connect-MgGraph -Scopes "Policy.Read.All"', "Get-MgIdentityConditionalAccessPolicy");
+  assert.match(last(listed).output, /enabledForReportingButNotEnforced/);
+  const unconnected = run(mBase(), "powershell", "Get-MgAuditLogSignIn");
+  assert.equal(last(unconnected).ok, false);
+  assert.match(last(unconnected).output, /Connect-MgGraph/);
+  const noScope = run(mBase(), "powershell", 'Connect-MgGraph -Scopes "User.Read.All"', "Get-MgAuditLogSignIn");
+  assert.equal(last(noScope).ok, false);
+  assert.match(last(noScope).output, /AuditLog.Read.All/);
+});
+
+test("A-H13 report-only results show who would fail: Leila, the service account and the legacy sign-ins", () => {
+  const state = mPolicy(mAccounts(mBase()));
+  const dir = state.directory!;
+  const policy = dir.caPolicies![0];
+  assert.equal(policy.state, "enabledForReportingButNotEnforced");
+  const out = lockedOutBy(dir, policy).map((user) => user.upn).sort();
+  assert.deepEqual(out, ["leila.haddad@contoso.com", "svc-backup@contoso.com"]);
+  const fixed = mOp(mOp(state, "entra.method.pass", { user: "leila.haddad@contoso.com" }), "entra.ca.exclude", { policy: "CA01-Admins-RequireMFA", user: "svc-backup@contoso.com" });
+  assert.deepEqual(lockedOutBy(fixed.directory!, fixed.directory!.caPolicies![0]), []);
+});
+
+test("A-H13 an enforced policy shows the real result and a disabled one shows nothing", () => {
+  const state = mPolicy(mAccounts(mBase()));
+  const on = mOp(state, "entra.ca.state", { policy: "CA01-Admins-RequireMFA", state: "On" });
+  const log = signInRows(on.directory!).find((row) => row.signIn.upn === "leila.haddad@contoso.com")!;
+  assert.equal(log.applied[0].text, "failure");
+  const off = mOp(state, "entra.ca.state", { policy: "CA01-Admins-RequireMFA", state: "Off" });
+  assert.equal(signInRows(off.directory!).every((row) => row.applied.length === 0), true);
+});
+
+test("A-H13 mistakes do not pass", () => {
+  const done = mComplete();
+  // No emergency accounts excluded: the policy exists but the exclusion task fails.
+  const noExclusion = mPolicy(mLook(mAccounts(mBase())), "");
+  assert.equal(mfaDone(noExclusion)[2], true);
+  assert.equal(mfaDone(noExclusion)[3], false);
+  // Excluding a human admin as a shortcut fails the exclusion task.
+  const shortcut = mOp(done, "entra.ca.exclude", { policy: "CA01-Admins-RequireMFA", user: "leila.haddad@contoso.com" });
+  assert.equal(mfaDone(shortcut)[3], false);
+  // A policy for all users instead of the admin roles is not the admin policy.
+  const everyone = mPolicy(mLook(mAccounts(mBase())), undefined, { scope: "All users", roles: "" });
+  assert.equal(mfaDone(everyone)[2], false);
+  // Turning the policy on straight away skips report-only and fails the enforce task.
+  let skipped = mLook(mAccounts(mBase()));
+  skipped = mPolicy(skipped, undefined, { state: "On" });
+  skipped = mOp(skipped, "entra.ca.exclude", { policy: "CA01-Admins-RequireMFA", user: "svc-backup@contoso.com" });
+  skipped = mOp(skipped, "entra.method.pass", { user: "leila.haddad@contoso.com" });
+  assert.equal(mfaDone(skipped)[6], false);
+  // Enforcing before the service account is handled would lock it out.
+  let early = mPolicy(mLook(mAccounts(mBase())));
+  early = mOp(early, "entra.method.pass", { user: "leila.haddad@contoso.com" });
+  early = mOp(early, "entra.ca.state", { policy: "CA01-Admins-RequireMFA", state: "On" });
+  assert.equal(mfaDone(early)[6], false);
+  // Requiring phishing-resistant MFA before Kofi and Leila have keys leaves them stranded.
+  const strict = mPolicy(mLook(mAccounts(mBase())), undefined, { grant: "Require authentication strength: Phishing-resistant MFA" });
+  assert.equal(mfaDone(strict)[5], false);
+  // Enforcing the legacy block now instead of report-only fails the legacy task.
+  const legacyOn = mOp(mLegacy(mAccounts(mBase())), "entra.ca.state", { policy: "CA02-Block-Legacy", state: "On" });
+  assert.equal(mfaDone(legacyOn)[4], false);
+  // A plan with no rollback does not pass.
+  const noRollback = applyAction(done, { type: "file.save", name: "mfa-rollout-plan.txt", content: M_PLAN.replace(/Rollback.*\n/, "") });
+  assert.equal(mfaDone(noRollback)[7], false);
+  // Skipping the log and the methods leaves the look task open.
+  assert.equal(mfaDone(mAccounts(mBase()))[1], false);
+});
+
+test("A-H13 policy operations validate their input", () => {
+  const base = mAccounts(mBase());
+  const unknownRole = mPolicy(base, undefined, { roles: "Wizard" });
+  assert.match(unknownRole.notifications.at(-1) ?? "", /Unknown directory role/);
+  const nobody = mPolicy(base, "nobody@contoso.com");
+  assert.match(nobody.notifications.at(-1) ?? "", /was not found/);
+  const twice = mPolicy(mPolicy(base));
+  assert.match(twice.notifications.at(-1) ?? "", /already exists/);
+  const lockEveryone = mOp(base, "entra.ca.create", { displayName: "Bad", scope: "All users", clientApps: "All client apps", grant: "Block access", state: "On" });
+  assert.match(lockEveryone.notifications.at(-1) ?? "", /lock everyone out/);
+  const passTwice = mOp(mOp(base, "entra.method.pass", { user: "leila.haddad@contoso.com" }), "entra.method.pass", { user: "leila.haddad@contoso.com" });
+  assert.match(passTwice.notifications.at(-1) ?? "", /already has a Temporary Access Pass/);
+});
+
+test("A-H13 the other projects have no policies", () => {
+  assert.equal(starters!.create().directory!.caPolicies, undefined);
 });
 
 console.log(`cloud simulator: ${passed} tests passed`);

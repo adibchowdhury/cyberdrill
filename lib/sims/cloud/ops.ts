@@ -1,5 +1,6 @@
 import { USER_NAME } from "./data";
 import { runEntraOp } from "./entra";
+import { runCaOp } from "./entra-ca";
 import type { CloudNsg, CloudResource, CloudState, CloudStorage, CloudVm, CloudVnet, NsgRule, PolicyAssignment, PowerState } from "./types";
 
 /**
@@ -545,6 +546,8 @@ const handlers: Record<string, Handler> = {
 export function runOp(state: CloudState, op: string, params: Record<string, string>): OpResult {
   const directory = runEntraOp(state, op, params);
   if (directory) return directory;
+  const access = runCaOp(state, op, params);
+  if (access) return access;
   const handler = handlers[op];
   if (!handler) return fail(state, `Unknown operation '${op}'.`);
   const sub = params.subscription || state.cli.subscriptionId;
