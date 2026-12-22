@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/journey/page-header";
+import { EVERYTHING_FREE } from "@/lib/access-rules";
 import { PRO_PLAN } from "@/lib/pricing";
 import { OPERATOR, SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 
@@ -50,7 +51,7 @@ export default function TermsPage() {
 
       <Section id="accounts" title="2. Your account">
         <ul className="list-disc space-y-2 pl-5">
-          <li>You need an account to open learning paths, lessons and projects. A free account includes the modules marked free on the pricing page.</li>
+          <li>You need an account to open learning paths, lessons and projects. A free account includes the modules marked free on the pricing page, or more while early access is free (see section 3).</li>
           <li>You must be at least 13 years old to use HackLynx. It is not directed at children under 13, and we do not knowingly collect their information. If you are under the age of majority where you live, a parent or guardian must agree to these terms for you.</li>
           <li>Give accurate sign-up details, keep your password private, and tell us if you think someone else has used your account. You are responsible for activity on your account.</li>
           <li>One account is for one person. Do not share your login or resell access.</li>
@@ -58,6 +59,14 @@ export default function TermsPage() {
       </Section>
 
       <Section id="subscriptions" title="3. HackLynx Pro subscriptions">
+        {EVERYTHING_FREE ? (
+          <p>
+            <strong>Free during early access.</strong> For now, every account can open every published module, simulation and the Interview Academy at no
+            charge, and {PRO_PLAN.name} is not open to new subscribers. This is an early-access offer, not a promise: we may end it, or start charging for
+            some content, at any time. We will tell you in advance by email or in the service, and nothing is charged unless you choose a paid plan and
+            confirm it. If you already subscribed to {PRO_PLAN.name}, the terms below still apply to your subscription, and you can cancel online at any time.
+          </p>
+        ) : null}
         <p>
           {PRO_PLAN.name} is a paid subscription that unlocks the modules, simulations and Interview Academy that are not free. You subscribe from the
           pricing page.
