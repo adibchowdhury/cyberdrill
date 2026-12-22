@@ -85,3 +85,14 @@ finished: 2026-12-22T08:00:00Z
 
 ## For the owner
 - Allow hacklynx.com and www.hacklynx.com in this routine's network settings (see mail).
+# [site-health] 2026-12-22 did work
+started: 2026-12-22T08:55:45Z
+finished: 2026-12-22T08:56:09Z
+health: amber - main CI green, but the live site could not be checked (hacklynx.com blocked by this session's network policy, 403 from the proxy on every GET)
+- main: status success, all check runs success.
+- npm audit (prod): 0 vulnerabilities. Dependabot alerts: 0 open. Code scanning and secret scanning alerts: not readable with this access.
+- All 189 {{visual:id}} ids used in lessons exist in the registry.
+- No pull request this run (no fixes needed).
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so Zara can check the live site, or tell me the check is not wanted.
