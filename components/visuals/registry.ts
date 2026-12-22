@@ -101,6 +101,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "role-vs-feature": load(() => import("./role-vs-feature").then((mod) => mod.RoleVsFeature)),
   "ad-delegated-reset": load(() => import("./ad-delegated-reset").then((mod) => mod.AdDelegatedReset)),
   "printer-gpo-deploy": load(() => import("./printer-gpo-deploy").then((mod) => mod.PrinterGpoDeploy)),
+  "iis-host-header-bindings": load(() => import("./iis-host-header-bindings").then((mod) => mod.IisHostHeaderBindings)),
   "ad-dns-find-dc": load(() => import("./ad-dns-find-dc").then((mod) => mod.AdDnsFindDc)),
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
