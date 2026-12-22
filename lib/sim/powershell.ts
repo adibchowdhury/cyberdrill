@@ -22,6 +22,7 @@ import { noteLookup, networkDown } from "./drivers";
 import { policyStep, scriptStep, whatIfText } from "./script";
 import { remotingStep } from "./remoting";
 import { jeaStep } from "./jea";
+import { vsphereStep } from "./vsphere";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
@@ -278,6 +279,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.jea) {
     const jea = jeaStep(state, statement, ctx.cwd, ctx.now.toISOString());
     if (jea) return { state: jea.state, cwd: ctx.cwd, lines: jea.lines, actions: [] };
+  }
+  if (state.vsphere) {
+    const vsphere = vsphereStep(state, statement, ctx.cwd, ctx.now.toISOString());
+    if (vsphere) return { state: vsphere.state, cwd: ctx.cwd, lines: vsphere.lines, actions: [] };
   }
   if (state.fileServices) {
     const served = fileServicesStatement(state, statement);

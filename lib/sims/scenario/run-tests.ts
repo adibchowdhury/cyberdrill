@@ -55,6 +55,8 @@ test("every path has a scenario projects file and the registry finds the first l
   // Rebuilt as a hands-on project in the network builder.
   assert.equal(findScenarioProject("network-engineering", "physical-layer-and-cabling", "wire-a-new-office-floor"), null);
   // Rebuilt as a hands-on project in the network builder.
+  assert.equal(findScenarioProject("network-engineering", "trunking", "connect-switches-across-floors"), null);
+  // Rebuilt as a hands-on project in the network builder.
   assert.equal(findScenarioProject("network-engineering", "ipv6-addressing", "plan-ipv6-for-a-branch-office"), null);
   // Rebuilt as a hands-on project in the network builder.
   assert.equal(findScenarioProject("network-engineering", "subnetting", "subnet-a-growing-company"), null);
@@ -339,22 +341,6 @@ test("EDR lab: the mistakes the lessons warn about are rejected", () => {
   // Real software entries are not persistence, and one clean scan is not enough to release.
   assert.equal(isCorrect(part("persistence"), ["run", "task", "adobe"]), false);
   assert.equal(isCorrect(part("release"), ["clean", "av"]), false);
-});
-
-test("VMware lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "vmware-administration", "take-over-a-vmware-environment")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // DHCP management address, deleting delta files by hand and deleting a big snapshot on a full datastore are wrong.
-  assert.equal(isCorrect(part("dhcp"), "c"), false);
-  assert.equal(isCorrect(part("space"), "b"), false);
-  assert.equal(isCorrect(part("space"), "c"), false);
-  // Revert and Delete are different: Revert throws the new work away.
-  assert.equal(isCorrect(part("delete"), "b"), false);
-  // The recent snapshot is not old, and Remove from Inventory does not free space.
-  assert.equal(isCorrect(part("old"), ["sql", "app", "file", "web"]), false);
-  assert.equal(isCorrect(part("retire"), "b"), false);
-
 });
 
 test("spanning tree lab: the mistakes the lessons warn about are rejected", () => {

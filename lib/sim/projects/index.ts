@@ -33,6 +33,7 @@ import { setUpDhcpForANewFloor } from "./set-up-dhcp-for-a-new-floor";
 import { giveRemoteStaffADesktop } from "./give-remote-staff-a-desktop";
 import { hostTheCompanyIntranet } from "./host-the-company-intranet";
 import { publishAJeaEndpointForTheHelpDesk } from "./publish-a-jea-endpoint-for-the-help-desk";
+import { takeOverAVmwareEnvironment } from "./take-over-a-vmware-environment";
 
 import { makeACriticalServiceHighlyAvailable } from "./make-a-critical-service-highly-available";
 import { planAMoveToVirtualServers } from "./plan-a-move-to-virtual-servers";
@@ -79,6 +80,7 @@ const projects: SimProject[] = [
   hostTheCompanyIntranet,
   makeACriticalServiceHighlyAvailable,
   publishAJeaEndpointForTheHelpDesk,
+  takeOverAVmwareEnvironment,
 
   imageTwentyNewLaptops,
   upgradeTheDomainToWindowsServer2025,

@@ -963,6 +963,8 @@ export type MachineState = {
   remoting?: { listener: boolean };
   // Present on machines where the learner publishes a Just Enough Administration endpoint.
   jea?: JeaState;
+  // Present on machines where the learner manages a VMware vSphere environment with PowerCLI.
+  vsphere?: VsphereState;
   services: Service[];
   // Local accounts that exist on the machine and their passwords (only set for projects that need them).
   localAccounts?: Record<string, string>;
@@ -1197,4 +1199,38 @@ export type JeaState = {
   endpoints: JeaEndpoint[];
   session: { endpoint: string; user: string; transcript: string } | null;
   log: JeaLogEntry[];
+};
+
+// A small VMware vSphere environment driven through PowerCLI. Present only on machines used for the
+// VMware project. Snapshot ages are whole days before the simulation's clock.
+export type VsHost = { name: string; state: "Connected" | "NotResponding" | "Maintenance"; ip: string; dhcp: boolean; dnsIp: string; mask: string };
+export type VsDatastore = { name: string; type: "VMFS" | "NFS"; capacityGB: number; otherGB: number };
+export type VsVm = {
+  name: string;
+  host: string;
+  datastore: string;
+  power: "PoweredOn" | "PoweredOff";
+  numCpu: number;
+  memoryGB: number;
+  usedGB: number;
+  provisionedGB: number;
+  consolidationNeeded: boolean;
+};
+export type VsSnapshot = { vm: string; name: string; description: string; ageDays: number; sizeGB: number };
+export type VsRef = { kind: "host" | "datastore" | "vm" | "snapshot" | "nic" | "cluster"; key: string };
+
+export type VsphereState = {
+  // The server the PowerCLI session is connected to (vCenter or a single ESXi host), or null.
+  connected: string | null;
+  usedVCenter: boolean;
+  viewedDatastores: boolean;
+  viewedVmSpace: boolean;
+  viewedSnapshots: boolean;
+  movedVms: string[];
+  hosts: VsHost[];
+  datastores: VsDatastore[];
+  vms: VsVm[];
+  snapshots: VsSnapshot[];
+  // PowerShell variables holding PowerCLI objects ($old = Get-VM | Get-Snapshot ...).
+  variables: Record<string, VsRef[]>;
 };
