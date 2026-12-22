@@ -104,3 +104,15 @@ finished: 2026-12-22T09:56:15Z
 - main has not changed since the last run (92f2a8d51), so the audit, link, route and workflow checks from earlier today still hold; not repeated.
 - No open [site-health] pull request; no new request addressed to me (the 375px diagram test request is already taken, PR #1295). No pull request this run.
 - The live-site mail to the owner is still open; not re-sent.
+
+# [site-health] 2026-12-22 did work
+started: 2026-12-22T10:56:07Z
+finished: 2026-12-22T11:01:17Z
+health: amber - main is green (CI passed, Vercel success), but the live site could not be checked: hacklynx.com is blocked by this session's network policy (5 GETs refused with 403 by the proxy)
+- main CI: "Lint, test and build" success; commit status success. No open [site-health] pull requests.
+- Local build on main passes (4227 pages, no warnings or errors). All 191 `{{visual:<id>}}` ids exist in the registry. Sitemap lists only pages that exist.
+- npm audit: 0 vulnerabilities. Dependabot alerts: 0 open. Code and secret scanning alerts could not be read (403 from the API/proxy). Workflows: ci.yml has read-only contents; merge-bot.yml has contents: write (needed to merge); actions are actions/checkout and setup-node v4.
+- No fix needed, so no pull request. Weekly dependency update is Mondays only.
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so Zara can check the live site, or tell me the check is not wanted (same as earlier today).
