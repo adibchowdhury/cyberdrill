@@ -1,3 +1,4 @@
+import { filterPackets } from "./packets";
 import { runQuery } from "./query";
 import { evaluate, validateAddress, validatePort } from "./firewall";
 import { SOC_TABS } from "./types";
@@ -28,10 +29,17 @@ export function applyAction(project: SocProject, state: SocState, action: SocAct
       delete verdicts[action.id];
       return { ...state, verdicts };
     }
-    case "pcap.filter":
-      return { ...state, pcapFilter: action.value.slice(0, 300) };
-    case "pcap.follow":
-      return { ...state, followed: action.stream !== null && project.scenario.packets.some((packet) => packet.stream === action.stream) ? action.stream : null };
+    case "pcap.filter": {
+      const value = action.value.slice(0, 300);
+      const accepted = value.trim() !== "" && filterPackets(project.scenario.packets, value).ok;
+      const filters = accepted && !(state.filters ?? []).includes(value.trim()) ? [...(state.filters ?? []), value.trim()].slice(-40) : state.filters;
+      return { ...state, pcapFilter: value, filters };
+    }
+    case "pcap.follow": {
+      const valid = action.stream !== null && project.scenario.packets.some((packet) => packet.stream === action.stream);
+      const followedStreams = valid && !(state.followedStreams ?? []).includes(action.stream as number) ? [...(state.followedStreams ?? []), action.stream as number] : state.followedStreams;
+      return { ...state, followed: valid ? action.stream : null, followedStreams };
+    }
     case "proc.select":
       return { ...state, selectedProc: project.scenario.processes.some((proc) => proc.pid === action.pid) ? action.pid : null };
     case "rule.add": {

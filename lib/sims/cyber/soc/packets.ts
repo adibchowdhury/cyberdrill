@@ -4,8 +4,31 @@ export type FilterResult = { ok: true; packets: Packet[] } | { ok: false; error:
 
 type Predicate = (packet: Packet) => boolean;
 
+const ipv4 = (text: string) => {
+  const parts = text.split(".").map(Number);
+  return parts.length === 4 && parts.every((part) => Number.isInteger(part) && part >= 0 && part <= 255) ? ((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3] : null;
+};
+
+/** An address matches a plain address or an a.b.c.d/n network. */
+function addressMatches(address: string, value: string) {
+  const slash = value.indexOf("/");
+  if (slash < 0) return address === value;
+  const bits = Number(value.slice(slash + 1));
+  const base = ipv4(value.slice(0, slash));
+  const candidate = ipv4(address);
+  if (base === null || candidate === null || !Number.isInteger(bits) || bits < 0 || bits > 32) return false;
+  const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+  return ((base & mask) >>> 0) === ((candidate & mask) >>> 0);
+}
+
 function atom(text: string): Predicate | string {
-  const trimmed = text.trim();
+  let trimmed = text.trim();
+  const negated = /^!\s*\((.*)\)$/.exec(trimmed);
+  if (negated) {
+    const inner = atom(negated[1]);
+    return typeof inner === "string" ? inner : (packet) => !inner(packet);
+  }
+  trimmed = trimmed.replace(/^\((.*)\)$/, "$1");
   const protocols: Record<string, Predicate> = {
     tcp: (p) => p.proto === "TCP",
     udp: (p) => p.proto === "UDP",
@@ -21,9 +44,9 @@ function atom(text: string): Predicate | string {
     const value = raw.replace(/^"(.*)"$/, "$1");
     const test = (packet: Packet): boolean | null => {
       switch (field.toLowerCase()) {
-        case "ip.addr": return packet.src === value || packet.dst === value;
-        case "ip.src": return packet.src === value;
-        case "ip.dst": return packet.dst === value;
+        case "ip.addr": return addressMatches(packet.src, value) || addressMatches(packet.dst, value);
+        case "ip.src": return addressMatches(packet.src, value);
+        case "ip.dst": return addressMatches(packet.dst, value);
         case "tcp.port": return packet.proto === "TCP" && (String(packet.sport) === value || String(packet.dport) === value);
         case "udp.port": return packet.proto === "UDP" && (String(packet.sport) === value || String(packet.dport) === value);
         case "tcp.stream": return String(packet.stream) === value;
@@ -35,7 +58,7 @@ function atom(text: string): Predicate | string {
   }
   const contains = /^frame\s+contains\s+"(.*)"$/i.exec(trimmed);
   if (contains) return (packet) => `${packet.info} ${packet.payload}`.toLowerCase().includes(contains[1].toLowerCase());
-  return `Cannot read "${trimmed}". Try ip.addr == 10.0.0.1, tcp.port == 22, dns, http or frame contains "text".`;
+  return `Cannot read "${trimmed}". Try ip.addr == 10.0.0.1, !(ip.dst == 10.0.0.0/8), tcp.port == 22, dns, http or frame contains "text".`;
 }
 
 /** A small display filter in the style of packet analyzers: atoms joined with && (or "and"). */
