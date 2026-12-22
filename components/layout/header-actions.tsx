@@ -8,7 +8,7 @@ export function HeaderFallback() {
   return (
     <PageContainer className="flex h-16 items-center gap-3">
       <BrandLink href="/" />
-      <div className="ml-auto hidden h-9 w-[303px] lg:block" aria-hidden="true" />
+      <div className="ml-auto hidden h-9 w-[453px] lg:block" aria-hidden="true" />
       <div className="ml-auto h-10 w-[86px] rounded-lg lg:hidden" aria-hidden="true" />
     </PageContainer>
   );
