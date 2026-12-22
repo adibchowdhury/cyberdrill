@@ -214,6 +214,8 @@ Bulk administration is the reason to script at all: create 40 accounts, check 20
 
 Module 19 showed how one remote session works. At scale, you send the same commands to many servers at once and collect the results, instead of signing in to each.
 
+{{visual:invoke-command-fanout}}
+
 ### Key ideas
 - `Invoke-Command -ComputerName` runs a script block on one or more computers **in parallel**. It opens a temporary session, runs the code and returns the output.
 - By default PowerShell contacts up to 32 computers at a time. `-ThrottleLimit` changes that number.
