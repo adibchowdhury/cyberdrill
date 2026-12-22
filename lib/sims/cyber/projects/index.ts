@@ -27,6 +27,8 @@ import { buildASafePracticeLab } from "../lab/project";
 import type { LabProject } from "../lab/types";
 import { chooseAFrameworkForASmallFirm } from "../programme/project";
 import type { ProgrammeProject } from "../programme/types";
+import { stopConfigurationDrift } from "../drift/project";
+import type { DriftProject } from "../drift/types";
 import type { CyberProject } from "../types";
 
 const projects: CyberProject[] = [explainASuspiciousConnection];
@@ -43,6 +45,7 @@ const phishProjects: PhishProject[] = [investigateAReportedPhish];
 const socProjects: SocProject[] = [investigateRepeatedSshFailures, briefTheTeamOnRansomware, triageAnEndpointAlert];
 const labProjects: LabProject[] = [buildASafePracticeLab];
 const programmeProjects: ProgrammeProject[] = [chooseAFrameworkForASmallFirm];
+const driftProjects: DriftProject[] = [stopConfigurationDrift];
 
 export function findCyberProject(path: string, phase: string, module: string, slug: string) {
   return projects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
@@ -100,7 +103,11 @@ export function findProgrammeProject(path: string, phase: string, module: string
   return programmeProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
 }
 
+export function findDriftProject(path: string, phase: string, module: string, slug: string) {
+  return driftProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
+}
+
 /** True when the Cybersecurity simulator has a working project for this module. */
 export function hasCyberProject(path: string, phase: string, module: string, slug: string) {
-  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null || findImageProject(path, phase, module, slug) !== null || findHardenProject(path, phase, module, slug) !== null || findLinuxHardenProject(path, phase, module, slug) !== null || findFirewallProject(path, phase, module, slug) !== null || findLoggingProject(path, phase, module, slug) !== null || findPhishProject(path, phase, module, slug) !== null || findSocProject(path, phase, module, slug) !== null || findLabProject(path, phase, module, slug) !== null || findProgrammeProject(path, phase, module, slug) !== null;
+  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null || findImageProject(path, phase, module, slug) !== null || findHardenProject(path, phase, module, slug) !== null || findLinuxHardenProject(path, phase, module, slug) !== null || findFirewallProject(path, phase, module, slug) !== null || findLoggingProject(path, phase, module, slug) !== null || findPhishProject(path, phase, module, slug) !== null || findSocProject(path, phase, module, slug) !== null || findLabProject(path, phase, module, slug) !== null || findProgrammeProject(path, phase, module, slug) !== null || findDriftProject(path, phase, module, slug) !== null;
 }
