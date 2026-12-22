@@ -18,6 +18,7 @@ import { FW_COMMANDS, runFwCommand, runLabSsh } from "./fw";
 import { afterSystemctlHarden, afterVerifyCommand, runSshd } from "./harden";
 import { SHARE_COMMANDS, afterSystemctl, runShareCommand, runShareSsh } from "./shares";
 import { afterSystemctlSshLab, runSshLab, runSshdLab } from "./sshlab";
+import { REMOTE_COMMANDS, afterAptRemote, afterSystemctlRemote, runRemoteCommand, syncRemote } from "./remote";
 import { DNS_COMMANDS, runDnsCommand, runDnsGetent } from "./dns";
 import { TIME_COMMANDS, runLocalDate, runTimeCommand, runTimeGetent, runTimeSsh } from "./time";
 import { RAID_COMMANDS, raidJournal, runMdadm, runSgdisk } from "./raid";
@@ -54,7 +55,7 @@ export const PROGRAMS = [
   "ping", "awk", "nfsstat", "rpcinfo", "showmount",
   "sha256sum", "ip", "lsinitramfs", "lsof",
   "lspci", "lsusb", "lscpu", "lsmod", "modinfo", "resolvectl",
-  "tar", "rsync", "ssh-keygen", "ssh-copy-id", "flock",
+  "tar", "rsync", "ssh-keygen", "ssh-copy-id", "flock", "scp", "curl",
   "ss", "nc", "dig", "host",
   "timedatectl", "chronyc", "testparm", "smbpasswd", "printf",
 ];
@@ -1040,6 +1041,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       afterSystemctl(state, args, result);
       afterSystemctlHarden(state, args, result);
       afterSystemctlSshLab(state, args, result);
+      afterSystemctlRemote(state, args, result);
       return result;
     }
     case "systemd-analyze":
@@ -1049,8 +1051,11 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "sudo":
       return runSudo(ctx, args);
     case "apt":
-    case "apt-get":
-      return runApt(state, args, name);
+    case "apt-get": {
+      const result = runApt(state, args, name);
+      afterAptRemote(state, result);
+      return result;
+    }
     case "apt-cache":
       return runAptCache(state, args);
     case "apt-mark":
@@ -1324,6 +1329,13 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       if (TIME_COMMANDS.includes(name)) {
         const clock = runTimeCommand(state, name, args);
         if (clock) return clock;
+      }
+      if (state.remote) {
+        syncRemote(state);
+        if (REMOTE_COMMANDS.includes(name)) {
+          const remote = runRemoteCommand(ctx, name, args);
+          if (remote) return remote;
+        }
       }
       if (state.sshlab && name === "sshd") {
         const sshd = runSshdLab(state, args);

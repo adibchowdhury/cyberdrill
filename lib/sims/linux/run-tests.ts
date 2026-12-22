@@ -5358,3 +5358,176 @@ test("ssh project: the common mistakes do not pass", () => {
   // sshd needs root, and wrong notes do not count.
   assert.equal(run(["echo done > ~/CHG-3029-notes.txt"], sshStart()).state && sshStatus(run(["echo done > ~/CHG-3029-notes.txt"], sshStart()).state)[13], false);
 });
+
+// ---- REQ-3028: enable secure remote access to app01 ----------------------------------------------------------
+
+const remoteP = findLinuxProject("linux-administration", "remote-administration-with-ssh", "enable-secure-remote-access");
+const remoteStart = () => startingMachine(remoteP);
+const remoteStatus = (state: MachineState) => remoteP!.tasks.map((t) => t.check(state));
+const REMOTE_OK = (n: number) => Array.from({ length: n }, () => true);
+const R_TRY = ["ssh priya@192.168.10.20"];
+const R_INSTALL = ["sudo apt update", "sudo apt install -y openssh-server"];
+const R_PORT = ["sudo sshd -T | grep -i port", "sudo rm /etc/ssh/sshd_config.d/10-template.conf", "sudo sshd -t"];
+const R_START = ["sudo systemctl enable --now ssh"];
+const R_FW = ["sudo ufw allow ssh", "sudo ss -tlnp"];
+const R_STALE = ["ssh priya@192.168.10.20", "ssh-keygen -R 192.168.10.20"];
+const R_TRUST = ["ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub", "echo yes | ssh priya@192.168.10.20"];
+const R_COPY = ["scp -r priya@192.168.10.20:/var/log/app ~/app-logs", "scp notes.txt priya@192.168.10.20:/tmp/", "rsync -avzn release/ priya@192.168.10.20:/srv/app/", "rsync -avz release/ priya@192.168.10.20:/srv/app/"];
+const R_TUNNEL = ["ssh -N -L 8080:10.0.1.20:3000 priya@192.168.10.20", "curl http://localhost:8080"];
+const R_ALL = [...R_TRY, ...R_INSTALL, ...R_PORT, ...R_START, ...R_FW, ...R_STALE, ...R_TRUST, ...R_COPY, ...R_TUNNEL];
+
+test("remote project: app01 starts with no SSH server, a closed firewall and a stale known_hosts entry", () => {
+  assert.ok(remoteP);
+  const s = remoteStart();
+  assert.equal(prompt(s), "student@app01:~$");
+  assert.match(out("systemctl status ssh", s), /could not be found|inactive/);
+  assert.equal(out("sudo ufw status", s), "Status: active\n");
+  assert.equal(out("sudo ss -tlnp", s).trimEnd().split("\n").length, 1, "only the header: nothing listens on TCP yet");
+  assert.equal(out("sudo sshd -T", s), "sudo: sshd: command not found\n");
+  assert.match(out("cat sam-note.txt", s), /REQ-3028/);
+  assert.match(out("cat ~/.ssh/known_hosts", s), /192\.168\.10\.20 ssh-ed25519/);
+  assert.deepEqual(remoteStatus(s), REMOTE_OK(14).map(() => false));
+  assert.match(out("ssh priya@192.168.10.20", s), /Connection timed out/);
+});
+
+test("remote project: refused and timed out come from different causes", () => {
+  const installedOnly = run([...R_INSTALL, ...R_PORT, ...R_START], remoteStart()).state;
+  // sshd runs, but the firewall drops the packets: a timeout, not a refusal.
+  assert.match(out("ssh priya@192.168.10.20", installedOnly), /port 22: Connection timed out/);
+  // The firewall opened, but nothing listens on 22 because sshd still uses the template's port.
+  const wrongPort = run([...R_INSTALL, "sudo systemctl enable --now ssh", "sudo ufw allow ssh"], remoteStart()).state;
+  assert.match(out("sudo ss -tlnp", wrongPort), /0\.0\.0\.0:2222/);
+  assert.match(out("ssh priya@192.168.10.20", wrongPort), /port 22: Connection refused/);
+  assert.match(out("sudo sshd -T | grep -i port", wrongPort), /^port 2222\n$/);
+  // Opening 2222 reaches sshd, but that is not the standard port the ticket asks for.
+  const open2222 = run([...R_INSTALL, "sudo systemctl enable --now ssh", "sudo ufw allow 2222/tcp", "sudo ufw allow ssh"], remoteStart()).state;
+  assert.match(out("ssh -p 2222 priya@192.168.10.20", open2222), /authenticity of host|Host key verification failed/);
+  assert.equal(remoteStatus(open2222)[2], false);
+  // The journal records the failed and accepted connections.
+  const done = run(R_ALL, remoteStart()).state;
+  assert.match(out("sudo journalctl -u ssh", done), /Accepted publickey for priya from 192\.168\.10\.55/);
+});
+
+test("remote project: the right order completes every task and survives a reload", () => {
+  const done = run(R_ALL, remoteStart()).state;
+  assert.deepEqual(remoteStatus(done), REMOTE_OK(14));
+  assert.match(out("ssh priya@192.168.10.20", done), /Connected to app01 as priya with a key/);
+  assert.equal(out("ssh priya@192.168.10.20 hostname", done), "app01\n");
+  assert.match(out("ssh student@192.168.10.20", done), /student@192\.168\.10\.20: Permission denied \(publickey,password\)\./);
+  assert.equal(out("sudo cat /srv/app/config.local", done), "DB_HOST=10.0.1.5\nDB_USER=orders\n");
+  assert.equal(out("cat /srv/app/index.html", done), "<html><body><h1>Orders portal 4.8.2</h1></body></html>\n");
+  assert.equal(run(["ls -l /srv/app/app.js"], done).out.split(" ")[2], "priya");
+  assert.match(out("cat ~/.ssh/known_hosts", done), /^192\.168\.10\.31 [\s\S]*192\.168\.10\.40 [\s\S]*192\.168\.10\.20 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN4tR8v/);
+  assert.match(out("ls ~/.ssh", done), /known_hosts\.old/);
+  assert.match(out("ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub", done), /^256 SHA256:\S{43} root@app01 \(ED25519\)\n$/);
+  const restored = parseLinux(serializeLinux(done));
+  assert.ok(restored);
+  assert.deepEqual(remoteStatus(restored), REMOTE_OK(14));
+  assert.match(out("curl http://localhost:8080", restored), /Monitoring dashboard/);
+  assert.match(out("ssh priya@192.168.10.20", restored), /Connected to app01/);
+});
+
+test("remote project: host keys are checked the way OpenSSH checks them", () => {
+  const up = run([...R_INSTALL, ...R_PORT, ...R_START, ...R_FW], remoteStart()).state;
+  // The stale entry stops the connection with the warning and the line number.
+  const changed = run(["ssh priya@192.168.10.20"], up);
+  assert.equal(changed.code, 255);
+  assert.match(changed.out, /WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!/);
+  assert.match(changed.out, /Offending ED25519 key in \/home\/student\/\.ssh\/known_hosts:2/);
+  assert.match(changed.out, /Host key verification failed\./);
+  // After removing the stale line the first connection asks, shows the fingerprint, and cannot be answered silently.
+  const fresh = run(["ssh-keygen -R 192.168.10.20", "ssh priya@192.168.10.20"], up);
+  assert.equal(fresh.code, 255);
+  assert.match(fresh.out, /The authenticity of host '192\.168\.10\.20 \(192\.168\.10\.20\)' can't be established\./);
+  const fp = /ED25519 key fingerprint is (SHA256:\S{43})\./.exec(fresh.out)?.[1];
+  assert.ok(fp);
+  assert.equal(out("ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub", up).split(" ")[1], fp);
+  // A wrong answer is refused; the fingerprint itself is accepted.
+  assert.match(out("echo maybe | ssh priya@192.168.10.20", fresh.state), /Please type 'yes', 'no' or the fingerprint/);
+  assert.match(out("echo SHA256:nope | ssh priya@192.168.10.20", fresh.state), /Host key verification failed/);
+  const typed = run([`echo ${fp} | ssh priya@192.168.10.20`], fresh.state);
+  assert.equal(typed.code, 0);
+  assert.match(typed.out, /Permanently added '192\.168\.10\.20' \(ED25519\) to the list of known hosts\./);
+  assert.match(typed.out, /Connected to app01 as priya/);
+  assert.match(out("ssh -R", up), /usage: ssh|unknown option/);
+  assert.match(out("ssh-keygen -R 192.168.10.99", up), /not found in/);
+  assert.match(out("ssh priya@nowhere", up), /Could not resolve hostname nowhere/);
+});
+
+test("remote project: the common mistakes do not pass", () => {
+  const base = [...R_TRY, ...R_INSTALL, ...R_PORT, ...R_START, ...R_FW, ...R_STALE];
+  // Turning host checking off, instead of verifying, is not accepted even though it connects.
+  const strictOff = run([...base, "ssh -o StrictHostKeyChecking=no priya@192.168.10.20", ...R_COPY, ...R_TUNNEL], remoteStart()).state;
+  assert.equal(remoteStatus(strictOff)[7], false);
+  assert.equal(remoteStatus(strictOff)[8], true);
+  // Typing yes without looking at the fingerprint first does not pass.
+  const blindYes = run([...base, "echo yes | ssh priya@192.168.10.20"], remoteStart()).state;
+  assert.equal(remoteStatus(blindYes)[7], false);
+  // Deleting all of known_hosts throws away the other servers' entries.
+  const wipe = run([...R_TRY, ...R_INSTALL, ...R_PORT, ...R_START, ...R_FW, "ssh priya@192.168.10.20", "rm ~/.ssh/known_hosts", ...R_TRUST], remoteStart()).state;
+  assert.equal(remoteStatus(wipe)[6], false);
+  // Disabling the firewall reaches the server but leaves it open to everything.
+  const fwOff = run([...R_INSTALL, ...R_PORT, ...R_START, "sudo ufw disable"], remoteStart()).state;
+  assert.equal(remoteStatus(fwOff)[4], false);
+  assert.match(out("ssh priya@192.168.10.20", fwOff), /authenticity|CHANGED/);
+  // Opening every port, or the wrong one, does not pass.
+  const wide = run(["sudo ufw allow 22/tcp", "sudo ufw allow 80/tcp"], remoteStart()).state;
+  assert.equal(remoteStatus(wide)[4], false);
+  assert.equal(remoteStatus(run(["sudo ufw allow 2222/tcp"], remoteStart()).state)[4], false);
+  // Changing the port setting without restarting leaves sshd on 2222.
+  const noRestart = run([...R_INSTALL, "sudo systemctl enable --now ssh", "sudo rm /etc/ssh/sshd_config.d/10-template.conf", "sudo sshd -t", "sudo ufw allow ssh"], remoteStart()).state;
+  assert.equal(remoteStatus(noRestart)[3], false);
+  assert.match(out("ssh priya@192.168.10.20", noRestart), /Connection refused/);
+  assert.deepEqual(remoteStatus(run([...R_INSTALL, ...R_PORT], remoteStart()).state).slice(2, 4), [true, false]);
+  // scp without the colon makes a local file named after the destination, and copies nothing to app01.
+  const noColon = run([...base, ...R_TRUST, "scp notes.txt priya@192.168.10.20"], remoteStart()).state;
+  assert.match(out("ls", noColon), /priya@192\.168\.10\.20/);
+  assert.equal(noColon.nodes["/tmp/notes.txt"], undefined);
+  assert.equal(remoteStatus(noColon)[10], false);
+  // rsync --delete removes what was already on the server, so the push is not accepted.
+  const del = run([...base, ...R_TRUST, "rsync -avzn --delete release/ priya@192.168.10.20:/srv/app/"], remoteStart());
+  assert.match(del.out, /deleting config\.local/);
+  assert.match(del.out, /\(DRY RUN\)/);
+  assert.ok(del.state.nodes["/srv/app/config.local"]);
+  const realDelete = run([...base, ...R_TRUST, "rsync -avz --delete release/ priya@192.168.10.20:/srv/app/"], remoteStart());
+  assert.equal(realDelete.state.nodes["/srv/app/config.local"], undefined);
+  assert.equal(remoteStatus(realDelete.state)[12], false);
+  // The push without a preview first is not accepted, and a preview alone changes nothing.
+  const noPreview = run([...base, ...R_TRUST, "rsync -avz release/ priya@192.168.10.20:/srv/app/"], remoteStart()).state;
+  assert.equal(remoteStatus(noPreview)[11], false);
+  const previewOnly = run([...base, ...R_TRUST, "rsync -avzn release/ priya@192.168.10.20:/srv/app/"], remoteStart()).state;
+  assert.equal(remoteStatus(previewOnly)[11], true);
+  assert.equal(remoteStatus(previewOnly)[12], false);
+  assert.equal(previewOnly.nodes["/srv/app/app.js"], undefined);
+  // Without -r, scp refuses a directory; without the folder's trailing slash rsync nests it.
+  assert.match(out("scp priya@192.168.10.20:/var/log/app ~/x", run([...base, ...R_TRUST], remoteStart()).state), /not a regular file/);
+  const nested = run([...base, ...R_TRUST, "rsync -avz release priya@192.168.10.20:/srv/app/"], remoteStart()).state;
+  assert.ok(nested.nodes["/srv/app/release/app.js"]);
+  assert.equal(remoteStatus(nested)[12], false);
+});
+
+test("remote project: tunnels forward the way the lessons teach", () => {
+  const up = run([...R_TRY, ...R_INSTALL, ...R_PORT, ...R_START, ...R_FW, ...R_STALE, ...R_TRUST], remoteStart()).state;
+  // Without a tunnel the dashboard is out of reach, and curl says why.
+  assert.match(out("curl http://localhost:8080", up), /Failed to connect to localhost port 8080/);
+  assert.match(out("curl http://10.0.1.20:3000", up), /\(28\)/);
+  // The two sides swapped are rejected by ssh itself.
+  const swapped = run(["ssh -N -L 10.0.1.20:3000:8080 priya@192.168.10.20"], up);
+  assert.equal(swapped.code, 255);
+  assert.match(swapped.out, /Bad local forwarding specification '10\.0\.1\.20:3000:8080'/);
+  // A forward to the wrong port connects, but the dashboard is not there.
+  const wrong = run(["ssh -N -L 8080:10.0.1.20:8080 priya@192.168.10.20", "curl http://localhost:8080"], up);
+  assert.match(wrong.out, /Connection reset by peer/);
+  assert.equal(remoteStatus(wrong.state)[13], false);
+  // A forward bound to every address is reachable by others, so it does not pass.
+  const open = run(["ssh -N -L 0.0.0.0:8080:10.0.1.20:3000 priya@192.168.10.20", "curl http://localhost:8080"], up);
+  assert.match(open.out, /Monitoring dashboard/);
+  assert.equal(remoteStatus(open.state)[13], false);
+  // The right forward, bound to the laptop only.
+  const good = run(R_TUNNEL, up);
+  assert.match(good.out, /Monitoring dashboard/);
+  assert.equal(remoteStatus(good.state)[13], true);
+  // The tunnel needs a working connection: an unknown user cannot set one up.
+  assert.match(out("ssh -N -L 8080:10.0.1.20:3000 student@192.168.10.20", up), /Permission denied/);
+  assert.match(run(["ssh -N -L 8080:10.0.1.20:3000 student@192.168.10.20", "curl http://localhost:8080"], up).out, /Couldn't connect to server/);
+});

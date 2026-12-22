@@ -237,6 +237,8 @@ export type MachineState = {
   harden?: HardenState;
   /** The SSH server on web01: the settings sshd has loaded and the login tests, when the SSH project uses them. */
   sshlab?: SshLabState;
+  /** The app01 remote-access project: the settings sshd has loaded, and everything the learner tried from the laptop. */
+  remote?: RemoteState;
   /** The server's clock, when a project uses it. */
   time?: TimeState;
   /** Name resolution tests and cache flushes, when the DNS project uses them. */
@@ -424,4 +426,20 @@ export type SshLabState = {
   loaded: string;
   tests: { user: string; pubkey: boolean; password: boolean; result: "ok" | "denied" | "prompt"; cfg: string; at: number }[];
   proofs: { text: string; at: number }[];
+};
+
+/** The app01 remote-access project. `ssh`, `scp` and `rsync` play Priya's laptop; the console is app01 itself. */
+export type RemoteState = {
+  /** The settings the running sshd loaded at its last start or reload, as `sshd -T` prints them. Empty until it first runs. */
+  loaded: string;
+  /** Each ssh connection attempt: how it ended, and the length of the command log when it ran. */
+  tests: { user: string; port: number; result: "ok" | "timeout" | "refused" | "changed" | "unverified" | "denied"; at: number; strictNo?: boolean }[];
+  /** Each time a new host key was accepted into known_hosts, and how: typed yes, typed the fingerprint, or an option. */
+  trusts: { how: "yes" | "fingerprint" | "option"; at: number }[];
+  /** Each scp or rsync that reached app01. */
+  copies: { kind: "scp" | "rsync"; dry: boolean; delete: boolean; to: string; at: number }[];
+  /** Each ssh -L forward that was set up. */
+  forwards: { bind: string; port: number; host: string; hostPort: number; at: number }[];
+  /** Each curl: the address and whether it got the dashboard. */
+  curls: { url: string; ok: boolean; at: number }[];
 };
