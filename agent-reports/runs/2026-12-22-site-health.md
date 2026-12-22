@@ -23,3 +23,11 @@ finished: 2026-12-22T02:02:14Z
 health: green (no live-site checks this run: the project rebuild replaces health duties; main status was pending, not failing)
 - Rebased PR #1340 (N-H8 firewall project) onto main: resolved conflicts in the network builder files, renamed my port-test record to portTests (main already had probes), and made Test-NetConnection use the firewall port model when a project has rules or listening ports. lint, test:sims, test:sim, test:diagrams and build pass.
 - Fixing the rebase counted as a task; no further rebuild item started this run.
+
+# [site-health] 2026-12-22 did work
+started: 2026-12-22T02:56:07Z
+finished: 2026-12-22T03:03:47Z
+health: amber - main CI green, but the live site could not be checked (this run's network blocks hacklynx.com, 8 GETs refused with 403 from the proxy, no response data)
+- Rebuild item N-H23 (Network module 23, Connect a Small Branch with Static Routes): PR #1404. Added administrative distance to static routes, floating routes, show ip route static and show ip route <address>, a new builder project with tests, and removed its scenario lab.
+- Only one item taken this run (time spent on the engine change); the next open item in my list is N-H26.
+- Rebuild mode replaces the usual security checks, so npm audit and alerts were not run today.
