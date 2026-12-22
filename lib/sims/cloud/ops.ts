@@ -12,7 +12,7 @@ export const ZONED_LOCATIONS = ["westeurope", "northeurope", "uksouth", "eastus"
 export const LOCATIONS = ["westeurope", "northeurope", "uksouth", "ukwest", "eastus", "eastus2", "westus2", "centralus", "swedencentral", "francecentral"];
 export const VM_SIZES: Record<string, number> = { Standard_B1s: 8, Standard_B2s: 30, Standard_D2s_v5: 70, Standard_D4s_v5: 140 };
 export const ROLES = ["Owner", "Contributor", "Reader", "Virtual Machine Contributor", "Network Contributor", "Storage Account Contributor", "Storage Blob Data Reader"];
-export const KNOWN_PRINCIPALS = ["alex.morgan@contoso.example", "priya.shah@contoso.example", "sam.okafor@contoso.example", "intern.group@contoso.example"];
+export const KNOWN_PRINCIPALS = ["alex.morgan@contoso.example", "priya.shah@contoso.example", "sam.okafor@contoso.example", "intern.group@contoso.example", "jordan.lee@contoso.example"];
 export const METRICS = ["Percentage CPU", "Network In Total", "Disk Read Bytes"];
 
 export function rid(subscriptionId: string, resourceGroup: string, type: string, name: string) {
@@ -127,6 +127,12 @@ function nameClash(state: CloudState, subscriptionId: string, resourceGroup: str
 // ---------- permissions ----------
 
 /** Roles grant action patterns. A pattern ends in * to cover a whole provider. */
+/** The scope of a role assignment command: --scope, or --resource-group, or the whole subscription. */
+function roleScope(p: Record<string, string>, sub: string) {
+  const group = p["resource-group"];
+  return (p.scope || (group ? `/subscriptions/${sub}/resourceGroups/${group}` : `/subscriptions/${sub}`)).replace(/\/$/, "");
+}
+
 const ROLE_ACTIONS: Record<string, string[]> = {
   Owner: ["*"],
   Contributor: ["*"],
@@ -475,7 +481,7 @@ const handlers: Record<string, Handler> = {
     const role = ROLES.find((item) => lower(item) === lower(p.role));
     if (!role) return fail(state, `(RoleDefinitionDoesNotExist) The role definition '${p.role}' could not be found. Known roles in this sim: ${ROLES.join(", ")}.`);
     if (!KNOWN_PRINCIPALS.some((item) => lower(item) === lower(p.assignee))) return fail(state, `Cannot find user or service principal in graph database for '${p.assignee}'.`);
-    const scope = (p.scope || `/subscriptions/${sub}`).replace(/\/$/, "");
+    const scope = roleScope(p, sub);
     const scopeOk = lower(scope) === lower(`/subscriptions/${sub}`) || state.resourceGroups.some((group) => lower(`/subscriptions/${group.subscriptionId}/resourceGroups/${group.name}`) === lower(scope)) || state.resources.some((item) => lower(rid(item.subscriptionId, item.resourceGroup, item.type, item.name)) === lower(scope));
     if (!scopeOk) return fail(state, `(MissingSubscription) The scope '${scope}' is not valid. Use a subscription, resource group or resource ID.`);
     if (!canDo(state, USER_NAME, "Microsoft.Authorization/roleAssignments/write", scope)) return fail(state, `(AuthorizationFailed) The client '${USER_NAME}' does not have authorization to perform action 'Microsoft.Authorization/roleAssignments/write' over scope '${scope}'.`);
@@ -490,7 +496,7 @@ const handlers: Record<string, Handler> = {
   "role.delete": (state, sub, p) => {
     const missing = need(state, p, "assignee", "role");
     if (missing) return missing;
-    const scope = (p.scope || `/subscriptions/${sub}`).replace(/\/$/, "");
+    const scope = roleScope(p, sub);
     const found = state.roleAssignments.find((item) => lower(item.principal) === lower(p.assignee) && lower(item.role) === lower(p.role) && lower(item.scope) === lower(scope));
     if (!found) return fail(state, "No matched assignments were found to delete.");
     if (!canDo(state, USER_NAME, "Microsoft.Authorization/roleAssignments/delete", scope)) return fail(state, `(AuthorizationFailed) The client '${USER_NAME}' does not have authorization to delete role assignments over scope '${scope}'.`);

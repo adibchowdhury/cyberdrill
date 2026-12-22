@@ -829,4 +829,79 @@ test("module 8 mistakes from the lessons do not pass", () => {
   assert.equal(costDone(thinState)[5], false);
 });
 
+// ---- Module 9: Explain the Access Model ----
+const access = findCloudProject("cloud-administration", "identity-and-access", "identity-and-access-fundamentals", "explain-the-access-model");
+assert.ok(access, "module 9 project registered");
+const accessDone = (state: CloudState) => access!.tasks.map((task) => task.check(state));
+const A_SUB = "/subscriptions/5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10";
+const MODEL = `Access model for Contoso-Prod
+Authentication proves who you are: the sign-in with a password and a second factor at our identity provider.
+Authorization decides what you may do once you are in: your role and its scope.
+Least privilege: Jordan Lee restarts web servers, so Jordan holds Virtual Machine Contributor on rg-web only, not Contributor on the subscription.
+Least privilege: the shared platform-admin account is retired; each platform engineer is a named person, so the log shows who acted.
+Single sign-on: staff sign in once to the directory (Microsoft Entra ID, our identity provider) and every app trusts it.
+`;
+function accessFix(state: CloudState) {
+  return run(
+    state,
+    "bash",
+    "az login",
+    "az account set --subscription Contoso-Prod",
+    `az role assignment list --scope ${A_SUB} --output table`,
+    `az role assignment create --assignee jordan.lee@contoso.example --role "Virtual Machine Contributor" --resource-group rg-web`,
+    `az role assignment delete --assignee jordan.lee@contoso.example --role Contributor --scope ${A_SUB}`,
+    `az role assignment create --assignee sam.okafor@contoso.example --role Contributor --resource-group rg-network`,
+    `az role assignment delete --assignee platform-admin@contoso.example --role Owner --scope ${A_SUB}`,
+    `az role assignment delete --assignee leo.brandt@contoso.example --role Contributor --scope ${A_SUB}/resourceGroups/rg-data`,
+  );
+}
+
+test("module 9 starts with the access problems and Priya's request", () => {
+  const state = run(access!.create(), "bash", "az login", "az account set --subscription Contoso-Prod", `az role assignment list --scope ${A_SUB} --output table`);
+  assert.match(last(state).output, /jordan\.lee@contoso\.example\s+Contributor/);
+  assert.match(last(state).output, /platform-admin@contoso\.example\s+Owner/);
+  assert.match(access!.create().files["priya-request.txt"], /shared admin account/);
+  assert.deepEqual(accessDone(access!.create()), [false, false, false, false, false]);
+});
+
+test("module 9 completes when the learner fixes the access and writes the model", () => {
+  let state = accessFix(access!.create());
+  state.history.forEach((entry) => assert.equal(entry.ok, true, entry.input + " -> " + entry.output));
+  assert.deepEqual(accessDone(state), [true, true, true, true, false]);
+  state = applyAction(state, { type: "file.save", name: "access-model.txt", content: MODEL });
+  assert.deepEqual(accessDone(state), [true, true, true, true, true]);
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(accessDone(reloaded!), [true, true, true, true, true]);
+  // The role limited to rg-web can restart VMs there but cannot grant roles.
+  const jordan = "jordan.lee@contoso.example";
+  assert.equal(canDo(state, jordan, "Microsoft.Compute/virtualMachines/restart/action", `${A_SUB}/resourceGroups/rg-web`), true);
+  assert.equal(canDo(state, jordan, "Microsoft.Compute/virtualMachines/restart/action", `${A_SUB}/resourceGroups/rg-data`), false);
+});
+
+test("module 9 mistakes do not pass", () => {
+  const base = run(access!.create(), "bash", "az login", "az account set --subscription Contoso-Prod");
+  // Removing Jordan's access without a replacement, or adding the narrow role and keeping Contributor.
+  let state = run(base, "bash", `az role assignment delete --assignee jordan.lee@contoso.example --role Contributor --scope ${A_SUB}`);
+  assert.equal(accessDone(state)[1], false);
+  state = run(base, "bash", `az role assignment create --assignee jordan.lee@contoso.example --role "Virtual Machine Contributor" --resource-group rg-web`);
+  assert.equal(accessDone(state)[1], false);
+  // Granting Owner or subscription-wide rights to a named person just moves the shared account.
+  state = run(base, "bash", `az role assignment delete --assignee platform-admin@contoso.example --role Owner --scope ${A_SUB}`, `az role assignment create --assignee sam.okafor@contoso.example --role Owner`);
+  assert.equal(accessDone(state)[2], false);
+  state = run(base, "bash", `az role assignment delete --assignee platform-admin@contoso.example --role Owner --scope ${A_SUB}`);
+  assert.equal(accessDone(state)[2], false);
+  // Deleting Leo's access with the wrong scope fails, and deleting someone else's access is not allowed to pass.
+  state = run(base, "bash", `az role assignment delete --assignee leo.brandt@contoso.example --role Contributor --scope ${A_SUB}`);
+  assert.equal(last(state).ok, false);
+  assert.equal(accessDone(state)[3], false);
+  state = accessFix(access!.create());
+  state = run(state, "bash", `az role assignment delete --assignee finance.analyst@contoso.example --role Reader --scope ${A_SUB}`);
+  assert.deepEqual(accessDone(state).slice(1, 4), [false, false, false]);
+  // The role assignment commands accept --resource-group, and refuse a group that does not exist.
+  assert.equal(last(run(base, "bash", `az role assignment create --assignee jordan.lee@contoso.example --role Reader --resource-group rg-nope`)).ok, false);
+  // Notes that confuse authentication with authorization, or skip the examples, do not pass.
+  const bad = applyAction(accessFix(access!.create()), { type: "file.save", name: "access-model.txt", content: "Authentication is what you may do.\nSSO is one password.\n" });
+  assert.equal(accessDone(bad)[4], false);
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);
