@@ -1,6 +1,7 @@
 import { formatIp, networkOf, parseIp } from "../addressing";
 import { isL3 } from "./catalog";
 import { bandwidthMbps, isPassive, wildcardMatch } from "./dynroute";
+import { redistributeLines } from "./redist";
 import { addressed, getDevice, l2Peers, linkUp } from "./sim";
 import type { BDevice, BuilderState } from "./types";
 
@@ -169,7 +170,8 @@ export function showEigrpTopology(state: BuilderState, device: BDevice, allLinks
 export function showEigrpProtocols(state: BuilderState, device: BDevice): string[] {
   const cfg = device.dyn?.eigrp;
   if (!cfg) return [];
-  const lines = [`Routing Protocol is "eigrp ${cfg.asn}"`, "  Outgoing update filter list for all interfaces is not set", "  Incoming update filter list for all interfaces is not set", "  Default networks flagged in outgoing updates", "  EIGRP-IPv4 Protocol for AS(" + cfg.asn + ")", "    Metric weight K1=1, K2=0, K3=1, K4=0, K5=0", cfg.stub ? `    Stub, ${cfg.stub} routes advertised` : "    NSF-aware route hold timer is 240", "  Automatic Summarization: disabled", "  Routing for Networks:"];
+  const redistributing = cfg.redistribute?.length ? [`  Redistributing: eigrp ${cfg.asn}, ${cfg.redistribute.map((item) => `${item.source} ${item.id}${item.routeMap ? ` (route-map ${item.routeMap})` : ""}`).join(", ")}`] : [];
+  const lines = [`Routing Protocol is "eigrp ${cfg.asn}"`, ...redistributing, "  Outgoing update filter list for all interfaces is not set", "  Incoming update filter list for all interfaces is not set", "  Default networks flagged in outgoing updates", "  EIGRP-IPv4 Protocol for AS(" + cfg.asn + ")", "    Metric weight K1=1, K2=0, K3=1, K4=0, K5=0", cfg.stub ? `    Stub, ${cfg.stub} routes advertised` : "    NSF-aware route hold timer is 240", "  Automatic Summarization: disabled", "  Routing for Networks:"];
   for (const item of cfg.networks) lines.push(`    ${item.network} ${item.wildcard}`);
   lines.push("  Passive Interface(s):", ...addressed(device).map((owner) => owner.port).filter((port) => isPassive(cfg, port)).map((port) => `    ${port}`), "  Routing Information Sources:", "    Gateway         Distance      Last Update");
   for (const edge of eigrpNeighbours(state, device)) lines.push(`    ${formatIp(edge.toIp)}`.padEnd(20) + `${EIGRP_DISTANCE}      00:00:12`);
@@ -185,6 +187,8 @@ export function eigrpConfigLines(device: BDevice): string[] {
   if (cfg.passiveDefault) lines.push(" passive-interface default");
   for (const port of cfg.passiveDefault ? cfg.active ?? [] : cfg.passive) lines.push(cfg.passiveDefault ? ` no passive-interface ${port}` : ` passive-interface ${port}`);
   if (cfg.stub) lines.push(` eigrp stub ${cfg.stub}`);
+  if (cfg.defaultMetric) lines.push(` default-metric ${cfg.defaultMetric.text}`);
+  lines.push(...redistributeLines(cfg.redistribute, "eigrp"));
   lines.push("!");
   return lines;
 }
