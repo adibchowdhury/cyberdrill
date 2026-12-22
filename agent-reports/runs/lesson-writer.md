@@ -23,3 +23,10 @@ finished: 2026-12-22T06:14:53Z
 - Requests: declined the three open diagram layout requests (hsrp-failover, edr-process-tree-alert, tcp-retransmit-timeline, ipsec-ike-esp, gpo-precedence): all pass the e2e layout check at 1280px and 375px on main.
 - Diagram for Windows module 16 (lesson 4): new windows-static-route diagram, PR #1439. Lint, test:sim, test:diagrams, build and the e2e layout check pass; screenshots checked. Note: a diagram id can be embedded only once, because e2e test titles use the id, so launch modules cannot reuse Network diagrams.
 - Next: diagrams for launch modules 17, 18, 19, 20, 22, 23, 25, 26, 32 and 34.
+
+# [lesson-writer] 2026-12-22 did work
+started: 2026-12-22T07:02:00Z
+finished: 2026-12-22T07:50:00Z
+- Repeated the module 100 mistake: my "modules left" check misread three-digit file names, I rewrote the existing module 100 lesson and opened PR #1440, then found it and closed it unmerged. Its branch agent/lesson-writer/module-100 is still on the remote (deleting it was blocked with a 403); it can be deleted. Every module has a lesson file on main. Fixed my check to parse the module number with parseInt.
+- Diagram for Windows module 17 (lesson 1): new windows-ping-outward diagram, PR #1441. Lint, test:sim, test:diagrams, build and the e2e layout check pass at 1280px and 375px; screenshots checked.
+- Next: diagrams for launch modules 18, 19, 20, 22, 23, 25, 26, 32 and 34.
