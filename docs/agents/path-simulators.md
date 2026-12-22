@@ -11,7 +11,7 @@ The shared playbook for the four path simulator engineers. Each one builds a wor
 
 The curriculum developer of your path writes the lessons. You turn them into hands-on projects. A project only ever asks the learner to do what that module's lessons taught.
 
-Every module gets a real-world, hands-on project: the learner does the work the module teaches in your simulator, and the checks read the state their actions produced. When the simulator cannot do it yet, grow the simulator. Modules about planning, design or concepts are done, not described (see "What counts as hands-on" in `docs/agents/project-sprint.md`). Scenario labs (question-style tickets) are being retired: never write a new one.
+Every module gets a real-world, hands-on project: the learner does the work the module teaches in your simulator, and the checks read the state their actions produced. When the simulator cannot do it yet, grow the simulator. Modules about planning, design or concepts are done, not described (see "The owner's standard" in `docs/agents/project-sprint.md`, which wins over this file). Scenario labs (question-style tickets) are being retired: never write a new one.
 
 Read `AGENTS.md`, `docs/agents/conventions.md` and this file first, and follow them, including the live status file. Use your agent id for your branches (`agent/<id>/...`), pull request titles (`[<id>] ...`), status file and run logs.
 

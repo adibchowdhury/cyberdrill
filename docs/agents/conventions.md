@@ -2,11 +2,14 @@
 
 Every HackLynx agent follows these rules on top of `AGENTS.md`. They let the agents work without talking to each other, and let the manager check their work.
 
-## Project rebuild (from Monday 21 December 2026, until its list is done)
+## Project pilot (from Tuesday 22 December 2026)
 
-The project sprint is finished: every module has a project. But 338 of them are question-style scenario labs, and the owner wants every project to be real, hands-on work. Until every item in `docs/agents/project-sprint.md` is merged, every agent except the manager works only on that list: rebuilding those projects as hands-on simulations (and the three simulator foundations listed there), in the agent's own section first. A scenario lab no longer counts as a project, and no agent writes a new one. It replaces each agent's normal work, backlog and requests (except an urgent request about a live outage or a security hole, the secretary merging risky pull requests, security reviewing a migration before it is applied, and a request about main's CI being red, which comes first: while main is red nothing merges, so the agent that owns the failing file or test fixes it before any rebuild item, and if that agent has not taken it within an hour any rebuild agent may). Every rebuild agent may change the path's simulator and scenario lab files (`lib/sims/**`, `components/sims/**`, and for Windows `lib/sim/**` and `components/sim/**`) and the curriculum JSON's `project.status` for its own items. Every agent follows "What counts as hands-on" in that file and `docs/agents/path-simulators.md` (Windows: `.claude/agents/sim-engineer.md`) and does up to three items a run. The manager keeps checking runs, merging (rebuild pull requests need only green CI and no conflicts) and reporting rebuild progress. After the rebuild ends, everyone returns to their normal duties.
+The owner stopped the project rebuild on 22 December 2026: the rebuilt projects were forms and text boxes, not real-world, hands-on work. `docs/agents/project-sprint.md` now holds the owner's standard for every project and a pilot of eight projects (the first two modules of the Network, Linux, Cybersecurity and Cloud paths). Read it before any project work.
 
-Rebuild schedule (US Central), in staggered groups so only three or four agents run at once, every hour: :00 to :06 lesson writer, secretary, network simulator; :13 to :20 Linux simulator, cyber writer, Windows simulator; :25 to :37 cloud writer, cloud simulator, accounts and UX, legal counsel; :42 to :55 cyber simulator, security, site health; :58 manager.
+- Only the four path simulator engineers (`network-sim`, `linux-sim`, `cyber-sim`, `cloud-sim`) do project work, one pilot project at a time, as that file describes. Every other agent does no project work and returns to its normal duties.
+- **The owner reviews and merges every pilot pull request** (branches `agent/<agent>/pilot-<id>`). The manager, the secretary and the merge bot never merge one, and no agent approves one.
+- Open rebuild pull requests (`agent/<agent>/sprint-<id>`) from before the stop stay open and unmerged until the owner decides; nobody rebases, merges or closes them.
+- A red `main` still comes first, for the agent that owns the failing file or test.
 
 ## Who is on the team
 
