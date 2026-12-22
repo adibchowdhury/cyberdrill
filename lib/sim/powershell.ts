@@ -7,6 +7,7 @@ import { defenderBlockedMessage, defenderStatement } from "./defender";
 import { hardeningStatement } from "./hardening";
 import { forestStatement } from "./forest";
 import { fwStatement } from "./fw";
+import { alStatement } from "./applocker";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
@@ -357,6 +358,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.wsus) {
     const updated = wsusStatement(state, statement, ctx.now.toISOString(), ctx.cwd);
     if (updated) return { state: updated.state, cwd: ctx.cwd, lines: updated.lines, actions: [] };
+  }
+  if (state.applocker) {
+    const locked = alStatement(state, statement);
+    if (locked) return { state: locked.state, cwd: ctx.cwd, lines: locked.lines, actions: [] };
   }
   if (state.fw) {
     const walled = fwStatement(state, statement);

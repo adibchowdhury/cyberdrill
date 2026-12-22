@@ -907,6 +907,40 @@ export type FwState = {
   exports: { path: string; atChange: number }[];
 };
 
+// AppLocker on a client PC (only machines with state.applocker use it): the local policy, the programs on the PC, what the pilot
+// users ran during the audit week, and what the learner has already looked at.
+export type AlCollection = "Exe" | "Msi" | "Script" | "Dll";
+export type AlMode = "NotConfigured" | "AuditOnly" | "Enabled";
+export type AlRule = {
+  id: string;
+  name: string;
+  collection: AlCollection;
+  kind: "Publisher" | "Hash" | "Path";
+  action: "Allow" | "Deny";
+  user: string;
+  publisher?: string;
+  product?: string;
+  hash?: string;
+  source?: string;
+  path?: string;
+};
+export type AlFile = { path: string; collection: AlCollection; publisher: string | null; product: string; hash: string; nextHash: string };
+export type AlUse = { time: string; path: string };
+export type AppLockerState = {
+  rules: AlRule[];
+  modes: Record<AlCollection, AlMode>;
+  files: AlFile[];
+  uses: AlUse[];
+  // Programs the business approved, and one the learner is asked to keep blocked.
+  approved: string[];
+  blockedExample: string;
+  vars: Record<string, { kind: "info"; paths: string[] } | { kind: "policy"; rules: AlRule[] }>;
+  nextRule: number;
+  tested: string[];
+  auditReviewed: boolean;
+  blockedSeen: boolean;
+};
+
 export type HyperVSwitch = { name: string; type: "External" | "Internal" | "Private"; netAdapter: string | null; allowManagementOS: boolean };
 export type HyperVCheckpoint = { name: string; created: string };
 export type HyperVMachine = {
@@ -1195,6 +1229,7 @@ export type MachineState = {
   forest?: ForestState;
   cm?: CmState;
   fw?: FwState;
+  applocker?: AppLockerState;
   wsus?: WsusState;
   adcs?: AdcsState;
   acctsec?: AccountSecState;

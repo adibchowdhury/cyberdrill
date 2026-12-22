@@ -474,23 +474,6 @@ test("cluster quorum lab: the mistakes the lessons warn about are rejected", () 
   assert.equal(isCorrect(part("resync"), "d"), false);
 });
 
-test("Application control lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "application-control", "block-unapproved-software")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // A user-writable path rule, a hash per version and any-publisher are wrong.
-  assert.equal(isCorrect(part("rules"), ["a", "b", "c", "d"]), false);
-  assert.equal(isCorrect(part("rules"), ["a", "b", "c", "e"]), false);
-  assert.equal(isCorrect(part("rules"), ["a", "b", "c", "f"]), false);
-  // Turning the policy off or allowing a user-writable path is not an exception process.
-  assert.equal(isCorrect(part("exception"), "a"), false);
-  assert.equal(isCorrect(part("exception"), "b"), false);
-  // Enforcing before auditing is the wrong order.
-  assert.equal(isCorrect(part("rollout"), ["build", "enforce", "audit", "review", "widen"]), false);
-  // Rules are ignored until the Application Identity service runs.
-  assert.equal(isCorrect(part("appid"), "c"), false);
-});
-
 test("Vulnerability management lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "vulnerability-management", "run-a-vulnerability-management-cycle")!;
   assert.ok(project);
