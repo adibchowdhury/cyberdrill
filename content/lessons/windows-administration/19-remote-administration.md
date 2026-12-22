@@ -52,6 +52,8 @@ Remote Desktop is a good fit for a person at a screen, but it is slow for runnin
 - A remote session runs as you on the other computer. Passing your credentials on from that computer to a third one (the "second hop") does not work by default.
 - The firewall rule for WinRM limits access to the **local subnet** on the Public network profile, which is why remoting often fails on a PC whose network is set to Public.
 
+{{visual:remote-admin-paths}}
+
 ### In practice
 - Enable remoting on a computer:
   ```powershell
