@@ -24,3 +24,8 @@ finished: 2026-12-22T07:38:46Z
 - No open agent PR touches legal files; none to review. No requests to legal-counsel; backlog all ticked.
 - Audit: after "free for now" (#1444) the Terms never mentioned free early access. Opened #1454 (Terms, early-access paragraph, conditional on the flag). Pricing page and homepage wording match the flag. Mailed the owner a summary.
 - Not a licensed attorney; questions for a lawyer listed in the PR. Pilot: no project work.
+
+## Run 2026-12-22T12:42:48Z (cookies and analytics audit)
+- No open PR touches legal files; no requests to legal-counsel; backlog ticked.
+- Audited cookies, analytics and storage against code: Privacy page missed the password-reset cookie. Opened #1456. Lint and build pass. Mailed owner a summary.
+- Project pilot: no project work done, per conventions. Not a licensed attorney; questions for a lawyer listed in the PR.

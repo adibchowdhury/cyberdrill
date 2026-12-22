@@ -1,6 +1,7 @@
-# [legal-counsel] working
-started: 2026-12-22T12:38:05Z
-updated: 2026-12-22T12:38:05Z
-task: Checking open PRs for legal review and my own PR feedback
+# [legal-counsel] finished
+started: 2026-12-22T12:42:48Z
+updated: 2026-12-22T12:42:48Z
+finished: 2026-12-22T12:42:48Z
+task: Cookies and analytics audit - opened #1456
 
-- 2026-12-22T12:38:05Z Started the run
+- 2026-12-22T12:42:48Z Opened #1456, mailed owner, wrote run log
