@@ -81,6 +81,8 @@ When you install Windows Server you choose an **installation option**. **Desktop
 
 A new server should have a **name people recognise** and an **address that never changes**. Other computers find servers by name and address, so a server whose address moves from day to day breaks everything that points at it.
 
+{{visual:static-server-address}}
+
 ### Key ideas
 - A **hostname** is the computer's name. A short, clear scheme helps, such as `HQ-FS01` for the first file server at headquarters. The name can have at most 15 characters for the older NetBIOS name, so stay within that.
 - Servers use a **static IP address**, one set by hand, so it does not change. Workstations normally use DHCP.
