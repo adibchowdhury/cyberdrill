@@ -196,3 +196,14 @@ finished: 2026-12-22T17:56:16Z
 - Live site: GETs to hacklynx.com refused (403, host not allowed); stopped after 3 requests. No status, header or certificate checks.
 - No open [site-health] pull request; no code changes needed; no pull request this run.
 - Open mail to the owner already covers the network allowance (mail/2026-12-22-site-health-allow-live-site.md).
+
+# [site-health] 2026-12-22 did work
+health: amber - the live site could not be checked (hacklynx.com is refused by this environment's network policy, 5 GETs got 403 from the proxy, no response data); main CI was still in progress, nothing failing
+started: 2026-12-22T18:56:03Z
+finished: 2026-12-22T19:00:36Z
+- Build on current main passes with no new warnings (4227 pages). Lint clean. npm audit: 0 vulnerabilities. Dependabot: 0 open alerts. Code scanning and secret scanning alerts are not readable with this access.
+- No site-health pull request open or needing feedback; no code changes this run (not a Monday, so no dependency update).
+- Request 2026-12-20 (375px diagram test timeouts) was taken via PR #1295, which is merged; its status line still says taken.
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so live-site checks can run, or say they are not wanted.
