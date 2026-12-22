@@ -10,6 +10,7 @@ import "./download/tests";
 import "./briefing/tests";
 import "./programme/tests";
 import "./drift/tests";
+import "./segment/tests";
 import "./image/tests";
 import "./harden/tests";
 import "./linuxharden/tests";
