@@ -466,6 +466,8 @@ function runOne(state: MachineState, statement: string): AdResult & { items?: It
       const description = takeOne(parsed, ["description"]);
       const given = takeOne(parsed, ["givenname"]);
       const surname = takeOne(parsed, ["surname"]);
+      const upn = takeOne(parsed, ["userprincipalname"]);
+      if (upn !== undefined) user.upn = upn;
       if (department !== undefined) user.department = department;
       if (title !== undefined) user.title = title;
       if (description !== undefined) user.description = description;

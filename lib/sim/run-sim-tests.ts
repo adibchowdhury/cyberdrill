@@ -8176,3 +8176,66 @@ test("account security: a learner completing every part finishes the project and
   const empty = acctSteps(done, ['Set-Content C:\\Reports\\changes.txt "done"']);
   assert.equal(acctTasks(empty).document, false);
 });
+
+// ---- Hybrid identity: connect on-premises AD to the cloud ----
+const HY_PROJECT = ["windows-administration", "cloud-and-hybrid-administration", "hybrid-identity", "connect-on-premises-ad-to-the-cloud"] as const;
+const hyStart = () => findSimProject(...HY_PROJECT)!.machine.create();
+const hySteps = (state: MachineState, lines: string[]) => lines.reduce((current, line) => run(current, "ps", line).state, state);
+const hyTasks = (state: MachineState) => Object.fromEntries(findSimProject(...HY_PROJECT)!.tasks.map((task) => [task.id, task.check(state)]));
+const HY_STAFF = "OU=Staff,OU=Harborline,DC=harborline,DC=local";
+const HY_INSTALL = `Install-EntraConnect -Settings Custom -SignInMethod PHS -OU "${HY_STAFF}" -EnableSeamlessSso $true`;
+const HY_FIX = ["Set-ADUser -Identity ngomez -UserPrincipalName nina.gomez@harborline.com", "Set-ADUser -Identity dkhan2 -UserPrincipalName dkhan2@harborline.com"];
+
+test("hybrid identity: nothing is done at the start and the module is not there before install", () => {
+  const start = hyStart();
+  assert.deepEqual(Object.values(hyTasks(start)), [false, false, false, false]);
+  assert.match(run(start, "ps", "Import-Module ADSync").text, /ADSync' was not loaded/);
+  assert.match(run(start, "ps", "Get-ADSyncScheduler").text, /not recognized/);
+});
+
+test("hybrid identity: a learner can finish the project", () => {
+  let state = hySteps(hyStart(), [HY_INSTALL]);
+  assert.match(run(state, "ps", "Get-ADSyncError").text, /ngomez\s+InvalidSoftMatch/);
+  assert.match(run(state, "ps", "Get-ADSyncError").text, /dkhan\s+AttributeValueMustBeUnique/);
+  assert.match(run(state, "ps", "Get-EntraSyncedUser").text, /Tom Brooks/);
+  assert.doesNotMatch(run(state, "ps", "Get-EntraSyncedUser").text, /svc-backup|Okafor|Gomez/);
+  assert.deepEqual(hyTasks(state), { scope: true, signin: true, fix: false, synced: false });
+  state = hySteps(state, HY_FIX);
+  assert.equal(hyTasks(state).fix, true);
+  assert.equal(hyTasks(state).synced, false);
+  state = hySteps(state, ["Import-Module ADSync", "Start-ADSyncSyncCycle -PolicyType Delta"]);
+  assert.deepEqual(Object.values(hyTasks(state)), [true, true, true, true]);
+  assert.match(run(state, "ps", "Get-ADSyncError").text, /No export errors/);
+  assert.match(run(state, "ps", "Get-ADSyncAADPasswordSyncConfiguration -SourceConnector harborline.local").text, /Enabled : True/);
+  assert.match(run(state, "ps", "Get-AzureADSSOStatus").text, /Enabled/);
+  const reloaded = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.deepEqual(Object.values(hyTasks(reloaded)), [true, true, true, true]);
+});
+
+test("hybrid identity: the mistakes the lessons warn about do not pass", () => {
+  // Express settings sync the whole domain, with no Seamless SSO.
+  const express = hySteps(hyStart(), ["Install-EntraConnect -Settings Express"]);
+  assert.equal(hyTasks(express).scope, false);
+  assert.equal(hyTasks(express).signin, false);
+  assert.match(run(express, "ps", "Get-EntraSyncedUser").text, /Okafor/);
+  // Narrowing the scope later needs a full sync, and a delta does not remove the admin account.
+  let fixed = hySteps(express, [HY_INSTALL, ...HY_FIX, "Start-ADSyncSyncCycle -PolicyType Delta"]);
+  assert.equal(hyTasks(fixed).scope, true);
+  assert.equal(hyTasks(fixed).synced, false);
+  fixed = hySteps(fixed, ["Start-ADSyncSyncCycle -PolicyType Initial"]);
+  assert.equal(hyTasks(fixed).synced, true);
+  // Pass-through authentication is not password hash sync.
+  const pta = hySteps(hyStart(), [`Install-EntraConnect -Settings Custom -SignInMethod PTA -OU "${HY_STAFF}" -EnableSeamlessSso $true`]);
+  assert.equal(hyTasks(pta).signin, false);
+  assert.match(run(pta, "ps", "Get-ADSyncAADPasswordSyncConfiguration -SourceConnector harborline.local").text, /Enabled : False/);
+  // No Seamless SSO.
+  assert.equal(hyTasks(hySteps(hyStart(), [`Install-EntraConnect -Settings Custom -SignInMethod PHS -OU "${HY_STAFF}"`])).signin, false);
+  // Deleting the duplicate contractor clears the error but loses the account.
+  const deleted = hySteps(hySteps(hyStart(), [HY_INSTALL, HY_FIX[0], "Remove-ADUser -Identity dkhan2 -Confirm:$false"]), ["Start-ADSyncSyncCycle -PolicyType Delta"]);
+  assert.equal(hyTasks(deleted).fix, false);
+  // Fixing the accounts but never syncing again leaves them out of the cloud.
+  assert.equal(hyTasks(hySteps(hyStart(), [HY_INSTALL, ...HY_FIX])).synced, false);
+  // Bad input is refused.
+  assert.match(run(hyStart(), "ps", `Install-EntraConnect -OU "OU=Nope,DC=harborline,DC=local"`).text, /was not found/);
+  assert.match(run(hySteps(hyStart(), [HY_INSTALL]), "ps", "Start-ADSyncSyncCycle").text, /PolicyType/);
+});
