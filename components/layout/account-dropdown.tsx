@@ -4,7 +4,16 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { signOut } from "@/app/auth/actions";
 
-export function AccountDropdown({ email }: { email: string }) {
+export function AccountDropdown({
+  email,
+  placement = "below",
+  onNavigate,
+}: {
+  email: string;
+  /** "above" suits the mobile menu, where the button sits at the bottom of the screen. */
+  placement?: "above" | "below";
+  onNavigate?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -32,6 +41,11 @@ export function AccountDropdown({ email }: { email: string }) {
     };
   }, [open]);
 
+  function followLink() {
+    setOpen(false);
+    onNavigate?.();
+  }
+
   return (
     <div ref={containerRef} className="relative">
       <button
@@ -48,21 +62,23 @@ export function AccountDropdown({ email }: { email: string }) {
       <div
         id={panelId}
         hidden={!open}
-        className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-line bg-surface p-3 shadow-md"
+        className={`absolute z-50 w-64 rounded-xl border border-line bg-surface p-3 shadow-md ${
+          placement === "above" ? "bottom-full left-0 mb-2" : "right-0 mt-2"
+        }`}
       >
         <p className="truncate px-2 text-sm text-muted" title={email}>
           {email}
         </p>
         <Link
           href="/dashboard"
-          onClick={() => setOpen(false)}
+          onClick={followLink}
           className="mt-2 inline-flex h-9 w-full items-center justify-start rounded-lg px-2 text-sm text-foreground outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
         >
           Dashboard
         </Link>
         <Link
           href="/account"
-          onClick={() => setOpen(false)}
+          onClick={followLink}
           className="inline-flex h-9 w-full items-center justify-start rounded-lg px-2 text-sm text-foreground outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
         >
           Account
