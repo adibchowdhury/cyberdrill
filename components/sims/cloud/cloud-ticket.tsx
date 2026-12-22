@@ -38,6 +38,9 @@ export function CloudTicket({ project, state, path }: { project: CloudProject; s
         <h2 className="mt-0.5 text-base font-semibold">{project.ticket.title}</h2>
         <p className="mt-1 text-xs text-[#4a4a4a]">From {project.ticket.from}</p>
       </div>
+      <p className="sr-only" role="status" aria-live="polite">
+        {complete ? "Project complete. Every task is done." : next ? `${done} of ${project.tasks.length} tasks done. Current task: ${next.title}` : ""}
+      </p>
       {showHint ? (
           <div role="note" aria-label="Hint from the lynx" className="m-3 flex items-start gap-2 rounded border border-[#c7e0f4] bg-[#eff6fc] p-2 text-xs text-[#1b2a3a]">
           <Mascot mood="puzzled" size={36} />
