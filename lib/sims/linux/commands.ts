@@ -16,6 +16,7 @@ import { NET_COMMANDS, runNetCommand } from "./net";
 import { BACKUP_COMMANDS, runBackupCommand } from "./backup";
 import { FW_COMMANDS, runFwCommand, runLabSsh } from "./fw";
 import { SHARE_COMMANDS, afterSystemctl, runShareCommand, runShareSsh } from "./shares";
+import { DNS_COMMANDS, runDnsCommand, runDnsGetent } from "./dns";
 import { TIME_COMMANDS, runLocalDate, runTimeCommand, runTimeGetent, runTimeSsh } from "./time";
 import { RAID_COMMANDS, raidJournal, runMdadm, runSgdisk } from "./raid";
 import { NFS_COMMANDS, nfsMountLines, runNfsCommand } from "./nfs";
@@ -52,7 +53,7 @@ export const PROGRAMS = [
   "sha256sum", "ip", "lsinitramfs", "lsof",
   "lspci", "lsusb", "lscpu", "lsmod", "modinfo", "resolvectl",
   "tar", "rsync", "ssh-keygen", "ssh-copy-id", "flock",
-  "ss", "nc",
+  "ss", "nc", "dig", "host",
   "timedatectl", "chronyc", "testparm", "smbpasswd", "printf",
 ];
 /** Administration commands that live in /usr/sbin. */
@@ -999,7 +1000,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "groups":
       return runGroups(state, args);
     case "getent":
-      return runTimeGetent(state, args) ?? runGetent(state, args);
+      return runDnsGetent(state, args) ?? runTimeGetent(state, args) ?? runGetent(state, args);
     case "useradd":
       return runUseradd(state, args);
     case "usermod":
@@ -1303,6 +1304,10 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return ctx.runChild(child, args[at + 1]);
     }
     default:
+      if (state.dns && DNS_COMMANDS.includes(name)) {
+        const dns = runDnsCommand(state, name, args);
+        if (dns) return dns;
+      }
       if (state.net && NET_COMMANDS.includes(name)) {
         const net = runNetCommand(state, name, args);
         if (net) return net;

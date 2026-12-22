@@ -235,6 +235,8 @@ export type MachineState = {
   share?: ShareState;
   /** The server's clock, when a project uses it. */
   time?: TimeState;
+  /** Name resolution tests and cache flushes, when the DNS project uses them. */
+  dns?: DnsState;
   /** The backup server and the keys made so far, when a project uses them. */
   backup?: BackupState;
   /** A software RAID 1 array, when the project uses one. */
@@ -397,4 +399,10 @@ export type ShareState = {
   fstab: string;
   /** Every connection test the learner ran from a client: where from, what happened, and the length of the command log when it ran. */
   probes: { kind: "port" | "smb"; from: string; port?: number; user?: string; share?: string; result: string; at: number }[];
+};
+
+/** Name resolution tests: each connection test (nc -z) to a name, and the length of the command log at each `resolvectl flush-caches`. */
+export type DnsState = {
+  probes: { host: string; ip: string; port: number; ok: boolean; at: number }[];
+  flushes: number[];
 };
