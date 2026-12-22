@@ -43,3 +43,9 @@ finished: 2026-12-22T13:14:08Z
 - Diagram for Windows module 25 (AD and DNS): https://github.com/adibchowdhury/cyberdrill/pull/1457
 - Modules 100 and 101 still have no lesson file, but the owner closed the module 100 pull requests (#1433, #1440, #1449) by hand this morning, so I did not rewrite them. Left for the owner/manager to say if they are wanted.
 - Stopped after one task.
+
+# [lesson-writer] 2026-12-22 did work
+started: 2026-12-22T14:02:39Z
+finished: 2026-12-22T14:07:26Z
+- Diagram for Windows module 26, lesson 5 (delegation of control): PR #1458. test:diagrams, lint, build and the diagram layout e2e pass; screenshots in agent-reports/screens/W-26-diagram/.
+- Next: diagrams for launch modules 32 and 34 (no {{visual}} yet).
