@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-22T06:36:19Z
-updated: 2026-12-22T06:36:19Z
-finished: 2026-12-22T06:36:19Z
-task: advisors and Pro lock check
+started: 2026-12-22T07:36:08Z
+updated: 2026-12-22T07:36:08Z
+finished: 2026-12-22T07:36:08Z
+task: advisors check
 
-- 2026-12-22T06:36:19Z Advisors: only leaked-password protection (owner already mailed). Performance clean. No open requests or feedback. Pro lock component already explains Pro and links back to free lessons; no change needed. No pull request: project pilot.
+- 2026-12-22T07:36:08Z Advisors unchanged: only leaked-password protection (owner already mailed); performance clean. No open requests, feedback or own PRs. No pull request: project pilot.
