@@ -8177,6 +8177,196 @@ test("account security: a learner completing every part finishes the project and
   assert.equal(acctTasks(empty).document, false);
 });
 
+// ---------------------------------------------------------------- AppLocker project (module 55)
+
+const AL_PROJECT = ["windows-administration", "windows-security-administration", "application-control", "block-unapproved-software"] as const;
+
+function alSteps(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => {
+    const step = run(current, "ps", line);
+    return step.state;
+  }, state);
+}
+
+function alTasks(state: MachineState) {
+  const project = findSimProject(...AL_PROJECT)!;
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const AL_SERVICE = ["sc.exe config appidsvc start= auto", "Start-Service AppIDSvc"];
+const AL_RULES = [
+  '$info = Get-ChildItem "C:\\Program Files" -Recurse -Include *.exe | Get-AppLockerFileInformation',
+  "$policy = New-AppLockerPolicy -FileInformation $info -RuleType Publisher, Hash -User Everyone -Optimize",
+  "Set-AppLockerPolicy -PolicyObject $policy -Merge",
+  "$msi = Get-AppLockerFileInformation -Path C:\\Software\\Contoso\\Setup.msi",
+  "$msiPolicy = New-AppLockerPolicy -FileInformation $msi -RuleType Publisher, Hash -User Everyone -Optimize",
+  "Set-AppLockerPolicy -PolicyObject $msiPolicy -Merge",
+  "$ps = Get-AppLockerFileInformation -Path C:\\Scripts\\reconcile.ps1",
+  "$psPolicy = New-AppLockerPolicy -FileInformation $ps -RuleType Hash -User Everyone",
+  "Set-AppLockerPolicy -PolicyObject $psPolicy -Merge",
+];
+const AL_EXPORT = "Get-AppLockerPolicy -Local -Xml | Set-Content C:\\Policies\\pilot.xml";
+const AL_AUDIT = [
+  AL_EXPORT,
+  "(Get-Content C:\\Policies\\pilot.xml) -replace 'EnforcementMode=\"NotConfigured\"','EnforcementMode=\"AuditOnly\"' | Set-Content C:\\Policies\\pilot.xml",
+  "Set-AppLockerPolicy -XmlPolicy C:\\Policies\\pilot.xml",
+];
+const AL_LOG = "Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppLocker/EXE and DLL'; Id = 8003 } -MaxEvents 50 | Select-Object TimeCreated, Message";
+const AL_ENFORCE = [
+  AL_EXPORT,
+  ...["Exe", "Msi", "Script"].map((type) => `(Get-Content C:\\Policies\\pilot.xml) -replace 'Type="${type}" EnforcementMode="AuditOnly"','Type="${type}" EnforcementMode="Enabled"' | Set-Content C:\\Policies\\pilot.xml`),
+  "Set-AppLockerPolicy -XmlPolicy C:\\Policies\\pilot.xml",
+];
+const AL_BLOCKED = "Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppLocker/EXE and DLL'; Id = 8004 } -MaxEvents 20 | Format-List TimeCreated, Message";
+const AL_REGISTER = 'Set-Content C:\\IT\\exception-register.txt "LabelPrint.exe (label tool), unsigned, hash rule. Owner: Priya Raman. Review: 2027-06-30."';
+
+function alDone() {
+  const start = findSimProject(...AL_PROJECT)!.machine.create();
+  let state = alSteps(start, [...AL_SERVICE, ...AL_RULES, ...AL_AUDIT]);
+  state = run(state, "ps", AL_LOG).state;
+  state = alSteps(state, AL_ENFORCE);
+  state = run(state, "ps", AL_BLOCKED).state;
+  return alSteps(state, [AL_REGISTER]);
+}
+
+test("AppLocker project is registered, starts with nothing done and lists the pilot week", () => {
+  const project = findSimProject(...AL_PROJECT)!;
+  assert.ok(project);
+  const state = project.machine.create();
+  assert.equal(state.hostname, "PILOT-PC01");
+  assert.deepEqual(Object.values(alTasks(state)), [false, false, false, false, false, false, false, false]);
+  assert.match(run(state, "ps", "Get-Content C:\\IT\\pilot-notes.txt").text, /FreeZip/);
+  // The service is stopped, so AppLocker records nothing yet.
+  assert.match(run(state, "ps", AL_LOG).text, /No events were found/);
+  assert.match(run(state, "ps", "Get-Service AppIDSvc").text, /Stopped\s+AppIDSvc/);
+});
+
+test("AppLocker: the file information and generated rules follow the signature", () => {
+  let state = alSteps(findSimProject(...AL_PROJECT)!.machine.create(), AL_SERVICE);
+  assert.match(run(state, "ps", "Get-Service AppIDSvc").text, /Running\s+AppIDSvc/);
+  const info = run(state, "ps", "Get-AppLockerFileInformation -Path C:\\Program Files\\LabelTool\\LabelPrint.exe").text;
+  assert.match(info, /Cannot find path|%PROGRAMFILES%/);
+  const labelInfo = run(state, "ps", 'Get-AppLockerFileInformation -Path "C:\\Program Files\\LabelTool\\LabelPrint.exe"').text;
+  assert.match(labelInfo, /%PROGRAMFILES%\\LABELTOOL\\LABELPRINT\.EXE\s+SHA256 0x/);
+  state = alSteps(state, AL_RULES.slice(0, 2));
+  const made = run(state, "ps", "New-AppLockerPolicy -FileInformation $info -RuleType Publisher, Hash -User Everyone -Optimize").text;
+  assert.match(made, /Exe\s+Publisher\s+Allow\s+CONTOSO PAYROLL, from CONTOSO LTD/);
+  assert.match(made, /Exe\s+Hash\s+Allow\s+LABELPRINT\.EXE \(Hash\)/);
+  // -Optimize folds the two Contoso programs into one publisher rule.
+  assert.equal((made.match(/CONTOSO PAYROLL, from CONTOSO LTD/g) ?? []).length, 1);
+  // Publisher only cannot cover the unsigned tool.
+  assert.match(run(state, "ps", "New-AppLockerPolicy -FileInformation $info -RuleType Publisher -User Everyone -Optimize").text, /Exe\s+Publisher\s+Allow\s+FABRIKAM CHAT/);
+  assert.match(run(state, "ps", "New-AppLockerPolicy -RuleType Hash").text, /mandatory parameters: FileInformation/);
+  assert.match(run(state, "ps", 'Get-ChildItem "C:\\Nowhere" -Include *.exe | Get-AppLockerFileInformation').text, /Cannot find path/);
+});
+
+test("AppLocker: Test-AppLockerPolicy tells allowed from denied, and a deny comes from rules not the mode", () => {
+  const state = alSteps(findSimProject(...AL_PROJECT)!.machine.create(), [...AL_SERVICE, ...AL_RULES]);
+  const out = run(state, "ps", 'Test-AppLockerPolicy -PolicyObject (Get-AppLockerPolicy -Effective) -Path "C:\\Program Files\\Chat\\Chat.exe","C:\\Users\\jose\\Downloads\\FreeZip.exe" -User Everyone').text;
+  assert.match(out, /Chat\.exe\s+Allowed\s+FABRIKAM CHAT, from FABRIKAM INC/);
+  assert.match(out, /FreeZip\.exe\s+DeniedByDefault/);
+  assert.match(run(state, "ps", "Test-AppLockerPolicy -Path C:\\Nope.exe").text, /Cannot find path/);
+  assert.match(run(state, "ps", "Get-AppLockerPolicy").text, /Local, Effective or Domain/);
+});
+
+test("AppLocker: exported policy XML round-trips and sets the enforcement mode", () => {
+  let state = alSteps(findSimProject(...AL_PROJECT)!.machine.create(), [...AL_SERVICE, ...AL_RULES, AL_EXPORT]);
+  const xml = run(state, "ps", "Get-Content C:\\Policies\\pilot.xml").text;
+  assert.match(xml, /<RuleCollection Type="Exe" EnforcementMode="NotConfigured">/);
+  assert.match(xml, /<FilePublisherCondition PublisherName="O=CONTOSO LTD, L=SEATTLE, S=WA, C=US"/);
+  assert.match(xml, /<FileHashCondition>/);
+  state = alSteps(state, AL_AUDIT.slice(1));
+  assert.match(run(state, "ps", "Get-AppLockerPolicy -Local").text, /Exe\s+AuditOnly/);
+  assert.match(run(state, "ps", "Get-AppLockerPolicy -Local").text, /Dll\s+AuditOnly/);
+  // Not valid XML, or a missing file, is refused and nothing changes.
+  const broken = run(state, "ps", 'Set-Content C:\\Policies\\bad.xml "not xml"').state;
+  assert.match(run(broken, "ps", "Set-AppLockerPolicy -XmlPolicy C:\\Policies\\bad.xml").text, /not a valid AppLocker policy/);
+  assert.match(run(broken, "ps", "Set-AppLockerPolicy -XmlPolicy C:\\Policies\\missing.xml").text, /Cannot find path/);
+  const badMode = run(broken, "ps", "(Get-Content C:\\Policies\\pilot.xml) -replace 'AuditOnly','Enforce' | Set-Content C:\\Policies\\pilot.xml").state;
+  assert.match(run(badMode, "ps", "Set-AppLockerPolicy -XmlPolicy C:\\Policies\\pilot.xml").text, /not a valid AppLocker policy/);
+  // Replacing the policy without -Merge throws away the default rules.
+  const replaced = alSteps(findSimProject(...AL_PROJECT)!.machine.create(), [...AL_SERVICE, AL_RULES[0], AL_RULES[1], "Set-AppLockerPolicy -PolicyObject $policy"]);
+  assert.equal(alTasks(replaced).programs, false);
+});
+
+test("AppLocker: the audit log reflects the policy, the mode and the service", () => {
+  const start = findSimProject(...AL_PROJECT)!.machine.create();
+  // Audit mode without the service running records nothing.
+  const noService = alSteps(start, [...AL_RULES, ...AL_AUDIT]);
+  assert.match(run(noService, "ps", AL_LOG).text, /No events were found/);
+  // With the service and no rules, every program except the Windows folder would have been blocked.
+  const bare = alSteps(start, [...AL_SERVICE, ...AL_AUDIT]);
+  const noisy = run(bare, "ps", AL_LOG).text;
+  assert.match(noisy, /%PROGRAMFILES%\\CONTOSO\\PAYROLL\\PAYROLL\.EXE was allowed to run but would have been prevented/);
+  assert.match(noisy, /%OSDRIVE%\\USERS\\JOSE\\DOWNLOADS\\FREEZIP\.EXE was allowed to run but would have been prevented/);
+  assert.equal(alTasks(run(bare, "ps", AL_LOG).state).audit, false);
+  // With the rules, only FreeZip is flagged and the review counts.
+  const ready = alSteps(start, [...AL_SERVICE, ...AL_RULES, ...AL_AUDIT]);
+  const clean = run(ready, "ps", AL_LOG);
+  assert.match(clean.text, /FREEZIP\.EXE was allowed to run but would have been prevented/);
+  assert.doesNotMatch(clean.text, /PAYROLL|LABELPRINT|CHAT\.EXE/);
+  assert.equal(alTasks(clean.state).audit, true);
+  assert.match(run(ready, "ps", "Get-WinEvent -LogName 'Microsoft-Windows-AppLocker/MSI and Script' -MaxEvents 5").text, /TWEAK\.PS1 was allowed to run but would have been prevented/);
+  assert.match(run(ready, "ps", "Get-WinEvent -LogName 'Microsoft-Windows-AppLocker/EXE and DLL' | Select-Object Id, Message").text, /8002\s+%WINDIR%\\SYSTEM32\\NOTEPAD\.EXE was allowed to run\./);
+});
+
+test("AppLocker: a learner completing every part finishes the project and it survives a reload", () => {
+  const done = alDone();
+  assert.deepEqual(Object.values(alTasks(done)), [true, true, true, true, true, true, true, true]);
+  const text = run(done, "ps", AL_BLOCKED).text;
+  assert.match(text, /FREEZIP\.EXE was prevented from running\./);
+  assert.doesNotMatch(text, /PAYROLL|LABELPRINT/);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(alTasks(reloaded)), [true, true, true, true, true, true, true, true]);
+});
+
+test("AppLocker: the mistakes the lessons warn about do not pass", () => {
+  const start = findSimProject(...AL_PROJECT)!.machine.create();
+  const ruled = alSteps(start, [...AL_SERVICE, ...AL_RULES]);
+  // Enforcing before reading the audit log does not count; going back to audit and reading it does.
+  const early = alSteps(ruled, AL_ENFORCE.map((line) => line.replace("AuditOnly", "NotConfigured")));
+  assert.equal(alTasks(early).enforce, false);
+  // A path rule for the Downloads folder is unsafe, and it allows FreeZip.
+  const path = alSteps(ruled, [
+    "$d = Get-AppLockerFileInformation -Path C:\\Users\\jose\\Downloads\\FreeZip.exe",
+    "$dp = New-AppLockerPolicy -FileInformation $d -RuleType Path -User Everyone",
+    "Set-AppLockerPolicy -PolicyObject $dp -Merge",
+  ]);
+  assert.equal(alTasks(path).safe, false);
+  assert.equal(alTasks(path).programs, false);
+  // Hash rules for the signed software pass today but break when it updates.
+  const hashes = alSteps(start, [
+    ...AL_SERVICE,
+    '$info = Get-ChildItem "C:\\Program Files" -Recurse -Include *.exe | Get-AppLockerFileInformation',
+    "$policy = New-AppLockerPolicy -FileInformation $info -RuleType Hash -User Everyone",
+    "Set-AppLockerPolicy -PolicyObject $policy -Merge",
+  ]);
+  assert.equal(alTasks(hashes).programs, false);
+  assert.match(run(hashes, "ps", 'Test-AppLockerPolicy -Path "C:\\Program Files\\Chat\\Chat.exe"').text, /Chat\.exe\s+Allowed/);
+  // The service left manual: the policy would stop working after a restart.
+  const manual = alSteps(start, ["Start-Service AppIDSvc"]);
+  assert.equal(alTasks(manual).appid, false);
+  // Enforcing the DLL collection is not accepted.
+  const dll = alSteps(ruled, [
+    ...AL_AUDIT,
+    AL_LOG,
+    AL_EXPORT,
+    "(Get-Content C:\\Policies\\pilot.xml) -replace 'EnforcementMode=\"AuditOnly\"','EnforcementMode=\"Enabled\"' | Set-Content C:\\Policies\\pilot.xml",
+    "(Get-Content C:\\Policies\\pilot.xml) -replace 'Type=\"Dll\" EnforcementMode=\"NotConfigured\"','Type=\"Dll\" EnforcementMode=\"Enabled\"' | Set-Content C:\\Policies\\pilot.xml",
+    "Set-AppLockerPolicy -XmlPolicy C:\\Policies\\pilot.xml",
+  ]);
+  assert.equal(alTasks(dll).enforce, false);
+  // An exception note without an owner or a review date is not enough.
+  assert.equal(alTasks(alSteps(alDone(), ['Set-Content C:\\IT\\exception-register.txt "LabelPrint.exe allowed"'])).register, false);
+  // Allowing FreeZip for Jose breaks the exception check too.
+  const allowFreeZip = alSteps(alDone(), [
+    "$f = Get-AppLockerFileInformation -Path C:\\Users\\jose\\Downloads\\FreeZip.exe",
+    "$fp = New-AppLockerPolicy -FileInformation $f -RuleType Hash -User Everyone",
+    "Set-AppLockerPolicy -PolicyObject $fp -Merge",
+  ]);
+  assert.equal(alTasks(allowFreeZip).register, false);
+});
+
 // ---- Hybrid identity: connect on-premises AD to the cloud ----
 const HY_PROJECT = ["windows-administration", "cloud-and-hybrid-administration", "hybrid-identity", "connect-on-premises-ad-to-the-cloud"] as const;
 const hyStart = () => findSimProject(...HY_PROJECT)!.machine.create();

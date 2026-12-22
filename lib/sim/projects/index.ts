@@ -50,6 +50,7 @@ import { patchTheCompanySafely } from "./patch-the-company-safely";
 import { configureAndVerifyEndpointProtection } from "./configure-and-verify-endpoint-protection";
 import { lockDownServerNetworkAccess } from "./lock-down-server-network-access";
 import { hardenAServerToABaseline } from "./harden-a-server-to-a-baseline";
+import { blockUnapprovedSoftware } from "./block-unapproved-software";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -104,6 +105,7 @@ const projects: SimProject[] = [
   hardenAServerToABaseline,
   closeACertificateTemplateHole,
   secureAccountsAfterAnAudit,
+  blockUnapprovedSoftware,
   connectOnPremisesAdToTheCloud,
 ];
 
