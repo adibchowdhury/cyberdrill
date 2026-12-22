@@ -1435,4 +1435,131 @@ test("A-H15 the other projects have no PIM state", () => {
   assert.equal(mfa!.create().directory!.pim, undefined);
 });
 
+// ---------- A-H14 Remove a Password from a Script ----------
+const w14 = findCloudProject("cloud-administration", "identity-and-access", "service-principals-and-managed-identities", "remove-a-password-from-a-script");
+assert.ok(w14, "A-H14 registered");
+const wRun = (state: CloudState, shell: ShellKind, ...lines: string[]) => lines.reduce((current, line) => applyAction(current, { type: "shell.run", shell, line }), state);
+const wDone = (state: CloudState) => w14!.tasks.map((task) => task.check(state));
+const W_SCOPE = "/subscriptions/5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10/resourceGroups/rg-exports/providers/Microsoft.Storage/storageAccounts/stexports01";
+const W_SCRIPT = `Connect-AzAccount -Identity\n$ctx = New-AzStorageContext -StorageAccountName "stexports01" -UseConnectedAccount\nGet-AzStorageBlob -Container "nightly" -Context $ctx\n`;
+function wId(state: CloudState) {
+  return state.workload!.identities[0].principalId;
+}
+function wStart() {
+  return wRun(w14!.create(), "bash", "az login", "az account set --subscription Contoso-Prod");
+}
+function wIdentity(state: CloudState) {
+  return wRun(state, "bash", "az vm identity assign --resource-group rg-exports --name vm-export01");
+}
+function wRole(state: CloudState, role = "Storage Blob Data Reader", scope = W_SCOPE) {
+  return wRun(state, "bash", `az role assignment create --assignee-object-id ${wId(state)} --assignee-principal-type ServicePrincipal --role "${role}" --scope ${scope}`);
+}
+function wComplete() {
+  let s = wRun(wStart(), "powershell", "Select-String -Path .\\deploy-nightly.ps1 -Pattern 'password|secret' -CaseSensitive:$false");
+  s = wRole(wIdentity(s));
+  s = applyAction(s, { type: "file.save", name: "deploy-nightly.ps1", content: W_SCRIPT });
+  s = wRun(s, "powershell", ".\\deploy-nightly.ps1");
+  s = wRun(s, "bash", "az keyvault create --name kv-exports-prod --resource-group rg-exports --location westeurope", "az ad user update --id svc-exports@contoso.example --password 'Rotated-2026-xK9mQ2'", "az keyvault secret set --vault-name kv-exports-prod --name svc-exports-password --value 'Rotated-2026-xK9mQ2'");
+  return s;
+}
+
+test("A-H14 starts with nothing done and the script holds the password", () => {
+  assert.deepEqual(wDone(w14!.create()), [false, false, false, false, false, false, false]);
+  assert.match(w14!.create().files["deploy-nightly.ps1"], /Winter2026/);
+});
+
+test("A-H14 Select-String shows the password line", () => {
+  const s = wRun(wStart(), "powershell", "Select-String -Path .\\deploy-nightly.ps1 -Pattern 'password'");
+  assert.match(last(s).output, /deploy-nightly\.ps1:2:\$password = "Winter2026!Exports"/);
+  assert.equal(wDone(s)[0], true);
+  assert.equal(wDone(wRun(wStart(), "powershell", "Select-String -Path .\\deploy-nightly.ps1 -Pattern 'nomatch'"))[0], false);
+  assert.equal(last(wRun(wStart(), "powershell", "Select-String -Path .\\nope.ps1 -Pattern 'x'")).ok, false);
+});
+
+test("A-H14 the old script still runs with the password, and a rotated password breaks it", () => {
+  const s = wRun(wStart(), "powershell", ".\\deploy-nightly.ps1");
+  assert.equal(last(s).ok, true);
+  assert.match(last(s).output, /with a password written in the script/);
+  const rotated = wRun(s, "bash", "az ad user update --id svc-exports@contoso.example --password 'Rotated-2026-xK9mQ2'");
+  const again = wRun(rotated, "powershell", ".\\deploy-nightly.ps1");
+  assert.equal(last(again).ok, false);
+  assert.match(last(again).output, /AADSTS50126/);
+});
+
+test("A-H14 identity: assign, show, remove, and the script needs it", () => {
+  const noId = applyAction(wStart(), { type: "file.save", name: "deploy-nightly.ps1", content: W_SCRIPT });
+  const failed = wRun(noId, "powershell", ".\\deploy-nightly.ps1");
+  assert.match(last(failed).output, /No Managed Identity endpoint/);
+  const withId = wIdentity(noId);
+  assert.match(last(withId).output, /systemAssignedIdentity/);
+  assert.match(last(wRun(withId, "bash", "az vm identity show --resource-group rg-exports --name vm-export01")).output, /SystemAssigned/);
+  assert.equal(wDone(withId)[1], true);
+  const removed = wRun(withId, "bash", "az vm identity remove --resource-group rg-exports --name vm-export01");
+  assert.equal(wDone(removed)[1], false);
+  assert.equal(last(wRun(wStart(), "bash", "az vm identity assign --resource-group rg-exports --name vm-nope")).ok, false);
+});
+
+test("A-H14 an identity with no role is refused by storage", () => {
+  const s = wRun(applyAction(wIdentity(wStart()), { type: "file.save", name: "deploy-nightly.ps1", content: W_SCRIPT }), "powershell", ".\\deploy-nightly.ps1");
+  assert.equal(last(s).ok, false);
+  assert.match(last(s).output, /AuthorizationPermissionMismatch/);
+  assert.equal(wDone(s)[4], false);
+});
+
+test("A-H14 a reader role at the storage account passes, wide roles do not", () => {
+  assert.equal(wDone(wRole(wIdentity(wStart())))[2], true);
+  const owner = wRole(wIdentity(wStart()), "Owner", "/subscriptions/5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10");
+  assert.equal(last(owner).ok, true);
+  assert.equal(wDone(owner)[2], false);
+  const subscriptionReader = wRole(wIdentity(wStart()), "Storage Blob Data Reader", "/subscriptions/5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10");
+  assert.equal(wDone(subscriptionReader)[2], false);
+  const twice = wRole(wRole(wIdentity(wStart())));
+  assert.match(last(twice).output, /RoleAssignmentExists/);
+  assert.equal(last(wRun(wIdentity(wStart()), "bash", "az role assignment create --assignee-object-id 00000000-0000-0000-0000-000000000000 --role Reader")).ok, false);
+  assert.equal(last(wRole(wIdentity(wStart()), "Wizard")).ok, false);
+});
+
+test("A-H14 the script check rejects a password left in a comment or a credential object", () => {
+  const base = wRole(wIdentity(wStart()));
+  const comment = applyAction(base, { type: "file.save", name: "deploy-nightly.ps1", content: `# old: Winter2026!Exports\n${W_SCRIPT}` });
+  assert.equal(wDone(comment)[3], false);
+  const credential = applyAction(base, { type: "file.save", name: "deploy-nightly.ps1", content: `$password = "x"\nConnect-AzAccount -Credential $cred\nGet-AzStorageBlob -Container "nightly" # stexports01\n` });
+  assert.equal(wDone(credential)[3], false);
+  const commentedIdentity = applyAction(base, { type: "file.save", name: "deploy-nightly.ps1", content: `# Connect-AzAccount -Identity\nGet-AzStorageBlob -Container "nightly" -Context stexports01\n` });
+  assert.equal(wDone(commentedIdentity)[3], false);
+  assert.equal(last(wRun(commentedIdentity, "powershell", ".\\deploy-nightly.ps1")).ok, false);
+});
+
+test("A-H14 key vault commands and rotation rules", () => {
+  let s = wRun(wStart(), "bash", "az keyvault create --name kv-exports-prod --resource-group rg-exports --location westeurope");
+  assert.equal(last(s).ok, true);
+  assert.equal(s.resources.some((item) => item.name === "kv-exports-prod"), true);
+  assert.match(last(wRun(s, "bash", "az keyvault create --name kv-exports-prod --resource-group rg-exports")).output, /VaultAlreadyExists/);
+  assert.match(last(wRun(s, "bash", "az keyvault create --name x --resource-group rg-exports")).output, /VaultNameNotValid/);
+  assert.match(last(wRun(s, "bash", "az keyvault secret set --vault-name nope --name a --value b")).output, /VaultNotFound/);
+  s = wRun(s, "bash", "az keyvault secret set --vault-name kv-exports-prod --name svc-exports-password --value 'Winter2026!Exports'");
+  assert.equal(wDone(s)[5], false);
+  assert.match(last(wRun(s, "bash", "az keyvault secret show --vault-name kv-exports-prod --name svc-exports-password --query value -o tsv")).output, /Winter2026/);
+  assert.match(last(wRun(s, "bash", "az keyvault secret list --vault-name kv-exports-prod --query [].name -o tsv")).output, /svc-exports-password/);
+  assert.match(last(wRun(s, "bash", "az ad user update --id svc-exports@contoso.example --password short")).output, /at least 12/);
+  assert.match(last(wRun(s, "bash", "az ad user update --id svc-exports@contoso.example --password 'Winter2026!Exports'")).output, /different/);
+  const storedOnly = wRun(s, "bash", "az keyvault secret set --vault-name kv-exports-prod --name other --value 'Rotated-2026-xK9mQ2'");
+  assert.equal(wDone(storedOnly)[5], false);
+  const rotatedOnly = wRun(wStart(), "bash", "az ad user update --id svc-exports@contoso.example --password 'Rotated-2026-xK9mQ2'");
+  assert.equal(wDone(rotatedOnly)[6], true);
+  assert.equal(wDone(rotatedOnly)[5], false);
+});
+
+test("A-H14 a learner completes the project and it survives a reload", () => {
+  const s = wComplete();
+  assert.deepEqual(wDone(s), [true, true, true, true, true, true, true]);
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(s)));
+  assert.deepEqual(wDone(reloaded!), [true, true, true, true, true, true, true]);
+});
+
+test("A-H14 the other projects have no workload state", () => {
+  assert.equal(project!.create().workload, undefined);
+  assert.match(last(wRun(fresh(), "powershell", ".\\deploy-nightly.ps1")).output, /not recognized/);
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);

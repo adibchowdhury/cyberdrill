@@ -6,6 +6,7 @@ import { canonicalColumn, normalizeCommand, splitOutsideQuotes, tokenize } from 
 import { USER_NAME } from "./data";
 import { runAzService } from "./az-services";
 import { runAzAd } from "./entra";
+import { runAzWorkload } from "./workload";
 import type { CloudLock, CloudResource, CloudState, ExportRecord } from "./types";
 
 export type CommandResult = { state: CloudState; output: string; ok: boolean };
@@ -128,7 +129,7 @@ const VALUE_OPTIONS: Record<string, string> = {
   "--vnet-name": "vnet-name", "--subnet": "subnet", "--subnet-name": "subnet-name", "--remote-vnet": "remote-vnet", "--nsg-name": "nsg-name", "--priority": "priority", "--direction": "direction", "--access": "access", "--protocol": "protocol", "--network-security-group": "network-security-group",
   "--size": "size", "--image": "image", "--admin-username": "admin-username", "--admin-password": "admin-password", "--sku": "sku", "--access-tier": "access-tier", "--account-name": "account-name", "--public-access": "public-access",
   "--assignee": "assignee", "--role": "role", "--scope": "scope", "--policy": "policy", "--params": "params", "--scopes": "scopes", "--condition": "condition", "--severity": "severity", "--resource": "resource", "--metric": "metric", "--vnet-resource-group": "vnet-resource-group",
-  "--display-name": "display-name", "--user-principal-name": "user-principal-name", "--password": "password", "--force-change-password-next-sign-in": "force-change-password-next-sign-in", "--mail-nickname": "mail-nickname", "--id": "id", "--group": "group", "--member-id": "member-id", "--owner-object-id": "owner-object-id", "--account-enabled": "account-enabled", "--filter": "filter", "--effect": "effect", "--zone": "zone", "-z": "zone",
+  "--display-name": "display-name", "--user-principal-name": "user-principal-name", "--password": "password", "--force-change-password-next-sign-in": "force-change-password-next-sign-in", "--mail-nickname": "mail-nickname", "--id": "id", "--group": "group", "--member-id": "member-id", "--owner-object-id": "owner-object-id", "--account-enabled": "account-enabled", "--filter": "filter", "--effect": "effect", "--zone": "zone", "-z": "zone", "--assignee-object-id": "assignee-object-id", "--assignee-principal-type": "assignee-principal-type", "--vault-name": "vault-name", "--value": "value",
 };
 /** Options that take any number of `key[=value]` words. */
 const TAG_OPTIONS = new Set(["--tags", "--address-prefixes", "--subnet-prefixes", "--source-address-prefixes", "--destination-address-prefixes", "--destination-port-ranges"]);
@@ -366,6 +367,8 @@ export function runAz(state: CloudState, line: string, redirect: string | null =
     return finish(data, group === "vm" ? VM_COLUMNS : RESOURCE_COLUMNS, state, group === "resource" ? (rows) => exportRecord(line, format, query, rows, state.cli.subscriptionId, filtered, ["name", "resourcegroup", "location", "type"]) : undefined);
   }
   if (parsed.unknown.length) return fail(state, `az: error: unrecognized arguments: ${parsed.unknown.join(" ")}`);
+  const workload = runAzWorkload({ state, verbs, options: parsed.options, finish: (data, columns, next) => finish(data, columns, next ?? state), fail: (message) => fail(state, message) });
+  if (workload) return workload;
   if (group === "ad") {
     const directory = runAzAd({ state, verbs, options: parsed.options, finish: (data, columns, next) => finish(data, columns, next ?? state), fail: (message) => fail(state, message) });
     if (directory) return directory;

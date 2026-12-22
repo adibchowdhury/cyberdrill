@@ -175,6 +175,19 @@ export type AwsAccount = {
   roles: AwsRole[];
 };
 
+/** A system-assigned managed identity switched on for a virtual machine. */
+export type VmIdentity = { vm: string; resourceGroup: string; subscriptionId: string; principalId: string };
+export type KeyVault = { name: string; resourceGroup: string; subscriptionId: string; location: string; secrets: Record<string, string> };
+/** Workload sign-in projects: managed identities, key vaults and a service account with a password. */
+export type WorkloadState = {
+  identities: VmIdentity[];
+  vaults: KeyVault[];
+  /** The service account whose password was exposed. `exposed` is the value that leaked. */
+  account: { upn: string; password: string; exposed: string };
+  /** The last time the learner ran a script on the server. */
+  lastRun: { script: string; signIn: "identity" | "password" | "none"; ok: boolean } | null;
+};
+
 export type ShellKind = "bash" | "powershell";
 
 export type HistoryEntry = { shell: ShellKind; input: string; output: string; ok: boolean };
@@ -218,6 +231,8 @@ export type CloudState = {
   directory?: Directory;
   /** The AWS account. Absent in projects that do not use it. */
   aws?: AwsAccount;
+  /** Managed identities, key vaults and a service account. Absent in projects that do not use them. */
+  workload?: WorkloadState;
   /** Files the learner can see in the terminal and the notes app, keyed by file name. */
   files: Record<string, string>;
   history: HistoryEntry[];
