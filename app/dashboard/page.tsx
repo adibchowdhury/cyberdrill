@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { PlanCard } from "@/components/billing/plan-card";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
+import { EVERYTHING_FREE } from "@/lib/access-rules";
 import { PasswordUpdatedNotice } from "@/components/home/password-updated-notice";
 import { getViewer, redirectToLogin } from "@/lib/access";
 import { getOwnSubscription, type AccountSubscription } from "@/lib/billing/subscription";
@@ -51,7 +52,7 @@ export default async function DashboardPage() {
             lessons: publishedLessons(path.slug),
           }))}
       />
-      {viewer.signedIn ? <PlanCard pro={viewer.pro} subscription={subscription} /> : null}
+      {viewer.signedIn && (!EVERYTHING_FREE || subscription) ? <PlanCard pro={viewer.pro} subscription={subscription} /> : null}
     </>
   );
 }

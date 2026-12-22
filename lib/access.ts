@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { canOpen, proUserIds, SIGNED_OUT, TEST_VIEWER_COOKIE, testViewerEnabled, testViewerFromCookie, type Viewer } from "@/lib/access-rules";
+import { canOpen, EVERYTHING_FREE, proUserIds, SIGNED_OUT, TEST_VIEWER_COOKIE, testViewerEnabled, testViewerFromCookie, type Viewer } from "@/lib/access-rules";
 import { safeNext } from "@/lib/auth/next";
 import { getOwnSubscription } from "@/lib/billing/subscription";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +17,7 @@ export async function getViewer(): Promise<Viewer> {
     const { data } = await supabase.auth.getClaims();
     const userId = data?.claims?.sub;
     if (!userId) return SIGNED_OUT;
+    if (EVERYTHING_FREE) return { signedIn: true, pro: true };
     if (proUserIds(process.env.CYBERDRILL_PRO_USER_IDS).has(userId)) return { signedIn: true, pro: true };
     const subscription = await getOwnSubscription(userId);
     return { signedIn: true, pro: subscription?.pro === true };

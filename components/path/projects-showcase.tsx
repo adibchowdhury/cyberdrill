@@ -1,3 +1,4 @@
+import { EVERYTHING_FREE } from "@/lib/access-rules";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -60,17 +61,23 @@ export function ProjectsShowcase({ paths }: { paths: RoomPath[] }) {
       })}
       <section aria-labelledby="pshow-cta" className="pshow-cta">
         <h2 id="pshow-cta">
-          Your first project <span>is free.</span>
+          {EVERYTHING_FREE ? "Every project" : "Your first project"} <span>is free.</span>
         </h2>
-        <p>Create a free account to start phase 1 of any path, with its lessons and hands-on projects.</p>
+        <p>
+          {EVERYTHING_FREE
+            ? "Create a free account to open every path, with its lessons and hands-on projects."
+            : "Create a free account to start phase 1 of any path, with its lessons and hands-on projects."}
+        </p>
         <div className="pshow-actions">
           <Link href="/signup" className="pshow-primary">
             Start free
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-          <Link href="/pricing" className="pshow-secondary">
-            See pricing
-          </Link>
+          {EVERYTHING_FREE ? null : (
+            <Link href="/pricing" className="pshow-secondary">
+              See pricing
+            </Link>
+          )}
         </div>
       </section>
     </div>

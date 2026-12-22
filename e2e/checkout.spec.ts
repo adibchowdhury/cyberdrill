@@ -1,33 +1,13 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("pricing checkout", () => {
-  test("both Pro plans have a working subscribe button", async ({ page }) => {
+  // HackLynx is free for now (EVERYTHING_FREE in lib/access-rules.ts): the plans and their
+  // checkout messages are hidden. Restore the plan tests from git history when Pro returns.
+  test("pricing says HackLynx is free and offers no subscription", async ({ page }) => {
     await page.goto("/pricing");
-    await expect(page.getByRole("button", { name: "Subscribe monthly" })).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Subscribe yearly" })).toBeEnabled();
-  });
-
-  test("a signed-out visitor is sent to log in, not to pay", async ({ page }) => {
-    await page.goto("/pricing");
-    await page.getByRole("button", { name: "Subscribe monthly" }).click();
-    await expect(page).toHaveURL(/\/login\?next=%2Fpricing/);
-  });
-
-  for (const [result, text] of [
-    ["cancelled", /you have not been charged/],
-    ["unavailable", /not open yet/],
-    ["error", /could not start checkout/],
-    ["success", /Thank you/],
-  ] as const) {
-    test(`?checkout=${result} shows a clear message`, async ({ page }) => {
-      await page.goto(`/pricing?checkout=${result}`);
-      await expect(page.getByRole("status")).toContainText(text);
-    });
-  }
-
-  test("an unknown result shows no message", async ({ page }) => {
-    await page.goto("/pricing?checkout=__proto__");
-    await expect(page.getByRole("status")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("free");
+    await expect(page.getByRole("button", { name: /Subscribe/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Create a free account" })).toHaveAttribute("href", "/signup");
   });
 
   test("the checkout route refuses a request from another site", async ({ request }) => {

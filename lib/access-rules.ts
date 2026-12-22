@@ -5,6 +5,13 @@ export type Viewer = { signedIn: boolean; pro: boolean };
 
 export const SIGNED_OUT: Viewer = { signedIn: false, pro: false };
 
+/**
+ * While true, HackLynx is free: every signed-in account gets everything Pro
+ * gives (lib/access.ts), and the pricing page, Pro links and checkout are
+ * hidden. Set back to false to switch the Pro gate on again.
+ */
+export const EVERYTHING_FREE = true;
+
 /** Free modules need an account; Pro modules need Pro. */
 export function canOpen(viewer: Viewer, tier: "free" | "pro") {
   return tier === "free" ? viewer.signedIn : viewer.pro;

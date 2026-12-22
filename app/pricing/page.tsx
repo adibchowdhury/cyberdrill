@@ -4,11 +4,14 @@ import { Suspense } from "react";
 import { Check } from "lucide-react";
 import { SubscribeButtons } from "@/components/billing/subscribe-buttons";
 import { PageHeader } from "@/components/journey/page-header";
+import { EVERYTHING_FREE } from "@/lib/access-rules";
 import { PRO_PLAN, pathOffers, simulationCounts } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: `Start free with phase 1 of every learning path. ${PRO_PLAN.name} is ${PRO_PLAN.monthly} a month or ${PRO_PLAN.yearly} a year for every path, simulation and the Interview Academy.`,
+  description: EVERYTHING_FREE
+    ? "HackLynx is free during early access: every learning path, simulation and the Interview Academy, with a free account."
+    : `Start free with phase 1 of every learning path. ${PRO_PLAN.name} is ${PRO_PLAN.monthly} a month or ${PRO_PLAN.yearly} a year for every path, simulation and the Interview Academy.`,
   alternates: { canonical: "/pricing" },
 };
 
@@ -45,7 +48,39 @@ async function CheckoutNotice({ searchParams }: { searchParams: Promise<{ checko
   );
 }
 
+/** While HackLynx is free (EVERYTHING_FREE), the plans give way to this note. */
+function FreeForNow() {
+  const offers = pathOffers();
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Pricing"
+        title="HackLynx is free right now."
+        description="While we polish the lessons and projects, everything is free with a free account. There is nothing to pay and no card to enter."
+      />
+      <section aria-label="What is included" className="max-w-xl rounded-xl border border-line bg-surface p-6 shadow-sm">
+        <ul className="space-y-2.5">
+          <Feature>Every module of all {offers.length} learning paths, as each is published</Feature>
+          <Feature>Every lesson, diagram, simulation and hands-on project</Feature>
+          <Feature>The Interview Academy</Feature>
+          <Feature>Your progress saved to your account</Feature>
+        </ul>
+        <Link
+          href="/signup"
+          className={`mt-7 inline-flex h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent hover:bg-primary-hover ${focusRing}`}
+        >
+          Create a free account
+        </Link>
+      </section>
+      <p className="max-w-xl text-sm leading-6 text-muted">
+        Already subscribed to Pro? You can cancel any time from Manage billing on your dashboard, or contact us and we will sort it out.
+      </p>
+    </div>
+  );
+}
+
 export default function PricingPage({ searchParams }: { searchParams: Promise<{ checkout?: string | string[] }> }) {
+  if (EVERYTHING_FREE) return <FreeForNow />;
   const offers = pathOffers();
   const sims = simulationCounts();
   const freeModules = offers.reduce((sum, offer) => sum + offer.free, 0);

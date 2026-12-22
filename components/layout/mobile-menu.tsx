@@ -1,5 +1,6 @@
 "use client";
 
+import { EVERYTHING_FREE } from "@/lib/access-rules";
 import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
 import { CloseIcon } from "@/components/icons";
@@ -10,7 +11,7 @@ const nav = [
   { href: "/path", label: "Learning paths" },
   { href: "/projects", label: "Projects", signedInOnly: true },
   { href: "/interview-academy", label: "Interview Academy" },
-  { href: "/pricing", label: "Pricing" },
+  ...(EVERYTHING_FREE ? [] : [{ href: "/pricing", label: "Pricing" }]),
 ] as const;
 
 const signInClass =

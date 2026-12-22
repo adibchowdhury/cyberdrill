@@ -1,5 +1,6 @@
 "use client";
 
+import { EVERYTHING_FREE } from "@/lib/access-rules";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowRight, Lock, X } from "lucide-react";
@@ -313,7 +314,7 @@ function PathPanel({ path, index, onClose }: { path: RoomPath; index: number; on
               <li key={phase.number} className="flex items-center gap-3 text-sm">
                 <span className="w-4 shrink-0 font-mono text-xs text-[#93a7bf]">{phase.number}</span>
                 <span className="min-w-0 flex-1 truncate">{phase.title}</span>
-                {phase.free ? (
+                {phase.free || EVERYTHING_FREE ? (
                   <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 uppercase">Free</span>
                 ) : (
                   <span className="flex items-center gap-1 text-[10px] font-semibold text-[#93a7bf] uppercase">
