@@ -31,6 +31,8 @@ import { onboardALogSourceToTheSiem } from "../soc/hr-onboarding";
 import { investigateFailedLogons } from "../soc/failed-logons";
 import { findTheBeaconInTheZeekLogs } from "../soc/zeek";
 import { placeAndTuneAnIds } from "../soc/ids";
+import { reviewOfficePhysicalSecurity } from "../physical/project";
+import type { PhysicalProject } from "../physical/types";
 import { buildASafePracticeLab } from "../lab/project";
 import type { LabProject } from "../lab/types";
 import { chooseAFrameworkForASmallFirm } from "../programme/project";
@@ -69,6 +71,7 @@ const byodProjects: ByodProject[] = [writeABYODAndUsbPolicy];
 const wifiProjects: WifiProject[] = [secureTheOfficeWiFi];
 const logReviewProjects: LogReviewProject[] = [fixGapsInOurLogging];
 const protocolsProjects: ProtocolsProject[] = [retireInsecureProtocols];
+const physicalProjects: PhysicalProject[] = [reviewOfficePhysicalSecurity];
 
 export function findCyberProject(path: string, phase: string, module: string, slug: string) {
   return projects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
@@ -118,6 +121,10 @@ export function findSocProject(path: string, phase: string, module: string, slug
   return socProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
 }
 
+export function findPhysicalProject(path: string, phase: string, module: string, slug: string) {
+  return physicalProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
+}
+
 export function findLabProject(path: string, phase: string, module: string, slug: string) {
   return labProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
 }
@@ -152,5 +159,5 @@ export function findProtocolsProject(path: string, phase: string, module: string
 
 /** True when the Cybersecurity simulator has a working project for this module. */
 export function hasCyberProject(path: string, phase: string, module: string, slug: string) {
-  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null || findImageProject(path, phase, module, slug) !== null || findHardenProject(path, phase, module, slug) !== null || findLinuxHardenProject(path, phase, module, slug) !== null || findFirewallProject(path, phase, module, slug) !== null || findLoggingProject(path, phase, module, slug) !== null || findPhishProject(path, phase, module, slug) !== null || findSocProject(path, phase, module, slug) !== null || findLabProject(path, phase, module, slug) !== null || findProgrammeProject(path, phase, module, slug) !== null || findDriftProject(path, phase, module, slug) !== null || findSegmentProject(path, phase, module, slug) !== null || findByodProject(path, phase, module, slug) !== null || findWifiProject(path, phase, module, slug) !== null || findProtocolsProject(path, phase, module, slug) !== null || findLogReviewProject(path, phase, module, slug) !== null;
+  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null || findImageProject(path, phase, module, slug) !== null || findHardenProject(path, phase, module, slug) !== null || findLinuxHardenProject(path, phase, module, slug) !== null || findFirewallProject(path, phase, module, slug) !== null || findLoggingProject(path, phase, module, slug) !== null || findPhishProject(path, phase, module, slug) !== null || findSocProject(path, phase, module, slug) !== null || findLabProject(path, phase, module, slug) !== null || findProgrammeProject(path, phase, module, slug) !== null || findDriftProject(path, phase, module, slug) !== null || findSegmentProject(path, phase, module, slug) !== null || findByodProject(path, phase, module, slug) !== null || findWifiProject(path, phase, module, slug) !== null || findProtocolsProject(path, phase, module, slug) !== null || findLogReviewProject(path, phase, module, slug) !== null || findPhysicalProject(path, phase, module, slug) !== null;
 }
