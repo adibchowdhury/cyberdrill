@@ -837,6 +837,10 @@ export type WsusUpdate = {
   declined: boolean;
   approvals: { group: string; sequence: number; members: number }[];
 };
+export type AdcsTemplate = { name: string; enroll: string[]; write: string[]; supplySubject: boolean; eku: string[]; approval: boolean; published: boolean };
+// An Enterprise CA being hardened: its templates, the EditFlags setting (saved and running) and web enrollment.
+export type AdcsState = { templates: AdcsTemplate[]; sanFlagConfigured: boolean; sanFlagActive: boolean; webEnrollment: boolean; certsvcRestarts: number };
+
 export type WsusState = {
   targetingMode: "Server" | "Client";
   groups: string[];
@@ -1168,6 +1172,7 @@ export type MachineState = {
   cm?: CmState;
   fw?: FwState;
   wsus?: WsusState;
+  adcs?: AdcsState;
   iis?: IisState;
 
   deploy?: DeployState;

@@ -184,6 +184,8 @@ export type BDevice = {
   lag?: { loadBalance?: string };
   /** An unmanaged switch: no command line, no VLANs, and it passes spanning tree messages along. */
   unmanaged?: boolean;
+  /** Layer 3 switches: `ip routing` is on, so the switch routes between its VLAN interfaces. */
+  ipRouting?: boolean;
   /** True for devices the scenario places that the learner cannot remove. */
   fixed: boolean;
   /** Servers: the ports that answer. A host with no list answers on nothing. */

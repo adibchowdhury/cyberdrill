@@ -12,6 +12,7 @@ import "./builder/run-dynroute-tests";
 import "./builder/run-ospf-tests";
 import "./builder/run-eigrp-tests";
 import "./builder/run-firewall-tests";
+import "./builder/run-intervlan-tests";
 import { ADDRESS_DEVICES, broadcastOf, evaluate, parseIp, prefixOf, setAddress } from "./addressing";
 import { createMachine, linkState, prompt, runCommand } from "./engine";
 import { setFinding } from "./layers";

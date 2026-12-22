@@ -4,6 +4,7 @@ import { defenderBlockedMessage } from "./defender";
 import { hardeningStatement, isHardeningStatement } from "./hardening";
 import { forestStatement, isForestNative } from "./forest";
 import { pkiStatement, isPkiNative } from "./pki";
+import { adcsStatement, isAdcsNative } from "./adcs";
 import { deployStatement, isDeployNative } from "./deploy";
 import { isTimeNative, timeStatement } from "./timesync";
 import { dsaclsStatement, isDsacls } from "./adadmin";
@@ -99,6 +100,10 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
   }
   if (state.deploy && isDeployNative(statement)) {
     const result = deployStatement(state, statement);
+    if (result) return { cwd, lines: result.lines, actions: [], clear: false, exit: false, state: result.state };
+  }
+  if (state.adcs && isAdcsNative(statement)) {
+    const result = adcsStatement(state, statement, stamp, cwd);
     if (result) return { cwd, lines: result.lines, actions: [], clear: false, exit: false, state: result.state };
   }
   if (state.pki && isPkiNative(statement)) {

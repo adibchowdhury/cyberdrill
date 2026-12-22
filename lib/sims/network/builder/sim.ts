@@ -59,6 +59,10 @@ export function linkUpRaw(state: BuilderState, end: End): boolean {
 
 /** A link that is up, with neither end shut down by BPDU Guard (err-disabled). */
 export function linkUp(state: BuilderState, end: End): boolean {
+  if (/^Vlan\d+$/.test(end.port)) {
+    const owner = getDevice(state, end.device);
+    return !!owner && sviUp(state, owner, Number(end.port.slice(4)));
+  }
   if (!linkUpRaw(state, end)) return false;
   const far = otherEnd(cableAt(state, end)!, end);
   // A port that port security shut down (err-disabled) carries no link until it is bounced.
@@ -96,6 +100,24 @@ export function operatingMode(state: BuilderState, device: BDevice, port: string
 }
 
 /**
+ * A switch's VLAN interface (SVI) is up when it is not shut down, its VLAN exists, and at least one
+ * port that carries the VLAN (an access port in it, or a trunk) has a working link.
+ */
+export function sviUp(state: BuilderState, device: BDevice, vlan: number): boolean {
+  const cfg = device.ifaces[`Vlan${vlan}`];
+  if (device.kind !== "switch" || !cfg || cfg.shutdown) return false;
+  if (vlan !== 1 && device.vlans[String(vlan)] === undefined) return false;
+  return portsOf("switch").some((port) => {
+    const portCfg = effectiveCfg(state, device, port);
+    if (portCfg.shutdown || !linkUp(state, { device: device.id, port })) return false;
+    return operatingMode(state, device, port) === "trunk" || portCfg.vlan === vlan;
+  });
+}
+
+/** True when the device forwards packets between its interfaces: routers, firewalls and Layer 3 switches with `ip routing`. */
+const forwards = (device: BDevice) => isL3(device.kind) || (device.kind === "switch" && !!device.ipRouting);
+
+/**
  * The devices that share a broadcast domain with `start`: walk the cables, passing through switches
  * only on ports in the same VLAN (or trunks that carry it), stopping at hosts, routers and firewalls.
  */
@@ -104,19 +126,27 @@ export function l2Peers(state: BuilderState, start: End): End[] {
   if (!linkUp(state, start)) return found;
   // A port in restrict or protect mode drops the frames of an address it does not allow.
   if (deniedDevices(state).has(start.device)) return found;
-  const first = otherEnd(cableAt(state, start)!, start);
-  const firstDevice = getDevice(state, first.device)!;
-  if (firstDevice.kind !== "switch") return [first];
-  const entry = effectiveCfg(state, firstDevice, first.port);
-  // An untagged frame takes the access port's VLAN, or the native VLAN on a trunk.
-  const startVlan = operatingMode(state, firstDevice, first.port) === "access" ? entry.vlan : nativeOf(entry);
-  const queue: { end: End; vlan: number }[] = [{ end: first, vlan: startVlan }];
-  // A forwarding loop is a broadcast storm: nothing in the VLAN gets through, ARP included.
-  if (inStorm(state, first.device, startVlan) || stpBlocks(state, first.device, first.port, startVlan)) return found;
-  const seen = new Set<string>([`${first.device}|${startVlan}`]);
+  const queue: { end: End; vlan: number }[] = [];
+  if (/^Vlan\d+$/.test(start.port)) {
+    // A switch's own VLAN interface sits in that VLAN on the switch itself.
+    queue.push({ end: start, vlan: Number(start.port.slice(4)) });
+  } else {
+    const first = otherEnd(cableAt(state, start)!, start);
+    const firstDevice = getDevice(state, first.device)!;
+    if (firstDevice.kind !== "switch") return [first];
+    const entry = effectiveCfg(state, firstDevice, first.port);
+    // An untagged frame takes the access port's VLAN, or the native VLAN on a trunk.
+    const startVlan = operatingMode(state, firstDevice, first.port) === "access" ? entry.vlan : nativeOf(entry);
+    // A forwarding loop is a broadcast storm: nothing in the VLAN gets through, ARP included.
+    if (inStorm(state, first.device, startVlan) || stpBlocks(state, first.device, first.port, startVlan)) return found;
+    queue.push({ end: first, vlan: startVlan });
+  }
+  const seen = new Set<string>([`${queue[0].end.device}|${queue[0].vlan}`]);
   while (queue.length) {
     const { end, vlan } = queue.shift()!;
     const device = getDevice(state, end.device)!;
+    // The switch's own VLAN interface answers for its VLAN, once it has an address.
+    if (end.port !== `Vlan${vlan}` && sviUp(state, device, vlan) && ifaceOf(device, `Vlan${vlan}`).ip !== "") found.push({ device: device.id, port: `Vlan${vlan}` });
     for (const port of portsWithConfig(device)) {
       if (port === end.port) continue;
       const cfg = effectiveCfg(state, device, port);
@@ -260,7 +290,7 @@ export function send(state: BuilderState, fromId: string, dst: number, ttl = 128
     const arrivedOn = addressed(next).find((owner) => owner.port === neighbour.end.port)!;
     if (next.id === at.id) return { kind: "timeout", hops };
     // A router or firewall that receives the packet and does not own it forwards it, using up one hop of its time to live.
-    if (isL3(next.kind) && !owns(next, target)) {
+    if (forwards(next) && !owns(next, target)) {
       // A firewall with a rule list checks new traffic passing through; replies to allowed connections go back.
       if (next.rules && !ctx.established && !decide(next.rules, { proto: ctx.proto ?? "icmp", src: ctx.srcIp ?? via.ip, dst: target, port: ctx.port }).allowed) {
         return { kind: "blocked", at: next.name, hops };
