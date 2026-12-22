@@ -14,3 +14,8 @@ started: 2026-12-22T02:25:18Z
 finished: 2026-12-22T02:37:05Z
 - A-H12 Cloud module 12 Lock Down the AWS Account, hands-on in the cloud simulator (new aws iam/sts commands, root-console step, read-only AWS IAM page, scenario lab removed): https://github.com/adibchowdhury/cyberdrill/pull/1394
 - Took one item this run: it needed a new AWS command set, so the other two did not fit.
+
+# [cloud-writer] run 2026-12-22T03:33:34Z
+- Project rebuild. Took A-H14 (first open item in my section): #1414 Remove a Password from a Script (hands-on, cloud portal/shell). Added managed identities, Key Vault, script runs and Select-String to the cloud simulator; removed its scenario lab entry. Lint, test:sims, test:sim, test:diagrams and build pass.
+- Stopped at one item: it needed a new simulator subsystem.
+- Request for the curriculum side: lesson 4 does not show `az ad user update --password` for rotating a service account.

@@ -1,8 +1,8 @@
 # [cloud-writer] finished
-started: 2026-12-22T02:25:18Z
-updated: 2026-12-22T02:37:05Z
-finished: 2026-12-22T02:37:05Z
+started: 2026-12-22T03:25:28Z
+updated: 2026-12-22T03:33:34Z
+finished: 2026-12-22T03:33:34Z
 
-task: A-H12 rebuild
+task: A-H14 rebuild
 
-- 2026-12-22T02:37:05Z Opened #1394: A-H12 Lock Down the AWS Account (hands-on).
+- 2026-12-22T03:33:34Z Opened #1414: A-H14 Remove a Password from a Script (hands-on).
