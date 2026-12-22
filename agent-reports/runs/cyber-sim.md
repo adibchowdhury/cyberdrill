@@ -10,3 +10,9 @@ started: 2026-12-22T00:42:00Z
 finished: 2026-12-22T00:48:25Z
 - C-H27 Cybersecurity module 27 (Find the Beacon in the Zeek Logs), hands-on in the SOC workbench with new Zeek conn and ssl log sources; scenario lab removed. PR #1364. Lint, test:sims, test:sim, test:diagrams and build pass.
 - One item this run; C-H21 (IDS placement and tuning) and C-H24 (insecure protocols) are next.
+
+# [cyber-sim] 2026-12-22 did work
+started: 2026-12-22T01:42:29Z
+finished: 2026-12-22T01:52:49Z
+- C-H21 Cybersecurity module 21 (Place and Tune an IDS), hands-on: new Sensors and rules tab in the SOC workbench (sensor placement with capacity, management network, rule tuning record, trial replay); scenario lab removed. PR #1382. Lint, test:sims, test:sim, test:diagrams and build pass.
+- One item this run. C-H24 (insecure protocols) and C-H30 (logging gaps) are next.
