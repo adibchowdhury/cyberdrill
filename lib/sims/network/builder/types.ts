@@ -112,7 +112,8 @@ export type StpConfig = {
   bpduguardDefault?: boolean;
 };
 
-export type Route = { network: string; mask: string; next: string };
+/** A static route. `distance` is the administrative distance (`ip route ... 250`); missing means 1. */
+export type Route = { network: string; mask: string; next: string; distance?: number };
 
 export type ServiceState = { display: string; state: "running" | "stopped"; start: "auto" | "manual" | "disabled" };
 
