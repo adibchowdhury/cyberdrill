@@ -3,6 +3,7 @@ import { bgpConfigLines, bgpRoutes, policyConfigLines, showBgpProtocols } from "
 import { isL3 } from "./catalog";
 import { eigrpConfigLines, eigrpRoutes, showEigrpProtocols } from "./eigrp";
 import { externalRoutes, redistributeLines } from "./redist";
+import { applyAreas, areaConfigLines, authMatches, areaFlag, discardLines } from "./ospfarea";
 import { addressed, getDevice, l2Peers, linkUp } from "./sim";
 import type { BDevice, BuilderState } from "./types";
 
@@ -17,7 +18,7 @@ export const RIP_DISTANCE = 120;
 export const OSPF_HELLO = 10;
 export const OSPF_DEAD = 40;
 
-export type DynRoute = { protocol: "O" | "R" | "D" | "B"; network: number; prefix: number; next: string; metric: number; distance: number; port: string; external?: boolean; tag?: number; type1?: boolean };
+export type DynRoute = { protocol: "O" | "R" | "D" | "B"; network: number; prefix: number; next: string; metric: number; distance: number; port: string; external?: boolean; tag?: number; type1?: boolean; area?: string; ia?: boolean; nssa?: boolean; def?: boolean; summary?: boolean; asbr?: string };
 
 type Part = { port: string; ip: number; prefix: number; passive: boolean; area: string };
 type Edge = { from: string; fromPort: string; to: string; toPort: string; toIp: number };
@@ -122,6 +123,9 @@ function adjacencies(state: BuilderState, device: BDevice, protocol: Protocol): 
       if (protocol === "ospf") {
         // Hellos carry the area and the timers: neighbours must agree on both, or the hellos are ignored and no adjacency forms.
         if (part.area !== theirs.area) continue;
+        // The stub and NSSA flags are in the hello too, and so is the authentication: neighbours that disagree never form.
+        if (areaFlag(device, part.area) !== areaFlag(other, theirs.area)) continue;
+        if (!authMatches(device, part.port, part.area, other, end.port, theirs.area)) continue;
         if (helloOf(device, part.port) !== helloOf(other, end.port) || deadOf(device, part.port) !== deadOf(other, end.port)) continue;
       }
       const edge = { from: device.id, fromPort: part.port, to: other.id, toPort: end.port, toIp: theirs.ip };
@@ -202,7 +206,7 @@ function routesFor(state: BuilderState, origin: BDevice, protocol: Protocol): Dy
       if (protocol === "rip" && router.dyn!.rip!.version === 1 && part.prefix !== classfulPrefix(part.ip)) continue;
       const metric = protocol === "ospf" ? distance + cost(router, part.port) : distance;
       if (protocol === "rip" && metric > 15) continue;
-      const route: DynRoute = { protocol: protocol === "ospf" ? "O" : "R", network, prefix: part.prefix, next: formatIp(hop.next), metric, distance: protocol === "ospf" ? origin.dyn!.ospf!.distance ?? OSPF_DISTANCE : RIP_DISTANCE, port: hop.port };
+      const route: DynRoute = { protocol: protocol === "ospf" ? "O" : "R", network, prefix: part.prefix, next: formatIp(hop.next), metric, distance: protocol === "ospf" ? origin.dyn!.ospf!.distance ?? OSPF_DISTANCE : RIP_DISTANCE, port: hop.port, ...(protocol === "ospf" ? { area: part.area } : {}) };
       const current = best.get(key);
       if (!current || route.metric < current.metric) best.set(key, route);
     }
@@ -229,7 +233,7 @@ export function dynamicRoutes(state: BuilderState, deviceId: string): DynRoute[]
       const current = chosen.get(key);
       if (!current || route.distance < current.distance) chosen.set(key, route);
     }
-    routes = [...chosen.values()].sort((x, y) => x.network - y.network || x.prefix - y.prefix);
+    routes = applyAreas(state, device, [...chosen.values()]).sort((x, y) => x.network - y.network || x.prefix - y.prefix);
   }
   table.set(deviceId, routes);
   return routes;
@@ -248,11 +252,12 @@ export const ripUpdateEvery = 30;
 
 /** The learned routes as `show ip route` prints them. */
 export function routeLines(state: BuilderState, device: BDevice): string[] {
-  return dynamicRoutes(state, device.id).map((route) => `${routeCode(route)}${formatIp(route.network)}/${route.prefix} [${route.distance}/${route.metric}] via ${route.next}, ${route.port}`);
+  const lines = dynamicRoutes(state, device.id).map((route) => `${routeCode(route)}${formatIp(route.network)}/${route.prefix} [${route.distance}/${route.metric}] via ${route.next}, ${route.port}`);
+  return [...lines, ...discardLines(device)];
 }
 
 /** The code column of `show ip route`: `O E2` and `D EX` mark external (redistributed) routes. */
-export const routeCode = (route: DynRoute) => (route.external ? (route.protocol === "O" ? (route.type1 ? "O E1  " : "O E2  ") : "D EX  ") : `${route.protocol}    `);
+export const routeCode = (route: DynRoute) => (route.def && route.protocol === "O" ? (route.nssa ? "O*N2  " : "O*IA  ") : route.nssa && route.external ? "O N2  " : route.ia ? "O IA  " : route.external ? (route.protocol === "O" ? (route.type1 ? "O E1  " : "O E2  ") : "D EX  ") : `${route.protocol}    `);
 
 /** Every addressed interface of the router that is passive for OSPF. */
 function passiveList(device: BDevice) {
@@ -265,8 +270,12 @@ export function showProtocols(state: BuilderState, device: BDevice): string {
   const lines: string[] = [];
   const ospf = device.dyn?.ospf;
   if (ospf) {
-    const areas = new Set(ospf.networks.map((item) => item.area)).size;
-    lines.push(`Routing Protocol is "ospf ${ospf.pid}"`, "  Outgoing update filter list for all interfaces is not set", "  Incoming update filter list for all interfaces is not set", `  Router ID ${routerId(device)}`, `  Number of areas in this router is ${areas}. ${areas} normal 0 stub 0 nssa`, "  Routing for Networks:");
+    const areaSet = new Set(ospf.networks.map((item) => item.area));
+    const areas = areaSet.size;
+    const kinds = [...areaSet].map((area) => ospf.areas?.[area]?.type);
+    const stubs = kinds.filter((kind) => kind === "stub").length;
+    const nssas = kinds.filter((kind) => kind === "nssa").length;
+    lines.push(`Routing Protocol is "ospf ${ospf.pid}"`, "  Outgoing update filter list for all interfaces is not set", "  Incoming update filter list for all interfaces is not set", `  Router ID ${routerId(device)}`, `  Number of areas in this router is ${areas}. ${areas - stubs - nssas} normal ${stubs} stub ${nssas} nssa`, "  Routing for Networks:");
     for (const item of ospf.networks) lines.push(`    ${item.network} ${item.wildcard} area ${item.area}`);
     if (ospf.redistribute?.length) {
       lines.push("  It is an autonomous system boundary router", "  Redistributing External Routes from,");
@@ -367,6 +376,7 @@ export function dynConfigLines(device: BDevice): string[] {
     if (ospf.routerId) lines.push(` router-id ${ospf.routerId}`);
     if (ospf.refBw !== undefined) lines.push(` auto-cost reference-bandwidth ${ospf.refBw}`);
     for (const item of ospf.networks) lines.push(` network ${item.network} ${item.wildcard} area ${item.area}`);
+    lines.push(...areaConfigLines(device));
     if (ospf.passiveDefault) lines.push(" passive-interface default");
     for (const port of ospf.passiveDefault ? ospf.active ?? [] : ospf.passive) lines.push(ospf.passiveDefault ? ` no passive-interface ${port}` : ` passive-interface ${port}`);
     lines.push(...redistributeLines(ospf.redistribute, "ospf"));
