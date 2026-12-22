@@ -3,7 +3,7 @@ import type { LogEvent, LogSource, SearchSummary, SocScenario } from "./types";
 /** Fields every source has, then the fields of each source. */
 export const FIELDS: Record<LogSource, string[]> = {
   linux_auth: ["action", "user", "src_ip", "src_port", "method", "invalid", "program"],
-  windows_security: ["event_id", "user", "src_ip", "logon_type", "process", "parent", "service", "encryption", "task"],
+  windows_security: ["event_id", "user", "src_ip", "logon_type", "process", "parent", "service", "encryption", "task", "command_line"],
   firewall: ["action", "src_ip", "dst_ip", "dst_port", "proto"],
   proxy: ["src_ip", "user", "url_host", "url_path", "method", "status", "day", "user_agent", "path"],
   dns: ["src_ip", "query", "rcode"],

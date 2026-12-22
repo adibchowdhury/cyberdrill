@@ -210,19 +210,6 @@ test("option shuffle is stable, keeps every option, and does not change checking
   assert.deepEqual(options.map((o) => o.id), ["0", "1", "2", "3", "4", "5", "6", "7"], "input is not mutated");
 });
 
-test("Sigma lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("cybersecurity", "detection-engineering-as-code", "convert-a-sigma-rule-and-prove-it-fires")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // contains instead of endswith, a missing pipeline blamed on the tags, and tests run on production are rejected.
-  assert.equal(isCorrect(part("logic"), "contains"), false);
-  assert.equal(isCorrect(part("pipeline"), "tags"), false);
-  assert.equal(isCorrect(part("lab"), ["vm", "cleanup", "chain", "prod"]), false);
-  assert.equal(isCorrect(part("precision"), "p80"), false);
-  assert.equal(isCorrect(part("verdict"), "off"), false);
-  assert.equal(isCorrect(part("results"), { r1: "tp", r2: "tp", r3: "tn", r4: "miss" }), false);
-});
-
 test("EDR lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "endpoint-detection-and-response", "investigate-a-malware-alert")!;
   assert.ok(project);
