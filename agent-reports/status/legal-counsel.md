@@ -1,7 +1,7 @@
 # [legal-counsel] finished
-started: 2026-12-22T08:38:08Z
-updated: 2026-12-22T08:38:32Z
-finished: 2026-12-22T08:38:32Z
-task: Audited Terms (children, authorised use, trademarks, renewal) - no change needed
+started: 2026-12-22T09:38:29Z
+updated: 2026-12-22T09:38:29Z
+finished: 2026-12-22T09:38:29Z
+task: Audited intellectual property (package licences, bundled media) - no change needed
 
-- 2026-12-22T08:38:32Z No legal PRs to review, no requests; Terms audit clean; no run log (no work)
+- 2026-12-22T09:38:29Z No legal PRs to review, no requests; IP audit done; run log written

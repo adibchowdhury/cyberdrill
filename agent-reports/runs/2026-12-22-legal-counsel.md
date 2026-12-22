@@ -13,3 +13,9 @@ finished: 2026-12-22T07:38:46Z
 - Audited the Privacy page against the code: Vercel Analytics (layout), Supabase sign-in cookies, localStorage/IndexedDB simulator saves, Resend email, Stripe. The page matches. Only other third-party call is a weather API in the unlinked /hq page (owner's, out of scope).
 - No change needed. Not a licensed attorney; a lawyer should still review the Privacy page and Terms before launch.
 - Project pilot: no project work done, per conventions.
+
+## Run 2026-12-22T09:38:29Z (intellectual property audit)
+- Agents switch on. None of the open agent PRs touch terms, privacy, pricing, sign-up, auth, home content or migrations; no open requests to legal-counsel; all legal backlog items ticked.
+- Audited IP: runtime dependencies are mainstream permissively licensed packages (Next.js, React, three, react-three, Supabase, Vercel Analytics, lucide); no copyleft packages in package.json. Not checked with a licence scanner (no node_modules in this run).
+- Bundled media (public/models/agents/*.glb, public/sounds/typing.mp3, public/videos/cybersecurity.mp4) has no licence or provenance note in the repo. Cannot verify the source. Low urgency: owner should confirm they made or licensed these; a licensed attorney should confirm if any came from a third party.
+- Project pilot: no project work done, per conventions.
