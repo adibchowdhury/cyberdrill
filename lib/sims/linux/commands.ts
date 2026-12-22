@@ -15,6 +15,7 @@ import { runDiskFull } from "./diskfull";
 import { NET_COMMANDS, runNetCommand } from "./net";
 import { BACKUP_COMMANDS, runBackupCommand } from "./backup";
 import { FW_COMMANDS, runFwCommand, runLabSsh } from "./fw";
+import { afterSystemctlHarden, afterVerifyCommand, runSshd } from "./harden";
 import { SHARE_COMMANDS, afterSystemctl, runShareCommand, runShareSsh } from "./shares";
 import { DNS_COMMANDS, runDnsCommand, runDnsGetent } from "./dns";
 import { TIME_COMMANDS, runLocalDate, runTimeCommand, runTimeGetent, runTimeSsh } from "./time";
@@ -57,7 +58,7 @@ export const PROGRAMS = [
   "timedatectl", "chronyc", "testparm", "smbpasswd", "printf",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan", "mdadm", "sgdisk", "ufw", "sysctl", "kdump-config", "exportfs"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan", "mdadm", "sgdisk", "ufw", "sysctl", "kdump-config", "exportfs", "sshd"];
 
 export function findProgram(state: MachineState, name: string) {
   // With no PATH set, programs are found in the places cron looks.
@@ -1036,6 +1037,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "systemctl": {
       const result = runSystemctl(state, args);
       afterSystemctl(state, args, result);
+      afterSystemctlHarden(state, args, result);
       return result;
     }
     case "systemd-analyze":
@@ -1321,6 +1323,10 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
         const clock = runTimeCommand(state, name, args);
         if (clock) return clock;
       }
+      if (state.harden && name === "sshd") {
+        const sshd = runSshd(state, args);
+        if (sshd) return sshd;
+      }
       if (state.share && SHARE_COMMANDS.includes(name)) {
         const shared = runShareCommand(state, name, args, stdin);
         if (shared) return shared;
@@ -1335,7 +1341,10 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       }
       if (state.fw && FW_COMMANDS.includes(name)) {
         const fwResult = runFwCommand(ctx, name, args);
-        if (fwResult) return fwResult;
+        if (fwResult) {
+          afterVerifyCommand(state, name, args, fwResult);
+          return fwResult;
+        }
       }
       if (state.fw && name === "ssh") {
         const lab = runLabSsh(state, args);

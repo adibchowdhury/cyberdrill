@@ -12,7 +12,7 @@ const joinLines = (rows: string[]) => (rows.length ? `${rows.join("\n")}\n` : ""
 type Input = { name: string; text: string };
 
 /** The text of each file operand, or of stdin (named "-") when there are none. Missing files are reported and skipped. */
-function inputs(state: MachineState, cmd: string, operands: string[], stdin: string | null): { items: Input[]; err: string } {
+export function inputs(state: MachineState, cmd: string, operands: string[], stdin: string | null, recursive = false): { items: Input[]; err: string } {
   if (!operands.length) return { items: [{ name: "-", text: stdin ?? "" }], err: "" };
   const items: Input[] = [];
   let err = "";
@@ -24,7 +24,17 @@ function inputs(state: MachineState, cmd: string, operands: string[], stdin: str
     const found = lookup(state, resolve(state, name));
     if (found && (blockedAt(state, found.path) || (found.node.type === "file" && !permits(state, found.node, 4)))) err += `${cmd}: ${name}: Permission denied\n`;
     else if (!found) err += `${cmd}: ${name}: No such file or directory\n`;
-    else if (found.node.type === "dir") err += `${cmd}: ${name}: Is a directory\n`;
+    else if (found.node.type === "dir" && recursive) {
+      // grep -r: every regular file below the folder, in name order, named as the learner wrote the folder.
+      const base = found.path === "/" ? "" : found.path;
+      const shown = name.endsWith("/") ? name.slice(0, -1) : name;
+      for (const path of Object.keys(state.nodes).filter((p) => p.startsWith(`${base}/`)).sort()) {
+        const node = state.nodes[path];
+        if (node.type !== "file") continue;
+        if (blockedAt(state, path) || !permits(state, node, 4)) err += `${cmd}: ${shown}${path.slice(base.length)}: Permission denied\n`;
+        else items.push({ name: `${shown}${path.slice(base.length)}`, text: node.content });
+      }
+    } else if (found.node.type === "dir") err += `${cmd}: ${name}: Is a directory\n`;
     else if (found.node.type === "file") items.push({ name, text: found.node.content });
   }
   return { items, err };
@@ -109,8 +119,9 @@ export function grep(state: MachineState, args: string[], stdin: string | null, 
   }
   const invert = has("v", "invert-match");
   const quiet = has("q", "quiet", "silent");
-  const { items, err } = inputs(state, "grep", operands, stdin);
-  const many = operands.length > 1 || has("r");
+  const recursive = has("r") && operands.length > 0;
+  const { items, err } = inputs(state, "grep", operands, stdin, recursive);
+  const many = operands.length > 1 || recursive;
   const withName = has("H", "with-filename") || (many && !has("h", "no-filename"));
   let out = "";
   let matched = false;
