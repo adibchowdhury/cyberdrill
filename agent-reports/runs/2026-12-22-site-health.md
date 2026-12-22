@@ -207,3 +207,14 @@ finished: 2026-12-22T19:00:36Z
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy so live-site checks can run, or say they are not wanted.
+
+# [site-health] 2026-12-22 did work
+health: amber - main CI and Vercel status green, but the live site could not be checked (hacklynx.com refused by this environment's network policy)
+started: 2026-12-22T19:55:59Z
+finished: 2026-12-22T19:56:12Z
+- main: status success, "Lint, test and build" success. No open site-health pull requests.
+- Live site: 5 GETs refused with 403 by the proxy; no status, certificate or header data.
+- Daily security checks (npm audit, alerts) were already done in the 19:00 run today; not repeated.
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so the live site can be checked.
