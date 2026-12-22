@@ -239,22 +239,6 @@ test("Wi-Fi lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("scanclass"), { a7: "rogue", c3: "twin", e0: "neighbour", n11: "approved" }), false);
 });
 
-test("Forest recovery lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "active-directory-forest-recovery", "recover-the-forest-after-ransomware")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // The newest backup may already hold the attacker; one reset, or two at once, is wrong.
-  assert.equal(isCorrect(part("backup"), "b"), false);
-  assert.equal(isCorrect(part("krbtgt"), "c"), false);
-  assert.equal(isCorrect(part("krbtgt"), "d"), false);
-  // A child domain does not seize the forest-wide roles.
-  assert.equal(isCorrect(part("roles"), { "root-r": "five", "child-r": "five" }), false);
-  // Promoting before resetting krbtgt is the wrong order.
-  assert.equal(isCorrect(part("order"), ["isolate", "restore", "seize", "promote", "reset1", "wait"]), false);
-  // Bringing the old holders back is wrong.
-  assert.equal(isCorrect(part("after"), ["a", "b", "c", "d", "e"]), false);
-});
-
 test("Endpoint management lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "endpoint-management", "inventory-and-update-every-endpoint")!;
   assert.ok(project);

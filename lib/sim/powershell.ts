@@ -1,5 +1,6 @@
 import { topologyStatement } from "./adtopology";
 import { backupStatement } from "./backup";
+import { forestStatement } from "./forest";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
@@ -327,6 +328,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.time) {
     const timed = timeStatement(state, statement, ctx.now.toISOString());
     if (timed) return { state: timed.state, cwd: ctx.cwd, lines: timed.lines, actions: [] };
+  }
+  if (state.forest) {
+    const recovered = forestStatement(state, statement, ctx.now.toISOString());
+    if (recovered) return { state: recovered.state, cwd: ctx.cwd, lines: recovered.lines, actions: [] };
   }
   if (state.topology) {
     const routed = topologyStatement(state, statement, ctx.now.toISOString());
