@@ -16,3 +16,11 @@ started: 2026-12-22T01:42:29Z
 finished: 2026-12-22T01:52:49Z
 - C-H21 Cybersecurity module 21 (Place and Tune an IDS), hands-on: new Sensors and rules tab in the SOC workbench (sensor placement with capacity, management network, rule tuning record, trial replay); scenario lab removed. PR #1382. Lint, test:sims, test:sim, test:diagrams and build pass.
 - One item this run. C-H24 (insecure protocols) and C-H30 (logging gaps) are next.
+
+# [cyber-sim] 2026-12-22 did work (project rebuild)
+started: 2026-12-22T02:43:00Z
+finished: 2026-12-22T02:57:37Z
+- C-H24 module 24, retire insecure protocols (service settings per host, re-scan tests): #1398
+- C-H30 module 30, fix gaps in our logging (logging standard as settings, near-miss replay): #1400
+- Each removes its scenario lab entry. Both PRs touch the shared project index, so the second to merge needs a rebase. Only two items this run; C-H36 next.
+- Nothing for the owner.
