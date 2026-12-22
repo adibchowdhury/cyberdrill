@@ -221,6 +221,8 @@ export type MachineState = {
   mountRuns?: { at: number; ok: boolean; targets: string[] }[];
   /** Kernel modules and hardware, when the project uses them. */
   hw?: HwState;
+  /** Kernels, /boot, kdump and the previous boot, when the project uses them. */
+  kb?: KernelBootState;
   /** NFS client state, when the project uses it. */
   nfs?: NfsState;
   /** Network configuration, when the project uses it. */
@@ -258,6 +260,26 @@ export type NfsState = {
   mounts: NfsMount[];
   /** Set when a hung mount was detached, so the server can finish its check and come back. */
   released: boolean;
+};
+
+/** The kernel the machine is running, how full /boot is, and what the boots so far did. The images themselves are files in /boot. */
+export type KernelBootState = {
+  running: string;
+  /** Size of the /boot file system in KiB, and the part of it taken by file system structures. */
+  bootKb: number;
+  overheadKb: number;
+  /** Every boot so far: the kernel GRUB started and whether it reached the login prompt. */
+  boots: { kernel: string; ok: boolean }[];
+  /** Whether the boot before the current one failed. */
+  previous: "failed" | "ok";
+  /** The kdump packages are installed. */
+  kdump: boolean;
+  /** The running kernel was booted with the crashkernel reservation. */
+  crashActive?: boolean;
+  /** How many times each kernel's initramfs was rebuilt by the learner. */
+  rebuilt: Record<string, number>;
+  /** Kernel settings that are in effect now. */
+  sysctl: Record<string, string>;
 };
 
 /** The loaded kernel modules, in load order, and the kernel messages the learner's actions added. */

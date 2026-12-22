@@ -293,7 +293,7 @@ export function createNodes(user: string, hostname: string): Record<string, FsNo
     [`${home}/.profile`]: file("# ~/.profile: executed by the command interpreter for login shells.\n", user),
   };
   for (const name of USR_BIN) nodes[`/usr/bin/${name}`] = file("\u007fELF", "root", 0o755);
-  for (const name of ["adduser", "fdisk", "ip", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "dpkg-reconfigure", "netplan"]) nodes[`/usr/sbin/${name}`] = file("\u007fELF", "root", 0o755);
+  for (const name of ["adduser", "fdisk", "ip", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "dpkg-reconfigure", "netplan", "sysctl", "kdump-config"]) nodes[`/usr/sbin/${name}`] = file("\u007fELF", "root", 0o755);
   return nodes;
 }
 
@@ -302,7 +302,7 @@ const USR_BIN = [
   "ls", "lscpu", "lsmod", "lspci", "lsusb", "man", "mkdir", "modinfo", "mount", "mv", "nproc", "ping", "printenv", "readlink", "realpath", "rm", "rmdir", "sed", "sh", "sort", "ssh", "tail", "touch", "tr",
   "tree", "tty", "uname", "uptime", "wc", "whatis", "whereis", "which", "who", "whoami",
   "sudo", "su", "systemctl", "systemd-analyze", "systemd-detect-virt", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
-  "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query", "sha256sum", "ip", "resolvectl",
+  "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query", "sha256sum", "ip", "resolvectl", "lsinitramfs",
 ];
 
 export const OS_RELEASE = `PRETTY_NAME="Ubuntu 24.04.1 LTS"
