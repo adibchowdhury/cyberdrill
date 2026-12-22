@@ -1062,4 +1062,71 @@ test("module 10 the other projects have no directory", () => {
   assert.equal(last(run(fresh(), "powershell", "Connect-MgGraph")).ok, true);
 });
 
+const excess = findCloudProject("cloud-administration", "identity-and-access", "azure-rbac-roles-and-scopes", "fix-excess-permissions");
+assert.ok(excess, "module 11 project registered");
+const excessDone = (state: CloudState) => excess!.tasks.map((task) => task.check(state));
+const XPROD = "5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10";
+const XWEB = "/subscriptions/" + XPROD + "/resourceGroups/rg-web";
+const X_ADD_ANA = "az role assignment create --assignee sg-web-deployers@contoso.example --role Contributor --resource-group rg-web";
+const X_ADD_BEN = "az role assignment create --assignee sg-helpdesk@contoso.example --role \"Virtual Machine Contributor\" --scope " + XWEB;
+const X_ADD_CHEN = "az role assignment create --assignee sg-finance-managers@contoso.example --role Reader --scope /subscriptions/" + XPROD;
+const X_DEL_ANA = "az role assignment delete --assignee ana.silva@contoso.example --role Owner --scope /subscriptions/" + XPROD;
+const X_DEL_BEN = "az role assignment delete --assignee ben.okoye@contoso.example --role Owner --scope /subscriptions/" + XPROD;
+const X_DEL_CHEN = "az role assignment delete --assignee chen.wei@contoso.example --role Owner --scope /subscriptions/" + XPROD;
+const X_NOTES = "Change CHG-3011, access changes in Contoso-Prod\nAna: sg-web-deployers now has Contributor on rg-web, not Owner on the subscription.\nBen: sg-helpdesk now has Virtual Machine Contributor on rg-web.\nChen: sg-finance-managers now has Reader on the subscription so spending can be reviewed without changes.\nEach is the narrowest role and scope that does the job (least privilege).\n";
+const xRun = (...lines: string[]) => run(excess!.create(), "bash", "az login", "az account set -s Contoso-Prod", ...lines);
+const xFull = () => applyAction(xRun("az role assignment list --output table", X_ADD_ANA, X_ADD_BEN, X_ADD_CHEN, X_DEL_ANA, X_DEL_BEN, X_DEL_CHEN), { type: "file.save", name: "access-changes.txt", content: X_NOTES });
+
+test("A-H11 starts with three Owners on the subscription and nothing done", () => {
+  const state = excess!.create();
+  assert.deepEqual(excessDone(state), [false, false, false, false, false]);
+  assert.equal(state.roleAssignments.filter((item) => item.role === "Owner" && /ana|ben|chen/.test(item.principal)).length, 3);
+  assert.match(state.files["marcus-request.txt"], /CHG-3011/);
+});
+
+test("A-H11 a learner doing the whole project passes every task", () => {
+  assert.deepEqual(excessDone(xFull()), [true, true, true, true, true]);
+});
+
+test("A-H11 role commands accept the lesson's scopes and the read-only role", () => {
+  const state = xRun(X_ADD_ANA, "az role assignment list --assignee sg-web-deployers@contoso.example --output table");
+  assert.match(last(state).output, /Contributor/);
+  const cost = xRun("az role assignment create --assignee sg-finance-managers@contoso.example --role \"Cost Management Reader\" --scope /subscriptions/" + XPROD);
+  assert.equal(last(cost).ok, true);
+  assert.equal(canDo(cost, "sg-finance-managers@contoso.example", "Microsoft.Compute/virtualMachines/write", "/subscriptions/" + XPROD + "/resourceGroups/rg-web"), false);
+  assert.equal(canDo(cost, "sg-finance-managers@contoso.example", "Microsoft.Compute/virtualMachines/read", "/subscriptions/" + XPROD + "/resourceGroups/rg-web"), true);
+});
+
+test("A-H11 removing Owner before adding the group access does not pass", () => {
+  const state = applyAction(xRun("az role assignment list", X_DEL_ANA, X_DEL_BEN, X_DEL_CHEN, X_ADD_ANA, X_ADD_BEN, X_ADD_CHEN), { type: "file.save", name: "access-changes.txt", content: X_NOTES });
+  assert.deepEqual(excessDone(state).slice(1, 4), [false, false, false]);
+});
+
+test("A-H11 the common mistakes do not pass", () => {
+  // Owner or Contributor on the whole subscription is too wide, and an individual is not a group.
+  const wide = xRun("az role assignment create --assignee sg-web-deployers@contoso.example --role Contributor --scope /subscriptions/" + XPROD, X_DEL_ANA);
+  assert.equal(excessDone(wide)[1], false);
+  const person = xRun("az role assignment create --assignee ana.silva@contoso.example --role Contributor --resource-group rg-web", X_DEL_ANA);
+  assert.equal(excessDone(person)[1], false);
+  // Contributor cannot do Ben's job any narrower and gives Chen the power to change things.
+  const chen = xRun("az role assignment create --assignee sg-finance-managers@contoso.example --role Contributor --scope /subscriptions/" + XPROD, X_DEL_CHEN);
+  assert.equal(excessDone(chen)[3], false);
+  // Removing the administrator's own Owner is not allowed by the task either.
+  const admin = xRun(X_ADD_ANA, X_ADD_BEN, X_ADD_CHEN, X_DEL_ANA, X_DEL_BEN, X_DEL_CHEN, "az role assignment delete --assignee priya.shah@contoso.example --role Reader --scope " + XWEB);
+  assert.deepEqual(excessDone(admin).slice(1, 4), [false, false, false]);
+  // Unknown principals and roles are refused like az does.
+  assert.equal(last(xRun("az role assignment create --assignee nobody@contoso.example --role Reader --scope /subscriptions/" + XPROD)).ok, false);
+  assert.equal(last(xRun("az role assignment delete --assignee ana.silva@contoso.example --role Reader --scope /subscriptions/" + XPROD)).ok, false);
+  // Notes without the ticket reference or the changes do not pass.
+  const thin = applyAction(xRun(), { type: "file.save", name: "access-changes.txt", content: "Fixed the permissions.\n" });
+  assert.equal(excessDone(thin)[4], false);
+});
+
+test("A-H11 state survives a reload", () => {
+  const state = xFull();
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
+  assert.ok(reloaded);
+  assert.deepEqual(excessDone(reloaded!), excessDone(state));
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);

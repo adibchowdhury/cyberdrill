@@ -12,8 +12,8 @@ export type OpResult = { ok: true; state: CloudState; created: string; data: Rec
 export const ZONED_LOCATIONS = ["westeurope", "northeurope", "uksouth", "eastus", "eastus2", "westus2", "centralus", "swedencentral", "francecentral"];
 export const LOCATIONS = ["westeurope", "northeurope", "uksouth", "ukwest", "eastus", "eastus2", "westus2", "centralus", "swedencentral", "francecentral"];
 export const VM_SIZES: Record<string, number> = { Standard_B1s: 8, Standard_B2s: 30, Standard_D2s_v5: 70, Standard_D4s_v5: 140 };
-export const ROLES = ["Owner", "Contributor", "Reader", "Virtual Machine Contributor", "Network Contributor", "Storage Account Contributor", "Storage Blob Data Reader"];
-export const KNOWN_PRINCIPALS = ["alex.morgan@contoso.example", "priya.shah@contoso.example", "sam.okafor@contoso.example", "intern.group@contoso.example", "jordan.lee@contoso.example"];
+export const ROLES = ["Owner", "Contributor", "Reader", "Virtual Machine Contributor", "Network Contributor", "Storage Account Contributor", "Storage Blob Data Reader", "Cost Management Reader"];
+export const KNOWN_PRINCIPALS = ["alex.morgan@contoso.example", "priya.shah@contoso.example", "sam.okafor@contoso.example", "intern.group@contoso.example", "jordan.lee@contoso.example", "ana.silva@contoso.example", "ben.okoye@contoso.example", "chen.wei@contoso.example", "sg-web-deployers@contoso.example", "sg-helpdesk@contoso.example", "sg-finance-managers@contoso.example"];
 export const METRICS = ["Percentage CPU", "Network In Total", "Disk Read Bytes"];
 
 export function rid(subscriptionId: string, resourceGroup: string, type: string, name: string) {
@@ -141,6 +141,7 @@ const ROLE_ACTIONS: Record<string, string[]> = {
   "Virtual Machine Contributor": ["Microsoft.Compute/*", "*/read"],
   "Network Contributor": ["Microsoft.Network/*", "*/read"],
   "Storage Account Contributor": ["Microsoft.Storage/*", "*/read"],
+  "Cost Management Reader": ["*/read", "Microsoft.Consumption/*/read", "Microsoft.CostManagement/*/read"],
   "Storage Blob Data Reader": ["Microsoft.Storage/storageAccounts/blobServices/containers/read"],
 };
 
