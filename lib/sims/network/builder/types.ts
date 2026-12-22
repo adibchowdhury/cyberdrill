@@ -58,11 +58,15 @@ export type Iface = {
   ospfHello?: number;
   ospfDead?: number;
   ospfCost?: number;
+  /** Routers: the interface MTU in bytes (`mtu` or `ip mtu`; unset means 1500), and `ip ospf mtu-ignore`. */
+  mtu?: number;
+  ospfMtuIgnore?: boolean;
 };
 
-/** Dynamic routing configured on a router: OSPF (area 0 only) and RIP. */
+/** Dynamic routing configured on a router: OSPF and RIP. */
 export type DynConfig = {
-  ospf?: { pid: number; networks: { network: string; wildcard: string; area: string }[]; passive: string[] };
+  /** `passiveDefault` is `passive-interface default`: every interface is passive except those in `active` (`no passive-interface`). */
+  ospf?: { pid: number; networks: { network: string; wildcard: string; area: string }[]; passive: string[]; passiveDefault?: boolean; active?: string[]; routerId?: string; refBw?: number };
   rip?: { version: 1 | 2; networks: string[]; passive: string[] };
 };
 

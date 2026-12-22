@@ -3,7 +3,7 @@ import { fullPortName, isHost, isL3, portsOf, shortPort } from "./catalog";
 import { channelName, defaultSpeed, groupsOf, logLinesLag, methodOf, METHODS, selectMember, showLacpNeighbor, showLoadBalance, showPortChannel, showSummary, usesIp } from "./lag";
 import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parseIp6, parsePrefix6, ping6, send6, sameNet6, networkOf6, slaacAddresses, ZONE } from "./ipv6";
 import type { Ping6Result } from "./ipv6";
-import { dynConfigLines, showOspfInterface, showOspfNeighbour, showProtocols, showRipDatabase, routeLines, validWildcard } from "./dynroute";
+import { dynConfigLines, showOspfInterface, showOspfInterfaceBrief, showOspfNeighbour, showProtocols, showRipDatabase, routeLines, validWildcard } from "./dynroute";
 import { runAppCommand } from "./apps";
 import { globalSecurityLines, normaliseMac, portSecurityLines, refreshSecurity, releaseLease, renewLease, secOf, securityLogLines, showArpAcl, showArpInspection, showMacAddressTable, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface, showSnooping, showSnoopingBinding, showStormControl, windowsMac } from "./security";
 import { addressed, linkUp, nativeOf, operatingMode, pingResult, send } from "./sim";
@@ -237,6 +237,7 @@ const PLACEHOLDERS: Record<string, (token: string) => string | null> = {
   "<v6p>": (token) => (parsePrefix6(token) !== null ? token : null),
   "<vlans>": (token) => (parseVlanList(token) !== null ? token : null),
   "<n>": (token) => (/^\d{1,4}$/.test(token) ? token : null),
+  "<big>": (token) => (/^\d{1,7}$/.test(token) ? token : null),
   "<vlist>": (token) => (/^\d{1,4}([,-]\d{1,4})*$/.test(token) ? token : null),
   "<mac>": (token) => normaliseMac(token),
   "<dec>": (token) => (/^\d{1,3}(\.\d{1,2})?$/.test(token) && Number(token) <= 100 ? token : null),
@@ -252,6 +253,12 @@ function setSession(device: BDevice, mode: Mode, iface: string | null = null): B
 
 function ok(state: BuilderState, device: BDevice, output = ""): CommandResult {
   return { state: replaceDevice(state, device), output, code: 0 };
+}
+
+function setMtu(state: BuilderState, device: BDevice, text: string): CommandResult {
+  const value = Number(text);
+  if (!Number.isInteger(value) || value < 68 || value > 9216) return fail(state, "% Invalid input detected at '^' marker.\n");
+  return ok(state, withIface(device, device.session.iface!, { mtu: value === 1500 ? undefined : value }));
 }
 
 function fail(state: BuilderState, output: string): CommandResult {
@@ -335,6 +342,8 @@ function renderConfig(device: BDevice): string {
     if (cfg?.ospfCost !== undefined) lines.push(` ip ospf cost ${cfg.ospfCost}`);
     if (cfg?.ospfHello !== undefined) lines.push(` ip ospf hello-interval ${cfg.ospfHello}`);
     if (cfg?.ospfDead !== undefined) lines.push(` ip ospf dead-interval ${cfg.ospfDead}`);
+    if (cfg?.mtu !== undefined) lines.push(` mtu ${cfg.mtu}`);
+    if (cfg?.ospfMtuIgnore) lines.push(" ip ospf mtu-ignore");
     if (cfg?.shutdown) lines.push(" shutdown");
     lines.push("!");
   }
@@ -597,7 +606,7 @@ function showInterface(state: BuilderState, device: BDevice, port: string) {
   const looping = vlansOf(state).some((vlan) => stpAnalysis(state, vlan).loopPorts.has(`${device.id}|${port}`));
   const broadcasts = looping ? 48210377 : hasLink ? 1204 : 0;
   const status = cfg?.shutdown ? "administratively down, line protocol is down (disabled)" : errd ? "down, line protocol is down (err-disabled)" : hasLink ? "up, line protocol is up (connected)" : "down, line protocol is down (notconnect)";
-  return `${port} is ${status}\n  Hardware is ${port.startsWith("Gigabit") ? "Gigabit" : "Fast"} Ethernet\n  MTU 1500 bytes, BW ${port.startsWith("Gigabit") ? "1000000" : "100000"} Kbit/sec\n  Full-duplex, ${port.startsWith("Gigabit") ? "1000Mb/s" : "100Mb/s"}\n     Received ${broadcasts} broadcasts (0 multicasts)\n`;
+  return `${port} is ${status}\n  Hardware is ${port.startsWith("Gigabit") ? "Gigabit" : "Fast"} Ethernet\n  MTU ${cfg?.mtu ?? 1500} bytes, BW ${port.startsWith("Gigabit") ? "1000000" : "100000"} Kbit/sec\n  Full-duplex, ${port.startsWith("Gigabit") ? "1000Mb/s" : "100Mb/s"}\n     Received ${broadcasts} broadcasts (0 multicasts)\n`;
 }
 
 /** Applies an allowed VLAN list change to the ports of the session; the full list is stored as no list at all. */
@@ -657,7 +666,7 @@ const patterns: Pattern[] = [
   { words: ["no", "router", "rip"], modes: ["config"], kinds: ["l3"], run: (s, d) => ok(s, { ...d, dyn: { ...d.dyn, rip: undefined } }) },
   { words: ["network", "<ip>", "<wild>", "area", "<n>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
     if (d.session.iface !== "ospf" || !d.dyn?.ospf) return fail(s, "% Invalid input detected at '^' marker.\n");
-    if (a[2] !== "0") return fail(s, "% This lab simulates the backbone only: use area 0.\n");
+    if (!/^\d+$/.test(a[2]) || Number(a[2]) > 4294967295) return fail(s, "% Invalid input detected at '^' marker.\n");
     const ospf = d.dyn.ospf;
     if (ospf.networks.some((item) => item.network === a[0] && item.wildcard === a[1])) return ok(s, d);
     return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, networks: [...ospf.networks, { network: a[0], wildcard: a[1], area: a[2] }] } } });
@@ -682,10 +691,17 @@ const patterns: Pattern[] = [
     if (d.session.iface !== "rip" || !rip || (a[0] !== "1" && a[0] !== "2")) return fail(s, "% Invalid input detected at '^' marker.\n");
     return ok(s, { ...d, dyn: { ...d.dyn, rip: { ...rip, version: a[0] === "1" ? 1 : 2 } } });
   } },
+  { words: ["passive-interface", "default"], modes: ["config-router"], kinds: ["l3"], run: (s, d) => {
+    const ospf = d.dyn?.ospf;
+    if (d.session.iface === "ospf" && ospf) return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, passiveDefault: true, passive: [], active: [] } } });
+    const rip = d.dyn?.rip;
+    return d.session.iface === "rip" && rip ? ok(s, { ...d, dyn: { ...d.dyn, rip: { ...rip, passive: addressed(d).map((owner) => owner.port) } } }) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
   { words: ["passive-interface", "<if>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
     const port = portFor(d, a[0]);
     const cfg = d.session.iface === "ospf" ? d.dyn?.ospf : d.dyn?.rip;
     if (!port || !cfg) return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (d.session.iface === "ospf" && d.dyn?.ospf?.passiveDefault) return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...d.dyn.ospf, active: (d.dyn.ospf.active ?? []).filter((item) => item !== port) } } });
     if (cfg.passive.includes(port)) return ok(s, d);
     return ok(s, { ...d, dyn: { ...d.dyn, [d.session.iface!]: { ...cfg, passive: [...cfg.passive, port] } } });
   } },
@@ -693,8 +709,34 @@ const patterns: Pattern[] = [
     const port = portFor(d, a[0]);
     const cfg = d.session.iface === "ospf" ? d.dyn?.ospf : d.dyn?.rip;
     if (!port || !cfg) return fail(s, "% Invalid input detected at '^' marker.\n");
+    if (d.session.iface === "ospf" && d.dyn?.ospf?.passiveDefault) return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...d.dyn.ospf, active: [...new Set([...(d.dyn.ospf.active ?? []), port])] } } });
     return ok(s, { ...d, dyn: { ...d.dyn, [d.session.iface!]: { ...cfg, passive: cfg.passive.filter((item) => item !== port) } } });
   } },
+  { words: ["router-id", "<ip>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const ospf = d.dyn?.ospf;
+    if (d.session.iface !== "ospf" || !ospf) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, routerId: a[0] } } });
+  } },
+  { words: ["no", "router-id"], modes: ["config-router"], kinds: ["l3"], run: (s, d) => {
+    const ospf = d.dyn?.ospf;
+    return d.session.iface === "ospf" && ospf ? ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, routerId: undefined } } }) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["auto-cost", "reference-bandwidth", "<big>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const ospf = d.dyn?.ospf;
+    const value = Number(a[0]);
+    if (d.session.iface !== "ospf" || !ospf || value < 1 || value > 4294967) return fail(s, "% Invalid input detected at '^' marker.\n");
+    return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, refBw: value } } }, value < 100 ? undefined : "% OSPF: Reference bandwidth is changed.\n        Please ensure reference bandwidth is consistent across all routers.\n");
+  } },
+  { words: ["no", "auto-cost", "reference-bandwidth"], modes: ["config-router"], kinds: ["l3"], run: (s, d) => {
+    const ospf = d.dyn?.ospf;
+    return d.session.iface === "ospf" && ospf ? ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, refBw: undefined } } }) : fail(s, "% Invalid input detected at '^' marker.\n");
+  } },
+  { words: ["mtu", "<n>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => setMtu(s, d, a[0]) },
+  { words: ["ip", "mtu", "<n>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => setMtu(s, d, a[0]) },
+  { words: ["no", "mtu"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { mtu: undefined })) },
+  { words: ["no", "ip", "mtu"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { mtu: undefined })) },
+  { words: ["ip", "ospf", "mtu-ignore"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfMtuIgnore: true })) },
+  { words: ["no", "ip", "ospf", "mtu-ignore"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfMtuIgnore: undefined })) },
   { words: ["ip", "ospf", "hello-interval", "<n>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => ok(s, withIface(d, d.session.iface!, { ospfHello: Number(a[0]) })) },
   { words: ["ip", "ospf", "dead-interval", "<n>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => ok(s, withIface(d, d.session.iface!, { ospfDead: Number(a[0]) })) },
   { words: ["ip", "ospf", "cost", "<n>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => ok(s, withIface(d, d.session.iface!, { ospfCost: Number(a[0]) })) },
@@ -703,6 +745,7 @@ const patterns: Pattern[] = [
   { words: ["no", "ip", "ospf", "cost"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ospfCost: undefined })) },
   { words: ["show", "ip", "protocols"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showProtocols(s, d) || "*** IP Routing is NSF aware ***\n", code: 0 }) },
   { words: ["show", "ip", "ospf", "neighbor"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showOspfNeighbour(s, d), code: 0 }) },
+  { words: ["show", "ip", "ospf", "interface", "brief"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showOspfInterfaceBrief(s, d), code: 0 }) },
   { words: ["show", "ip", "ospf", "interface", "<if>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => {
     const port = portFor(d, a[0]);
     return port ? { state: s, output: showOspfInterface(s, d, port), code: 0 } : fail(s, "% Invalid input detected at '^' marker.\n");
@@ -851,7 +894,7 @@ const patterns: Pattern[] = [
   { words: ["show", "spanning-tree", "summary"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showSpanningTreeSummary(s, d), code: 0 }) },
   { words: ["show", "spanning-tree", "inconsistentports"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showInconsistentPorts(s, d), code: 0 }) },
   { words: ["show", "interfaces", "status", "err-disabled"], modes: SHOW, kinds: ["switch"], run: (s, d) => ({ state: s, output: showInterfacesStatus(s, d, true), code: 0 }) },
-  { words: ["show", "interfaces", "<if>"], modes: SHOW, kinds: ["switch"], run: (s, d, a) => {
+  { words: ["show", "interfaces", "<if>"], modes: SHOW, kinds: ["switch", "l3"], run: (s, d, a) => {
     const port = portFor(d, a[0]);
     return port ? { state: s, output: showInterface(s, d, port), code: 0 } : fail(s, "% Invalid input detected at '^' marker.\n");
   } },
