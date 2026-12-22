@@ -4,6 +4,7 @@ import { blockedBySubscription, confirmationMatches, deletionDecision } from "..
 import { accessEndDate, cancellationAction, cancellationEmail, emailConfig } from "../billing/cancellation";
 import { canOpen } from "../access-rules";
 import { planDetail } from "../billing/plan";
+import { OWNER_ALERTS, isNewAccount, isNewPro, ntfyConfig } from "../notify-owner";
 import { isProStatus, shouldReplace, subscriptionIdFromEvent, subscriptionRow, verifyStripeSignature } from "../billing/webhook";
 
 let failed = 0;
@@ -147,6 +148,21 @@ check("cancel: ended email says so", cancellationEmail({ status: "canceled", cur
 check("email is off without settings", emailConfig({}) === null && emailConfig({ RESEND_API_KEY: "k" }) === null && emailConfig({ EMAIL_FROM: "a@b.c" }) === null);
 check("email is on with both", emailConfig({ RESEND_API_KEY: " k ", EMAIL_FROM: "HackLynx <a@b.c>" })?.apiKey === "k");
 check("email refuses header injection", emailConfig({ RESEND_API_KEY: "k", EMAIL_FROM: "a@b.c\nBcc: x@y.z" }) === null);
+
+const alertNow = Date.parse("2026-12-22T12:00:00Z");
+const fresh = { created_at: "2026-12-22T11:59:58Z", identities: [{}] };
+check("alert: a new account counts", isNewAccount(fresh, alertNow));
+check("alert: an email that already has an account does not", !isNewAccount({ ...fresh, identities: [] }, alertNow) && !isNewAccount(null, alertNow));
+check("alert: resending the confirmation does not", !isNewAccount({ ...fresh, created_at: "2026-12-22T11:50:00Z" }, alertNow));
+const stored = (status: string, id = "sub_1") => ({ stripe_subscription_id: id, status });
+check("alert: first Pro subscription counts", isNewPro(null, stored("active")) && isNewPro(stored("incomplete"), stored("active")));
+check("alert: coming back to Pro counts", isNewPro(stored("canceled"), stored("active", "sub_2")));
+check("alert: renewals and changes do not", !isNewPro(stored("active"), stored("active")) && !isNewPro(stored("past_due"), stored("active")));
+check("alert: unpaid or ended does not", !isNewPro(null, stored("incomplete")) && !isNewPro(stored("active"), stored("canceled")));
+check("alerts are off without a topic", ntfyConfig({}) === null && ntfyConfig({ NTFY_TOPIC: " " }) === null);
+check("alerts refuse a short or unsafe topic", ntfyConfig({ NTFY_TOPIC: "hacklynx" }) === null && ntfyConfig({ NTFY_TOPIC: "../abcdefghijklmnopqrst" }) === null);
+check("alerts are on with a topic", ntfyConfig({ NTFY_TOPIC: " abcdefghijklmnop1234 " })?.url === "https://ntfy.sh/abcdefghijklmnop1234");
+check("alert text is plain ASCII for the header", Object.values(OWNER_ALERTS).every((alert) => /^[ -~]+$/.test(alert.title)));
 
 if (failed) process.exit(1);
 console.log(`billing: ${count} cases passed`);
