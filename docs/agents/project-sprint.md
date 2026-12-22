@@ -32,18 +32,14 @@ Where `docs/agents/path-simulators.md` or an agent's own file says otherwise, th
 
 ## The pilot
 
-Only these eight projects, the first two modules of each path except Windows Administration. Each is rebuilt from scratch to the standard above, even where a "hands-on" version was already merged. Keep the project's slug; you may change its title and story in the curriculum JSON when the old one describes explaining rather than doing (for example "Explain the Cloud to the Board"), keeping it true to the module's lessons.
+Only these four projects, the first module of each path except Windows Administration (the owner cut the pilot from two projects a path to one on 22 December 2026, so it can be reviewed sooner). Each is rebuilt from scratch to the standard above, even where a "hands-on" version was already merged. Keep the project's slug; you may change its title and story in the curriculum JSON when the old one describes explaining rather than doing (for example "Explain the Cloud to the Board"), keeping it true to the module's lessons.
 
 | Id | Path, module | Current project | Agent |
 |---|---|---|---|
 | N-P1 | Network Engineering, module 1: How Networks Work | Map How Data Moves in an Office | `network-sim` |
-| N-P2 | Network Engineering, module 2: The OSI and TCP/IP Models | Troubleshoot Layer by Layer | `network-sim` |
 | L-P1 | Linux Administration, module 1: What Linux Is and Where It Runs | Pick a Distribution for a Small Office Server | `linux-sim` |
-| L-P2 | Linux Administration, module 2: Build a Linux Lab | Stand Up a Training Lab VM | `linux-sim` |
 | C-P1 | Cybersecurity, module 1: What Cybersecurity Is | Explain Security to a New Hire | `cyber-sim` |
-| C-P2 | Cybersecurity, module 2: Threats, Actors and the Attack Lifecycle | Map an Attack for the Board | `cyber-sim` |
 | A-P1 | Cloud Administration, module 1: What Is Cloud Computing | Explain the Cloud to the Board | `cloud-sim` |
-| A-P2 | Cloud Administration, module 2: Shared Responsibility and Cloud Security Basics | Map Who Secures What | `cloud-sim` |
 
 Every other agent does no project work during the pilot.
 
