@@ -1,5 +1,5 @@
 # The owner's to-do
-updated: 2026-12-22T02:04:26Z
+updated: 2026-12-22T03:15:08Z
 
 ## Your to-do
 - [ ] Optional, later: turn on the site's own cancellation email — Resend is set up (hacklynx.com verified; sign-up emails go through it via Supabase SMTP) and Stripe already emails receipts and payment problems; to also send the site's cancellation email, add RESEND_API_KEY and EMAIL_FROM (HackLynx <noreply@hacklynx.com>) in Vercel Production and redeploy
