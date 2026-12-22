@@ -1,18 +1,48 @@
-import { itemsIn, placeItem, removeItem } from "../../../scenes/iso";
+import { itemsIn, placeItem, removeItem } from "../../../scenes/place";
 import { ASSET_ANSWER, ASSET_IDS, ASSET_TAG_SLOTS, CONTROLS, INSPECT, OFFICE_SCENE, THREATS, VULNERABILITIES, controlInfo, itemInfo } from "./scenario";
 import type { CiaTag } from "./scenario";
 import { OFFICE_STATE_VERSION } from "./types";
 import type { OfficeAction, OfficeProject, OfficeState } from "./types";
 
 export function initialState(project: string): OfficeState {
-  return { version: OFFICE_STATE_VERSION, project, placements: {}, inspected: [], logged: {}, reportDownloaded: false, completedAt: null };
+  return { version: OFFICE_STATE_VERSION, project, placements: {}, inspected: [], logged: {} };
 }
 
 const slotOf = (id: string) => OFFICE_SCENE.slots.find((slot) => slot.id === id);
 
+/** Index of the task the learner is on: the first one not done. -1 when every task is done. */
+export const currentTask = (definition: OfficeProject, state: OfficeState) => definition.tasks.findIndex((task) => !task.check(state));
+
+const GATE_MESSAGE = "Finish the current task first. The one you are on is highlighted in the ticket.";
+
+/**
+ * Why an action is not allowed yet, or null when it is. Tasks unlock one at a time: the scene only
+ * responds to what the current task needs.
+ */
+export function gate(definition: OfficeProject, state: OfficeState, action: OfficeAction): string | null {
+  const now = currentTask(definition, state);
+  if (now === -1 || action.type === "reset") return null;
+  switch (action.type) {
+    case "inspect":
+      // Task 1 is about the three assets. Everything else in the office opens once it is done.
+      return now === 0 && !(ASSET_IDS as readonly string[]).includes(action.id) ? "Read the three assets first. Start with the ones highlighted." : null;
+    case "place":
+    case "unplace": {
+      const item = itemInfo(action.item);
+      if (!item) return null;
+      if (item.kind === "tag") return now === 0 ? null : "The tags are done. Move on with the current task.";
+      return now >= 2 ? null : GATE_MESSAGE;
+    }
+    case "log":
+    case "unlog":
+      return now === 1 ? null : GATE_MESSAGE;
+  }
+}
+
 /** Pure: returns a new state. An action that cannot apply (a full slot, a wrong kind) returns the state unchanged. */
 export function applyAction(definition: OfficeProject, state: OfficeState, action: OfficeAction): OfficeState {
   let next = state;
+  if (gate(definition, state, action)) return state;
   switch (action.type) {
     case "inspect": {
       if (!INSPECT[action.id] || state.inspected.includes(action.id)) return state;
@@ -42,17 +72,13 @@ export function applyAction(definition: OfficeProject, state: OfficeState, actio
       next = { ...state, logged };
       break;
     }
-    case "report.download":
-      if (!allTasksDone(definition, state)) return state;
-      next = { ...state, reportDownloaded: true, completedAt: state.completedAt ?? action.at };
-      break;
     case "reset":
       return definition.initial();
   }
   return next;
 }
 
-export const allTasksDone = (definition: OfficeProject, state: OfficeState) => definition.tasks.slice(0, -1).every((task) => task.check(state));
+export const allTasksDone = (definition: OfficeProject, state: OfficeState) => definition.tasks.every((task) => task.check(state));
 
 /** The CIA tag the learner put on an asset, if any. */
 export function tagOn(state: OfficeState, assetId: string): CiaTag | null {

@@ -1,5 +1,5 @@
 import { ASSET_IDS } from "./scenario";
-import { allTasksDone, assetProtected, assetsRead, findingsRight, hasDetective, initialState, layersCovered, tagsCorrect } from "./engine";
+import { assetProtected, assetsRead, findingsRight, hasDetective, initialState, layersCovered, tagsCorrect } from "./engine";
 import type { OfficeProject } from "./types";
 
 export const explainSecurityToANewHire: OfficeProject = {
@@ -53,14 +53,6 @@ export const explainSecurityToANewHire: OfficeProject = {
       lessonSlug: "lesson-4",
       hint: "Locks and doors, firewalls and software, and what people are taught are different layers. And something that only stops problems will not tell you when one got through.",
       check: (state) => layersCovered(state).length >= 3 && hasDetective(state),
-    },
-    {
-      id: "report",
-      title: "Download the report for Dana",
-      lesson: 5,
-      lessonSlug: "lesson-5",
-      hint: "Once every task above is ticked, the report button unlocks. It is built from what you did in the office.",
-      check: (state) => state.reportDownloaded && allTasksDone(explainSecurityToANewHire, state),
     },
   ],
   initial: () => initialState("explain-security-to-a-new-hire"),
