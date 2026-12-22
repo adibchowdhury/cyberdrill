@@ -13,6 +13,7 @@ import "./programme/tests";
 import "./drift/tests";
 import "./segment/tests";
 import "./byod/tests";
+import "./wifi/tests";
 import "./image/tests";
 import "./harden/tests";
 import "./linuxharden/tests";

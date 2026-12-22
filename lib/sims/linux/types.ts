@@ -231,6 +231,8 @@ export type MachineState = {
   net?: NetState;
   /** The host firewall, listening ports and port tests, when the project uses them. */
   fw?: FwState;
+  /** NFS exports, Samba and the two client machines, when the file-sharing project uses them. */
+  share?: ShareState;
   /** The server's clock, when a project uses it. */
   time?: TimeState;
   /** The backup server and the keys made so far, when a project uses them. */
@@ -377,4 +379,22 @@ export type TimeState = {
   offset: number;
   /** Each `chronyc makestep`: the length of the command log when it ran, and whether chrony could reach a source and so really stepped the clock. */
   steps: { at: number; ok: boolean }[];
+};
+
+/** The file server's shares: what nfs-server and smbd have loaded (not just what the files say), Samba's own password list, and the client machines. */
+export type ShareState = {
+  /** The text of /etc/exports as of the last time the server applied it (exportfs -ra, or the service starting). */
+  applied: string;
+  /** The text of smb.conf as smbd loaded it when it last started, restarted or reloaded. */
+  smbLoaded: string;
+  /** The text of smb.conf the last time testparm loaded it with no errors. */
+  checked: string;
+  /** Samba users and their Samba passwords (a separate database from the Linux logins). */
+  smbUsers: Record<string, string>;
+  /** What reports01 has mounted at /mnt/hr, if anything. */
+  clientMount: { source: string; opts: string[] } | null;
+  /** reports01's /etc/fstab. */
+  fstab: string;
+  /** Every connection test the learner ran from a client: where from, what happened, and the length of the command log when it ran. */
+  probes: { kind: "port" | "smb"; from: string; port?: number; user?: string; share?: string; result: string; at: number }[];
 };

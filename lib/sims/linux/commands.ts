@@ -15,6 +15,7 @@ import { runDiskFull } from "./diskfull";
 import { NET_COMMANDS, runNetCommand } from "./net";
 import { BACKUP_COMMANDS, runBackupCommand } from "./backup";
 import { FW_COMMANDS, runFwCommand, runLabSsh } from "./fw";
+import { SHARE_COMMANDS, afterSystemctl, runShareCommand, runShareSsh } from "./shares";
 import { TIME_COMMANDS, runLocalDate, runTimeCommand, runTimeGetent, runTimeSsh } from "./time";
 import { RAID_COMMANDS, raidJournal, runMdadm, runSgdisk } from "./raid";
 import { NFS_COMMANDS, nfsMountLines, runNfsCommand } from "./nfs";
@@ -52,10 +53,10 @@ export const PROGRAMS = [
   "lspci", "lsusb", "lscpu", "lsmod", "modinfo", "resolvectl",
   "tar", "rsync", "ssh-keygen", "ssh-copy-id", "flock",
   "ss", "nc",
-  "timedatectl", "chronyc",
+  "timedatectl", "chronyc", "testparm", "smbpasswd", "printf",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan", "mdadm", "sgdisk", "ufw", "sysctl", "kdump-config"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs", "mkfs", "mkfs.ext4", "mke2fs", "mkfs.xfs", "e2fsck", "fsck", "fsck.ext4", "tune2fs", "reboot", "adduser", "dpkg-reconfigure", "nfsstat", "rpcinfo", "showmount", "modprobe", "insmod", "rmmod", "update-initramfs", "dracut", "netplan", "mdadm", "sgdisk", "ufw", "sysctl", "kdump-config", "exportfs"];
 
 export function findProgram(state: MachineState, name: string) {
   // With no PATH set, programs are found in the places cron looks.
@@ -954,6 +955,24 @@ function runEnv(ctx: Ctx, args: string[]): Result {
   return result.code === 127 && result.err.includes("command not found") ? { ...result, err: `env: '${rest[0]}': No such file or directory\n`, code: 127 } : result;
 }
 
+/** printf FORMAT [ARGUMENT...]: the escapes \\n \\t \\\\ and the conversions %s and %d, reusing the format while arguments remain, as printf does. */
+function runPrintf(args: string[]): Result {
+  if (!args.length) return fail("printf: usage: printf format [arguments]\n", 2);
+  const [format, ...values] = args;
+  const unescape = (t: string) => t.replace(/\\([nt\\"'])/g, (_, c: string) => ({ n: "\n", t: "\t", "\\": "\\", '"': '"', "'": "'" })[c] ?? c);
+  const uses = (format.match(/%[sd]/g) ?? []).length;
+  let out = "";
+  let at = 0;
+  do {
+    out += unescape(format).replace(/%([sd%])/g, (_, c: string) => {
+      if (c === "%") return "%";
+      const v = values[at++] ?? "";
+      return c === "d" ? String(Number.parseInt(v, 10) || 0) : v;
+    });
+  } while (uses > 0 && at < values.length);
+  return ok(out);
+}
+
 export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Result | null {
   const { state, stdin } = ctx;
   if (state.kb) {
@@ -971,6 +990,8 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runWhatis(args);
     case "apropos":
       return runApropos(args);
+    case "printf":
+      return runPrintf(args);
     case "whoami":
       return ok(`${state.user}\n`);
     case "id":
@@ -1011,8 +1032,11 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runSetfacl(state, args);
     case "umask":
       return runUmask(state, args);
-    case "systemctl":
-      return runSystemctl(state, args);
+    case "systemctl": {
+      const result = runSystemctl(state, args);
+      afterSystemctl(state, args, result);
+      return result;
+    }
     case "systemd-analyze":
       return runSystemdAnalyze(state, args);
     case "systemd-detect-virt":
@@ -1291,6 +1315,14 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       if (TIME_COMMANDS.includes(name)) {
         const clock = runTimeCommand(state, name, args);
         if (clock) return clock;
+      }
+      if (state.share && SHARE_COMMANDS.includes(name)) {
+        const shared = runShareCommand(state, name, args, stdin);
+        if (shared) return shared;
+      }
+      if (state.share && name === "ssh") {
+        const client = runShareSsh(state, args, stdin);
+        if (client) return client;
       }
       if (state.time && name === "ssh") {
         const peer = runTimeSsh(state, args);

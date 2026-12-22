@@ -146,6 +146,26 @@ export type Directory = {
   signIns?: DirSignIn[];
 };
 
+/** One statement of an IAM policy document. */
+export type AwsStatement = { Effect: "Allow" | "Deny"; Action: string[]; Resource: string[]; Principal?: string[] };
+export type AwsPolicyDoc = { Version: string; Statement: AwsStatement[] };
+export type AwsUser = { name: string; groups: string[]; attached: string[]; created: string };
+export type AwsGroup = { name: string; attached: string[] };
+export type AwsCustomPolicy = { name: string; arn: string; document: AwsPolicyDoc };
+export type AwsRole = { name: string; arn: string; trust: AwsPolicyDoc; attached: string[] };
+/** An AWS account for the IAM projects: root user, IAM users, groups, customer managed policies and roles. */
+export type AwsAccount = {
+  accountId: string;
+  rootMfa: boolean;
+  /** Access key IDs that belong to the root user. */
+  rootKeys: string[];
+  rootSignIns: number;
+  users: AwsUser[];
+  groups: AwsGroup[];
+  policies: AwsCustomPolicy[];
+  roles: AwsRole[];
+};
+
 export type ShellKind = "bash" | "powershell";
 
 export type HistoryEntry = { shell: ShellKind; input: string; output: string; ok: boolean };
@@ -187,6 +207,8 @@ export type CloudState = {
   powershell: Session;
   /** The Entra ID directory. Saved states from before it existed, and projects that do not use it, have none. */
   directory?: Directory;
+  /** The AWS account. Absent in projects that do not use it. */
+  aws?: AwsAccount;
   /** Files the learner can see in the terminal and the notes app, keyed by file name. */
   files: Record<string, string>;
   history: HistoryEntry[];

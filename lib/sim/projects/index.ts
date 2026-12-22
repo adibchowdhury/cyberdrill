@@ -1,3 +1,4 @@
+import { closeACertificateTemplateHole } from "./close-a-certificate-template-hole";
 import { addABranchOfficeDomainController } from "./add-a-branch-office-domain-controller";
 import { addStorageToAServer } from "./add-storage-to-a-server";
 import { automateNewHireSetup } from "./automate-new-hire-setup";
@@ -99,6 +100,7 @@ const projects: SimProject[] = [
   configureAndVerifyEndpointProtection,
   lockDownServerNetworkAccess,
   hardenAServerToABaseline,
+  closeACertificateTemplateHole,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

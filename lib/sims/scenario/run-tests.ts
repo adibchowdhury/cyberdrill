@@ -210,21 +210,6 @@ test("option shuffle is stable, keeps every option, and does not change checking
   assert.deepEqual(options.map((o) => o.id), ["0", "1", "2", "3", "4", "5", "6", "7"], "input is not mutated");
 });
 
-test("Wi-Fi lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("cybersecurity", "wi-fi-defence", "secure-the-office-wi-fi")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // A longer shared passphrase, TKIP "for old devices" and an open portal network are not the answer.
-  assert.equal(isCorrect(part("mode"), "a"), false);
-  assert.equal(isCorrect(part("mode"), "d"), false);
-  // Accepting any certificate and sharing one RADIUS secret forever are rejected.
-  assert.equal(isCorrect(part("radius"), ["validate", "secret", "two", "logs", "anycert"]), false);
-  assert.equal(isCorrect(part("detect"), ["controller", "wips", "wired", "walk", "hide", "macs"]), false);
-  // A new SSID on the staff VLAN is not a guest network, and the evil twin is not a rogue AP.
-  assert.equal(isCorrect(part("guestdesign"), "a"), false);
-  assert.equal(isCorrect(part("scanclass"), { a7: "rogue", c3: "twin", e0: "neighbour", n11: "approved" }), false);
-});
-
 test("SIEM onboarding lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("cybersecurity", "siem-fundamentals", "onboard-a-log-source-to-the-siem")!;
   assert.ok(project);
@@ -1230,21 +1215,6 @@ test("Server build automation lab: the mistakes the lessons warn about are rejec
   assert.equal(isCorrect(part("drift"), "b"), false);
 });
 
-
-test("AD CS security lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "ad-cs-security", "close-a-certificate-template-hole")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Deleting the template the intranet needs, or leaving the open one, is wrong.
-  assert.equal(isCorrect(part("rank"), { "web-a": "unpublish", "legacy-a": "unpublish", "user-a": "leave" }), false);
-  assert.equal(isCorrect(part("rank"), { "web-a": "fix", "legacy-a": "leave", "user-a": "leave" }), false);
-  // Giving a broad group write permission on a template, or unticking the name setting, is wrong.
-  assert.equal(isCorrect(part("web-fix"), ["a", "b", "c", "e"]), false);
-  assert.equal(isCorrect(part("web-fix"), ["a", "b", "c", "d"]), false);
-  // Enforcing strong mapping straight away, and trusting a clean scan, are wrong.
-  assert.equal(isCorrect(part("strong-mapping"), ["a", "b", "c", "d"]), false);
-  assert.equal(isCorrect(part("verify"), ["a", "b", "c", "d"]), false);
-});
 
 test("Centralized logging lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "centralized-logging", "centralize-logs-from-every-server")!;
