@@ -52,6 +52,7 @@ test("every path has a scenario projects file and the registry finds the first l
   // Rebuilt as a hands-on project in the network builder.
   assert.equal(findScenarioProject("network-engineering", "vlans", "separate-departments-with-vlans"), null);
   assert.equal(findScenarioProject("network-engineering", "spanning-tree-protocol", "stop-a-network-meltdown"), null);
+  assert.equal(findScenarioProject("network-engineering", "routing-fundamentals", "explain-why-traffic-takes-the-wrong-path"), null);
   assert.equal(findScenarioProject("linux-administration", "physical-layer-and-cabling", "wire-a-new-office-floor"), null);
   // Rebuilt as a hands-on project in the network builder.
   assert.equal(findScenarioProject("network-engineering", "physical-layer-and-cabling", "wire-a-new-office-floor"), null);
@@ -313,20 +314,6 @@ test("EDR lab: the mistakes the lessons warn about are rejected", () => {
   // Real software entries are not persistence, and one clean scan is not enough to release.
   assert.equal(isCorrect(part("persistence"), ["run", "task", "adobe"]), false);
   assert.equal(isCorrect(part("release"), ["clean", "av"]), false);
-});
-
-test("routing lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("network-engineering", "routing-fundamentals", "explain-why-traffic-takes-the-wrong-path")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Distance does not override longest prefix match, and OSPF's /16 loses to the /24.
-  assert.equal(isCorrect(part("winner"), "a"), false);
-  assert.equal(isCorrect(part("ad"), "a"), false);
-  assert.equal(isCorrect(part("fix"), "b"), false);
-  // Distance comes before metric, but after prefix length.
-  assert.equal(isCorrect(part("order"), ["ad", "prefix", "metric", "ecmp"]), false);
-  assert.equal(isCorrect(part("dests"), { d1: "static24", d2: "static24", d3: "default", d4: "local" }), false);
-  assert.equal(isCorrect(part("connected"), "b"), false);
 });
 
 test("VPN lab: the mistakes the lessons warn about are rejected", () => {

@@ -92,7 +92,12 @@ export type StpConfig = {
   bpduguardDefault?: boolean;
 };
 
-export type Route = { network: string; mask: string; next: string };
+/**
+ * A route in the routing table's source list. A static route has distance 1 unless `ad` says otherwise. A route
+ * with `source: "ospf"` was learned from a neighbour (the simulation seeds these; the learner cannot type them):
+ * distance 110, and it is withdrawn when the neighbour that told us about it stops answering.
+ */
+export type Route = { network: string; mask: string; next: string; ad?: number; metric?: number; source?: "ospf" };
 
 export type ServiceState = { display: string; state: "running" | "stopped"; start: "auto" | "manual" | "disabled" };
 

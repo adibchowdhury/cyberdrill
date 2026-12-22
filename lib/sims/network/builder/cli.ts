@@ -4,11 +4,11 @@ import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parse
 import type { Ping6Result } from "./ipv6";
 import { runAppCommand } from "./apps";
 import { globalSecurityLines, normaliseMac, portSecurityLines, refreshSecurity, releaseLease, renewLease, secOf, securityLogLines, showArpAcl, showArpInspection, showMacAddressTable, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface, showSnooping, showSnoopingBinding, showStormControl, windowsMac } from "./security";
-import { addressed, linkUp, nativeOf, operatingMode, pingResult, send } from "./sim";
+import { addressed, bestRoute, connectedIface, linkUp, nativeOf, operatingMode, pingResult, routeAd, routeMetric, send, winners } from "./sim";
 import { ALL_VLANS, formatVlanList, parseVlanList } from "./vlanlist";
 import { DEFAULT_PRIORITY, inStorm, isErrDisabled, logLines, macOf, showInconsistentPorts, showSpanningTree, showSpanningTreeSummary, showSpanningTreeVlan, stpAnalysis, vlansOf } from "./stp";
 import type { Outcome, PingResult } from "./sim";
-import type { BDevice, BuilderState, CommandResult, Iface } from "./types";
+import type { BDevice, BuilderState, CommandResult, Iface, Route } from "./types";
 
 function replaceDevice(state: BuilderState, device: BDevice): BuilderState {
   return { ...state, devices: state.devices.map((item) => (item.id === device.id ? device : item)) };
@@ -323,7 +323,7 @@ function renderConfig(device: BDevice): string {
     if (cfg?.shutdown) lines.push(" shutdown");
     lines.push("!");
   }
-  for (const route of device.routes) lines.push(`ip route ${route.network} ${route.mask} ${route.next}`);
+  for (const route of device.routes) if (route.source !== "ospf") lines.push(`ip route ${route.network} ${route.mask} ${route.next}${route.ad !== undefined ? ` ${route.ad}` : ""}`);
   lines.push("end");
   return lines.join("\n");
 }
@@ -341,17 +341,45 @@ function showIpInterfaceBrief(state: BuilderState, device: BDevice) {
   return `${rows.join("\n")}\n`;
 }
 
+const SOURCE_CODE = { connected: "C", local: "L", static: "S", ospf: "O" } as const;
+
 function showIpRoute(device: BDevice, state: BuilderState) {
-  const gateway = device.routes.find((route) => route.network === "0.0.0.0");
-  const rows = ["Codes: C - connected, S - static", "", `Gateway of last resort is ${gateway ? `${gateway.next} to network 0.0.0.0` : "not set"}`, ""];
+  const won = winners(state, device);
+  const gateway = won.find((item) => item.prefix === 0);
+  const rows = ["Codes: L - local, C - connected, S - static, O - OSPF, * - candidate default", "", `Gateway of last resort is ${gateway ? `${gateway.route.next} to network 0.0.0.0` : "not set"}`, ""];
   const live = addressed(device).filter((owner) => linkUp(state, { device: device.id, port: owner.port }));
-  for (const owner of live) rows.push(`C    ${formatIp(networkOf(owner.ip, owner.prefix))}/${owner.prefix} is directly connected, ${owner.port}`);
-  for (const route of device.routes) {
-    const next = parseIp(route.next)!;
-    // A static route is installed only while its next hop is on a working connected network.
-    if (live.some((owner) => networkOf(next, owner.prefix) === networkOf(owner.ip, owner.prefix))) rows.push(`S    ${route.network}/${prefixOf(route.mask) ?? 0} [1/0] via ${route.next}`);
+  const lines: { key: number; prefix: number; text: string }[] = [];
+  for (const owner of live) {
+    const net = networkOf(owner.ip, owner.prefix);
+    lines.push({ key: net, prefix: owner.prefix, text: `${SOURCE_CODE.connected}        ${formatIp(net)}/${owner.prefix} is directly connected, ${owner.port}` });
+    lines.push({ key: owner.ip, prefix: 32, text: `${SOURCE_CODE.local}        ${formatIp(owner.ip)}/32 is directly connected, ${owner.port}` });
   }
-  return `${rows.join("\n")}\n`;
+  for (const item of won) {
+    const star = item.prefix === 0 ? "*" : " ";
+    const code = item.route.source === "ospf" ? SOURCE_CODE.ospf : SOURCE_CODE.static;
+    const tail = item.route.source === "ospf" ? `, 00:42:10, ${connectedIface(state, device, item.next)?.port ?? ""}` : "";
+    lines.push({ key: item.net, prefix: item.prefix, text: `${code}${star}       ${formatIp(item.net)}/${item.prefix} [${routeAd(item.route)}/${routeMetric(item.route)}] via ${item.route.next}${tail}` });
+  }
+  lines.sort((x, y) => x.key - y.key || x.prefix - y.prefix);
+  return `${[...rows, ...lines.map((line) => line.text)].join("\n")}\n`;
+}
+
+/** `show ip route <address>`: the one route the router would use for that address, and why. */
+function showIpRouteFor(device: BDevice, state: BuilderState, target: string) {
+  const dst = parseIp(target)!;
+  const live = addressed(device).filter((owner) => linkUp(state, { device: device.id, port: owner.port }));
+  const own = live.find((owner) => owner.ip === dst);
+  if (own) return `Routing entry for ${target}/32\n  Known via "local", distance 0, metric 0 (connected)\n  Routing Descriptor Blocks:\n  * directly connected, via ${own.port}\n      Route metric is 0, traffic share count is 1\n`;
+  const direct = live.filter((owner) => networkOf(dst, owner.prefix) === networkOf(owner.ip, owner.prefix)).sort((x, y) => y.prefix - x.prefix)[0];
+  const hit = bestRoute(state, device, dst);
+  if (direct && (!hit || direct.prefix >= hit.prefix)) {
+    return `Routing entry for ${formatIp(networkOf(dst, direct.prefix))}/${direct.prefix}\n  Known via "connected", distance 0, metric 0 (connected, via interface)\n  Routing Descriptor Blocks:\n  * directly connected, via ${direct.port}\n      Route metric is 0, traffic share count is 1\n`;
+  }
+  if (!hit) return "% Subnet not in table\n";
+  const via = hit.route.source === "ospf" ? 'Known via "ospf 1"' : 'Known via "static"';
+  const star = hit.prefix === 0 ? `Routing entry for 0.0.0.0/0, supernet\n` : `Routing entry for ${formatIp(hit.net)}/${hit.prefix}\n`;
+  const age = hit.route.source === "ospf" ? ", type intra area\n  Last update from " + hit.route.next + " 00:42:10 ago" : "";
+  return `${star}  ${via}, distance ${routeAd(hit.route)}, metric ${routeMetric(hit.route)}${age}\n  Routing Descriptor Blocks:\n  * ${hit.route.next}\n      Route metric is ${routeMetric(hit.route)}, traffic share count is 1\n`;
 }
 
 const upper = (ip: bigint) => formatIp6(ip).toUpperCase();
@@ -587,6 +615,13 @@ function setAllowed(state: BuilderState, device: BDevice, change: (now: number[]
   return ok(state, next);
 }
 
+function addRoute(s: BuilderState, d: BDevice, a: string[], ad: number | undefined) {
+  if (prefixOf(a[1]) === null && a[1] !== "0.0.0.0") return fail(s, "% Invalid input detected at '^' marker.\n");
+  const same = (route: Route) => route.source !== "ospf" && route.network === a[0] && route.mask === a[1] && route.next === a[2];
+  if (d.routes.some((route) => same(route) && route.ad === ad)) return ok(s, d);
+  return ok(s, { ...d, routes: [...d.routes, { network: a[0], mask: a[1], next: a[2], ...(ad !== undefined ? { ad } : {}) }] });
+}
+
 const patterns: Pattern[] = [
   { words: ["enable"], modes: ["user"], run: (s, d) => ok(s, setSession(d, "privileged")) },
   { words: ["disable"], modes: ["privileged"], run: (s, d) => ok(s, setSession(d, "user")) },
@@ -617,11 +652,14 @@ const patterns: Pattern[] = [
   { words: ["no", "ip", "address"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { ip: "", mask: "" })) },
   { words: ["shutdown"], modes: ["config-if"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { shutdown: true, psecErr: false })) },
   { words: ["no", "shutdown"], modes: ["config-if"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { shutdown: false })) },
-  { words: ["ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => {
-    if (d.routes.some((route) => route.network === a[0] && route.mask === a[1] && route.next === a[2])) return ok(s, d);
-    return ok(s, { ...d, routes: [...d.routes, { network: a[0], mask: a[1], next: a[2] }] });
+  { words: ["ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => addRoute(s, d, a, undefined) },
+  { words: ["ip", "route", "<ip>", "<mask>", "<ip>", "<n>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => {
+    const ad = Number(a[3]);
+    return ad < 1 || ad > 255 ? fail(s, "% Invalid input detected at '^' marker.\n") : addRoute(s, d, a, ad);
   } },
-  { words: ["no", "ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => ok(s, { ...d, routes: d.routes.filter((route) => !(route.network === a[0] && route.mask === a[1] && route.next === a[2])) }) },
+  { words: ["no", "ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => ok(s, { ...d, routes: d.routes.filter((route) => route.source === "ospf" || !(route.network === a[0] && route.mask === a[1] && route.next === a[2])) }) },
+  { words: ["no", "ip", "route", "<ip>", "<mask>", "<ip>", "<n>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => ok(s, { ...d, routes: d.routes.filter((route) => route.source === "ospf" || !(route.network === a[0] && route.mask === a[1] && route.next === a[2] && (route.ad ?? 1) === Number(a[3]))) }) },
+  { words: ["show", "ip", "route", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => ({ state: s, output: showIpRouteFor(d, s, a[0]), code: 0 }) },
   { words: ["show", "ip", "interface", "brief"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpInterfaceBrief(s, d), code: 0 }) },
   { words: ["show", "ip", "route"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpRoute(d, s), code: 0 }) },
   { words: ["ping", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosPing(s, d, a[0]) },

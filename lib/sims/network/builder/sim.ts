@@ -3,7 +3,7 @@ import { isHost, isL3, needsCable, portsOf } from "./catalog";
 import { arpPasses, deniedDevices } from "./security";
 import { inStorm, isErrDisabled, macOf, stpBlocks } from "./stp";
 import { parseVlanList } from "./vlanlist";
-import type { BDevice, BuilderState, Cable, Iface } from "./types";
+import type { BDevice, BuilderState, Cable, Iface, Route } from "./types";
 
 /** Everything here reads the learner's topology and answers the way the real network would. */
 
@@ -170,8 +170,51 @@ export function addressed(device: BDevice): Owner[] {
 const inNet = (ip: number, owner: Owner) => networkOf(ip, owner.prefix) === networkOf(owner.ip, owner.prefix);
 
 /** Which of this device's interfaces is on a network containing `ip`, with a working link. */
-function connectedIface(state: BuilderState, device: BDevice, ip: number): Owner | null {
+export function connectedIface(state: BuilderState, device: BDevice, ip: number): Owner | null {
   return addressed(device).find((owner) => inNet(ip, owner) && linkUp(state, { device: device.id, port: owner.port })) ?? null;
+}
+
+export const routeAd = (route: Route) => route.ad ?? (route.source === "ospf" ? 110 : 1);
+export const routeMetric = (route: Route) => route.metric ?? 0;
+
+export type Candidate = { route: Route; net: number; prefix: number; next: number };
+
+/**
+ * A route is installed only when its next hop is on a working connected network and, for a learned route, the
+ * neighbour that owns the next hop address is still answering.
+ */
+export function installed(state: BuilderState, device: BDevice): Candidate[] {
+  const out: Candidate[] = [];
+  for (const route of device.routes) {
+    const net = parseIp(route.network);
+    const prefix = prefixOf(route.mask) ?? (route.mask === "0.0.0.0" ? 0 : null);
+    const next = parseIp(route.next);
+    if (net === null || prefix === null || next === null || !connectedIface(state, device, next)) continue;
+    if (route.source === "ospf") {
+      const alive = state.devices.some((other) => other.id !== device.id && isL3(other.kind) && addressed(other).some((owner) => owner.ip === next && !other.ifaces[owner.port].shutdown && linkUp(state, { device: other.id, port: owner.port })));
+      if (!alive) continue;
+    }
+    out.push({ route, net, prefix, next });
+  }
+  return out;
+}
+
+/** Of the installed routes, the one for each prefix that wins: lowest distance, then lowest metric. */
+export function winners(state: BuilderState, device: BDevice): Candidate[] {
+  const best = new Map<string, Candidate>();
+  for (const item of installed(state, device)) {
+    const key = `${item.net}/${item.prefix}`;
+    const have = best.get(key);
+    if (!have || routeAd(item.route) < routeAd(have.route) || (routeAd(item.route) === routeAd(have.route) && routeMetric(item.route) < routeMetric(have.route))) best.set(key, item);
+  }
+  return [...best.values()];
+}
+
+/** The route a router or firewall uses for a destination: longest prefix first, then distance, then metric. */
+export function bestRoute(state: BuilderState, device: BDevice, dst: number): Candidate | null {
+  const matching = winners(state, device).filter((item) => networkOf(dst, item.prefix) === networkOf(item.net, item.prefix));
+  matching.sort((x, y) => y.prefix - x.prefix);
+  return matching[0] ?? null;
 }
 
 export type Outcome =
@@ -213,15 +256,11 @@ export function send(state: BuilderState, fromId: string, dst: number, ttl = 128
         via = nic;
         nextIp = gw;
       } else {
-        // Router or firewall: longest matching static route, resolved to a connected next hop.
-        const candidates = at.routes
-          .map((route) => ({ route, net: parseIp(route.network), prefix: prefixOf(route.mask) ?? (route.mask === "0.0.0.0" ? 0 : null), next: parseIp(route.next) }))
-          .filter((item) => item.net !== null && item.prefix !== null && item.next !== null && networkOf(target, item.prefix!) === networkOf(item.net!, item.prefix!))
-          .sort((x, y) => y.prefix! - x.prefix!);
-        const hit = candidates.find((item) => connectedIface(state, at, item.next!));
+        // Router or firewall: the best installed route (longest prefix, then lowest distance, then lowest metric).
+        const hit = bestRoute(state, at, target);
         if (!hit) return { kind: "no-route", at: at.name, atIp: ingressIp(hops, at), hops };
-        via = connectedIface(state, at, hit.next!)!;
-        nextIp = hit.next!;
+        via = connectedIface(state, at, hit.next)!;
+        nextIp = hit.next;
       }
     }
     if (!via) return { kind: "timeout", hops };
