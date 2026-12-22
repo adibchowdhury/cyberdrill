@@ -24,6 +24,10 @@ export const OFFICE_OFFSET: V3 = [7, 0, 5];
 const [OX, OY, OZ] = OFFICE_OFFSET;
 const MIN_ZOOM = 0.54;
 const MAX_ZOOM = 5;
+/** Room kept clear of the office on the left or top, in pixels, for a card drawn over the view. */
+export type OfficeReserve = { left: number; top: number };
+const NO_RESERVE: OfficeReserve = { left: 0, top: 0 };
+
 /** Building bounds the view may pan within. */
 const BOUNDS = { x: [0, 14], y: [0, 3], z: [0, 10] } as const;
 
@@ -37,11 +41,11 @@ export type OfficeStageHandle = {
 
 export type OfficePin = {
   id: string;
-  /** What the pin shows: a number, or a tick. */
+  /** What the pin shows: its number. */
   text: string;
   label: string;
   at: V3;
-  tone: "todo" | "done" | "drop";
+  tone: "todo" | "done";
   active?: boolean;
 };
 
@@ -102,13 +106,21 @@ class OfficeRig {
     else this.pinEls.delete(id);
   }
 
-  /** The kit's framing: the office fills the view on any screen shape. */
-  frame(width: number, height: number) {
+  /**
+   * The kit's framing: the office fills the view on any screen shape. `reserve` keeps a band on the left
+   * or top clear for a card, and the office is fitted into the rest.
+   */
+  frame(width: number, height: number, reserve: OfficeReserve) {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    const tall = Math.max(12.95, (17.65 * this.height) / this.width);
-    const wide = (tall * this.width) / this.height;
-    Object.assign(this.lens, { left: -wide / 2, right: wide / 2, top: tall / 2, bottom: -tall / 2 });
+    const left = Math.min(reserve.left, this.width * 0.6);
+    const top = Math.min(reserve.top, this.height * 0.6);
+    const usableW = this.width - left;
+    const usableH = this.height - top;
+    const tall = Math.max(12.95, (17.65 * usableH) / usableW);
+    const unit = tall / usableH;
+    const wide = usableW * unit;
+    Object.assign(this.lens, { left: -wide / 2 - left * unit, right: wide / 2, top: tall / 2 + top * unit, bottom: -tall / 2 });
     this.lens.updateProjectionMatrix();
   }
 
@@ -197,12 +209,12 @@ export function OnWall({ wall, children }: { wall: string; children: ReactNode }
 
 /* ---------- inside the canvas ---------- */
 
-function RigView({ rig, handle, children }: { rig: OfficeRig; handle: Ref<OfficeStageHandle>; children: ReactNode }) {
+function RigView({ rig, handle, reserve, children }: { rig: OfficeRig; handle: Ref<OfficeStageHandle>; reserve: OfficeReserve; children: ReactNode }) {
   const size = useThree((state) => state.size);
   const setThree = useThree((state) => state.set);
   const { gl, scene } = useThree();
   useLayoutEffect(() => setThree({ camera: rig.lens }), [setThree, rig]);
-  useLayoutEffect(() => rig.frame(size.width, size.height), [rig, size.width, size.height]);
+  useLayoutEffect(() => rig.frame(size.width, size.height, reserve), [rig, size.width, size.height, reserve]);
   useEffect(() => () => rig.dispose(), [rig]);
   useImperativeHandle(
     handle,
@@ -262,6 +274,7 @@ export function OfficeStage({
   onPinFocus,
   onBackground,
   label,
+  reserve = NO_RESERVE,
   children,
 }: {
   handle: Ref<OfficeStageHandle>;
@@ -270,6 +283,7 @@ export function OfficeStage({
   onPinFocus?: (id: string | null) => void;
   onBackground?: () => void;
   label: string;
+  reserve?: OfficeReserve;
   children: ReactNode;
 }) {
   const [rig] = useState(() => new OfficeRig());
@@ -291,7 +305,7 @@ export function OfficeStage({
             }}
           >
             <RigContext.Provider value={rig}>
-              <RigView rig={rig} handle={handle}>
+              <RigView rig={rig} handle={handle} reserve={reserve}>
                 {children}
               </RigView>
             </RigContext.Provider>
@@ -303,7 +317,7 @@ export function OfficeStage({
           key={pin.id}
           type="button"
           ref={(element) => rig.setPinElement(pin.id, element)}
-          className={`${styles.pin} ${pin.tone === "done" ? styles.pinDone : pin.tone === "drop" ? styles.pinDrop : ""} ${pin.active ? styles.pinActive : ""}`}
+          className={`${styles.pin} ${pin.tone === "done" ? styles.pinDone : ""} ${pin.active ? styles.pinActive : ""}`}
           aria-label={pin.label}
           title={pin.label}
           onClick={() => onPin(pin.id)}

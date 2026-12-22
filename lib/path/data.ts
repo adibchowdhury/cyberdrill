@@ -319,6 +319,14 @@ export function modulePath(pathSlug: string, phaseSlug: string, moduleSlug: stri
   return `${pathHref(pathSlug)}/${phaseSlug}/${moduleSlug}`;
 }
 
+/** The module after this one in the path, across phases, with its page; null for the last module. */
+export function nextModuleOf(pathSlug: string, phaseSlug: string, moduleSlug: string) {
+  const modules = getCurriculum(pathSlug)?.phases.flatMap((phase) => phase.modules.map((pathModule) => ({ phase, module: pathModule }))) ?? [];
+  const index = modules.findIndex((entry) => entry.phase.slug === phaseSlug && entry.module.slug === moduleSlug);
+  const next = index >= 0 ? modules[index + 1] : undefined;
+  return next ? { ...next, href: modulePath(pathSlug, next.phase.slug, next.module.slug) } : null;
+}
+
 export function projectPath(pathSlug: string, phaseSlug: string, moduleSlug: string, projectSlug: string) {
   return `${pathHref(pathSlug)}/${phaseSlug}/${moduleSlug}/${projectSlug}`;
 }

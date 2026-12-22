@@ -23,6 +23,8 @@ export type SimulatorProps = {
   title: string;
   eyebrow: string;
   backHref: string;
+  /** The next module's page and a label for it, so a project can offer "Next module" at any time. */
+  next?: { href: string; label: string };
 };
 
 export type PathSimulator = {

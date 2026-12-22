@@ -48,7 +48,7 @@ const field = "w-full rounded border border-line bg-background px-2 py-1.5 text-
 const button = "rounded border border-line bg-surface px-3 py-1.5 text-sm text-foreground outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent";
 const primary = "rounded bg-primary px-3 py-1.5 text-sm font-medium text-on-accent outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50";
 
-export function CyberSimulator({ path, phase, module, project, title, eyebrow, backHref }: SimulatorProps) {
+export function CyberSimulator({ path, phase, module, project, title, eyebrow, backHref, next }: SimulatorProps) {
   const phish = findPhishProject(path, phase, module, project);
   if (phish) return <PhishWorkbench definition={phish} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const download = findDownloadProject(path, phase, module, project);
@@ -56,7 +56,7 @@ export function CyberSimulator({ path, phase, module, project, title, eyebrow, b
   const access = findAccessProject(path, phase, module, project);
   if (access) return <AccessWorkbench definition={access} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const office = findOfficeProject(path, phase, module, project);
-  if (office) return <OfficeWorkbench definition={office} title={title} eyebrow={eyebrow} backHref={backHref} />;
+  if (office) return <OfficeWorkbench definition={office} title={title} eyebrow={eyebrow} backHref={backHref} next={next} />;
   const briefing = findBriefingProject(path, phase, module, project);
   if (briefing) return <BriefingWorkbench definition={briefing} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const attackMap = findAttackMapProject(path, phase, module, project);

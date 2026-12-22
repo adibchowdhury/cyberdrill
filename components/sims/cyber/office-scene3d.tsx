@@ -1,13 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { BufferGeometry, DoubleSide, Float32BufferAttribute } from "three";
+import type { ThreeEvent } from "@react-three/fiber";
+import { useCursor } from "@react-three/drei";
 import type { ReactNode, Ref } from "react";
-import { FloatLabel, Interactive, SlotMarker } from "@/components/scenes/kit3d";
+import { FloatLabel, Interactive, Outline } from "@/components/scenes/kit3d";
 import type { V3 } from "@/components/scenes/kit3d";
 import { Person, useTextTexture, type Outfit } from "@/components/scenes/office-kit";
 import { OfficeStage, OnWall } from "@/components/scenes/hacklynx-office/stage";
-import type { OfficePin, OfficeStageHandle } from "@/components/scenes/hacklynx-office/stage";
+import type { OfficePin, OfficeReserve, OfficeStageHandle } from "@/components/scenes/hacklynx-office/stage";
 import { OBJECTS, OFFICE_SCENE } from "@/lib/sims/cyber/office/scenario";
 import type { FindingKind } from "@/lib/sims/cyber/office/types";
 import type { Placements } from "@/lib/scenes/types";
@@ -51,6 +53,8 @@ type Props = {
   /** The object or slot a keyboard user has focused. */
   focused: string | null;
   handle: Ref<OfficeStageHandle>;
+  /** Room the task card takes over the view. */
+  reserve: OfficeReserve;
   onObject: (id: string) => void;
   onSlot: (id: string) => void;
   onSlotHover: (id: string | null) => void;
@@ -415,8 +419,59 @@ function ServerRoomDetails() {
   );
 }
 
+/**
+ * Where each drop spot catches a dragged tag or safeguard: the whole object it belongs to (the cabinet,
+ * the Finance desk, the racks, the door, the lobby wall, the router, the notice board). Centre and size.
+ */
+const DROP_ON: Record<string, [V3, V3]> = {
+  "tag-cabinet": [[1.05, 0.72, 3.42], [1.66, 1.46, 0.8]],
+  "c-cabinet": [[1.05, 0.72, 3.42], [1.66, 1.46, 0.8]],
+  "tag-pc": [[7.56, 0.72, 2.0], [3.4, 1.46, 1.05]],
+  "c-pc": [[7.56, 0.72, 2.0], [3.4, 1.46, 1.05]],
+  "tag-rack": [[12.085, 1.22, 1.56], [2.46, 2.5, 1.36]],
+  "c-rack": [[12.085, 1.22, 1.56], [2.46, 2.5, 1.36]],
+  "c-door": [[0.22, 1.18, 7.5], [0.44, 2.36, 1.12]],
+  "c-lobby": [[0.22, 1.9, 4.75], [0.44, 1.5, 1.5]],
+  "c-router": [[3.05, 1.17, 6.27], [0.56, 0.34, 0.76]],
+  "c-board": [[5.1, 1.0, 4.45], [1.2, 2.0, 0.36]],
+};
+
+/** A drop target over a whole object while an item is held: it lights up under the pointer. */
+function DropZone({ id, label, active, onChoose, onHover }: { id: string; label: string; active: boolean; onChoose: (id: string) => void; onHover: (id: string | null) => void }) {
+  const [center, size] = DROP_ON[id];
+  const [hovered, setHovered] = useState(false);
+  useCursor(hovered);
+  const lit = active || hovered;
+  return (
+    <group>
+      <mesh
+        position={center}
+        userData={{ slotHit: id }}
+        onClick={(event: ThreeEvent<MouseEvent>) => {
+          event.stopPropagation();
+          onChoose(id);
+        }}
+        onPointerOver={(event: ThreeEvent<PointerEvent>) => {
+          event.stopPropagation();
+          setHovered(true);
+          onHover(id);
+        }}
+        onPointerOut={() => {
+          setHovered(false);
+          onHover(null);
+        }}
+      >
+        <boxGeometry args={size} />
+        <meshBasicMaterial color="#22c55e" transparent opacity={lit ? 0.22 : 0.06} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <Outline center={center} size={size} color={lit ? "#4ade80" : "#86efac"} />
+      {lit ? <FloatLabel position={[center[0], center[1] + size[1] / 2 + 0.35, center[2]]} text={label} color="#15803d" /> : null}
+    </group>
+  );
+}
+
 export function OfficeScene3D(props: Props) {
-  const { placements, selected, inspected, logged, pinned, validSlots, held, hoverSlot, focused, handle, onObject, onSlot, onSlotHover, onHover, onFocus, onBackground } = props;
+  const { placements, selected, inspected, logged, pinned, validSlots, held, hoverSlot, focused, handle, reserve, onObject, onSlot, onSlotHover, onHover, onFocus, onBackground } = props;
   const interactive = (id: string, label: string, center: V3, size: V3, children: ReactNode = null) => (
     <Interactive id={id} label={label} center={center} size={size} selected={selected === id} highlighted={focused === id} onActivate={onObject} onHover={onHover}>
       {children}
@@ -428,24 +483,23 @@ export function OfficeScene3D(props: Props) {
   const placed = useMemo(() => Object.entries(placements), [placements]);
   const labelsOn = useMemo(() => Object.entries(logged), [logged]);
 
-  // numbered pins, as in the kit: drop spots while an item is held, otherwise the things to click now
-  const pins = useMemo<OfficePin[]>(() => {
-    if (held)
-      return OFFICE_SCENE.slots
-        .filter((slot) => validSlots.includes(slot.id))
-        .map((slot, index) => ({ id: slot.id, text: String(index + 1), label: `Drop here: ${slot.label}`, at: [slot.x, slot.y, slot.z], tone: "drop", active: hoverSlot === slot.id }));
-    return pinned.map((id, index) => {
-      const object = OBJECTS.find((entry) => entry.id === id)!;
-      const read = inspected.includes(id);
-      return { id, text: read ? "✓" : String(index + 1), label: `${object.label}${read ? ", read" : ", not read yet"}`, at: object.at, tone: read ? "done" : "todo", active: selected === id };
-    });
-  }, [held, validSlots, hoverSlot, pinned, inspected, selected]);
+  // numbered pins, as in the kit: the things to click in this task. They keep their number; read ones dim a little.
+  const pins = useMemo<OfficePin[]>(
+    () =>
+      pinned.map((id, index) => {
+        const object = OBJECTS.find((entry) => entry.id === id)!;
+        const read = inspected.includes(id);
+        return { id, text: String(index + 1), label: `${object.label}${read ? ", read" : ", not read yet"}`, at: object.at, tone: read ? "done" : "todo", active: selected === id };
+      }),
+    [pinned, inspected, selected],
+  );
 
   return (
     <OfficeStage
       handle={handle}
+      reserve={reserve}
       pins={pins}
-      onPin={(id) => (OFFICE_SCENE.slots.some((slot) => slot.id === id) ? onSlot(id) : onObject(id))}
+      onPin={onObject}
       onPinFocus={onFocus}
       onBackground={onBackground}
       label="Northgate Supplies office, 3D view. Use the numbered buttons, or the lists, to do the same things with the keyboard."
@@ -577,13 +631,11 @@ export function OfficeScene3D(props: Props) {
         return <FloatLabel key={id} position={[x, y + 0.2, z + 0.35]} text={kind === "threat" ? "THREAT" : "WEAKNESS"} color={kind === "threat" ? "#b91c1c" : "#c2410c"} />;
       })}
 
-      {/* drop targets for dragging from the tray: invisible, the pins show where they are */}
+      {/* while an item is held, the objects it can go on are the drop targets */}
       {held
         ? OFFICE_SCENE.slots
-            .filter((slot) => validSlots.includes(slot.id))
-            .map((slot) => (
-              <SlotMarker key={slot.id} id={slot.id} position={[slot.x, slot.y, slot.z]} active={hoverSlot === slot.id || focused === slot.id} onChoose={onSlot} onHover={onSlotHover} bare />
-            ))
+            .filter((slot) => validSlots.includes(slot.id) && DROP_ON[slot.id])
+            .map((slot) => <DropZone key={slot.id} id={slot.id} label={slot.label.replace(": property tag", "")} active={hoverSlot === slot.id || focused === slot.id} onChoose={onSlot} onHover={onSlotHover} />)
         : null}
     </OfficeStage>
   );
