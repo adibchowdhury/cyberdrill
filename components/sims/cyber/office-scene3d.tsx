@@ -77,17 +77,8 @@ const TOP: Record<string, V3> = {
   plant: [4.7, 1.9, 9.3],
 };
 
-/** HQ dresses its plain figures like this: the shirt colour, darker trousers, the figure's yellow skin. */
-const dressed = (shirt: string): Outfit => ({ shirt, trousers: tint(shirt, "#1f2937", 0.6), skin: "#f2c94c" });
-
-const STAFF = {
-  dana: dressed("#db2777"),
-  lucy: dressed("#4f46e5"),
-  finance: dressed("#0e7490"),
-  reception: dressed("#0f766e"),
-  visitor: { shirt: "#64748b", trousers: "#1f2937", skin: "#f2c94c" },
-  pod: [dressed("#2563eb"), dressed("#16a34a"), dressed("#ea580c"), dressed("#7c3aed")],
-};
+/** The visitor is the one person in the office: a task points at them. Dressed like HQ's plain figures. */
+const VISITOR: Outfit = { shirt: "#64748b", trousers: "#1f2937", skin: "#f2c94c" };
 
 type Props = {
   placements: Placements;
@@ -443,17 +434,14 @@ function Rooms() {
       <Desk position={[2.4, 0, 2.0]} rotation={Math.PI} width={1.6} color={DESK_WHITE} />
       <Monitor position={[2.4, 0.76, 1.85]} screen={hrScreen} />
       <Chair position={[2.4, 0, 2.8]} rotation={Math.PI} color="#57534e" />
-      <Person position={[2.4, 0, 2.7]} rotation={Math.PI} pose="type" outfit={STAFF.dana} />
       <Plant position={[3.95, 0, 0.55]} kind="palm" />
 
       {/* ---- Finance office ---- */}
       <Desk position={[6.0, 0, 1.7]} rotation={Math.PI} width={1.8} color={DESK_WHITE} />
       <Chair position={[6.0, 0, 2.5]} rotation={Math.PI} color="#3f3f46" />
-      <Person position={[6.0, 0, 2.4]} rotation={Math.PI} pose="type" outfit={STAFF.lucy} />
       <Desk position={[8.6, 0, 1.7]} rotation={Math.PI} width={1.6} color={DESK_WHITE} />
       <Monitor position={[8.6, 0.76, 1.55]} color="#a7f3d0" />
       <Chair position={[8.6, 0, 2.5]} rotation={Math.PI} color="#3f3f46" />
-      <Person position={[8.6, 0, 2.4]} rotation={Math.PI} pose="type" outfit={STAFF.finance} />
       <Art position={[7.3, 1.9, IN_N + 0.03]} size={[1.1, 0.75]} colors={["#38bdf8", "#fde047", "#f472b6"]} />
       <Cabinet position={[9.75, 0, 0.5]} />
       <Plant position={[4.85, 0, 0.55]} kind="tall" />
@@ -481,7 +469,6 @@ function Rooms() {
 
       {/* ---- reception and the lobby ---- */}
       <FrontDesk position={[2.6, 0, 6.2]} rotation={-Math.PI / 2} half={0.9} shield={shield} screen={recScreen} />
-      <Person position={[3.45, 0, 6.2]} rotation={-Math.PI / 2} pose="sit" outfit={STAFF.reception} />
       {/* the staff notice board, on the glass by the HR office */}
       <group position={[1.3, 1.5, ROW + 0.04]}>
         <mesh castShadow>
@@ -520,10 +507,6 @@ function Rooms() {
       <Pod x={7.4} z={6.9} half={1.7} rail="#60a5fa" />
       <Pod x={11.6} z={6.9} half={1.7} rail="#34d399" />
       <TallPlanter position={[9.5, 0, 6.9]} />
-      <Person position={[6.55, 0, 5.5]} pose="type" outfit={STAFF.pod[0]} />
-      <Person position={[8.25, 0, 8.3]} rotation={Math.PI} pose="type" outfit={STAFF.pod[1]} />
-      <Person position={[12.45, 0, 5.5]} pose="type" outfit={STAFF.pod[2]} />
-      <Person position={[10.75, 0, 8.3]} rotation={Math.PI} pose="type" outfit={STAFF.pod[3]} />
       <Plant position={[IN_E - 0.5, 0, 4.35]} kind="tall" />
       <Plant position={[IN_E - 0.5, 0, D - 0.65]} kind="bush" scale={1.1} />
 
@@ -629,7 +612,7 @@ export function OfficeScene3D(props: Props) {
         "Visitor in a hi-vis vest",
         [1.25, 0.9, 7.0],
         [0.7, 1.8, 0.7],
-        <Person position={[1.25, 0, 7.0]} rotation={Math.PI / 2} outfit={STAFF.visitor}>
+        <Person position={[1.25, 0, 7.0]} rotation={Math.PI / 2} outfit={VISITOR}>
           {/* the hi-vis vest */}
           <mesh position={[0, 0.9, 0]} castShadow>
             <boxGeometry args={[0.62, 0.46, 0.5]} />
