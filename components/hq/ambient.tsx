@@ -7,6 +7,7 @@ import { AdditiveBlending, CanvasTexture, Color, InstancedMesh, Object3D, SRGBCo
 import { AGENTS } from "@/lib/hq/agents";
 import { ROBOT_LOOP, parkingX, type Point } from "@/lib/hq/life";
 import type { World } from "@/components/hq/office-scene";
+import { glowTexture } from "@/components/scenes/office-kit";
 
 /** A repeatable pseudo-random sequence, so the scene is the same on every render. */
 function seededRandom(seed: number) {
@@ -65,25 +66,6 @@ export function skyColor(altitude: number, cloud: number) {
   else if (degrees < 10) color = glow.clone().lerp(day, degrees / 10);
   else color = day;
   return `#${color.lerp(new Color(degrees > -4 ? "#9aa3ad" : "#151821"), cloud * 0.6).getHexString()}`;
-}
-
-let glow: Texture | null = null;
-
-/** A soft pool of light, bright in the middle and fading to nothing: painted light instead of real lights, which cost every frame. */
-export function glowTexture() {
-  if (glow) return glow;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 128;
-  const context = canvas.getContext("2d")!;
-  const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gradient.addColorStop(0, "rgba(255,255,255,1)");
-  gradient.addColorStop(0.5, "rgba(255,255,255,0.35)");
-  gradient.addColorStop(1, "rgba(255,255,255,0)");
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 128, 128);
-  glow = new CanvasTexture(canvas);
-  glow.colorSpace = SRGBColorSpace;
-  return glow;
 }
 
 /** A desk lamp. On while its agent is working, so working agents stand out at a glance. */

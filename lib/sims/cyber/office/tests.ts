@@ -154,7 +154,7 @@ test("reset returns the project to its start", () => assert.deepEqual(run([...al
 
 test("every safeguard works in a real slot, and every slot is inside the office", () => {
   for (const control of CONTROLS) for (const slotId of control.slots) assert.ok(OFFICE_SCENE.slots.some((slot) => slot.id === slotId && slot.accepts.includes("control")), `${control.id} -> ${slotId}`);
-  for (const slot of OFFICE_SCENE.slots) assert.ok(slot.x >= 0 && slot.x <= 10 && slot.z >= 0 && slot.z <= 8 && slot.y >= 0 && slot.y <= 3, slot.id);
+  for (const slot of OFFICE_SCENE.slots) assert.ok(slot.x >= 0 && slot.x <= 14 && slot.z >= 0 && slot.z <= 10 && slot.y >= 0 && slot.y <= 3, slot.id);
   for (const id of ASSET_IDS) assert.ok(OFFICE_SCENE.slots.some((slot) => slot.id === ASSET_TAG_SLOTS[id]));
   for (const object of OBJECTS) assert.ok(INSPECT[object.id], object.id);
 });

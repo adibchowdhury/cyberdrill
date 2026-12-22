@@ -289,7 +289,7 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref }: { defi
 
         {/* Middle: the office */}
         <main className="flex min-h-[420px] min-w-0 flex-1 flex-col bg-raised p-3">
-          <section aria-label={`${COMPANY} office`} className="relative min-h-[360px] flex-1 overflow-hidden rounded-lg border border-line bg-[#dbe6f2] shadow-inner">
+          <section aria-label={`${COMPANY} office`} className="relative min-h-[360px] flex-1 overflow-hidden rounded-lg border border-line bg-[#bcd4e8] shadow-inner">
             <OfficeScene3D
               handle={stage}
               placements={state.placements}
