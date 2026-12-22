@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-22T01:56:11Z
-updated: 2026-12-22T02:02:14Z
-finished: 2026-12-22T02:02:14Z
-task: Rebased PR #1340 (N-H8) onto main
+# [site-health] working
+started: 2026-12-22T02:56:07Z
+updated: 2026-12-22T02:56:07Z
+task: Choosing today's rebuild item (network N-H list) and checking main's CI
 
-- 2026-12-22T02:02:14Z Resolved conflicts in PR #1340, fixed a clash with main's probes field and Test-NetConnection, all checks pass, pushed
+- 2026-12-22T02:56:07Z Started the run
