@@ -240,12 +240,12 @@ export function DoorLeaf({ position, rotation = 0, width = 1.2, open = 0, glass 
       {/* frame */}
       <mesh position={[0, 2.1, 0]} castShadow>
         <boxGeometry args={[0.16, 0.08, width + 0.16]} />
-        <meshStandardMaterial color={FRAME} roughness={0.5} metalness={0.3} />
+        <meshStandardMaterial color="#6b7280" roughness={0.5} metalness={0.3} />
       </mesh>
       {[-1, 1].map((side) => (
         <mesh key={side} position={[0, 1.05, (side * (width + 0.08)) / 2]} castShadow>
           <boxGeometry args={[0.16, 2.1, 0.08]} />
-          <meshStandardMaterial color={FRAME} roughness={0.5} metalness={0.3} />
+          <meshStandardMaterial color="#6b7280" roughness={0.5} metalness={0.3} />
         </mesh>
       ))}
       {/* leaf, hinged at the far end */}
@@ -581,17 +581,17 @@ export function Person({ position, rotation = 0, shirt = "#4f46e5", trousers = "
         {vest ? (
           <>
             <mesh position={[0, 0.9, 0]} castShadow>
-              <boxGeometry args={[0.56, 0.4, 0.38]} />
+              <boxGeometry args={[0.62, 0.46, 0.5]} />
               <meshStandardMaterial color="#f97316" roughness={0.7} />
             </mesh>
             {[-1, 1].map((side) => (
-              <mesh key={side} position={[side * 0.14, 0.9, 0.192]}>
-                <boxGeometry args={[0.06, 0.4, 0.005]} />
+              <mesh key={side} position={[side * 0.15, 0.9, 0.252]}>
+                <boxGeometry args={[0.06, 0.46, 0.005]} />
                 <meshStandardMaterial color="#e5e7eb" emissive="#e5e7eb" emissiveIntensity={0.4} />
               </mesh>
             ))}
-            <mesh position={[0, 0.84, 0.192]}>
-              <boxGeometry args={[0.56, 0.05, 0.005]} />
+            <mesh position={[0, 0.84, 0.252]}>
+              <boxGeometry args={[0.62, 0.05, 0.005]} />
               <meshStandardMaterial color="#e5e7eb" emissive="#e5e7eb" emissiveIntensity={0.4} />
             </mesh>
           </>

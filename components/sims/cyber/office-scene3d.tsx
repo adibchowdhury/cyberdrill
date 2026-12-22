@@ -404,7 +404,7 @@ export function OfficeScene3D(props: Props) {
         [1.7, 0.75, 5.6],
         [0.7, 1.5, 0.6],
         <>
-          <Person position={[1.7, 0, 5.6]} rotation={Math.PI / 3} shirt="#374151" trousers="#1f2937" skin="#f1c27d" vest />
+          <Person position={[1.7, 0, 5.6]} rotation={Math.PI / 3} shirt="#f97316" trousers="#1f2937" skin="#f1c27d" vest />
           <mesh position={[1.95, 0.95, 5.78]} rotation={[-0.4, 0.5, 0]}>
             <boxGeometry args={[0.22, 0.3, 0.015]} />
             <meshStandardMaterial color="#d6d3d1" />
