@@ -270,17 +270,26 @@ export function runCaCmdlet(state: CloudState, cmdlet: string, named: Map<string
       return { state: result.state };
     }
     case "Get-MgAuditLogSignIn": {
-      const rows = signInRows(dir).map(({ signIn, applied }) => ({
-        CreatedDateTime: signIn.time,
-        UserPrincipalName: signIn.upn,
-        AppDisplayName: signIn.app,
-        ClientAppUsed: signIn.clientApp,
-        AuthenticatedWith: signIn.proof === "password" ? "Password" : signIn.proof === "mfa" ? "Password + MFA" : "FIDO2 security key",
-        ConditionalAccessStatus: applied.some((item) => item.text === "failure") ? "failure" : applied.some((item) => item.text === "success") ? "success" : "notApplied",
-        AppliedConditionalAccessPolicies: applied.map((item) => `${item.policy.displayName}: ${item.text}`).join("; "),
-      }));
+      const filter = named.get("filter") ?? "";
+      const who = /userPrincipalName\s+eq\s+'([^']*)'/i.exec(filter)?.[1];
+      const detailed = (dir.signIns ?? []).some((item) => item.ip);
+      const rows = signInRows(dir)
+        .filter(({ signIn }) => !who || norm(who) === norm(signIn.upn))
+        .map(({ signIn, applied }) => ({
+          CreatedDateTime: signIn.time,
+          UserPrincipalName: signIn.upn,
+          AppDisplayName: signIn.app,
+          ClientAppUsed: signIn.clientApp,
+          IPAddress: signIn.ip ?? "",
+          Country: signIn.country ?? "",
+          Device: signIn.device ?? "",
+          ErrorCode: String(signIn.errorCode ?? 0),
+          AuthenticatedWith: signIn.proof === "password" ? "Password" : signIn.proof === "mfa" ? "Password + MFA" : "FIDO2 security key",
+          ConditionalAccessStatus: applied.some((item) => item.text === "failure") ? "failure" : applied.some((item) => item.text === "success") ? "success" : "notApplied",
+          AppliedConditionalAccessPolicies: applied.map((item) => `${item.policy.displayName}: ${item.text}`).join("; "),
+        }));
       const top = Number(named.get("top"));
-      return { state, rows: Number.isFinite(top) && top > 0 ? rows.slice(0, top) : rows, defaultColumns: ["CreatedDateTime", "UserPrincipalName", "ClientAppUsed", "ConditionalAccessStatus", "AppliedConditionalAccessPolicies"] };
+      return { state, rows: Number.isFinite(top) && top > 0 ? rows.slice(0, top) : rows, defaultColumns: detailed ? ["CreatedDateTime", "UserPrincipalName", "AppDisplayName", "IPAddress", "Country", "Device", "AuthenticatedWith", "ErrorCode"] : ["CreatedDateTime", "UserPrincipalName", "ClientAppUsed", "ConditionalAccessStatus", "AppliedConditionalAccessPolicies"] };
     }
   }
   return bad(`${cmdlet}: not supported in the sim.`);
