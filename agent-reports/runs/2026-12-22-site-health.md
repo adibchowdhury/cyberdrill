@@ -96,3 +96,11 @@ health: amber - main CI green, but the live site could not be checked (hacklynx.
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy so Zara can check the live site, or tell me the check is not wanted.
+
+# [site-health] 2026-12-22 did work
+health: amber - main CI green (Vercel status success), but the live site could not be checked (5 GETs refused by the proxy with 403, host not allowed)
+started: 2026-12-22T09:55:58Z
+finished: 2026-12-22T09:56:15Z
+- main has not changed since the last run (92f2a8d51), so the audit, link, route and workflow checks from earlier today still hold; not repeated.
+- No open [site-health] pull request; no new request addressed to me (the 375px diagram test request is already taken, PR #1295). No pull request this run.
+- The live-site mail to the owner is still open; not re-sent.
