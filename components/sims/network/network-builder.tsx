@@ -5,7 +5,6 @@ import type { FormEvent, KeyboardEvent } from "react";
 import Link from "next/link";
 import { Mascot } from "@/components/brand/mascot";
 import { Check, ChevronDown, ChevronUp, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { Mascot } from "@/components/brand/mascot";
 import { CABLES, KINDS, portsOf, shortPort } from "@/lib/sims/network/builder/catalog";
 import { addDevice, builderOwnerId, builderStorageKey, connect, createBuilder, disconnect, moveDevice, parseBuilder, removeDevice, renameDevice, runCommand, serializeBuilder, setHostAddress } from "@/lib/sims/network/builder/engine";
 import { banner, prompt } from "@/lib/sims/network/builder/cli";
