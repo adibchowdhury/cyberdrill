@@ -143,11 +143,11 @@ export function LinuxDesktop({ project, path, slug, title, eyebrow, backHref }: 
   }
 
   function download() {
-    const blob = new Blob([project.report(lab)], { type: "text/plain" });
+    const blob = new Blob([project.reportHtml(lab)], { type: "text/html" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${project.ticket.id}-report.txt`;
+    link.download = `${project.ticket.id}-report.html`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -311,11 +311,23 @@ export function LinuxDesktop({ project, path, slug, title, eyebrow, backHref }: 
                     <Download className="h-4 w-4" aria-hidden="true" />
                     Download report
                   </button>
-                  <button type="button" onClick={() => setShowReport((open) => !open)} aria-expanded={showReport} className="h-8 rounded border border-[#8a8a8a] px-3 text-sm font-semibold text-[#1b1b1b] outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
-                    {showReport ? "Hide report" : "Preview report"}
+                  <button type="button" onClick={() => setShowReport((open) => !open)} aria-haspopup="dialog" className="h-8 rounded border border-[#8a8a8a] px-3 text-sm font-semibold text-[#1b1b1b] outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
+                    Preview report
                   </button>
                 </div>
-                {showReport ? <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-[#f3f4f6] p-2 text-[11px] font-normal text-[#1b1b1b]">{project.report(lab)}</pre> : null}
+                {showReport ? (
+                  <div role="dialog" aria-modal="true" aria-label="Report preview" className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4" onKeyDown={(event) => event.key === "Escape" && setShowReport(false)}>
+                    <div className="flex h-full max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg bg-white text-[#1b1b1b] shadow-2xl">
+                      <div className="flex items-center justify-between border-b border-[#e5e5e5] px-4 py-2">
+                        <p className="text-sm font-semibold">Report preview</p>
+                        <button type="button" autoFocus onClick={() => setShowReport(false)} className="h-8 rounded border border-[#8a8a8a] px-3 text-sm font-semibold outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
+                          Close
+                        </button>
+                      </div>
+                      <iframe title="Report preview" sandbox="" srcDoc={project.reportHtml(lab)} className="min-h-0 flex-1 bg-white" />
+                    </div>
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>

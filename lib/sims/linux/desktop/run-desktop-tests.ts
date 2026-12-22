@@ -103,6 +103,11 @@ test("a learner who does the work completes every task", () => {
   assert.match(report, /sudo dnf install -y httpd/);
   assert.match(report, /ubuntu-lab web server \(apache2\): not installed -> installed with apt/);
   assert.match(report, /I recommend Rocky Linux 9/);
+  const html = project.reportHtml(done);
+  assert.match(html, /<table>/);
+  assert.match(html, /sudo dnf install -y httpd/);
+  assert.match(html, /Installed with apt/);
+  assert.doesNotMatch(project.reportHtml(createLab()), /Installed with/);
 });
 
 test("each task needs its own work", () => {

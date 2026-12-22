@@ -7,6 +7,7 @@ import type { MachineState } from "../types";
 import type { LabState, VmId } from "./lab";
 import { VM_LABELS } from "./lab";
 import { rpmInstalled } from "./rocky";
+import { reportHtml } from "./report-html";
 
 export type LabTask = { id: string; title: string; lesson: number; check: (lab: LabState) => boolean; hint: string; note?: (lab: LabState) => string | null };
 
@@ -17,6 +18,8 @@ export type DesktopProject = {
   ticket: { id: string; title: string; priority: string; from: string; request: string; requirements: string[] };
   tasks: LabTask[];
   report: (lab: LabState) => string;
+  /** A formatted one-page report (HTML) built from the same state. */
+  reportHtml: (lab: LabState) => string;
 };
 
 const READERS = new Set(["cat", "less", "more", "head", "tail", "grep", "awk", "sed"]);
@@ -126,6 +129,7 @@ export const distroProject: DesktopProject = {
       },
     },
   ],
+  reportHtml: (lab) => reportHtml(lab, { id: "REQ-3001", title: "Pick a Distribution for a Small Office Server", from: "Priya Nair, Operations Lead" }, ubuntuHasWebServer(lab.machines.ubuntu)),
   report: (lab) => {
     const lines: string[] = [];
     const add = (text = "") => lines.push(text);
