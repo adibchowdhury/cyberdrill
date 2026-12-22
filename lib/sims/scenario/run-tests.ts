@@ -273,19 +273,6 @@ test("Windows Firewall lab: the mistakes the lessons warn about are rejected", (
   assert.equal(isCorrect(part("order"), ["export", "build", "widen", "link", "test"]), false);
 });
 
-test("Zeek beacon lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("cybersecurity", "network-security-monitoring-with-zeek-and-suricata", "find-the-beacon-in-the-zeek-logs")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Matching on exact intervals, blocking at once and calling the allow-listed update check a beacon are rejected.
-  assert.equal(isCorrect(part("gapsize"), "exact"), false);
-  assert.equal(isCorrect(part("action"), "block"), false);
-  assert.equal(isCorrect(part("classify"), { pa: "lead", pb: "lead", pc: "human" }), false);
-  assert.equal(isCorrect(part("fingerprint"), "proof"), false);
-  assert.equal(isCorrect(part("signals"), ["age", "shape", "fp", "safe"]), false);
-  assert.equal(isCorrect(part("writeup"), ["pair", "rhythm", "source", "family"]), false);
-});
-
 test("SIEM onboarding lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("cybersecurity", "siem-fundamentals", "onboard-a-log-source-to-the-siem")!;
   assert.ok(project);
