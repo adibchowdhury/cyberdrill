@@ -124,8 +124,8 @@ export default function PrivacyPage() {
       <Section id="cookies" title="5. Cookies and browser storage">
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong>Sign-in cookies.</strong> When you sign in, our authentication provider sets cookies that keep you signed in. The site needs them to
-            work, so they are used without asking for consent.
+            <strong>Sign-in cookies.</strong> When you sign in, our authentication provider sets cookies that keep you signed in. While you reset a password, the site also sets one short-lived cookie (about 15 minutes) that
+            marks the reset as in progress. The site needs them to work, so they are used without asking for consent.
           </li>
           <li>
             <strong>Local storage and IndexedDB.</strong> Your browser stores your lesson progress, your last visited page, the simulator&apos;s saved
