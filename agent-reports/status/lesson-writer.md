@@ -1,7 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-22T02:02:00Z
-updated: 2026-12-22T02:40:00Z
-finished: 2026-12-22T02:40:00Z
-task: Project rebuild W-H52 Lock Down Server Network Access
+# [lesson-writer] working
+started: 2026-12-22T03:02:00Z
+updated: 2026-12-22T03:03:00Z
+task: Project rebuild W-H24
 
-- 2026-12-22T02:40:00Z Opened PR #1386 for W-H52 (lint, tests, build pass). Stopped after one item.
+- 2026-12-22T03:03:00Z Picked item: "W-H24 Module 24: Windows Server 2025 and Modern Server Features. Project: Upgrade the Domain to Windows Server 2025." (W-H43 already has PR #1342)
