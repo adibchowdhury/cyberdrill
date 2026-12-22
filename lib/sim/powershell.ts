@@ -12,6 +12,7 @@ import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
 import { pkiStatement } from "./pki";
 import { adcsStatement } from "./adcs";
+import { azureStatement } from "./azure";
 import { hyperVStatement } from "./hyperv";
 import { clusterStatement } from "./cluster";
 import { iscsiStatement, syncIscsi } from "./iscsi";
@@ -325,6 +326,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.adcs) {
     const hardened = adcsStatement(state, statement, ctx.now.toISOString(), ctx.cwd);
     if (hardened) return { state: hardened.state, cwd: ctx.cwd, lines: hardened.lines, actions: [], confirm: hardened.confirm };
+  }
+  if (state.azure) {
+    const cloud = azureStatement(state, statement, ctx.now.toISOString());
+    if (cloud) return { state: cloud.state, cwd: ctx.cwd, lines: cloud.lines, actions: [] };
   }
   if (state.pki) {
     const issued = pkiStatement(state, statement, ctx.now.toISOString());

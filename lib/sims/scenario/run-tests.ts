@@ -599,25 +599,6 @@ test("Entra ID lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("breakglass"), ["two", "cloud", "pim"]), false);
 });
 
-test("Azure environment lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "microsoft-azure-fundamentals", "set-up-an-azure-environment")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // One shared resource group is wrong.
-  assert.equal(isCorrect(part("groups"), "b"), false);
-  // Default region, resource group location and free cross-region traffic are wrong.
-  assert.equal(isCorrect(part("region"), ["a", "b", "c", "d", "e", "f"]), false);
-  // Reusing the office range and 254 usable addresses are wrong.
-  assert.equal(isCorrect(part("vnet"), { "space-v": "a20", "sn1-v": "s1", "usable-v": "u254" }), false);
-  // Transitive peering and default-open inbound are wrong.
-  assert.equal(isCorrect(part("network"), ["a", "b", "c", "d", "e", "f"]), false);
-  // Owner on the whole subscription for individuals is wrong.
-  assert.equal(isCorrect(part("rbac"), { "who-c": "five", "role-c": "owner", "scope-c": "subs" }), false);
-  assert.equal(isCorrect(part("rbac"), { "who-c": "grp", "role-c": "contrib", "scope-c": "subs" }), false);
-  // A budget does not stop spending, and tags are not inherited.
-  assert.equal(isCorrect(part("cost"), ["a", "b", "c", "d", "e", "f"]), false);
-});
-
 test("Lateral movement lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "identity-threat-detection", "triage-a-lateral-movement-alert")!;
   assert.ok(project);

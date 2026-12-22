@@ -1197,6 +1197,7 @@ export type MachineState = {
   fw?: FwState;
   wsus?: WsusState;
   adcs?: AdcsState;
+  azure?: AzureState;
   acctsec?: AccountSecState;
   iis?: IisState;
 
@@ -1413,3 +1414,12 @@ export type VsphereState = {
   // PowerShell variables holding PowerCLI objects ($old = Get-VM | Get-Snapshot ...).
   variables: Record<string, VsRef[]>;
 };
+
+// A new Azure subscription being set up from the command line: resource groups, one virtual network layer, role
+// assignments and budgets. Only machines with state.azure use it (see lib/sim/azure.ts).
+export type AzureGroup = { name: string; location: string; tags: Record<string, string> };
+export type AzureSubnet = { name: string; prefix: string };
+export type AzureVnet = { name: string; group: string; location: string; prefixes: string[]; subnets: AzureSubnet[]; tags: Record<string, string> };
+export type AzureRoleAssignment = { assignee: string; role: string; scope: string };
+export type AzureBudget = { name: string; scope: string; amount: number; category: string; timeGrain: string; thresholds: number[]; emails: string[] };
+export type AzureState = { subscriptionId: string; subscriptionName: string; groups: AzureGroup[]; vnets: AzureVnet[]; roles: AzureRoleAssignment[]; budgets: AzureBudget[] };
