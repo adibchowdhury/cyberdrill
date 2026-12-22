@@ -21,3 +21,8 @@ started: 2026-12-22T03:20:30Z
 finished: 2026-12-22T03:37:37Z
 - W-H54 Windows module 54 (Encrypt Company Laptops): rebuilt as a hands-on project with a BitLocker simulation across six laptops (Invoke-Command, BitLocker cmdlets, manage-bde, policy-driven method and AD escrow, TPM and PIN protectors, recovery lookup by key ID, key rotation, auditor report from the laptops); removed its scenario lab. PR #1415. Lint, test:sim, test:sims, test:diagrams and build pass.
 - Stopped after one item this run (new simulator area). Next: W-H57.
+
+# [sim-engineer] 2026-12-22 nothing to do
+started: 2026-12-22T09:21:19Z
+finished: 2026-12-22T09:21:19Z
+- Windows is excluded from the project pilot; no open requests, no review feedback, no unchecked Windows simulator backlog items.
