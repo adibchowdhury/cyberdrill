@@ -1,4 +1,5 @@
 import { portsOf, shortPort } from "./catalog";
+import { effectiveCfg, lagBlocks, lagPrimary } from "./lag";
 import { cableAt, linkUpRaw, otherEnd } from "./sim";
 import type { BDevice, BuilderState, Iface } from "./types";
 
@@ -58,8 +59,8 @@ export const portCost = (device: BDevice, port: string, vlan: number) => {
   return costs?.[String(vlan)] ?? costs?.["*"] ?? (port.startsWith("Gigabit") ? 4 : 19);
 };
 
-const carries = (device: BDevice, port: string, vlan: number) => {
-  const cfg = cfgOf(device, port);
+const carries = (state: BuilderState, device: BDevice, port: string, vlan: number) => {
+  const cfg = effectiveCfg(state, device, port);
   if (cfg.mode === "trunk") return device.unmanaged || device.vlans[String(vlan)] !== undefined;
   return cfg.vlan === vlan && (device.unmanaged || device.vlans[String(vlan)] !== undefined);
 };
@@ -91,7 +92,7 @@ function analyse(state: BuilderState, vlan: number, errd: Set<string>, inconsist
   for (const device of switches) {
     for (const port of portsOf("switch")) {
       const k = key(device.id, port);
-      if (errd.has(k) || inconsistent.has(k) || !linkUpRaw(state, { device: device.id, port }) || !carries(device, port, vlan)) continue;
+      if (errd.has(k) || inconsistent.has(k) || !linkUpRaw(state, { device: device.id, port }) || lagBlocks(state, device, port) || lagPrimary(state, device, port) !== port || !carries(state, device, port, vlan)) continue;
       members.set(k, { device, port });
       parent.set(k, k);
     }
@@ -214,7 +215,7 @@ function analyse(state: BuilderState, vlan: number, errd: Set<string>, inconsist
   for (const k of inconsistent) {
     const { device, port } = splitKey(k);
     const d = dev(device);
-    if (!linkUpRaw(state, { device, port }) || !carries(d, port, vlan) || errd.has(k) || !speaks(d, vlan)) continue;
+    if (!linkUpRaw(state, { device, port }) || !carries(state, d, port, vlan) || errd.has(k) || !speaks(d, vlan)) continue;
     ports.set(k, { device, port, role: "Desg", forwarding: false, inconsistent: true, cost: portCost(d, port, vlan), portId: `128.${portNumber(port)}`, edge: isEdge(d, port) });
   }
 
@@ -307,7 +308,9 @@ export function stpAnalysis(state: BuilderState, vlan: number): Analysis {
 
 /** True when spanning tree stops this port from forwarding frames of the VLAN. */
 export const stpBlocks = (state: BuilderState, device: string, port: string, vlan: number) => {
-  const info = stpAnalysis(state, vlan).ports.get(key(device, port));
+  const dev = state.devices.find((item) => item.id === device);
+  // A bundle is one link for spanning tree: its first bundled member speaks for all of them.
+  const info = stpAnalysis(state, vlan).ports.get(key(device, dev ? lagPrimary(state, dev, port) : port));
   return !!info && !info.forwarding;
 };
 

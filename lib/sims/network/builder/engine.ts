@@ -21,6 +21,7 @@ export type StartDevice = {
   vlans?: Record<string, string>;
   mac?: string;
   stp?: BDevice["stp"];
+  lag?: BDevice["lag"];
   unmanaged?: boolean;
   dhcpClient?: boolean;
   dhcpServer?: BDevice["dhcpServer"];
@@ -32,6 +33,8 @@ export type StartCable = { type: CableType; a: [string, string]; b: [string, str
 export function makeDevice(spec: StartDevice, fixed: boolean): BDevice {
   const ifaces: Record<string, Iface> = {};
   for (const port of portsOf(spec.kind)) ifaces[port] = { ...blankIface(spec.kind), ...(spec.ifaces?.[port] ?? {}) };
+  // Port-channel interfaces the scenario starts with.
+  for (const [port, cfg] of Object.entries(spec.ifaces ?? {})) if (port.startsWith("Port-channel")) ifaces[port] = { ...blankIface(spec.kind), ...cfg };
   return {
     id: spec.id,
     kind: spec.kind,
@@ -46,6 +49,7 @@ export function makeDevice(spec: StartDevice, fixed: boolean): BDevice {
     ...(spec.ipv6Routing ? { ipv6Routing: true } : {}),
     ...(spec.mac ? { mac: spec.mac } : {}),
     ...(spec.stp ? { stp: structuredClone(spec.stp) } : {}),
+    ...(spec.lag ? { lag: structuredClone(spec.lag) } : {}),
     ...(spec.unmanaged ? { unmanaged: true } : {}),
     ...(spec.dhcpClient ? { dhcpClient: true } : {}),
     ...(spec.dhcpServer ? { dhcpServer: structuredClone(spec.dhcpServer) } : {}),

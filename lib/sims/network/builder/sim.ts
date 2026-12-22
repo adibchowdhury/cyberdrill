@@ -1,6 +1,7 @@
 import { formatIp, networkOf, parseIp, prefixOf } from "../addressing";
 import { isHost, isL3, needsCable, portsOf } from "./catalog";
 import { arpPasses, deniedDevices } from "./security";
+import { effectiveCfg, lagBlocks } from "./lag";
 import { inStorm, isErrDisabled, macOf, stpBlocks } from "./stp";
 import { parseVlanList } from "./vlanlist";
 import type { BDevice, BuilderState, Cable, Iface } from "./types";
@@ -60,7 +61,8 @@ export function linkUp(state: BuilderState, end: End): boolean {
   const far = otherEnd(cableAt(state, end)!, end);
   // A port that port security shut down (err-disabled) carries no link until it is bounced.
   const tripped = (at: End) => Boolean(getDevice(state, at.device)?.ifaces[at.port]?.psecErr);
-  return !isErrDisabled(state, end.device, end.port) && !isErrDisabled(state, far.device, far.port) && !tripped(end) && !tripped(far);
+  const suspended = (at: End) => lagBlocks(state, getDevice(state, at.device)!, at.port);
+  return !isErrDisabled(state, end.device, end.port) && !isErrDisabled(state, far.device, far.port) && !tripped(end) && !tripped(far) && !suspended(end) && !suspended(far);
 }
 
 /** The native VLAN of a trunk port: the VLAN whose frames cross untagged. */
@@ -75,7 +77,7 @@ export const allows = (cfg: Iface, vlan: number) => cfg.allowed === undefined ||
  * and neither port has negotiation turned off.
  */
 export function operatingMode(state: BuilderState, device: BDevice, port: string): "trunk" | "access" {
-  const cfg = ifaceOf(device, port);
+  const cfg = effectiveCfg(state, device, port);
   if (cfg.mode === "trunk") return "trunk";
   if (cfg.mode === "access") return "access";
   const end = { device: device.id, port };
@@ -84,7 +86,7 @@ export function operatingMode(state: BuilderState, device: BDevice, port: string
   const far = otherEnd(cable, end);
   const farDevice = getDevice(state, far.device);
   if (!farDevice || farDevice.kind !== "switch") return "access";
-  const farCfg = ifaceOf(farDevice, far.port);
+  const farCfg = effectiveCfg(state, farDevice, far.port);
   if (cfg.nonegotiate || farCfg.nonegotiate) return "access";
   const offers = farCfg.mode === "trunk" || farCfg.mode === "desirable";
   if (cfg.mode === "auto") return offers ? "trunk" : "access";
@@ -103,7 +105,7 @@ export function l2Peers(state: BuilderState, start: End): End[] {
   const first = otherEnd(cableAt(state, start)!, start);
   const firstDevice = getDevice(state, first.device)!;
   if (firstDevice.kind !== "switch") return [first];
-  const entry = ifaceOf(firstDevice, first.port);
+  const entry = effectiveCfg(state, firstDevice, first.port);
   // An untagged frame takes the access port's VLAN, or the native VLAN on a trunk.
   const startVlan = operatingMode(state, firstDevice, first.port) === "access" ? entry.vlan : nativeOf(entry);
   const queue: { end: End; vlan: number }[] = [{ end: first, vlan: startVlan }];
@@ -115,7 +117,7 @@ export function l2Peers(state: BuilderState, start: End): End[] {
     const device = getDevice(state, end.device)!;
     for (const port of portsWithConfig(device)) {
       if (port === end.port) continue;
-      const cfg = ifaceOf(device, port);
+      const cfg = effectiveCfg(state, device, port);
       const role = operatingMode(state, device, port);
       if (cfg.shutdown || (role === "access" && cfg.vlan !== vlan) || stpBlocks(state, device.id, port, vlan)) continue;
       const here = { device: device.id, port };
@@ -126,7 +128,7 @@ export function l2Peers(state: BuilderState, start: End): End[] {
         if (!(far.device === start.device && far.port === start.port) && !deniedDevices(state).has(far.device)) found.push(far);
         continue;
       }
-      const farCfg = ifaceOf(farDevice, far.port);
+      const farCfg = effectiveCfg(state, farDevice, far.port);
       const farRole = operatingMode(state, farDevice, far.port);
       let next: number | null;
       if (role === "trunk") {
