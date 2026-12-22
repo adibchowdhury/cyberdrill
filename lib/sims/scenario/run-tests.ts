@@ -618,24 +618,6 @@ test("Azure environment lab: the mistakes the lessons warn about are rejected", 
   assert.equal(isCorrect(part("cost"), ["a", "b", "c", "d", "e", "f"]), false);
 });
 
-test("Lateral movement lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("windows-administration", "identity-threat-detection", "triage-a-lateral-movement-alert")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Calling it benign or a false positive because it is a service account is wrong.
-  assert.equal(isCorrect(part("verdict"), "b"), false);
-  assert.equal(isCorrect(part("verdict"), "c"), false);
-  // Containing before reading the evidence is the wrong order.
-  assert.equal(isCorrect(part("contain"), ["disable", "evidence", "classify", "scope", "recover"]), false);
-  // "MDI blocks attacks" and "one sensor covers everything" are wrong.
-  assert.equal(isCorrect(part("sensor"), ["a", "b", "c", "d", "e", "f"]), false);
-  // A password reset alone is not enough.
-  assert.equal(isCorrect(part("cloud"), ["a", "b", "c", "d"]), false);
-  // A subnet-wide exclusion is not narrow.
-  assert.equal(isCorrect(part("tune"), "b"), false);
-  assert.equal(isCorrect(part("stages"), { "pth-phase": "cred", "dns-phase": "recon", "dcsync-phase": "dominance" }), false);
-});
-
 test("Service desk queue lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "it-service-management", "work-the-service-desk-queue")!;
   assert.ok(project);

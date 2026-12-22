@@ -571,6 +571,8 @@ export type AdUser = {
   // Names of the groups it belongs to (the implicit primary group Domain Users is not listed).
   memberOf: string[];
   mustChangePassword: boolean;
+  // How many times its password has been reset (a rotation after a compromise).
+  passwordResets?: number;
   rid: number;
 };
 
@@ -864,6 +866,14 @@ export type WsusUpdate = {
 export type AdcsTemplate = { name: string; enroll: string[]; write: string[]; supplySubject: boolean; eku: string[]; approval: boolean; published: boolean };
 // An Enterprise CA being hardened: its templates, the EditFlags setting (saved and running) and web enrollment.
 export type AdcsState = { templates: AdcsTemplate[]; sanFlagConfigured: boolean; sanFlagActive: boolean; webEnrollment: boolean; certsvcRestarts: number };
+
+// Defender for Identity triage: the sensors on the domain controllers, the incident's alerts, the account's sign-in
+// history, the machines isolated and the alert exclusions added. Only machines with state.mdi use it.
+export type MdiSensor = { dc: string; site: string; installed: boolean; auditOk: boolean };
+export type MdiAlert = { id: number; incident: number; severity: string; phase: string; name: string; account: string; source: string; targets: string[]; time: string; detail: string; classification: string; note: string };
+export type MdiLogon = { account: string; device: string; logonType: string; protocol: string; count: number };
+export type MdiExclusion = { id: number; alertType: string; source: string; account: string; reason: string; approver: string; reviewDate: string; broad: boolean };
+export type MdiState = { sensors: MdiSensor[]; alerts: MdiAlert[]; logons: MdiLogon[]; computers: string[]; isolated: string[]; hunted: string[]; exclusions: MdiExclusion[] };
 
 export type WsusState = {
   targetingMode: "Server" | "Client";
@@ -1197,6 +1207,7 @@ export type MachineState = {
   fw?: FwState;
   wsus?: WsusState;
   adcs?: AdcsState;
+  mdi?: MdiState;
   acctsec?: AccountSecState;
   iis?: IisState;
 

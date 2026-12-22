@@ -68,7 +68,7 @@ export function scan(adcs: AdcsState): Finding[] {
   return findings;
 }
 
-function table(headers: string[], rows: string[][]) {
+export function table(headers: string[], rows: string[][]) {
   const widths = headers.map((header, index) => Math.max(header.length, ...rows.map((row) => row[index].length)) + 2);
   const line = (cells: string[]) => cells.map((cell, index) => padRight(cell, widths[index])).join("").trimEnd();
   return ["", line(headers), line(headers.map((header) => "-".repeat(header.length))), ...rows.map(line), ""];
@@ -89,7 +89,7 @@ function flagLines(value: number) {
   return [`  EditFlags REG_DWORD = ${value.toString(16)} (${value})`, ...FLAG_NAMES.filter(([bit]) => (value & bit) !== 0).map(([bit, name]) => `    ${name} -- ${bit.toString(16)} (${bit})`)];
 }
 
-function splitPipe(text: string) {
+export function splitPipe(text: string) {
   const parts: string[] = [];
   let quote = "";
   let current = "";
@@ -109,13 +109,13 @@ function splitPipe(text: string) {
   return parts;
 }
 
-function option(text: string, name: string) {
+export function option(text: string, name: string) {
   const item = `(?:"[^"]*"|'[^']*'|[^\\s|,"']+)`;
   const match = text.match(new RegExp(`(?:^|\\s)-${name}[:\\s]+(${item}(?:\\s*,\\s*${item})*)`, "i"));
   return match ? (match[1].includes(",") ? match[1] : match[1].replace(/^["']|["']$/g, "")) : undefined;
 }
 
-function list(value: string) {
+export function list(value: string) {
   return value.split(",").map((item) => item.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
 }
 
@@ -132,7 +132,7 @@ export function isAdcsStatement(state: MachineState, statement: string) {
   return /^(get-certtemplate|set-certtemplate|get-catemplate|remove-catemplate|invoke-locksmith|uninstall-adcswebenrollment)\b/i.test(text);
 }
 
-function writeFile(state: MachineState, lines: string[], stage: string, cwd: string, now: string): AdcsResult {
+export function writeFile(state: MachineState, lines: string[], stage: string, cwd: string, now: string): AdcsResult {
   const target = option(stage.replace(/^\S+\s*/, ""), "FilePath") ?? option(stage.replace(/^\S+\s*/, ""), "Path") ?? tokenize(stage).slice(1).find((token) => !token.startsWith("-"));
   if (!target) return { state, lines: ["Out-File : Cannot bind argument to parameter 'FilePath' because it is null."] };
   const path = target.replace(/^["']|["']$/g, "");

@@ -8176,3 +8176,93 @@ test("account security: a learner completing every part finishes the project and
   const empty = acctSteps(done, ['Set-Content C:\\Reports\\changes.txt "done"']);
   assert.equal(acctTasks(empty).document, false);
 });
+
+// ---- Identity threat detection: triage a lateral movement alert ----
+const MDI_PROJECT = ["windows-administration", "windows-security-administration", "identity-threat-detection", "triage-a-lateral-movement-alert"] as const;
+const mdiStart = () => findSimProject(...MDI_PROJECT)!.machine.create();
+const mdiSteps = (state: MachineState, lines: string[]) => lines.reduce((current, line) => run(current, "ps", line).state, state);
+const mdiTasks = (state: MachineState) => Object.fromEntries(findSimProject(...MDI_PROJECT)!.tasks.map((task) => [task.id, task.check(state)]));
+const MDI_SENSORS = ["Set-MDIConfiguration -Mode Domain -Configuration All", "Install-MDISensor -ComputerName BR-DC03"];
+const MDI_CLASSIFY = [
+  'Set-MDIAlert -Id 1 -Classification TruePositive -Note "svc-backup from a Sales laptop over NTLM, no change ticket, no pen test"',
+  'Set-MDIAlert -Id 2 -Classification TruePositive -Note "Mapping from the same laptop 20 minutes earlier"',
+];
+const MDI_CONTAIN = ["Disable-ADAccount -Identity svc-backup", "Invoke-MachineIsolation -ComputerName WKS-0417"];
+const MDI_SCOPE = [
+  "Get-IdentityLogon -AccountName svc-backup",
+  'Set-Content C:\\Reports\\triage-note.txt "Verdict: true positive. svc-backup used from WKS-0417 and reached HQ-APP01, HQ-FS01 and HQ-SQL02."',
+];
+const MDI_ROTATE = ["Set-ADAccountPassword -Identity svc-backup -Reset -NewPassword (ConvertTo-SecureString 'Qm7!rotated-Backup-2026' -AsPlainText -Force)"];
+const MDI_TUNE = ['Add-MDIExclusion -AlertType "Network mapping reconnaissance (DNS)" -Source 10.20.30.99 -Reason "Approved vulnerability scanner" -Approver "Dana Ortiz" -ReviewDate 2027-03-31'];
+
+test("identity triage: the project starts with nothing done and the evidence is on the machine", () => {
+  const start = mdiStart();
+  assert.deepEqual(Object.values(mdiTasks(start)), [false, false, false, false, false, false]);
+  const sensors = run(start, "ps", "Get-MDISensor").text;
+  assert.match(sensors, /HQ-DC02\s+Head office\s+Installed\s+Missing audit settings/);
+  assert.match(sensors, /BR-DC03\s+Branch \(read-only\)\s+Not installed\s+No sensor/);
+  assert.match(run(start, "ps", "Get-MDIAlert").text, /Suspected identity theft \(pass-the-hash\)\s+svc-backup\s+WKS-0417\s+Unclassified/);
+  assert.match(run(start, "ps", "Get-MDIAlert -Id 1").text, /Targets\s+: HQ-APP01, HQ-FS01, HQ-SQL02/);
+  assert.match(run(start, "ps", "Get-MDIAlert -Id 9").text, /No alert with Id/);
+  assert.match(run(start, "ps", "Get-Content C:\\Reports\\change-records.txt").text, /none approved/);
+  const hunt = run(start, "ps", "Get-IdentityLogon -AccountName svc-backup");
+  assert.match(hunt.text, /HQ-BK01\s+Interactive\s+Kerberos\s+168/);
+  assert.match(hunt.text, /HQ-SQL02\s+Network\s+NTLM\s+2/);
+  assert.match(run(start, "ps", "Get-IdentityLogon -AccountName nobody").text, /No sign-ins found/);
+  assert.match(run(start, "ps", "Get-MDIExclusion").text, /No exclusions/);
+});
+
+test("identity triage: a learner completing every part finishes the project and keeps it after a reload", () => {
+  const done = mdiSteps(mdiStart(), [...MDI_SENSORS, ...MDI_CLASSIFY, ...MDI_CONTAIN, ...MDI_SCOPE, ...MDI_ROTATE, ...MDI_TUNE]);
+  assert.deepEqual(Object.values(mdiTasks(done)), [true, true, true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(mdiTasks(reloaded)), [true, true, true, true, true, true]);
+  assert.match(run(reloaded, "ps", "Get-MDISensor").text, /BR-DC03\s+Branch \(read-only\)\s+Installed\s+Healthy/);
+  assert.match(run(reloaded, "ps", "Get-MDIExclusion").text, /10\.20\.30\.99/);
+  assert.match(run(reloaded, "ps", "Get-ADUser svc-backup -Properties Enabled | Select-Object Enabled").text, /False/);
+  // The hunt can be saved to a file too.
+  assert.match(run(mdiSteps(mdiStart(), ["Get-IdentityLogon svc-backup | Out-File C:\\Reports\\hunt.txt"]), "ps", "Get-Content C:\\Reports\\hunt.txt").text, /WKS-0417/);
+});
+
+test("identity triage: the mistakes the lessons warn about do not pass", () => {
+  // Deleting the account destroys the evidence; isolating a server or a domain controller is wrong.
+  const deleted = mdiSteps(mdiStart(), ["Remove-ADUser -Identity svc-backup -Confirm:$false", "Invoke-MachineIsolation -ComputerName WKS-0417"]);
+  assert.equal(mdiTasks(deleted).contain, false);
+  assert.equal(mdiTasks(deleted).recover, false);
+  assert.equal(mdiTasks(mdiSteps(mdiStart(), [...MDI_CONTAIN, "Invoke-MachineIsolation -ComputerName HQ-FS01"])).contain, false);
+  assert.equal(mdiTasks(mdiSteps(mdiStart(), ["Disable-ADAccount -Identity svc-backup"])).contain, false);
+  assert.match(run(mdiStart(), "ps", "Invoke-MachineIsolation -ComputerName HQ-DC01").text, /domain controller/);
+  assert.match(run(mdiStart(), "ps", "Invoke-MachineIsolation -ComputerName NOPE").text, /not onboarded/);
+  // One alert classified, a false positive verdict, or no note does not count.
+  assert.equal(mdiTasks(mdiSteps(mdiStart(), [MDI_CLASSIFY[0]])).classify, false);
+  assert.equal(mdiTasks(mdiSteps(mdiStart(), ['Set-MDIAlert -Id 1 -Classification FalsePositive -Note "service account"', MDI_CLASSIFY[1]])).classify, false);
+  assert.equal(mdiTasks(mdiSteps(mdiStart(), ["Set-MDIAlert -Id 1 -Classification TruePositive", "Set-MDIAlert -Id 2 -Classification TruePositive"])).classify, false);
+  assert.match(run(mdiStart(), "ps", "Set-MDIAlert -Id 1 -Classification Bogus").text, /does not belong to the set/);
+  // A note that skips a server, or no hunt, is not a scope.
+  assert.equal(mdiTasks(mdiSteps(mdiStart(), [MDI_SCOPE[0], 'Set-Content C:\\Reports\\triage-note.txt "True positive from WKS-0417 to HQ-APP01"'])).scope, false);
+  assert.equal(mdiTasks(mdiSteps(mdiStart(), [MDI_SCOPE[1]])).scope, false);
+  // Only one of the two sensor gaps fixed.
+  assert.equal(mdiTasks(mdiSteps(mdiStart(), [MDI_SENSORS[0]])).sensors, false);
+  assert.equal(mdiTasks(mdiSteps(mdiStart(), [MDI_SENSORS[1]])).sensors, false);
+  assert.match(run(mdiSteps(mdiStart(), [MDI_SENSORS[1]]), "ps", MDI_SENSORS[1]).text, /already has a sensor/);
+  assert.match(run(mdiStart(), "ps", "Install-MDISensor -ComputerName HQ-FS01").text, /not a domain controller/);
+  // Broad exclusions: a subnet, every alert type, the pass-the-hash alert, or an identity such as all domain admins.
+  const broad = (line: string) => mdiTasks(mdiSteps(mdiStart(), [line]));
+  assert.equal(broad('Add-MDIExclusion -AlertType "Network mapping reconnaissance (DNS)" -Source 10.20.30.0/24 -Reason "scanners" -Approver "Dana Ortiz" -ReviewDate 2027-03-31').tune, false);
+  assert.equal(broad('Add-MDIExclusion -AlertType All -Source 10.20.30.99 -Reason "noise" -Approver "Dana Ortiz" -ReviewDate 2027-03-31').tune, false);
+  assert.equal(broad('Add-MDIExclusion -AlertType DcSync -Source 10.20.30.99 -Reason "noise" -Approver "Dana Ortiz" -ReviewDate 2027-03-31').tune, false);
+  assert.equal(broad('Add-MDIExclusion -AlertType "Suspected identity theft (pass-the-hash)" -Source WKS-0417 -Reason "noise" -Approver "Dana Ortiz" -ReviewDate 2027-03-31').tune, false);
+  assert.equal(broad('Add-MDIExclusion -AlertType All -Account "Domain Admins" -Reason "noisy" -Approver "Dana Ortiz" -ReviewDate 2027-03-31').tune, false);
+  // The right exclusion plus a broad one added afterwards no longer passes.
+  assert.equal(mdiTasks(mdiSteps(mdiStart(), [...MDI_TUNE, 'Add-MDIExclusion -AlertType All -Account "Domain Admins" -Reason "noisy" -Approver "Dana Ortiz" -ReviewDate 2027-03-31'])).tune, false);
+  // An exclusion must be written up.
+  assert.match(run(mdiStart(), "ps", "Add-MDIExclusion -AlertType DnsRecon -Source 10.20.30.99").text, /written -Reason/);
+  assert.match(run(mdiStart(), "ps", 'Add-MDIExclusion -AlertType DnsRecon -Source 10.20.30.99 -Reason x').text, /-Approver/);
+  assert.match(run(mdiStart(), "ps", 'Add-MDIExclusion -AlertType DnsRecon -Source 10.20.30.99 -Reason x -Approver y').text, /-ReviewDate/);
+  assert.match(run(mdiStart(), "ps", 'Add-MDIExclusion -AlertType Nope -Source 10.20.30.99 -Reason x -Approver y -ReviewDate 2027-01-01').text, /Unknown alert type/);
+  // Resetting the password alone does not contain anything.
+  const rotated = mdiTasks(mdiSteps(mdiStart(), MDI_ROTATE));
+  assert.equal(rotated.recover, true);
+  assert.equal(rotated.contain, false);
+  assert.match(run(mdiStart(), "ps", "Set-MDIConfiguration -Mode Forest -Configuration All").text, /Domain only/);
+});
