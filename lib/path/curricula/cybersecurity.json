@@ -26,8 +26,8 @@
           "tier": "free",
           "project": {
             "slug": "explain-security-to-a-new-hire",
-            "title": "Explain Security to a New Hire",
-            "scenario": "A new finance hire asks why the company cares about security. Write a one-page briefing that uses the CIA triad on real company data.",
+            "title": "Show the New Starters What We Protect",
+            "scenario": "New starters ask why the company fusses about security. Walk the Northgate office, tag what matters most for each asset, find the weaknesses and the threat, and layer safeguards in place.",
             "status": "available",
             "lessons": [
               {
@@ -62,31 +62,37 @@
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Dana Whitfield - HR Manager",
-                "request": "New staff need a plain-language security briefing. Explain what we protect and why, using examples from our own invoices, payroll and email."
+                "request": "Our new starters ask why we fuss about security. Walk the office, find what we protect and what is wrong with how we protect it today, then put the right safeguards in place so I can show them the result."
               },
               "requirements": [
-                "Name three company assets and which CIA property matters most for each",
-                "Describe one threat, one vulnerability and the resulting risk",
-                "Recommend two layered controls"
+                "Tag each of the three assets with the property that matters most for it",
+                "Find the weaknesses and the threat in the office",
+                "Protect each asset, in layers, with a way to notice trouble"
               ],
               "tasks": [
                 {
-                  "title": "Match each asset to a CIA property",
+                  "title": "Read the three assets and tag the CIA property that matters most for each",
                   "lesson": 2
                 },
                 {
-                  "title": "Separate threat, vulnerability and risk for one scenario",
+                  "title": "Log the three weaknesses and the one threat you can see in the office",
                   "lesson": 3
                 },
                 {
-                  "title": "Recommend two layered controls",
+                  "title": "Protect each asset with a control that fits it",
                   "lesson": 4
+                },
+                {
+                  "title": "Use three different layers and include a control that detects",
+                  "lesson": 4
+                },
+                {
+                  "title": "Download the report for Dana",
+                  "lesson": 5
                 }
               ],
-              "apps": [
-                "notepad"
-              ],
-              "deliverable": "A one-page security briefing for new staff."
+              "apps": [],
+              "deliverable": "A one-page security report built from what you did in the office."
             }
           }
         },

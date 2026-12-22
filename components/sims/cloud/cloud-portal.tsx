@@ -7,10 +7,12 @@ import { CostView, IamView, MonitorView, NsgBlade, NsgsView, PolicyView, Storage
 import type { OpenBlade } from "./cloud-services";
 import { EntraView } from "./cloud-entra";
 import { AwsView } from "./cloud-aws";
+import { CloudMap } from "./cloud-map";
 
-export type PortalView = "home" | "groups" | "resources" | "subscriptions" | "vms" | "vnets" | "nsgs" | "storage" | "iam" | "policy" | "monitor" | "cost" | "entra" | "aws" | "notes";
+export type PortalView = "home" | "groups" | "resources" | "subscriptions" | "vms" | "vnets" | "nsgs" | "storage" | "iam" | "policy" | "monitor" | "cost" | "entra" | "aws" | "notes" | "map";
 
 const MENU: { view: PortalView; label: string; icon: typeof Home }[] = [
+  { view: "map", label: "Resource map", icon: Network },
   { view: "home", label: "Home", icon: Home },
   { view: "groups", label: "Resource groups", icon: FolderOpen },
   { view: "resources", label: "All resources", icon: Boxes },
@@ -29,8 +31,8 @@ const MENU: { view: PortalView; label: string; icon: typeof Home }[] = [
 ];
 
 /** The Entra ID page only appears in projects that have a directory. */
-function menuFor(state: CloudState) {
-  return MENU.filter((item) => (item.view !== "entra" || state.directory) && (item.view !== "aws" || state.aws));
+function menuFor(state: CloudState, mapSubs: string[] | null, notes: boolean) {
+  return MENU.filter((item) => (item.view !== "entra" || state.directory) && (item.view !== "aws" || state.aws) && (item.view !== "map" || mapSubs) && (item.view !== "notes" || notes));
 }
 
 const th = "border-b border-[#d1d1d1] bg-[#f3f2f1] px-3 py-2 text-left text-xs font-semibold text-[#323130]";
@@ -46,13 +48,15 @@ export function CloudPortal({
   dispatch,
   notesFile,
   notesHint,
+  mapSubs,
   view,
   setView,
 }: {
   state: CloudState;
   dispatch: (action: CloudAction) => void;
-  notesFile: string;
+  notesFile: string | null;
   notesHint?: string;
+  mapSubs: string[] | null;
   view: PortalView;
   setView: (view: PortalView) => void;
 }) {
@@ -157,7 +161,7 @@ export function CloudPortal({
       </div>
       <div className="flex min-h-0 flex-1">
         <nav aria-label="Portal menu" className="hidden w-48 shrink-0 border-r border-[#d1d1d1] bg-white py-2 sm:block">
-          {menuFor(state).map((item) => (
+          {menuFor(state, mapSubs, notesFile !== null).map((item) => (
             <button
               key={item.view}
               type="button"
@@ -176,7 +180,7 @@ export function CloudPortal({
               Go to
             </label>
             <select id="portal-menu-select" className="ml-2 h-8 rounded border border-[#8a8886] bg-white px-2 text-sm" value={view} onChange={(event) => open(event.target.value as PortalView)}>
-              {menuFor(state).map((item) => (
+              {menuFor(state, mapSubs, notesFile !== null).map((item) => (
                 <option key={item.view} value={item.view}>
                   {item.label}
                 </option>
@@ -194,7 +198,7 @@ export function CloudPortal({
           {!blade && !typedBlade && view === "monitor" ? <MonitorView state={state} dispatch={dispatch} sub={sub} /> : null}
           {!blade && !typedBlade && view === "entra" ? <EntraView state={state} dispatch={dispatch} /> : null}
           {!blade && !typedBlade && view === "cost" ? <CostView state={state} sub={sub} /> : null}
-          {!blade && !typedBlade && view === "home" ? <HomeView state={state} open={open} /> : null}
+          {!blade && !typedBlade && view === "home" ? <HomeView state={state} open={open} items={menuFor(state, mapSubs, notesFile !== null)} /> : null}
           {!blade && !typedBlade && view === "groups" ? (
             <section className="p-4" aria-labelledby="portal-groups">
               <h2 id="portal-groups" className="text-xl font-semibold">
@@ -310,7 +314,8 @@ export function CloudPortal({
             </section>
           ) : null}
           {!blade && !typedBlade && view === "aws" && state.aws ? <AwsView account={state.aws} /> : null}
-          {!blade && !typedBlade && view === "notes" ? <NotesView key={notesFile} state={state} dispatch={dispatch} file={notesFile} hint={notesHint} /> : null}
+          {!blade && !typedBlade && view === "map" && mapSubs ? <CloudMap state={state} subscriptionIds={mapSubs} /> : null}
+          {!blade && !typedBlade && view === "notes" && notesFile ? <NotesView key={notesFile} state={state} dispatch={dispatch} file={notesFile} hint={notesHint} /> : null}
         </main>
       </div>
     </div>
@@ -335,17 +340,17 @@ function TypedBlade({ current, state, dispatch, onClose }: { current: { kind: "v
   return item ? <StorageBlade item={item} state={state} dispatch={dispatch} onClose={onClose} /> : null;
 }
 
-function HomeView({ state, open }: { state: CloudState; open: (view: PortalView) => void }) {
+function HomeView({ state, open, items }: { state: CloudState; open: (view: PortalView) => void; items: typeof MENU }) {
   return (
     <section className="p-4" aria-labelledby="portal-home">
       <h2 id="portal-home" className="text-xl font-semibold">
         Welcome to the Cloud Portal
       </h2>
       <p className="mt-2 max-w-prose text-sm text-[#323130]">
-        Browse and change resources here, or use the terminal at the bottom: both work on the same subscription, so a resource made in one shows up in the other. Write your notes on the Notes page.
+        Browse and change resources here, or use the terminal at the bottom: both work on the same subscription, so a resource made in one shows up in the other.
       </p>
       <ul className="mt-4 grid max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
-        {menuFor(state).filter((item) => item.view !== "home").map((item) => (
+        {items.filter((item) => item.view !== "home").map((item) => (
           <li key={item.view}>
             <button type="button" className={`${button} w-full justify-start`} onClick={() => open(item.view)}>
               <item.icon className="h-4 w-4" aria-hidden="true" />

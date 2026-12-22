@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import "./builder/run-builder-tests";
 import "./builder/run-subnet-tests";
 import "./builder/run-cabling-tests";
+import "./builder/pilot/run-pilot-tests";
 import "./builder/run-trunk-tests";
 import "./builder/run-ipv6-tests";
 import "./builder/run-vlan-tests";

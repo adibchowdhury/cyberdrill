@@ -26,8 +26,8 @@
           "tier": "free",
           "project": {
             "slug": "explain-the-cloud-to-the-board",
-            "title": "Explain the Cloud to the Board",
-            "scenario": "The board wants to know what 'the cloud' means for the systems Contoso already runs in Azure. Sign in to the Contoso subscription, list what is deployed and classify each kind of resource as IaaS, PaaS or SaaS.",
+            "title": "Take Stock of Contoso's Cloud",
+            "scenario": "The board wants to know what 'the cloud' means for what Contoso already runs in Azure. Work through the Contoso subscriptions with the CLI while a live resource map redraws: label what Contoso buys as IaaS or PaaS, scale the web server for sale day, and stop an idle test VM from costing money.",
             "status": "available",
             "lessons": [
               {
@@ -62,13 +62,13 @@
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Hannah Brooks, Operations Director",
-                "request": "The board keeps saying 'move to the cloud' but nobody can say what we would actually buy. Contoso already has a subscription in Azure: can you list what is in it and tell us, for each kind of resource, whether we are buying IaaS, PaaS or SaaS?"
+                "request": "The board keeps saying 'move to the cloud' but nobody can say what we would actually buy. Work through production, label what we run as IaaS, PaaS or SaaS so the board can see it on the map, get the web server ready for sale day, and stop the old test VM costing money."
               },
               "requirements": [
-                "List the resources with the Azure CLI or PowerShell",
-                "Classify every resource type you find (virtual machine, SQL database, storage account, virtual network) as IaaS, PaaS or SaaS",
-                "Say in one line who manages what for the virtual machine and for the SQL database",
-                "Save the table in a notes file"
+                "Sign in and work in the Contoso-Prod subscription",
+                "Label each resource with a model tag (IaaS, PaaS or SaaS) and watch the map redraw",
+                "Scale vm-web-01 up for sale day",
+                "Deallocate the idle test VM and prove it in the cost view"
               ],
               "tasks": [
                 {
@@ -76,23 +76,22 @@
                   "lesson": 1
                 },
                 {
-                  "title": "Classify each resource type as IaaS or PaaS",
+                  "title": "Label the web VMs, virtual network and storage account as IaaS, and the SQL server as PaaS",
                   "lesson": 2
                 },
                 {
-                  "title": "Note who manages what for a virtual machine and for a SQL database",
-                  "lesson": 2
+                  "title": "Scale vm-web-01 up for sale day",
+                  "lesson": 4
                 },
                 {
-                  "title": "Explain pay-as-you-go in one sentence for the board",
-                  "lesson": 5
+                  "title": "Deallocate vm-test-01 and show the saving in the cost view",
+                  "lesson": 4
                 }
               ],
               "apps": [
-                "cloud-console",
-                "notepad"
+                "cloud-console"
               ],
-              "deliverable": "A notes file with a table: resource type, model (IaaS, PaaS or SaaS), and who manages what."
+              "deliverable": "A downloadable board report generated from your work: what changed, with before and after views of the subscription."
             }
           }
         },

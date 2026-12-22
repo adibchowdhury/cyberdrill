@@ -3,6 +3,7 @@ import { checkAFileDownloadIsGenuine } from "../download/project";
 import type { DownloadProject } from "../download/types";
 import { fixWeakSignInPractices } from "../access/project";
 import type { AccessProject } from "../access/types";
+import { explainSecurityToANewHire as officeBriefing } from "../office/project";
 import { explainSecurityToANewHire } from "../briefing/project";
 import type { BriefingProject } from "../briefing/types";
 import { mapAnAttackForTheBoard } from "../attack-map/project";
@@ -89,6 +90,10 @@ export function findAccessProject(path: string, phase: string, module: string, s
   return accessProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
 }
 
+export function findOfficeProject(path: string, phase: string, module: string, slug: string) {
+  return officeBriefing.path === path && officeBriefing.phase === phase && officeBriefing.module === module && officeBriefing.slug === slug ? officeBriefing : null;
+}
+
 export function findBriefingProject(path: string, phase: string, module: string, slug: string) {
   return briefingProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
 }
@@ -167,5 +172,5 @@ export function findEdrProject(path: string, phase: string, module: string, slug
 
 /** True when the Cybersecurity simulator has a working project for this module. */
 export function hasCyberProject(path: string, phase: string, module: string, slug: string) {
-  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null || findImageProject(path, phase, module, slug) !== null || findHardenProject(path, phase, module, slug) !== null || findLinuxHardenProject(path, phase, module, slug) !== null || findFirewallProject(path, phase, module, slug) !== null || findLoggingProject(path, phase, module, slug) !== null || findPhishProject(path, phase, module, slug) !== null || findSocProject(path, phase, module, slug) !== null || findLabProject(path, phase, module, slug) !== null || findProgrammeProject(path, phase, module, slug) !== null || findDriftProject(path, phase, module, slug) !== null || findSegmentProject(path, phase, module, slug) !== null || findByodProject(path, phase, module, slug) !== null || findWifiProject(path, phase, module, slug) !== null || findProtocolsProject(path, phase, module, slug) !== null || findLogReviewProject(path, phase, module, slug) !== null || findPhysicalProject(path, phase, module, slug) !== null || findEdrProject(path, phase, module, slug) !== null;
+  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findOfficeProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null || findImageProject(path, phase, module, slug) !== null || findHardenProject(path, phase, module, slug) !== null || findLinuxHardenProject(path, phase, module, slug) !== null || findFirewallProject(path, phase, module, slug) !== null || findLoggingProject(path, phase, module, slug) !== null || findPhishProject(path, phase, module, slug) !== null || findSocProject(path, phase, module, slug) !== null || findLabProject(path, phase, module, slug) !== null || findProgrammeProject(path, phase, module, slug) !== null || findDriftProject(path, phase, module, slug) !== null || findSegmentProject(path, phase, module, slug) !== null || findByodProject(path, phase, module, slug) !== null || findWifiProject(path, phase, module, slug) !== null || findProtocolsProject(path, phase, module, slug) !== null || findLogReviewProject(path, phase, module, slug) !== null || findPhysicalProject(path, phase, module, slug) !== null || findEdrProject(path, phase, module, slug) !== null;
 }
