@@ -2,6 +2,7 @@ import { formatIp, networkOf, parseIp } from "../addressing";
 import { bgpConfigLines, bgpRoutes, policyConfigLines, showBgpProtocols } from "./bgp";
 import { isL3 } from "./catalog";
 import { eigrpConfigLines, eigrpRoutes, showEigrpProtocols } from "./eigrp";
+import { externalRoutes, redistributeLines } from "./redist";
 import { addressed, getDevice, l2Peers, linkUp } from "./sim";
 import type { BDevice, BuilderState } from "./types";
 
@@ -16,7 +17,7 @@ export const RIP_DISTANCE = 120;
 export const OSPF_HELLO = 10;
 export const OSPF_DEAD = 40;
 
-export type DynRoute = { protocol: "O" | "R" | "D" | "B"; network: number; prefix: number; next: string; metric: number; distance: number; port: string };
+export type DynRoute = { protocol: "O" | "R" | "D" | "B"; network: number; prefix: number; next: string; metric: number; distance: number; port: string; external?: boolean; tag?: number; type1?: boolean };
 
 type Part = { port: string; ip: number; prefix: number; passive: boolean; area: string };
 type Edge = { from: string; fromPort: string; to: string; toPort: string; toIp: number };
@@ -42,7 +43,7 @@ const classful = (ip: number) => {
   return networkOf(ip, prefix);
 };
 
-const classfulPrefix = (ip: number) => {
+export const classfulPrefix = (ip: number) => {
   const first = unsigned(ip) >>> 24;
   return first < 128 ? 8 : first < 192 ? 16 : 24;
 };
@@ -74,7 +75,7 @@ export const helloOf = (device: BDevice, port: string) => device.ifaces[port]?.o
 export const deadOf = (device: BDevice, port: string) => device.ifaces[port]?.ospfDead ?? OSPF_DEAD;
 
 /** The interfaces of a router that run OSPF: addressed, up, and matched by a `network` statement. */
-function ospfParts(device: BDevice): Part[] {
+export function ospfParts(device: BDevice): Part[] {
   const cfg = device.dyn?.ospf;
   if (!cfg || !isL3(device.kind)) return [];
   const out: Part[] = [];
@@ -99,7 +100,7 @@ function ripParts(device: BDevice): Part[] {
   return out;
 }
 
-type Protocol = "ospf" | "rip";
+export type Protocol = "ospf" | "rip";
 
 const partsOf = (device: BDevice, protocol: Protocol) => (protocol === "ospf" ? ospfParts(device) : ripParts(device));
 
@@ -152,12 +153,12 @@ export function stuckNeighboursOf(state: BuilderState, device: BDevice): Edge[] 
 
 const cache = new WeakMap<BuilderState, Map<string, DynRoute[]>>();
 
-function routesFor(state: BuilderState, origin: BDevice, protocol: Protocol): DynRoute[] {
+/** Shortest paths from `origin` over the neighbours of one protocol (Dijkstra for OSPF, a plain hop count for RIP). */
+export function spf(state: BuilderState, origin: BDevice, protocol: Protocol) {
   const routers = state.devices.filter((device) => (protocol === "ospf" ? device.dyn?.ospf : device.dyn?.rip) && isL3(device.kind));
   const edges = new Map<string, Edge[]>();
   for (const router of routers) edges.set(router.id, neighboursOf(state, router, protocol));
   const cost = (device: BDevice, port: string) => (protocol === "ospf" ? ospfCost(device, port) : 1);
-  // Shortest paths from the origin (Dijkstra for OSPF, which is a plain hop count for RIP).
   const dist = new Map<string, number>([[origin.id, 0]]);
   const first = new Map<string, { port: string; next: number }>();
   const done = new Set<string>();
@@ -175,6 +176,17 @@ function routesFor(state: BuilderState, origin: BDevice, protocol: Protocol): Dy
       }
     }
   }
+  return { dist, first };
+}
+
+/** Routes one router learns from OSPF or RIP: the networks of every router it can reach, at the cost of the shortest path. */
+export function baseRoutes(state: BuilderState, origin: BDevice, protocol: Protocol): DynRoute[] {
+  return routesFor(state, origin, protocol);
+}
+
+function routesFor(state: BuilderState, origin: BDevice, protocol: Protocol): DynRoute[] {
+  const cost = (device: BDevice, port: string) => (protocol === "ospf" ? ospfCost(device, port) : 1);
+  const { dist, first } = spf(state, origin, protocol);
   const mine = new Set(partsOf(origin, protocol).map((part) => `${networkOf(part.ip, part.prefix)}/${part.prefix}`));
   const best = new Map<string, DynRoute>();
   for (const [id, distance] of dist) {
@@ -210,7 +222,7 @@ export function dynamicRoutes(state: BuilderState, deviceId: string): DynRoute[]
   const device = getDevice(state, deviceId);
   let routes: DynRoute[] = [];
   if (device && isL3(device.kind) && device.dyn && (device.dyn.ospf || device.dyn.rip || device.dyn.eigrp || device.dyn.bgp)) {
-    const all = [...(device.dyn.bgp ? bgpRoutes(state, device) : []), ...(device.dyn.eigrp ? eigrpRoutes(state, device) : []), ...(device.dyn.ospf ? routesFor(state, device, "ospf") : []), ...(device.dyn.rip ? routesFor(state, device, "rip") : [])];
+    const all = [...(device.dyn.bgp ? bgpRoutes(state, device) : []), ...(device.dyn.eigrp ? eigrpRoutes(state, device) : []), ...(device.dyn.ospf ? routesFor(state, device, "ospf") : []), ...(device.dyn.rip ? routesFor(state, device, "rip") : []), ...externalRoutes(state, device)];
     const chosen = new Map<string, DynRoute>();
     for (const route of all) {
       const key = `${route.network}/${route.prefix}`;
@@ -236,8 +248,11 @@ export const ripUpdateEvery = 30;
 
 /** The learned routes as `show ip route` prints them. */
 export function routeLines(state: BuilderState, device: BDevice): string[] {
-  return dynamicRoutes(state, device.id).map((route) => `${route.protocol}    ${formatIp(route.network)}/${route.prefix} [${route.distance}/${route.metric}] via ${route.next}, ${route.port}`);
+  return dynamicRoutes(state, device.id).map((route) => `${routeCode(route)}${formatIp(route.network)}/${route.prefix} [${route.distance}/${route.metric}] via ${route.next}, ${route.port}`);
 }
+
+/** The code column of `show ip route`: `O E2` and `D EX` mark external (redistributed) routes. */
+export const routeCode = (route: DynRoute) => (route.external ? (route.protocol === "O" ? (route.type1 ? "O E1  " : "O E2  ") : "D EX  ") : `${route.protocol}    `);
 
 /** Every addressed interface of the router that is passive for OSPF. */
 function passiveList(device: BDevice) {
@@ -253,6 +268,10 @@ export function showProtocols(state: BuilderState, device: BDevice): string {
     const areas = new Set(ospf.networks.map((item) => item.area)).size;
     lines.push(`Routing Protocol is "ospf ${ospf.pid}"`, "  Outgoing update filter list for all interfaces is not set", "  Incoming update filter list for all interfaces is not set", `  Router ID ${routerId(device)}`, `  Number of areas in this router is ${areas}. ${areas} normal 0 stub 0 nssa`, "  Routing for Networks:");
     for (const item of ospf.networks) lines.push(`    ${item.network} ${item.wildcard} area ${item.area}`);
+    if (ospf.redistribute?.length) {
+      lines.push("  It is an autonomous system boundary router", "  Redistributing External Routes from,");
+      for (const item of ospf.redistribute) lines.push(`    ${item.source} ${item.id}${item.subnets ? ", includes subnets in redistribution" : ""}${item.routeMap ? `, route-map ${item.routeMap}` : ""}`);
+    }
     lines.push("  Passive Interface(s):", ...passiveList(device).map((port) => `    ${port}`), "  Routing Information Sources:", "    Gateway         Distance      Last Update");
     for (const edge of neighboursOf(state, device, "ospf")) lines.push(`    ${formatIp(edge.toIp)}`.padEnd(20) + `${OSPF_DISTANCE}      00:00:12`);
     lines.push(ospf.distance !== undefined ? `  Distance: (default is ${OSPF_DISTANCE}), intra-area ${ospf.distance} inter-area ${ospf.distance} external ${ospf.distance}` : `  Distance: (default is ${OSPF_DISTANCE})`);
@@ -350,6 +369,7 @@ export function dynConfigLines(device: BDevice): string[] {
     for (const item of ospf.networks) lines.push(` network ${item.network} ${item.wildcard} area ${item.area}`);
     if (ospf.passiveDefault) lines.push(" passive-interface default");
     for (const port of ospf.passiveDefault ? ospf.active ?? [] : ospf.passive) lines.push(ospf.passiveDefault ? ` no passive-interface ${port}` : ` passive-interface ${port}`);
+    lines.push(...redistributeLines(ospf.redistribute, "ospf"));
     if (ospf.distance !== undefined) lines.push(` distance ${ospf.distance}`);
     lines.push("!");
   }

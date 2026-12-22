@@ -5,15 +5,16 @@ import { advertFor, formatIp6, isLinkLocal6, ifaceAddresses6, linkLocalOf, parse
 import type { Ping6Result } from "./ipv6";
 import { showBgpNeighbour, showBgpPrefix, showBgpSummary, showBgpTable, showPrefixLists, showRouteMaps } from "./bgp";
 import { showEigrpNeighbours, showEigrpTopology } from "./eigrp";
-import { dynConfigLines, showOspfInterface, showOspfInterfaceBrief, showOspfNeighbour, showProtocols, showRipDatabase, routeLines, validWildcard } from "./dynroute";
+import { dynamicRoutes, dynConfigLines, showOspfInterface, showOspfInterfaceBrief, showOspfNeighbour, showProtocols, showRipDatabase, routeLines, validWildcard } from "./dynroute";
 import { runAppCommand } from "./apps";
+import { eigrpMetricFromValues } from "./redist";
 import { globalSecurityLines, normaliseMac, portSecurityLines, refreshSecurity, releaseLease, renewLease, secOf, securityLogLines, showArpAcl, showArpInspection, showMacAddressTable, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface, showSnooping, showSnoopingBinding, showStormControl, windowsMac } from "./security";
 import { addressed, linkUp, nativeOf, operatingMode, pingResult, probe, send } from "./sim";
 import { ALL_VLANS, formatVlanList, parseVlanList } from "./vlanlist";
 import { DEFAULT_PRIORITY, inStorm, isErrDisabled, logLines, macOf, showInconsistentPorts, showSpanningTree, showSpanningTreeSummary, showSpanningTreeVlan, stpAnalysis, vlansOf } from "./stp";
 import { WELL_KNOWN, formatRule, parseRule } from "./firewall";
 import type { Outcome, PingResult } from "./sim";
-import type { BDevice, BgpNeighbour, BuilderState, CommandResult, Iface, PrefixEntry, ProbeResult, RouteMapEntry } from "./types";
+import type { BDevice, BgpNeighbour, Redistribute, BuilderState, CommandResult, Iface, PrefixEntry, ProbeResult, RouteMapEntry } from "./types";
 
 function replaceDevice(state: BuilderState, device: BDevice): BuilderState {
   return { ...state, devices: state.devices.map((item) => (item.id === device.id ? device : item)) };
@@ -501,12 +502,13 @@ function showRouteFor(device: BDevice, state: BuilderState, target: string) {
   const table = showIpRoute(device, state).split("\n");
   const ip = parseIp(target)!;
   const best = table
-    .map((line) => /^(?:C|S\*?|O|R)\s+(\d+\.\d+\.\d+\.\d+)\/(\d+)/.exec(line.trim().length ? line : ""))
+    .map((line) => /^(?:C|S\*?|O(?: E[12])?|R|D(?: EX)?)\s+(\d+\.\d+\.\d+\.\d+)\/(\d+)/.exec(line.trim().length ? line : ""))
     .filter((match): match is RegExpExecArray => !!match && networkOf(ip, Number(match[2])) === networkOf(parseIp(match[1])!, Number(match[2])))
     .sort((x, y) => Number(y[2]) - Number(x[2]))[0];
   if (!best) return "% Network not in table\n";
   const line = table.find((item) => item.includes(`${best[1]}/${best[2]}`))!;
-  return `Routing entry for ${best[1]}/${best[2]}\n  Known via "${line.startsWith("C") ? "connected" : line.startsWith("S") ? "static" : "dynamic"}"\n${line}\n`;
+  const tagged = dynamicRoutes(state, device.id).find((route) => route.external && route.tag && formatIp(route.network) === best[1] && route.prefix === Number(best[2]));
+  return `Routing entry for ${best[1]}/${best[2]}\n  Known via "${line.startsWith("C") ? "connected" : line.startsWith("S") ? "static" : line.startsWith("O") ? "ospf" : line.startsWith("D") ? "eigrp" : "dynamic"}"\n${line}\n${tagged ? `  Route tag ${tagged.tag}\n` : ""}`;
 }
 
 const upper = (ip: bigint) => formatIp6(ip).toUpperCase();
@@ -742,6 +744,67 @@ function setAllowed(state: BuilderState, device: BDevice, change: (now: number[]
   return ok(state, next);
 }
 
+// ---------------------------------------------------------------- redistribution between OSPF and EIGRP
+
+type RedistOption = "subnets" | "metric" | "metric-type" | "tag" | "route-map";
+const OPTION_WORDS: Record<RedistOption, string[]> = { subnets: ["subnets"], metric: ["metric", "<big>"], "metric-type": ["metric-type", "<n>"], tag: ["tag", "<big>"], "route-map": ["route-map", "<name>"] };
+const EIGRP_METRIC_WORDS = ["metric", "<big>", "<big>", "<big>", "<big>", "<big>"];
+
+/** Every ordering of every subset of `items`: `redistribute` options can be typed in any order. */
+function orderings<T>(items: T[]): T[][] {
+  const out: T[][] = [[]];
+  for (const item of items) for (const done of [...out]) for (let at = 0; at <= done.length; at++) out.push([...done.slice(0, at), item, ...done.slice(at)]);
+  return out;
+}
+
+function runRedistribute(state: BuilderState, device: BDevice, into: "ospf" | "eigrp", source: "ospf" | "eigrp", id: number, options: RedistOption[], args: string[]): CommandResult {
+  const cfg = into === "ospf" ? device.dyn?.ospf : device.dyn?.eigrp;
+  if (device.session.iface !== into || !cfg || source === into || id < 1 || id > 65535) return fail(state, BAD);
+  const next: Redistribute = { source, id };
+  const rest = [...args];
+  for (const option of options) {
+    if (option === "subnets") next.subnets = true;
+    else if (option === "metric" && into === "eigrp") {
+      const values = rest.splice(0, 5).map(Number);
+      const value = eigrpMetricFromValues(values);
+      if (value === null) return fail(state, BAD);
+      next.metric = value;
+      next.metricText = values.join(" ");
+    } else if (option === "metric") {
+      const value = Number(rest.shift());
+      if (value < 1 || value > 16777214) return fail(state, BAD);
+      next.metric = value;
+    } else if (option === "metric-type") {
+      const value = Number(rest.shift());
+      if (value !== 1 && value !== 2) return fail(state, BAD);
+      next.type1 = value === 1;
+    } else if (option === "tag") next.tag = Number(rest.shift());
+    else next.routeMap = rest.shift();
+  }
+  const others = (cfg.redistribute ?? []).filter((item) => !(item.source === source && item.id === id));
+  const updated = { ...cfg, redistribute: [...others, next] };
+  return ok(state, { ...device, dyn: { ...device.dyn, [into]: updated } });
+}
+
+function redistributePatterns(): Pattern[] {
+  const out: Pattern[] = [];
+  const make = (into: "ospf" | "eigrp", source: "ospf" | "eigrp") => {
+    const choices = into === "ospf" ? (["subnets", "metric", "metric-type", "tag", "route-map"] as RedistOption[]) : (["metric", "tag", "route-map"] as RedistOption[]);
+    for (const options of orderings(choices)) {
+      const words = options.flatMap((option) => (into === "eigrp" && option === "metric" ? EIGRP_METRIC_WORDS : OPTION_WORDS[option]));
+      out.push({ words: ["redistribute", source, "<n>", ...words], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => runRedistribute(s, d, into, source, Number(a[0]), options, a.slice(1)) });
+    }
+    out.push({ words: ["no", "redistribute", source, "<n>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+      const cfg = into === "ospf" ? d.dyn?.ospf : d.dyn?.eigrp;
+      if (d.session.iface !== into || !cfg) return fail(s, BAD);
+      return ok(s, { ...d, dyn: { ...d.dyn, [into]: { ...cfg, redistribute: (cfg.redistribute ?? []).filter((item) => !(item.source === source && item.id === Number(a[0]))) } } });
+    } });
+  };
+  make("ospf", "eigrp");
+  make("eigrp", "ospf");
+  return out;
+}
+
 // ---------------------------------------------------------------- BGP, prefix lists and route maps
 
 const GLOBAL_CFG: Mode[] = ["config", "config-if", "config-router", "config-route-map"];
@@ -969,6 +1032,22 @@ const patterns: Pattern[] = [
     const ospf = d.dyn?.ospf;
     if (d.session.iface !== "ospf" || !ospf) return fail(s, "% Invalid input detected at '^' marker.\n");
     return ok(s, { ...d, dyn: { ...d.dyn, ospf: { ...ospf, distance: undefined } } });
+  } },
+  ...redistributePatterns(),
+  { words: ["match", "tag", "<big>"], modes: ["config-route-map"], kinds: ["l3"], run: (s, d, a) => changeMapEntry(s, d, (entry) => ({ ...entry, matchTag: Number(a[0]) })) },
+  { words: ["set", "tag", "<big>"], modes: ["config-route-map"], kinds: ["l3"], run: (s, d, a) => changeMapEntry(s, d, (entry) => ({ ...entry, setTag: Number(a[0]) })) },
+  { words: ["no", "match", "tag"], modes: ["config-route-map"], kinds: ["l3"], run: (s, d) => changeMapEntry(s, d, (entry) => ({ ...entry, matchTag: undefined })) },
+  { words: ["no", "set", "tag"], modes: ["config-route-map"], kinds: ["l3"], run: (s, d) => changeMapEntry(s, d, (entry) => ({ ...entry, setTag: undefined })) },
+  { words: ["default-metric", "<big>", "<big>", "<big>", "<big>", "<big>"], modes: ["config-router"], kinds: ["l3"], run: (s, d, a) => {
+    const eigrp = d.dyn?.eigrp;
+    const value = eigrpMetricFromValues(a.map(Number));
+    if (d.session.iface !== "eigrp" || !eigrp || value === null) return fail(s, BAD);
+    return ok(s, { ...d, dyn: { ...d.dyn, eigrp: { ...eigrp, defaultMetric: { value, text: a.join(" ") } } } });
+  } },
+  { words: ["no", "default-metric"], modes: ["config-router"], kinds: ["l3"], run: (s, d) => {
+    const eigrp = d.dyn?.eigrp;
+    if (d.session.iface !== "eigrp" || !eigrp) return fail(s, BAD);
+    return ok(s, { ...d, dyn: { ...d.dyn, eigrp: { ...eigrp, defaultMetric: undefined } } });
   } },
   { words: ["show", "ip", "eigrp", "neighbors"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showEigrpNeighbours(s, d), code: 0 }) },
   { words: ["show", "ip", "eigrp", "neighbors", "detail"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showEigrpNeighbours(s, d, true), code: 0 }) },
