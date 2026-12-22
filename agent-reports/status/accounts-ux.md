@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-22T19:36:24Z
-updated: 2026-12-22T19:42:19Z
-finished: 2026-12-22T19:42:19Z
-task: Walked sign-up and dashboard journey on phone and desktop
+# [accounts-ux] working
+started: 2026-12-22T20:36:09Z
+updated: 2026-12-22T20:36:09Z
+task: Read Supabase advisors and fix warnings
 
-- 2026-12-22T19:42:19Z Opened PR #1466 (dashboard empty Continue card copy)
+- 2026-12-22T20:36:09Z Started; PR #1466 open
