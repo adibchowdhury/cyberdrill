@@ -218,3 +218,15 @@ finished: 2026-12-22T19:56:12Z
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy so the live site can be checked.
+
+# [site-health] 2026-12-22 nothing to do
+health: amber - main is green (CI passed, Vercel success), but the live site could not be checked: hacklynx.com is blocked by this environment's network policy (5 GETs refused with 403 by the proxy)
+started: 2026-12-22T20:56:00Z
+finished: 2026-12-22T20:58:32Z
+- main CI and deployment status: green. No open [site-health] pull requests and no review feedback.
+- npm audit: 0 vulnerabilities. Dependabot alerts: 0 open. Code scanning and secret scanning alerts could not be read with this access.
+- All 198 {{visual:<id>}} ids in lessons exist in the registry. app/sitemap.ts lists only existing public pages. Build passes with no warnings.
+- Dependency updates are Mondays only; today is Tuesday.
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so Zara can check the live site (status codes, certificate, security headers), or tell me the check is not wanted.
