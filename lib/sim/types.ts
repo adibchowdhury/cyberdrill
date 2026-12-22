@@ -812,6 +812,17 @@ export type ForestDomain = {
 };
 export type ForestState = { nicEnabled: boolean; backups: ForestBackup[]; domains: ForestDomain[] };
 
+// Microsoft Configuration Manager on the site server: discovered devices, collections (membership is a snapshot that
+// refreshes on update), applications, deployments, configuration items and baselines. Only machines with state.cm use it.
+export type CmDevice = { name: string; resourceId: number; os: string; client: boolean; lastActive: string };
+export type CmRule = { kind: "query" | "direct" | "include" | "exclude"; name: string; value: string };
+export type CmCollection = { name: string; id: string; limiting: string; refresh: string; rules: CmRule[]; members: string[] };
+export type CmApp = { name: string; publisher: string; version: string; deploymentTypes: { name: string; content: string; detection: string }[]; distributedTo: string[] };
+export type CmDeployment = { app: string; collection: string; purpose: string; contentReady: boolean; sequence: number };
+export type CmItem = { name: string; script: string; expected: string };
+export type CmBaseline = { name: string; items: string[]; deployments: { collection: string; remediate: boolean }[] };
+export type CmState = { siteCode: string; nextCollection: number; devices: CmDevice[]; collections: CmCollection[]; apps: CmApp[]; deployments: CmDeployment[]; items: CmItem[]; baselines: CmBaseline[] };
+
 export type HyperVSwitch = { name: string; type: "External" | "Internal" | "Private"; netAdapter: string | null; allowManagementOS: boolean };
 export type HyperVCheckpoint = { name: string; created: string };
 export type HyperVMachine = {
@@ -1042,6 +1053,7 @@ export type MachineState = {
   iscsi?: IscsiState;
   backup?: BackupState;
   forest?: ForestState;
+  cm?: CmState;
   iis?: IisState;
 
   deploy?: DeployState;
