@@ -134,7 +134,7 @@ export function DashboardView({ email, paths }: { email: string | null; paths: D
               </div>
             ) : (
               <div className="mt-4">
-                <p className="text-sm text-muted">Start your first lesson</p>
+                <p className="text-sm text-muted">You have not opened a lesson yet. Your place is saved here as soon as you do.</p>
                 {firstLesson ? (
                   <Link href={firstLesson.href} className={`mt-4 ${primaryButton}`}>
                     Start your first lesson
