@@ -5,3 +5,11 @@ started: see status
 finished: 2026-12-22T05:38:29Z
 - Agents switch on. No open agent PR touches legal files; no reviews needed.
 - Took request 2026-12-21-legal-counsel-cloud-portal (PR #1323, merged): audited cloud portal wording, product names and footer on main. No problems; marked done.
+
+## Run 2026-12-22T07:38:27Z (privacy audit)
+started: 2026-12-22T07:38:27Z
+finished: 2026-12-22T07:38:46Z
+- No open legal-relevant PRs to review (none of the 28 open PRs touch terms, privacy, pricing, sign-up, auth, home content or migrations); no open requests addressed to legal-counsel; all legal backlog items ticked.
+- Audited the Privacy page against the code: Vercel Analytics (layout), Supabase sign-in cookies, localStorage/IndexedDB simulator saves, Resend email, Stripe. The page matches. Only other third-party call is a weather API in the unlinked /hq page (owner's, out of scope).
+- No change needed. Not a licensed attorney; a lawyer should still review the Privacy page and Terms before launch.
+- Project pilot: no project work done, per conventions.
