@@ -252,3 +252,13 @@ finished: 2026-12-22T22:56:28Z
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy so live-site checks can run (also asked on earlier runs).
+
+# [site-health] 2026-12-22 did work
+health: amber - main CI green and no vulnerabilities, but the live site could not be checked (5 GETs refused by the proxy with 403, no response data)
+started: 2026-12-22T23:56:01Z
+finished: 2026-12-22T23:56:26Z
+- main (commit 8626792): CI green, Vercel status success.
+- npm audit: 0 vulnerabilities. Dependabot: 0 open alerts. Code scanning and secret scanning alerts are not readable with this access.
+- Checked all 198 lesson {{visual:id}} references against the registry: all exist (packetization is registered, just unquoted). Redirect destinations in next.config.ts look valid.
+- No pull request: nothing to fix. Not Monday, so no dependency update.
+- An open mail already asks the owner to allow hacklynx.com for this environment, so I sent no new one.
