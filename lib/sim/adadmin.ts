@@ -460,6 +460,7 @@ function runOne(state: MachineState, statement: string): AdResult & { items?: It
       if (prepared.secure === null) return fail(missingParam(label, "NewPassword").replace("System.String", "System.Security.SecureString"));
       if (!strongPassword(prepared.secure)) return fail(`${label} : The password does not meet the length, complexity, or history requirement of the domain.`);
       user.mustChangePassword = prepared.flags.changepasswordatlogon === true ? true : user.mustChangePassword;
+      user.passwordResets = (user.passwordResets ?? 0) + 1;
     } else {
       const department = takeOne(parsed, ["department"]);
       const title = takeOne(parsed, ["title"]);

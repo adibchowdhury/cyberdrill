@@ -1,3 +1,4 @@
+import { triageALateralMovementAlert } from "./triage-a-lateral-movement-alert";
 import { closeACertificateTemplateHole } from "./close-a-certificate-template-hole";
 import { secureAccountsAfterAnAudit } from "./secure-accounts-after-an-audit";
 import { addABranchOfficeDomainController } from "./add-a-branch-office-domain-controller";
@@ -102,6 +103,7 @@ const projects: SimProject[] = [
   lockDownServerNetworkAccess,
   hardenAServerToABaseline,
   closeACertificateTemplateHole,
+  triageALateralMovementAlert,
   secureAccountsAfterAnAudit,
 ];
 
