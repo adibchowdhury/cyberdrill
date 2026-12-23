@@ -101,15 +101,15 @@ The software comes in a package called `multipath-tools` on Ubuntu and `device-m
 
 `multipath -ll` lists each multipath device with its paths and their states. A healthy path is reported as `active ready`. A broken one shows as `failed faulty`. The listing also shows how many paths there are and which group is in use, so after setting up multipath you should confirm that you see all the paths you expect.
 
-The **path group policy** decides how the paths are used. `failover` uses one path at a time and switches to another only when the first fails. `multibus` puts every path in one group and spreads the I/O across all of them to use the combined bandwidth. Which is right depends on the array, since some arrays only support certain policies, so follow the vendor's guidance for your model.
+The **path group policy** decides how the paths are used. `failover`, the default, puts each path in its own group, so one path is used at a time and the next takes over only when the first fails. `multibus` puts every path in one group and spreads the I/O across all of them to use the combined bandwidth. Which is right depends on the array, since some arrays only support certain policies, so follow the vendor's guidance for your model.
 
 ### What happens when every path is lost
 
-Sometimes all the paths fail together, for example when the array itself goes down. The setting `no_path_retry` controls what multipath then does with the I/O. Set to a number, it retries that many times and then fails the I/O. Set to `queue`, it holds the requests and waits, however long it takes. Queueing protects data from errors, but processes using the disk will freeze in the uninterruptible state described in lesson 5. Pick the behaviour deliberately, knowing what each costs. A database server often prefers a clean failure it can react to; a batch job that can simply wait out a short outage may prefer to queue. The right answer is a decision for the application owner, not a default to accept without thought.
+Sometimes all the paths fail together, for example when the array itself goes down. The setting `no_path_retry` controls what multipath then does with the I/O. Set to a number, multipath keeps queueing the I/O for that many retries (each one a polling interval of `multipathd`) and then stops queueing, so the I/O fails. Set to `fail`, which is the default, it fails the I/O at once. Set to `queue`, it holds the requests and waits, however long it takes. Queueing protects data from errors, but processes using the disk will freeze in the uninterruptible state described in lesson 5. Pick the behaviour deliberately, knowing what each costs. A database server often prefers a clean failure it can react to; a batch job that can simply wait out a short outage may prefer to queue. The right answer is a decision for the application owner, not a default to accept without thought.
 
 ### Keeping local disks out of the way
 
-Multipath should handle the LUNs and nothing else. Local disks, such as the system disk, have a single path and no need for it. Listing them in a `blacklist` section of `/etc/multipath.conf` makes multipath ignore them. The `find_multipaths` setting also helps, because it only creates a multipath device when it finds more than one path to the same WWID. The reason to be tidy is that a local disk wrongly claimed by multipath turns into a `/dev/mapper` device, which can confuse the boot process and any tool that expected the plain device name. After editing the configuration, ask `multipathd` to reload it, and run `multipath -ll` again to confirm that only the intended LUNs are listed.
+Multipath should handle the LUNs and nothing else. Local disks, such as the system disk, have a single path and no need for it. Listing them in a `blacklist` section of `/etc/multipath.conf` makes multipath ignore them. The `find_multipaths` setting also helps. Its default, `strict`, creates a multipath device only for a LUN that multipath has set up before. With `find_multipaths yes`, a new device also becomes a multipath device once at least two paths with the same WWID have been found, so a local single-path disk is left alone. The reason to be tidy is that a local disk wrongly claimed by multipath turns into a `/dev/mapper` device, which can confuse the boot process and any tool that expected the plain device name. After editing the configuration, ask `multipathd` to reload it, and run `multipath -ll` again to confirm that only the intended LUNs are listed.
 
 ### In practice
 
@@ -152,7 +152,7 @@ sudo journalctl -u multipathd -n 20
 - The daemon is `multipathd` and the configuration is `/etc/multipath.conf`.
 - `multipath -ll` shows paths as `active ready` or `failed faulty`.
 - `failover` uses one path at a time; `multibus` spreads I/O across all; the array decides which is right.
-- `no_path_retry queue` protects data but can freeze applications when every path is gone.
+- `no_path_retry queue` protects data but can freeze applications when every path is gone; the default, `fail`, does not queue.
 - Blacklist local disks, and test failover before you need it.
 
 ### Key terms
@@ -171,7 +171,7 @@ iSCSI gives a server a raw disk. Often, though, several servers need to share th
 
 An NFS server publishes a directory, called an **export**, listed in `/etc/exports`. A client mounts it with the ordinary `mount` command, and from then on `/mnt/data` on the client looks like any other directory, except that every read and write travels to the server. Unlike iSCSI, the server owns the filesystem, so many clients can use it at once without corrupting it.
 
-The older NFSv3 needs several helper services and several ports, including `rpcbind`, which tells clients which port each service is using, and that makes firewalls awkward. NFSv4 uses a single TCP port, 2049, so the firewall rule is one line. You pick a version with the `vers=4.2` option, or `nfsvers=4`, and `mount -t nfs4` also forces version 4. When you change `/etc/exports` on the server, run `exportfs -ra` to make it re-read the file; without that, nothing changes.
+The older NFSv3 needs several helper services and several ports, including `rpcbind`, which tells clients which port each service is using, and that makes firewalls awkward. NFSv4 uses a single TCP port, 2049, so the firewall rule is one line. You pick a version with the `vers=4.2` option, or `nfsvers=4`, on an ordinary `nfs` mount. The older `nfs4` filesystem type, as in `mount -t nfs4`, still forces version 4, but the manual calls it an old syntax, so prefer the `vers=` option in new work. When you change `/etc/exports` on the server, run `exportfs -ra` to make it re-read the file; without that, nothing changes.
 
 ### Hard and soft mounts: what happens when the server vanishes
 
