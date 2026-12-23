@@ -171,3 +171,11 @@ finished: 2026-12-23T21:07:39Z
 - Fact checks against official documentation (Cisco, RFCs), each its own pull request: N-T19 Spanning Tree Protocol #1992 (path cost method, root primary, RSTP sync and topology change wording corrected), N-T24 Dynamic Routing Concepts #1993 (unconfirmed Juniper preference number removed), N-T27 EIGRP and IS-IS Awareness #1995 (eigrp stub receive-only cannot be combined).
 - Documentation box left open on each; what could not be confirmed is listed in the pull request and in docs/agents/fact-checks/.
 - test:lessons for the module, test:diagrams, lint and build passed for each.
+
+# [site-health] 2026-12-23 did work
+started: 2026-12-23T21:56:50Z
+finished: 2026-12-23T22:02:05Z
+- health: green. Homepage, /path and /pricing returned 200; latest CI on main succeeded
+- Rewrite: every Network module is on main; the remaining unwritten modules (cloud, windows) already have open pull requests, so I moved to fact checks
+- Opened https://github.com/adibchowdhury/cyberdrill/pull/2022 (N-T28 facts: next-hop wording, unverified Junos claims removed)
+- N-T31 not started in the PR; N-T31 and N-T34 are next
