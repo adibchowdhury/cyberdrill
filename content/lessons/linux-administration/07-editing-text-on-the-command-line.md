@@ -116,7 +116,7 @@ A full session therefore looks like this: open the file, type your change, press
 
 ### Searching, cutting and moving around
 
-Large configuration files can run to hundreds of lines, so scrolling is slow. Press `Ctrl+W`, which is called Where Is, type a word and press Enter, and the cursor jumps to the next match. Press `Alt+W` to repeat the search.
+Large configuration files can run to hundreds of lines, so scrolling is slow. Press `Ctrl+W`, which is called Where Is, type a word and press Enter, and the cursor jumps to the next match. Press `Alt+W` to jump to the next match. In nano 8.0 and newer, `Ctrl+F` also starts a search and `Alt+F` finds the next match, so if a shortcut here does nothing on your machine, check `Ctrl+G` or the help bar for your version.
 
 To delete or move a whole line, press `Ctrl+K`, which cuts the line where the cursor is. The cut line is held in a temporary place, and `Ctrl+U` pastes it at the cursor. Cut a line, move the cursor, paste, and you have moved the line. Cut without pasting and the line is deleted. If you make a mistake, `Alt+U` undoes the last change and `Alt+E` redoes it.
 
@@ -156,7 +156,7 @@ At the end of the file, type `10.0.0.25 intranet`, save with `Ctrl+O` and Enter,
 ### Common mistakes
 
 - Pressing `Ctrl+X` and answering `N` out of habit, losing the whole session's changes.
-- Typing `Ctrl+S` or `Ctrl+Z` as in a desktop editor. In a terminal `Ctrl+Z` suspends the program and sends it to the background; run `fg` to bring it back.
+- Expecting desktop shortcuts. In nano, `Ctrl+Z` does not undo (use `Alt+U`), and `Ctrl+S` is not a save key in every setup, so rely on `Ctrl+O`. Nano can be suspended to the background with `Ctrl+T` then `Ctrl+Z`; run `fg` to bring it back.
 - Forgetting `sudo`, then seeing a read-only warning, or being unable to save the file.
 - Letting nano break a long line in two in a file where each setting must be on one line. Use `-w`.
 
@@ -203,7 +203,7 @@ For larger moves, `w` jumps forward one word and `b` back one word. `0` moves to
 
 ### Changing text
 
-From normal mode, `x` deletes the character under the cursor and `dd` deletes the whole line. `yy` copies ("yanks") the line, and `p` pastes it below the cursor. A deleted line is also placed in vim's register, so `dd` followed by `p` moves a line. To change a value, you often move to it, delete with `x` or `dd`, and enter insert mode with `i` or `o` to type the new text. A small example makes the rhythm clear. To change `Port 22` to `Port 2222`, move onto the last character with `$`, press `a` to append, type `222`, and press `Esc`. Each step is a separate mode switch, and with practice the whole thing takes a second.
+From normal mode, `x` deletes the character under the cursor and `dd` deletes the whole line. `yy` copies ("yanks") the line, and `p` pastes it below the cursor. A deleted line is also placed in vim's register, so `dd` followed by `p` moves a line. To change a value, you often move to it, delete with `x` or `dd`, and enter insert mode with `i` or `o` to type the new text. A small example makes the rhythm clear. To change `Port 22` to `Port 2222`, move onto the last character with `$`, press `a` to append, type `22`, and press `Esc`. Each step is a separate mode switch, and with practice the whole thing takes a second.
 
 ### Saving and quitting
 
@@ -364,7 +364,7 @@ You need root rights to change `/etc/ssh/sshd_config`. The obvious way is `sudo 
 
 `sudoedit` is the safer route. You run `sudoedit /etc/ssh/sshd_config`, which is the same as `sudo -e`. It copies the file to a temporary location, opens that copy in your editor running as your own ordinary user, and when you save and quit, it copies the result back over the original as root. The editor never runs with root rights. It chooses the editor from the `SUDO_EDITOR` variable, then `VISUAL`, then `EDITOR`, so if it opens an editor you dislike, set one of these.
 
-Some files have an editor made specifically for them, and you should always use it. `visudo` edits the sudo rules, locks the file so two people cannot change it at once, and refuses to save a file with a syntax error that would break `sudo` for everyone. `crontab -e` edits your scheduled jobs and checks them when you save.
+Some files have an editor made specifically for them, and you should always use it. `visudo` edits the sudo rules, locks the file so two people cannot change it at once, and refuses to save a file with a syntax error that would break `sudo` for everyone. `crontab -e` edits your scheduled jobs and installs the new version when you leave the editor.
 
 ### Check the change before you apply it
 
@@ -414,7 +414,7 @@ sudo cp -a /etc/myapp/app.conf.bak-2026-12-15 /etc/myapp/app.conf
 
 - Back up first with `cp -a` and a dated name.
 - `sudoedit` edits a root-owned file with your own editor on a temporary copy, so the editor never runs as root.
-- Use `visudo` for sudoers and `crontab -e` for cron, because they check what you save.
+- Use `visudo` for sudoers, because it checks the syntax before it saves, and `crontab -e` for cron, because it installs your change for you.
 - Test with the service's syntax check, such as `sshd -t`, before you reload.
 - Review the change with `diff -u`, and keep a second SSH session open until the new setting is proven.
 
