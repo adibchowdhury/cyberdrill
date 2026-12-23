@@ -39,7 +39,7 @@ That sounds like a poor design until you see what it saves. UDP has far lower ov
 
 To choose between them, ask what hurts more: waiting or missing data. A file with a gap in it is corrupt, so waiting is better and TCP is right. A voice call with a gap is a small click, while waiting is a long silence, so UDP is right. There is also a cost to reliability. TCP keeps state for every connection, such as the numbers, the timers and the unacknowledged data, on both ends and in any firewall that tracks connections. UDP keeps nothing between messages. Finally, TCP always joins exactly two endpoints, so it cannot do a broadcast or a multicast, which is why DHCP discovery from module 5 has to use UDP.
 
-Some programs take the middle road and build their own reliability on top of UDP, choosing exactly the checks they need. **QUIC**, the protocol that carries HTTP/3, does this, on UDP port 443.
+Some programs take the middle road and build their own reliability on top of UDP, choosing exactly the checks they need. **QUIC**, the protocol that carries HTTP/3, does this. A web server normally offers HTTP/3 on UDP port 443, although the standard lets a server use any UDP port and announce it to clients.
 
 ### In practice
 
@@ -176,7 +176,7 @@ TCP numbers every byte it sends, and an acknowledgment gives the number of the n
 
 ### Retries and why timeouts are slow
 
-When no SYN-ACK comes back, the client does not give up at once, because a single packet could simply have been lost. It sends the SYN again after a short delay, and then again after longer ones. The exact number of tries depends on the system, but the total wait before an error is reported runs from tens of seconds to a couple of minutes. This explains why a test against a blocked port seems to hang, while a test against a closed port fails immediately, because a reset comes back at once.
+When no SYN-ACK comes back, the client does not give up at once, because a single packet could simply have been lost. It sends the SYN again after a short delay, and then again after longer ones. The number of tries depends on the system. A Linux host retries the SYN six times by default, and the Linux kernel documentation puts the final timeout at about 127 seconds. Other systems differ, but the total wait before an error is reported runs from tens of seconds to a couple of minutes. This explains why a test against a blocked port seems to hang, while a test against a closed port fails immediately, because a reset comes back at once.
 
 The same state is also a weakness. A server that has answered a SYN holds a small record of the half-open connection while it waits for the final ACK. In a SYN flood, an attacker sends a great many SYN segments and never completes them, to use up that memory. Modern systems defend against it with techniques such as SYN cookies, which let the server avoid keeping records until the ACK arrives.
 
@@ -319,7 +319,7 @@ Standard numbers exist so that a client knows where to find a service without as
 
 ### Web and name services
 
-**HTTP** uses TCP 80 and **HTTPS**, which is HTTP protected by TLS encryption, uses TCP 443. HTTP/3 also uses UDP 443. **DNS** uses 53 for both UDP and TCP, as lesson 1 explained. **DHCP** uses UDP 67 on the server and UDP 68 on the client, and **NTP**, which keeps clocks in step, uses UDP 123. Any device that lets users surf, resolve names or get an address uses these four services, so they are among the first things to allow in any new network.
+**HTTP** uses TCP 80 and **HTTPS**, which is HTTP protected by TLS encryption, uses TCP 443. HTTP/3 normally uses UDP 443 as well. **DNS** uses 53 for both UDP and TCP, as lesson 1 explained. **DHCP** uses UDP 67 on the server and UDP 68 on the client, and **NTP**, which keeps clocks in step, uses UDP 123. Any device that lets users surf, resolve names or get an address uses these four services, so they are among the first things to allow in any new network.
 
 ### Remote access and management
 
