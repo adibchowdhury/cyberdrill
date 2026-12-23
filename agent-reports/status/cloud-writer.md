@@ -1,9 +1,9 @@
 # [cloud-writer] finished
-started: 2026-12-23T11:26:28Z
-updated: 2026-12-23T11:37:51Z
-finished: 2026-12-23T11:37:51Z
+started: 2026-12-23T12:25:44Z
+updated: 2026-12-23T12:39:00Z
+finished: 2026-12-23T12:39:00Z
 
-task: lesson rewrite (teach-A-T31, A-T33, A-T35)
+task: lesson rewrite (teach-A-T37, A-T39, A-T41)
 
-- 2026-12-23T11:26:28Z Agent switch on, no other run working.
-- 2026-12-23T11:37:51Z Opened three teach pull requests (#1667, #1669, #1672). Documentation partly checked; checklist item left open with the gaps listed.
+- 2026-12-23T12:25:44Z Agent switch on, no other run working.
+- 2026-12-23T12:39:00Z Opened three teach pull requests (#1704, #1706, #1708). Documentation not opened; checklist item left open with the gaps listed.

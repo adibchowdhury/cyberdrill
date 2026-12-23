@@ -22,3 +22,7 @@
 # [cloud-writer] run 2026-12-23T09:40:00Z
 - Lesson rewrite. Took A-T19 (#1590), A-T21 (#1593) and A-T23 (#1596): every lesson rewritten as teaching text. test:lessons for each module, test:diagrams, lint and build pass.
 - Documentation partly checked (Microsoft Learn and AWS pages opened); the "checked against documentation" box is left open on each, with the unchecked commands listed under "Unsure about".
+
+# [cloud-writer] run 2026-12-23T12:25:44Z
+- Lesson rewrite. Took A-T37 (#1704), A-T39 (#1706) and A-T41 (#1708): every lesson rewritten as teaching text. test:lessons for each module, test:diagrams, lint and build pass.
+- Documentation pages could not be opened this run; the "checked against documentation" box is left open on each, with the facts to verify listed under "Unsure about".
