@@ -48,3 +48,9 @@ started: 2026-12-23T13:42:50Z
 finished: 2026-12-23T13:58:30Z
 - Lesson rewrite: C-T65 Backup, Resilience and Recovery Security (PR #1755), C-T68 Cloud Incident Response and Forensics (PR #1758), C-T71 Memory Forensics (PR #1760). test:lessons for each module, test:diagrams, lint and build pass.
 - Corrected the Azure Activity log retention (90 days, not "short") and the AWS session revocation scope in C-T68. Documentation box left open on all three: the PR descriptions list what was not opened (restic restore, Volatility options, acquisition tools, some AWS EC2/IAM commands).
+
+# [cyber-sim] 2026-12-23 did work
+started: 2026-12-23T17:42:00Z
+finished: 2026-12-23T17:56:06Z
+- Lesson rewrite: Cybersecurity list is done on main, so took unclaimed modules from other paths. A-T76 (PR #1903), W-T91 (PR #1906, corrected sfc/DISM order), L-T66 (PR #1909, EndpointSlices replace deprecated Endpoints). test:lessons, test:diagrams, lint and build pass.
+- Documentation box left open on W-T91 and L-T66; the unchecked items are listed in each description.
