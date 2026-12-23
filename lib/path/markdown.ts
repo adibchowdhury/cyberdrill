@@ -13,10 +13,43 @@ export type Block =
   | { type: "paragraph"; inlines: Inline[] }
   | { type: "list"; ordered: boolean; items: ListItem[] }
   | { type: "code"; value: string }
+  | { type: "table"; head: Inline[][]; rows: Inline[][][] }
   /** An interactive diagram, written `{{visual:<id>}}` on a line of its own. */
   | { type: "visual"; id: string };
 
 const VISUAL_LINE = /^\s*\{\{visual:([a-z0-9-]+)\}\}\s*$/;
+
+/** A table row, written `| a | b |`. */
+const TABLE_ROW = /^\s*\|.*\|\s*$/;
+const TABLE_DIVIDER = /^\s*\|(\s*:?-{3,}:?\s*\|)+\s*$/;
+
+function startsTable(lines: string[], index: number) {
+  return TABLE_ROW.test(lines[index]) && index + 1 < lines.length && TABLE_DIVIDER.test(lines[index + 1]);
+}
+
+/** Splits on the bars between cells; a bar inside `code` or written `\|` stays in its cell. */
+function tableCells(line: string): Inline[][] {
+  const row = line.trim().slice(1, -1);
+  const cells: string[] = [];
+  let cell = "";
+  let inCode = false;
+  for (let index = 0; index < row.length; index += 1) {
+    if (row[index] === "\\" && row[index + 1] === "|") {
+      cell += "|";
+      index += 1;
+      continue;
+    }
+    if (row[index] === "`") inCode = !inCode;
+    if (row[index] === "|" && !inCode) {
+      cells.push(cell);
+      cell = "";
+      continue;
+    }
+    cell += row[index];
+  }
+  cells.push(cell);
+  return cells.map((value) => parseInline(value.trim()));
+}
 
 function parseInline(input: string): Inline[] {
   const nodes: Inline[] = [];
@@ -141,6 +174,17 @@ export function parseMarkdown(source: string): Block[] {
       index += 1;
       continue;
     }
+    if (startsTable(lines, index)) {
+      const head = tableCells(line);
+      const rows: Inline[][][] = [];
+      index += 2;
+      while (index < lines.length && TABLE_ROW.test(lines[index])) {
+        rows.push(tableCells(lines[index]));
+        index += 1;
+      }
+      blocks.push({ type: "table", head, rows });
+      continue;
+    }
     if (listMarker(line)) {
       const parsed = parseList(lines, index, listMarker(line)?.indent ?? 0);
       blocks.push(parsed.block);
@@ -150,7 +194,7 @@ export function parseMarkdown(source: string): Block[] {
     const paragraph: string[] = [];
     while (index < lines.length) {
       const current = lines[index];
-      if (current.trim().length === 0 || current.startsWith("```") || /^###\s+/.test(current) || listMarker(current) || VISUAL_LINE.test(current)) break;
+      if (current.trim().length === 0 || current.startsWith("```") || /^###\s+/.test(current) || listMarker(current) || VISUAL_LINE.test(current) || startsTable(lines, index)) break;
       paragraph.push(current.trim());
       index += 1;
     }
@@ -159,6 +203,9 @@ export function parseMarkdown(source: string): Block[] {
 
   return blocks;
 }
+
+/** The closing sections of a lesson. Every other heading is part of the teaching text. */
+export const SUPPORT_HEADINGS = ["In practice", "Common mistakes", "Key ideas", "Key terms"];
 
 export function termDefinition(item: ListItem): { term: Inline[]; definition: Inline[] } | null {
   const [first, ...rest] = item.inlines;

@@ -4,44 +4,79 @@
 
 ## Lesson 1: Cloud computing in plain terms
 
-Cloud computing means renting computing resources, such as servers, storage, databases and networking, over the internet from a provider, and paying for what you use instead of buying and running the hardware yourself. NIST (the US standards body) defines it by five essential characteristics, and these are the ones exam questions and interviewers repeat.
+Every company that uses computers needs somewhere for its programs and files to run and be stored. For decades that meant buying servers and keeping them in a room at the office. Cloud computing is the other way to do it: you rent that computing power from a company that runs it at enormous scale, and you reach it over the internet. By the end of this lesson you should be able to explain what the cloud physically is, what makes something a cloud service rather than just a computer in someone else's building, and who is responsible for what.
+
+### What companies did before the cloud
+
+Start with the problem the cloud solves. Suppose an accounting firm wants a new application for its staff. The application has to run on a **server**, which is simply a computer whose job is to provide something to other computers. So the firm picks a model, gets a quote, has the purchase approved, waits for delivery, bolts it into a rack, connects power and network cables, installs an operating system and finally installs the application. Weeks can pass between "we need this" and "it works".
+
+There is a second, less obvious problem. The firm has to guess how powerful the server should be before anyone has used the application. If it guesses too low, staff complain that everything is slow and the firm has to buy again. If it guesses too high, it has paid for a machine that sits mostly idle. Accountants are busiest at tax time, so a server big enough for the busiest month is far too big for the rest of the year.
+
+Running your own equipment like this is called **on-premises**, often shortened to "on-prem". It is still common and often sensible. But it means paying up front, waiting, and carrying the risk of guessing wrong.
+
+### What the cloud actually is
+
+The word "cloud" makes it sound as if your files are floating somewhere. They are not. A cloud provider such as Microsoft or Amazon owns **data centres**: large, guarded buildings full of servers, storage and network equipment, with backup power and cooling. When you "put something in the cloud", it runs on physical machines in one of those buildings.
+
+What makes this useful is a technique called **virtualisation**. Software on a powerful physical server divides it into several **virtual machines**, or VMs. Each VM behaves like a separate computer with its own operating system, memory and disk, even though it shares the hardware with others. When you ask the provider for a server, nobody walks over and unpacks a new one. Software finds a physical machine with room to spare and starts a VM on it, which is why it takes minutes instead of weeks.
+
+Follow the request in the diagram. An administrator asks for a server through the provider's website, the provider creates a virtual machine on hardware it already owns, and users then connect to it over the network. While it runs, a meter records the usage.
 
 {{visual:cloud-on-demand}}
 
-### Key ideas
-- **On-demand self-service**: you create resources yourself, in minutes, through a web portal, a command line or an API. You do not raise a purchase order and wait weeks for a server.
-- **Broad network access**: resources are reached over the network from laptops, phones and other services.
-- **Resource pooling**: the provider serves many customers from shared hardware, keeping each customer's data and workloads separate.
-- **Rapid elasticity**: capacity can grow and shrink quickly to match demand.
-- **Measured service**: usage is metered, so you are billed for what you consume.
-- The provider runs the **data centres**: buildings, power, cooling, physical security, hardware and the virtualisation layer. You run what you build on top.
+### The five things that make it a cloud
+
+Renting a computer in someone else's building is not new, so what is different here? The US standards body NIST wrote the definition most of the industry uses. It lists five characteristics, and they make more sense as parts of one story than as a list to memorise.
+
+First, you help yourself. You create a server from a web page or a command whenever you like, without phoning a salesperson. NIST calls this **on-demand self-service**. Second, you reach what you created over the network using ordinary devices, such as a laptop or a phone, which is **broad network access**.
+
+Third, the provider can offer this because many customers share its equipment. This is **resource pooling**. Your VM may run on the same physical server as another company's VM, with the virtualisation software keeping the two apart. You usually choose the region of the world your server runs in, but not the exact machine.
+
+Fourth, you can grow and shrink. The accounting firm can run three servers at tax time and one in the summer, which is **rapid elasticity**. Finally, because everything is metered, you pay according to what you use, much like an electricity bill. That is **measured service**. Together, these remove the guess the firm had to make when it bought its own server: if it chooses badly, it can change its mind the same day.
+
+### What the provider does and what stays with you
+
+Moving to the cloud does not hand all the work to someone else. The provider looks after the buildings, the power, the physical servers and the software that creates VMs. You look after what you put on top: your data, who is allowed to sign in, and how your services are set up. This split is called the **shared responsibility model**.
+
+An example shows why it matters. Say you create a VM and give its administrator account a weak password, and an attacker guesses it. The provider's data centre was never broken into and its part worked as designed. The mistake was in the part you control. The exact dividing line moves depending on the kind of service you use, which is the subject of the next lesson, but your data and your user accounts are always yours to protect.
+
+The same goes for cost. The meter does not know whether you still need something. A test server that everyone has forgotten keeps adding to the bill until somebody deletes it.
 
 ### In practice
-- A help desk lead asks for a test server. On-premises that is a purchase, racking and weeks of waiting. In the cloud you create a virtual machine in a few minutes and delete it when the test ends.
-- Azure's command-line tool shows the idea. This lists the subscriptions your account can use:
+
+- A help desk lead asks for a server to test an application for two days. You create a VM in the provider's web portal, hand over the sign-in details, and delete the VM when the test ends. You pay for roughly two days instead of buying a machine.
+- Administrators also work from the command line. Once you have signed in with `az login`, this Azure command lists the **subscriptions** you can use, which hold your Azure resources and are what the bill is worked out for:
 
 ```bash
 az account list --output table
 ```
 
-- AWS has the same kind of tool. This shows which identity the CLI is using:
+- AWS has its own tool. This command shows which account and identity you are signed in as, which is worth checking before you change anything:
 
 ```bash
 aws sts get-caller-identity
 ```
 
-- Both providers meter usage, so a resource left running keeps costing money until you delete it.
-
 ### Common mistakes
-- Thinking "the cloud" is a place or a single product. It is someone else's data centres, reached over the network and billed by use.
-- Assuming the provider handles everything. Cloud security and operations are a **shared responsibility**: the provider secures the facility and platform, and you secure your data, accounts and configuration.
-- Forgetting to delete test resources and being surprised by the bill.
+
+- Thinking the cloud is not a real place. It is physical hardware in the provider's data centres, and you normally choose which region yours runs in.
+- Assuming the provider handles all of the security. It protects the buildings and the platform; you protect your data, accounts and settings.
+- Forgetting to delete test resources. They keep costing money whether or not anyone uses them.
+
+### Key ideas
+
+- Cloud computing is renting computing resources over the internet and paying for what you use.
+- Virtualisation lets one physical server run many separate virtual machines, so a new server takes minutes to create.
+- NIST's five characteristics are on-demand self-service, broad network access, resource pooling, rapid elasticity and measured service.
+- The provider runs the buildings and hardware. You remain responsible for your data, your accounts and your settings.
 
 ### Key terms
-- **Cloud computing**: renting computing resources over the internet, billed by use.
-- **On-demand self-service**: creating resources yourself without contacting the provider.
-- **Resource pooling**: many customers sharing the same underlying hardware.
-- **Shared responsibility**: the split of security duties between provider and customer.
+
+- **On-premises**: running equipment that you own or manage at your own site.
+- **Data centre**: a building designed to house servers, storage and network equipment.
+- **Virtual machine (VM)**: a software-defined computer that shares physical hardware with others.
+- **Resource pooling**: many customers sharing the same underlying hardware, kept separate by software.
+- **Shared responsibility model**: the split of duties between the cloud provider and the customer.
 
 ## Lesson 2: IaaS, PaaS and SaaS
 
