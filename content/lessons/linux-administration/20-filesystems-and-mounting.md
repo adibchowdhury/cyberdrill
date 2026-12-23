@@ -26,7 +26,7 @@ Writing a file touches several structures: the data, the inode and the free-spac
 
 **ext4** is the default on Debian and Ubuntu and has been the standard Linux filesystem for years. It is mature, well understood and fast enough for nearly everything. It can be grown while mounted and shrunk only while unmounted.
 
-**XFS** is the default on Red Hat Enterprise Linux and its relatives. It was designed for large files and large volumes and performs very well with many parallel writes. It can be grown while mounted, but it cannot be shrunk at all. If you need a smaller XFS volume, you create a new one and copy the data across.
+**XFS** is the default on Red Hat Enterprise Linux and its relatives. It was designed for large files and large volumes and performs very well with many parallel writes. It can be grown while mounted, but in practice it cannot be shrunk: Red Hat's documentation says XFS has no utility to reduce a file system. If you need a smaller XFS volume, you create a new one and copy the data across.
 
 **Btrfs** is a copy-on-write filesystem. Instead of overwriting blocks in place, it writes changed data to new blocks and then updates the pointers. This makes cheap snapshots and checksums of all data possible, and it has built-in volume management. SUSE uses it by default. Red Hat Enterprise Linux does not support it, so check what your distribution and vendor support before choosing it.
 
@@ -35,7 +35,7 @@ Writing a file touches several structures: the data, the inode and the free-spac
 | Filesystem | Default on | Grow online | Shrink | Typical use |
 | --- | --- | --- | --- | --- |
 | ext4 | Debian, Ubuntu | Yes | Offline only | General purpose |
-| XFS | RHEL and relatives | Yes | Not possible | Large volumes, databases |
+| XFS | RHEL and relatives | Yes | No tool | Large volumes, databases |
 | Btrfs | SUSE | Yes | Yes | Snapshots, checksums |
 | vfat / exFAT | Boot and removable media | Limited | Limited | Sharing with other systems |
 
@@ -102,7 +102,7 @@ Because the new structures replace whatever was there, the old files become unre
 
 ### Choosing the tool
 
-`mkfs` is a front end. `mkfs -t ext4 /dev/sdb1` runs the real tool for that type, and you can call the tools directly: `mkfs.ext4` (the same program as `mke2fs -t ext4`), `mkfs.xfs`, `mkfs.btrfs` and `mkfs.vfat`. Calling `mkfs.ext4` or `mkfs.xfs` directly is the usual habit because each has its own options and its own manual page. When a command is not found, the tool for that type is probably not installed. XFS tools come in the `xfsprogs` package, and the ext4 tools come in `e2fsprogs`, which most distributions install by default. Reading `man mkfs.xfs` before you use unfamiliar options costs a minute and is far cheaper than reformatting.
+`mkfs` is a front end, and its manual page marks it deprecated in favour of the type-specific tools. `mkfs -t ext4 /dev/sdb1` runs the real tool for that type, and you can call the tools directly: `mkfs.ext4` (the same program as `mke2fs -t ext4`), `mkfs.xfs`, `mkfs.btrfs` and `mkfs.vfat`. Calling `mkfs.ext4` or `mkfs.xfs` directly is the usual habit because each has its own options and its own manual page. When a command is not found, the tool for that type is probably not installed. XFS tools come in the `xfsprogs` package, and the ext4 tools come in `e2fsprogs`, which most distributions install by default. Reading `man mkfs.xfs` before you use unfamiliar options costs a minute and is far cheaper than reformatting.
 
 ### Check before you format
 
@@ -150,7 +150,7 @@ sudo tune2fs -l /dev/sdb1
 sudo xfs_info /mnt/appdata
 ```
 
-`tune2fs -l` works on ext2, ext3 and ext4 and lists the block size, inode count and features. `xfs_info` reads an XFS filesystem and needs it to be mounted, given as its mount point. The block size and inode settings matter mostly to databases and other applications with unusual storage needs; for ordinary use you read these reports to confirm what you created, not to tune it.
+`tune2fs -l` works on ext2, ext3 and ext4 and lists the block size, inode count and features. `xfs_info` prints the geometry of an XFS filesystem; you give it the mount point of a mounted filesystem, or the block device or an image file that holds one. The block size and inode settings matter mostly to databases and other applications with unusual storage needs; for ordinary use you read these reports to confirm what you created, not to tune it.
 
 Swap space is disk the kernel uses as overflow for memory. It is not a normal filesystem, but you prepare it similarly: `mkswap /dev/sdb2` writes the swap signature and `swapon` turns it on. You will do this in the RAID and swap module.
 
