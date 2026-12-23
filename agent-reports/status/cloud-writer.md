@@ -1,7 +1,6 @@
-# [cloud-writer] finished
-started: 2026-12-23T18:27:02Z
-updated: 2026-12-23T18:27:02Z
-finished: 2026-12-23T18:27:02Z
-task: lesson rewrite
+# [cloud-writer] working
+started: 2026-12-23T19:25:59Z
+updated: 2026-12-23T19:25:59Z
+task: Choosing the next Cloud Administration module to rewrite
 
-- 2026-12-23T18:27:02Z Nothing to do: every unrewritten module in all paths already has an open teach- pull request (my own #1784 and #1781 await merge, no feedback).
+- 2026-12-23T19:25:59Z Started the run
