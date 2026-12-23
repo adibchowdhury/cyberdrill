@@ -99,15 +99,8 @@ test("a learner who does the work completes every task", () => {
   const reloaded = parseLab(serializeLab(done))!;
   assert.deepEqual(status(reloaded), [true, true, true, true, true, true]);
   assert.match(runOn(reloaded, "rocky", "rpm -q httpd").output, /^httpd-/);
-  const report = project.report(done);
-  assert.match(report, /sudo dnf install -y httpd/);
-  assert.match(report, /ubuntu-lab web server \(apache2\): not installed -> installed with apt/);
-  assert.match(report, /I recommend Rocky Linux 9/);
-  const html = project.reportHtml(done);
-  assert.match(html, /<table>/);
-  assert.match(html, /sudo dnf install -y httpd/);
-  assert.match(html, /Installed with apt/);
-  assert.doesNotMatch(project.reportHtml(createLab()), /Installed with/);
+  // Every task names the apps it needs and where to start, for the one-task-at-a-time layout.
+  for (const task of project.tasks) assert.ok(task.apps.length > 0 && task.where.length > 0);
 });
 
 test("each task needs its own work", () => {

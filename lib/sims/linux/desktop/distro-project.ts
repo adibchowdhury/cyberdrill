@@ -5,11 +5,9 @@
  */
 import type { MachineState } from "../types";
 import type { LabState, VmId } from "./lab";
-import { VM_LABELS } from "./lab";
 import { rpmInstalled } from "./rocky";
-import { reportHtml } from "./report-html";
 
-export type LabTask = { id: string; title: string; lesson: number; check: (lab: LabState) => boolean; hint: string; note?: (lab: LabState) => string | null };
+export type LabTask = { id: string; title: string; lesson: number; apps: ("terminal" | "browser" | "editor")[]; where: string; check: (lab: LabState) => boolean; hint: string; note?: (lab: LabState) => string | null };
 
 export type DesktopProject = {
   path: "linux-administration";
@@ -17,9 +15,6 @@ export type DesktopProject = {
   slug: string;
   ticket: { id: string; title: string; priority: string; from: string; request: string; requirements: string[] };
   tasks: LabTask[];
-  report: (lab: LabState) => string;
-  /** A formatted one-page report (HTML) built from the same state. */
-  reportHtml: (lab: LabState) => string;
 };
 
 const READERS = new Set(["cat", "less", "more", "head", "tail", "grep", "awk", "sed"]);
@@ -62,6 +57,8 @@ export const distroProject: DesktopProject = {
   tasks: [
     {
       id: "inspect",
+      apps: ["terminal"],
+      where: "Open the Terminal on the ubuntu-lab tab.",
       title: "On ubuntu-lab, check the kernel version and whether it is a virtual machine",
       lesson: 1,
       hint: "Open the Terminal on ubuntu-lab. One command prints the kernel release, and another reports the virtualization type.",
@@ -69,6 +66,8 @@ export const distroProject: DesktopProject = {
     },
     {
       id: "family",
+      apps: ["terminal"],
+      where: "In the Terminal. Each machine has its own tab; read the file on both.",
       title: "On both machines, read /etc/os-release to find each one's distribution and family",
       lesson: 3,
       hint: "Each machine has its own tab in the terminal. Look at the ID and ID_LIKE lines in /etc/os-release on both.",
@@ -76,6 +75,8 @@ export const distroProject: DesktopProject = {
     },
     {
       id: "ubuntu-web",
+      apps: ["terminal"],
+      where: "In the Terminal, on the ubuntu-lab tab.",
       title: "Install the web server on ubuntu-lab with apt",
       lesson: 3,
       hint: "On Debian-family systems the package manager is apt, and it needs root. Refresh the package lists first, then install the Apache package.",
@@ -91,6 +92,8 @@ export const distroProject: DesktopProject = {
     },
     {
       id: "rocky-web",
+      apps: ["terminal"],
+      where: "In the Terminal, on the rocky-lab tab.",
       title: "Install the web server on rocky-lab with dnf",
       lesson: 3,
       hint: "Switch to the rocky-lab tab. This family uses dnf, and the Apache package has a different name there.",
@@ -105,6 +108,8 @@ export const distroProject: DesktopProject = {
     },
     {
       id: "support",
+      apps: ["browser"],
+      where: "Open the Web Browser and use the vendor bookmarks.",
       title: "Open the Ubuntu, Rocky Linux and Fedora life cycle pages in the browser and read their support dates",
       lesson: 5,
       hint: "The browser has a bookmark for each vendor's life cycle page. A release's support end date matters more than its version number.",
@@ -112,6 +117,8 @@ export const distroProject: DesktopProject = {
     },
     {
       id: "recommend",
+      apps: ["browser", "editor"],
+      where: "In the Text Editor, open recommendation.txt, write your line and save. The browser stays beside it for the dates.",
       title: "Save a recommendation in recommendation.txt: the release that is supported for five years, with its package manager and end date",
       lesson: 5,
       hint: "Which of the three is still supported in December 2031 without a paid subscription? Write one line that starts with \"I recommend\", with the package manager and the date, and save the file.",
@@ -129,29 +136,4 @@ export const distroProject: DesktopProject = {
       },
     },
   ],
-  reportHtml: (lab) => reportHtml(lab, { id: "REQ-3001", title: "Pick a Distribution for a Small Office Server", from: "Priya Nair, Operations Lead" }, ubuntuHasWebServer(lab.machines.ubuntu)),
-  report: (lab) => {
-    const lines: string[] = [];
-    const add = (text = "") => lines.push(text);
-    add("HACKLYNX SIMULATION REPORT");
-    add("REQ-3001 Pick a Distribution for a Small Office Server");
-    add("Requested by Priya Nair, Operations Lead");
-    add("");
-    add("What was done on each machine (from the simulation)");
-    for (const vm of ["ubuntu", "rocky"] as VmId[]) {
-      add(`  ${VM_LABELS[vm]}:`);
-      const commands = typed(lab.machines[vm]).filter((entry) => entry.code === 0).map((entry) => `    $ ${entry.line}`);
-      add(commands.length ? commands.join("\n") : "    (no commands run)");
-    }
-    add("");
-    add("Before and after");
-    add("  ubuntu-lab web server (apache2): not installed -> " + (ubuntuHasWebServer(lab.machines.ubuntu) ? "installed with apt" : "not installed"));
-    add("  rocky-lab web server (httpd):    not installed -> " + (rpmInstalled(lab.machines.rocky, "httpd") ? "installed with dnf" : "not installed"));
-    add("");
-    add("Vendor pages read: " + (lab.visited.length ? lab.visited.join(", ") : "none"));
-    add("");
-    add("Recommendation (recommendation.txt)");
-    add(recommendation(lab).trim() || "  (empty)");
-    return lines.join("\n") + "\n";
-  },
 };
