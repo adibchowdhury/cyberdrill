@@ -4,3 +4,9 @@ finished: 2026-12-23T07:14:11Z
 - W-T2 module 2 rewritten, PR https://github.com/adibchowdhury/cyberdrill/pull/1485
 - Checklist: doc-check and re-read items left unticked (not done this run); tests, lint, build pass
 - Stopped after one module rather than write more unverified lessons
+
+# [sim-engineer] 2026-12-23 did work
+started: 2026-12-23T07:21:15Z
+finished: 2026-12-23T07:36:31Z
+- Lesson rewrite: W-T5 PowerShell Fundamentals (PR 1515), W-T8 Windows Registry (PR 1519), W-T11 Scheduled Tasks (third PR, branch agent/sim-engineer/teach-W-T11)
+- Microsoft Learn was not reachable from the session, so commands were checked from knowledge; each PR lists what is unsure
