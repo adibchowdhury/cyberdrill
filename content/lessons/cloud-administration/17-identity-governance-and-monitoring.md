@@ -20,7 +20,7 @@ This split matters in an investigation. An attacker who has stolen a token may n
 
 ### Reading a result
 
-Every sign-in has a status. Success is error code `0`. Failures carry numeric codes that tell you why. The ones you will meet most often are `50126`, a wrong username or password, `50074` and `50076`, where MFA was required and the user did not complete it, and `53003`, where access was blocked by Conditional Access. Open the row in the portal, and the Conditional Access tab lists each policy that was evaluated and whether it passed or blocked. For Dana, the row for Monday shows `53003` and a policy named "Block sign-ins from outside approved countries": she had tried to sign in from her phone while on holiday abroad. The failure was the policy working as designed, which is different from a broken account.
+Every sign-in has a status. Success is error code `0`. Failures carry numeric codes that tell you why. The ones you will meet most often are `50126`, a wrong username or password, `50074`, where strong authentication was required and the user did not pass the MFA challenge, `50076`, where a policy or a change such as a new location means the user must complete MFA before getting in, and `53003`, where access was blocked by Conditional Access. Open the row in the portal, and the Conditional Access tab lists each policy that was evaluated and whether it passed or blocked. For Dana, the row for Monday shows `53003` and a policy named "Block sign-ins from outside approved countries": she had tried to sign in from her phone while on holiday abroad. The failure was the policy working as designed, which is different from a broken account.
 
 Most failures are not attacks. Typos, expired passwords and old saved passwords on phones produce a steady background of `50126`. A pattern is what matters: the same code across many different users from one address suggests password spraying, which Module 13 described.
 
@@ -36,7 +36,7 @@ AWS keeps the equivalent in **CloudTrail**, which records API calls and console 
 
 ### In practice
 
-- Open the Entra admin center, then Identity, Monitoring and health, then Sign-in logs. Filter by user, date and status, and open a row to see the details and the Conditional Access tab.
+- Open the Entra admin center, then Entra ID, Monitoring & health, then Sign-in logs. Filter by user, date and status, and open a row to see the details and the Conditional Access tab.
 - Query sign-ins with Microsoft Graph PowerShell. This returns the last 20 sign-ins for Dana with the app, IP address, country and result code:
 
 ```powershell
@@ -99,7 +99,7 @@ Both are scored **low, medium or high**. Identity Protection requires Microsoft 
 
 ### Where risk comes from
 
-Each score is built from **risk detections**, individual signals that something is off. The common ones are easy to picture. **Atypical travel** fires when two sign-ins come from places too far apart for the time between them, such as Chicago at 09:00 and another continent at 09:40. **Anonymous IP address** fires when the sign-in comes through an anonymising network such as Tor. **Unfamiliar sign-in properties** fire when the location, device or network is new for this user. **Leaked credentials** fire when Microsoft finds the user's credentials in a breach dump. **Password spray** fires when the pattern of attempts across accounts matches a spray attack.
+Each score is built from **risk detections**, individual signals that something is off. The common ones are easy to picture. **Atypical travel** fires when two sign-ins come from places too far apart for the time between them, such as Chicago at 09:00 and another continent at 09:40. **Anonymous IP address** fires when the sign-in comes through an anonymising network such as Tor. **Unfamiliar sign-in properties** fire when the location, device or network is new for this user. **Leaked credentials** fire when Microsoft finds the user's credentials in a breach dump. **Password spray** fires when Microsoft sees a spray pattern and an attacker has successfully guessed a user's password, so it signals a correct password, not just failed attempts.
 
 Some detections are **real-time**, calculated as the sign-in happens, and some are **offline**, calculated afterwards. A risk flag can therefore appear minutes or hours after the sign-in it concerns, so a quiet screen at 09:45 does not prove the morning was safe.
 
@@ -107,7 +107,7 @@ Some detections are **real-time**, calculated as the sign-in happens, and some a
 
 Not every flag means an attack. People travel, use a VPN, change phones and sign in from a coffee shop. If you treat every flag as an incident you will lose hours to false alarms and people will stop trusting the system. If you dismiss them all you will miss the real one. The right habit is to look at the detection, check the user's recent sign-ins for context, and, where it is not clear, ask the user through a channel you trust. Lesson 5 turns this into a method.
 
-Administrators teach the system by what they do with a flag. **Confirm compromised** sets the user to high risk and tells Entra the account is under attacker control. **Confirm safe** or dismissing the risk tells it the sign-in was genuine. A user who resets their own password through self-service can also bring their user risk down.
+Administrators teach the system by what they do with a flag. **Confirm compromised** marks the user as confirmed compromised and tells Entra the account is under attacker control. **Confirm safe** or dismissing the risk tells it the sign-in was genuine. A user who resets their own password through self-service can also bring their user risk down.
 
 ### A worked example of reading one flag
 
@@ -115,7 +115,7 @@ Suppose the Risky users list shows Marcus Bell at medium risk. Opening him, the 
 
 ### Letting policy act on the score
 
-You do not have to respond to every flag by hand. **Risk-based Conditional Access** acts on the score automatically. A common pair of policies requires MFA when sign-in risk is medium or higher, and requires a secure password change when user risk is high. Module 13 explained how Conditional Access policies are built. Risk is simply one more condition. These policies only work if blocked users can recover on their own, so they need to be registered for self-service password reset and MFA first, or the policy will lock them out and send them all to the help desk.
+You do not have to respond to every flag by hand. **Risk-based Conditional Access** acts on the score automatically. A common pair of policies requires MFA when sign-in risk is medium or higher, and requires a secure password change when user risk is high. Module 13 explained how Conditional Access policies are built. Risk is simply one more condition. These policies only work if blocked users can recover on their own, so they need to be registered for MFA first, because the secure password change asks for MFA before it lets the user choose a new password. Without that, the policy blocks them and sends them all to the help desk. (Self-service password reset is a separate recovery flow that also clears user risk.)
 
 AWS has no single equivalent. **Amazon GuardDuty** detects suspicious activity such as unusual API calls and credential use, and CloudTrail holds the evidence you then read.
 
@@ -136,7 +136,7 @@ Get-MgRiskyUser -Filter "riskLevel eq 'high'" |
 
 - Dismissing a risky user without checking, so a real compromise stays open.
 - Treating a low risk flag as an incident, and wasting hours.
-- Relying on risk-based policy without a way for blocked users to recover (self-service password reset and MFA registration).
+- Relying on risk-based policy without a way for blocked users to recover (MFA registration, so they can pass the MFA step of a secure password change).
 - Not checking what the account did after the suspicious sign-in.
 
 ### Key ideas
@@ -251,13 +251,13 @@ To see the whole flow, follow Fatima, who owns the Finance Reports group. She re
 
 Typical targets are **guest users**, who often remain long after a collaboration ends, members of sensitive groups, privileged roles (see Module 15) and access packages. Reviews also provide **evidence** for auditors. Recertification is the term they use: proof that access is checked regularly by someone responsible, with a record of what was decided.
 
-Access reviews require Entra ID Governance or a P2 license, so check the licensing page. In AWS, tools such as **IAM Access Analyzer** and the IAM **last accessed** information help find unused permissions, and the review itself is run through your own process.
+Access reviews require a Microsoft Entra ID Governance or Entra Suite license, so check the licensing page. In AWS, tools such as **IAM Access Analyzer** and the IAM **last accessed** information help find unused permissions, and the review itself is run through your own process.
 
 Start small. A first review applied automatically to a large group, with no warning to reviewers, can remove access people need. Run it on a small group with auto-apply off, read the results, adjust the reviewers and the wording, and then widen it.
 
 ### In practice
 
-- Create a quarterly review in the Entra admin center under Identity governance, then Access reviews. Choose Teams and Groups, scope it to guest users in the "Finance Reports" group, set the group owner as reviewer, and turn on auto-apply with "Remove access" if nobody responds.
+- Create a quarterly review in the Entra admin center under ID Governance, then Access Reviews. Choose Teams and Groups, scope it to guest users in the "Finance Reports" group, set the group owner as reviewer, and turn on auto-apply with "Remove access" if nobody responds.
 - Get a quick view of stale guests by checking last sign-in. The output lists each guest and when they last signed in, which helps you judge whether a review is overdue:
 
 ```powershell
@@ -317,7 +317,7 @@ Two details in the log are worth reading carefully. The **IP address** and its l
 
 ### Contain first, then clean up
 
-If the account is compromised, stop the attacker first and tidy later. Reset the password. **Revoke the user's sign-in sessions**, so tokens the attacker already holds stop working. This step is easy to forget, and without it a stolen token can keep working until it expires, even after the password has changed. Check the user's registered authentication methods and remove any the user does not recognise, so the attacker cannot sign back in. Review what the account did, then report the incident as your process requires. In Identity Protection, mark the user confirmed compromised so risk-based policies treat them accordingly.
+If the account is compromised, stop the attacker first and tidy later. Reset the password. **Revoke the user's sign-in sessions**, which invalidates the user's refresh tokens and browser session cookies so the attacker cannot quietly get new access tokens. This step is easy to forget, and without it a stolen refresh token can keep working even after the password has changed. Be aware of the limit: an access token the attacker already holds usually lasts about an hour (the default) and keeps working until it expires, unless the application supports continuous access evaluation. Check the user's registered authentication methods and remove any the user does not recognise, so the attacker cannot sign back in. Review what the account did, then report the incident as your process requires. In Identity Protection, mark the user confirmed compromised so risk-based policies treat them accordingly.
 
 If the sign-in was genuine, mark it safe and note why. If the same pattern keeps recurring, perhaps a user who travels every month, consider a named location in Conditional Access instead of repeating the investigation.
 
@@ -354,7 +354,7 @@ Get-MgUserAuthenticationMethod -UserId dana@contoso.com
 
 ### Common mistakes
 
-- Resetting the password but forgetting to revoke sessions, so a stolen token keeps working until it expires.
+- Resetting the password but forgetting to revoke sessions, so a stolen refresh token keeps working.
 - Leaving an attacker's registered MFA method in place so they can sign back in.
 - Closing the alert as "false positive" without asking the user.
 - Skipping the audit log, and so missing inbox rules or app consents created during the incident.
