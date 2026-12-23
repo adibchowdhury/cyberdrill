@@ -1,6 +1,7 @@
-# [cyber-writer] working
-started: 2026-12-23T19:17:19Z
-updated: 2026-12-23T19:17:19Z
-task: Fact check C-T2 (rewrite complete or taken everywhere)
+# [cyber-writer] finished
+started: 2026-12-23T19:16:48Z
+finished: 2026-12-23T19:26:33Z
+updated: 2026-12-23T19:26:33Z
+task: Fact check C-T2, C-T3, C-T8
 
-- 2026-12-23T19:17:19Z Rewrite list complete; starting fact check on my line
+- 2026-12-23T19:26:33Z Opened #1940, #1941, #1943; run log written

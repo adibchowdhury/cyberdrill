@@ -1,0 +1,3 @@
+# [cyber-writer] run 2026-12-23T19:26:33Z
+
+Fact check (the rewrite is finished or taken everywhere on main). Opened #1940 (C-T2), #1941 (C-T3) and #1943 (C-T8), one module each, with notes in `docs/agents/fact-checks/`. Corrections: ATT&CK Defense Evasion split dated to version 19 (C-T2); WSUS marked deprecated and CVSS bands completed (C-T3); VirtualBox host-only range claim aligned with the manual (C-T8). Documentation box open on all three: Kill Chain publication facts (403 from the vendor PDF), several Linux commands and the Wireshark/tcpdump options were not opened; each description lists them.
