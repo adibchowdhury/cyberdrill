@@ -4,13 +4,13 @@ Everything in network engineering builds on a few basic ideas: what a network is
 
 ## Lesson 1: What a network is and why it exists
 
-A network is what lets a laptop open a file that lives on another computer, print to a printer across the room, or load a web page from the other side of the world. As a network engineer you will be asked to build these connections, keep them working and find out why they stopped. This lesson explains what a network is made of, why organisations build them, and the one idea you will use every day: most things on a network are a request from one device and an answer from another. By the end you should be able to describe a simple network in plain words and say what a user means when they report "the network is down".
+A network is what lets a laptop open a file that lives on another computer, print to a printer across the room, or load a web page from the other side of the world. As a network engineer you will be asked to build these connections, keep them working and find out why they stopped. This lesson explains what a network is made of, why organizations build them, and the one idea you will use every day: most things on a network are a request from one device and an answer from another. By the end you should be able to describe a simple network in plain words and say what a user means when they report "the network is down".
 
 ### The problem a network solves
 
 Imagine Brightwell Accounting before it had a network. Every employee has a computer, and the client files sit on one person's machine. To work on a file, a colleague has to walk over with a USB stick. There is one printer, connected by a cable to one desk, so only that person can use it. Each person who wants to browse the web needs their own phone line and modem. Nothing is shared, everything is copied by hand, and nobody can be sure which copy of a file is the latest.
 
-A **network** solves this by connecting devices so they can exchange data. Once Brightwell's computers, server and printer are connected, the files live in one place, everyone prints to the same printer, and the whole office shares one internet connection. Those three benefits, sharing resources, communicating and centralising services, are the reason almost every organisation runs a network. Email, chat, voice calls, cloud applications and file shares are all things that only work because devices can reach one another.
+A **network** solves this by connecting devices so they can exchange data. Once Brightwell's computers, server and printer are connected, the files live in one place, everyone prints to the same printer, and the whole office shares one internet connection. Those three benefits, sharing resources, communicating and centralising services, are the reason almost every organization runs a network. Email, chat, voice calls, cloud applications and file shares are all things that only work because devices can reach one another.
 
 ### Hosts, clients and servers
 
@@ -56,7 +56,7 @@ Ethernet adapter Ethernet:
 
 ### Key ideas
 
-- A network connects devices so they can share resources, communicate and centralise services.
+- A network connects devices so they can share resources, communicate and centralize services.
 - Hosts are the devices that send and receive data. Most traffic is a client asking and a server answering.
 - Protocols are the agreed rules that let devices from different vendors understand each other.
 - A request passes through several devices, so a complaint must be narrowed to find which part failed.
@@ -75,7 +75,7 @@ Networks are described by how much ground they cover, and the size matters becau
 
 ### The local area network
 
-A **local area network (LAN)** connects devices in one place: a room, a floor, a building or a group of nearby buildings called a **campus**. Everything on a LAN belongs to one organisation, which chose the equipment, ran the cables and decides how it is configured. Because the distances are short and the organisation owns the cabling, LANs are fast and cheap per device. Typical office connections today run at 1 Gbps (one gigabit per second) or more, and Wi-Fi is part of the same LAN.
+A **local area network (LAN)** connects devices in one place: a room, a floor, a building or a group of nearby buildings called a **campus**. Everything on a LAN belongs to one organization, which chose the equipment, ran the cables and decides how it is configured. Because the distances are short and the organization owns the cabling, LANs are fast and cheap per device. Typical office connections today run at 1 Gbps (one gigabit per second) or more, and Wi-Fi is part of the same LAN.
 
 A LAN built with Wi-Fi is sometimes called a **WLAN**, a wireless LAN. A WLAN is not a different kind of network. It is the same LAN reached over radio instead of cable. Brightwell's head office is a LAN: the wired desks, the Wi-Fi in the meeting room, the file server and the printer are all on it.
 
@@ -83,17 +83,17 @@ A LAN built with Wi-Fi is sometimes called a **WLAN**, a wireless LAN. A WLAN is
 
 Brightwell now opens a branch in another city. The branch staff need the same file server, but no cable will stretch between the two cities, and the company is not allowed to dig up roads to lay one. The solution is a **wide area network (WAN)**, a network that joins LANs over long distances. Instead of owning the link, the company rents it from a **service provider**, a company that owns the cables and equipment between the sites.
 
-WAN links can be private circuits of fibre between two offices, a service the provider builds for the customer such as MPLS, ordinary broadband used to build a secure connection across the internet, or a cellular link. Whichever is used, three things are usually true. The link is slower than the LAN, often 100 Mbps or 1 Gbps against the LAN's multiple gigabits. It costs much more per megabit, because the company pays a monthly fee. And you cannot see or repair the middle of it, because it belongs to the provider.
+WAN links can be private circuits of fiber between two offices, a service the provider builds for the customer such as MPLS, ordinary broadband used to build a secure connection across the internet, or a cellular link. Whichever is used, three things are usually true. The link is slower than the LAN, often 100 Mbps or 1 Gbps against the LAN's multiple gigabits. It costs much more per megabit, because the company pays a monthly fee. And you cannot see or repair the middle of it, because it belongs to the provider.
 
 ### The internet
 
-The **internet** is the largest WAN there is: a worldwide network of networks run by thousands of independent organisations, joined at many points so traffic can pass from one to another. No company owns it. When Priya reaches `example.com`, her traffic leaves Brightwell's LAN, crosses Brightwell's internet provider, and crosses several other providers' networks before it reaches the web server's provider and the server itself.
+The **internet** is the largest WAN there is: a worldwide network of networks run by thousands of independent organizations, joined at many points so traffic can pass from one to another. No company owns it. When Priya reaches `example.com`, her traffic leaves Brightwell's LAN, crosses Brightwell's internet provider, and crosses several other providers' networks before it reaches the web server's provider and the server itself.
 
-You will also see a few other size labels. A **MAN**, a metropolitan area network, covers a city. A **data centre network** connects the many servers inside one facility. These are all variations of the same ideas, differing mainly in size and ownership.
+You will also see a few other size labels. A **MAN**, a metropolitan area network, covers a city. A **data center network** connects the many servers inside one facility. These are all variations of the same ideas, differing mainly in size and ownership.
 
 ### How a site joins the wider world
 
-A site does not usually connect straight to the internet. A cable or fibre line runs from the building to the provider's nearest facility, and the provider's network carries the traffic from there. The device at the edge of the LAN, normally a router, is the doorway between the two sides. Everything inside the doorway is Brightwell's to manage. Everything beyond it is shared with other customers and run by other companies. Brightwell's branch can reach head office in two ways: over a private circuit that the provider keeps separate for the firm, or over its ordinary internet connection with the traffic protected so that others cannot read it. The first costs more and usually gives steadier speed and delay. The second costs less and depends on how busy the internet is. Many organisations use both, one as a backup for the other.
+A site does not usually connect straight to the internet. A cable or fiber line runs from the building to the provider's nearest facility, and the provider's network carries the traffic from there. The device at the edge of the LAN, normally a router, is the doorway between the two sides. Everything inside the doorway is Brightwell's to manage. Everything beyond it is shared with other customers and run by other companies. Brightwell's branch can reach head office in two ways: over a private circuit that the provider keeps separate for the firm, or over its ordinary internet connection with the traffic protected so that others cannot read it. The first costs more and usually gives steadier speed and delay. The second costs less and depends on how busy the internet is. Many organizations use both, one as a backup for the other.
 
 ### Why the difference matters when something breaks
 
@@ -101,7 +101,7 @@ Follow the picture of two offices joined across a provider network, and notice w
 
 {{visual:lan-wan-map}}
 
-The LAN parts belong to the organisation, so you can inspect and fix them yourself. The WAN link in the middle belongs to the provider. That gives you a practical way to narrow a problem down. Suppose the Brightwell branch cannot open files on the head-office server, but staff there can still browse the internet. The branch LAN works, and its internet connection works, so the fault is probably in the route to head office, either the WAN link or the equipment that uses it. If the whole branch has lost the internet as well, the branch's own link to the provider is the first suspect. Either way, once you have shown the problem is on the provider's side of the boundary, your job is to give them the evidence and ask them to fix it.
+The LAN parts belong to the organization, so you can inspect and fix them yourself. The WAN link in the middle belongs to the provider. That gives you a practical way to narrow a problem down. Suppose the Brightwell branch cannot open files on the head-office server, but staff there can still browse the internet. The branch LAN works, and its internet connection works, so the fault is probably in the route to head office, either the WAN link or the equipment that uses it. If the whole branch has lost the internet as well, the branch's own link to the provider is the first suspect. Either way, once you have shown the problem is on the provider's side of the boundary, your job is to give them the evidence and ask them to fix it.
 
 ### In practice
 
@@ -117,7 +117,7 @@ The LAN parts belong to the organisation, so you can inspect and fix them yourse
 
 ### Key ideas
 
-- A LAN covers one site and belongs to one organisation. A WAN joins sites over distance, usually with links rented from a provider.
+- A LAN covers one site and belongs to one organization. A WAN joins sites over distance, usually with links rented from a provider.
 - The internet is the largest WAN: many independently run networks joined together.
 - LANs are faster and cheaper per device. WAN links are slower and cost more.
 - Knowing whether a fault is on the LAN, on the WAN or at the provider tells you who can fix it.
@@ -127,7 +127,7 @@ The LAN parts belong to the organisation, so you can inspect and fix them yourse
 - **LAN**: local area network, in one location.
 - **WAN**: wide area network, joining sites over distance.
 - **WLAN**: a wireless LAN.
-- **Campus**: several nearby buildings on one organisation's network.
+- **Campus**: several nearby buildings on one organization's network.
 - **Service provider**: a company supplying WAN or internet links.
 - **MAN**: metropolitan area network, covering a city.
 
@@ -203,7 +203,7 @@ Notice the units. Network speeds are quoted in **bits**, but files are measured 
 
 ### Latency: how long it takes
 
-**Latency** is the time data takes to get from one point to another, measured in milliseconds (ms). Back on the motorway, latency is the journey time, set by the distance, by how many junctions the car passes through, and by queues at them. In a network, latency comes from three sources. The signal needs time to travel, and light in fibre covers roughly 200 km per millisecond, so a path across an ocean costs tens of milliseconds whatever you buy. Each device on the path takes a moment to process every packet. And when a link is busy, packets wait in a queue.
+**Latency** is the time data takes to get from one point to another, measured in milliseconds (ms). Back on the motorway, latency is the journey time, set by the distance, by how many junctions the car passes through, and by queues at them. In a network, latency comes from three sources. The signal needs time to travel, and light in fiber covers roughly 200 km per millisecond, so a path across an ocean costs tens of milliseconds whatever you buy. Each device on the path takes a moment to process every packet. And when a link is busy, packets wait in a queue.
 
 Latency is usually measured as **round-trip time**: how long a request takes to reach the destination and for the reply to come back. A video call between two people can feel poor on a link with huge bandwidth and high latency, because the delay between speaking and hearing stays the same however many lanes the road has.
 
@@ -280,7 +280,7 @@ A **router** connects separate networks and forwards packets between them using 
 
 ### Firewalls, access points and the rest
 
-A **firewall** decides which traffic is allowed to pass between networks, according to rules the administrator writes: for example, allow web requests out, and block unsolicited connections in from the internet. A **wireless access point (AP)** connects Wi-Fi devices to the wired LAN, and in a large building a **wireless LAN controller** manages many access points together so staff can walk between them without losing the connection. A **modem** or **ONT** (optical network terminal) connects the site to the provider's line, whether that is cable, DSL or fibre. A **load balancer** spreads incoming requests across several servers so no one of them is overloaded.
+A **firewall** decides which traffic is allowed to pass between networks, according to rules the administrator writes: for example, allow web requests out, and block unsolicited connections in from the internet. A **wireless access point (AP)** connects Wi-Fi devices to the wired LAN, and in a large building a **wireless LAN controller** manages many access points together so staff can walk between them without losing the connection. A **modem** or **ONT** (optical network terminal) connects the site to the provider's line, whether that is cable, DSL or fiber. A **load balancer** spreads incoming requests across several servers so no one of them is overloaded.
 
 Small offices and homes rarely have these as separate boxes. The device from an internet provider is usually a router, a switch, a firewall and a wireless access point in a single case. The roles are still separate, and keeping them apart in your head helps: if Wi-Fi fails but cables work, the access point part is suspect, not the router.
 
@@ -288,7 +288,7 @@ Small offices and homes rarely have these as separate boxes. The device from an 
 
 Every host makes one decision before it sends anything: is the destination on my own network, or somewhere else? The host compares the destination address with its own address and subnet mask, which together describe which addresses belong to the local network. You will learn the arithmetic in the addressing module. For now, the outcome is what counts. If the destination is local, the host sends the frame straight to that device, and the switch delivers it. If it is not local, the host sends the frame to its default gateway and lets the router decide. For Brightwell, the file server is local to Priya's laptop, so the frame goes through the switch alone. The web server for `example.com` is remote, so the frame goes to the router first. This single decision explains many faults: a wrong gateway breaks everything beyond the LAN while local traffic carries on working.
 
-Wireless works the same way. A laptop on Wi-Fi sends its frame to the access point instead of into a cable, and the access point passes it on to the switch. Radio is shared and less predictable than a cable, since walls, distance and neighbouring networks affect it. This is why a wired test is a useful way to find out whether a problem is the Wi-Fi or something further along.
+Wireless works the same way. A laptop on Wi-Fi sends its frame to the access point instead of into a cable, and the access point passes it on to the switch. Radio is shared and less predictable than a cable, since walls, distance and neighboring networks affect it. This is why a wired test is a useful way to find out whether a problem is the Wi-Fi or something further along.
 
 ### Following one request through the devices
 
