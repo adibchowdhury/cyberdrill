@@ -278,7 +278,7 @@ When a router learns the same prefix from different sources, administrative dist
 | RIP | 120 |
 | iBGP | 200 |
 
-Other vendors use different values and names. Juniper calls the equivalent value **preference**, and its defaults differ: for example, OSPF internal routes have preference 10. These are defaults, and an administrator can change them, so when a route behaves unexpectedly, read the actual values with `show ip route` instead of trusting the table.
+Other vendors use different values and names. Juniper calls the equivalent value **preference**, and its defaults differ from Cisco's, so never carry the numbers in this table over to another vendor's router. These are defaults, and an administrator can change them, so when a route behaves unexpectedly, read the actual values with `show ip route` instead of trusting the table.
 
 Organisations that do not have a registered AS number can use private ones for internal use. The 16-bit private range is 64512 to 65534 (RFC 6996), and lab examples use these numbers.
 
