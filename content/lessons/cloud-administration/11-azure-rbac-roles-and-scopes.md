@@ -217,7 +217,7 @@ This is also why a Contributor cannot give a colleague access, which lesson 2 ex
 
 The portal route is the same at every scope. Open the resource, resource group or subscription you want to change, choose **Access control (IAM)** from the menu, and select **Add role assignment**. You pick the role, choose who receives it and confirm. The same page has a **Check access** tab, which is the tool to reach for when someone asks why they can or cannot do something: enter a person's name and it shows the roles they hold at that scope.
 
-Changes do not always take effect instantly. A new or removed assignment can take a few minutes to apply, and a user may need to sign out and back in, or refresh their session, before they see it. So when you test a change and it seems to have failed, wait a few minutes before you conclude it did.
+Changes do not always take effect instantly. A new or removed assignment can take up to 10 minutes to apply, and a user may need to sign out and back in, or refresh their session, before they see it. So when you test a change and it seems to have failed, wait a few minutes before you conclude it did.
 
 ### Doing it from the command line
 
@@ -282,7 +282,7 @@ If the list is long, or contains individual users instead of a small group, that
 - Assigning roles needs permission to write role assignments: Owner, User Access Administrator or Role Based Access Control Administrator.
 - The portal route is Access control (IAM), then Add role assignment, and Check access shows what someone can do.
 - Scripts should use object IDs and state the principal type.
-- Changes can take a few minutes to take effect.
+- Changes can take up to 10 minutes to take effect.
 - Removing an assignment does not delete the account, group or role.
 - Add the new narrower assignments first, then remove the broad one, and record the reason in a ticket.
 
@@ -314,7 +314,7 @@ An action is a string in the pattern `Provider/resourceType/operation`. For exam
 
 ### Other things that can block access
 
-Azure does have real deny controls, and they explain why someone with an apparently correct role is still refused. **Deny assignments** do exist, but you cannot create them with a normal role assignment. Azure creates them itself for features such as managed applications and deployment stacks, and they block access even where a role would allow it. **Resource locks**, from the resource organization module, are a different control: a `CanNotDelete` or `ReadOnly` lock stops deletion or change whatever someone's role says. Neither appears in the role assignment list, so when a person who should have access is refused, look at locks and deny assignments as well. The error message usually helps: a lock error names the lock, and a role problem names the missing action, for example that the client does not have authorization to perform `Microsoft.Compute/virtualMachines/delete/action`. That action name is exactly what you need to compare with your role definition.
+Azure does have real deny controls, and they explain why someone with an apparently correct role is still refused. **Deny assignments** do exist, but you cannot create them with a normal role assignment. Azure creates and manages them itself for protection features such as deployment stacks, and they block access even where a role would allow it. **Resource locks**, from the resource organization module, are a different control: a `CanNotDelete` or `ReadOnly` lock stops deletion or change whatever someone's role says. Neither appears in the role assignment list, so when a person who should have access is refused, look at locks and deny assignments as well. The error message usually helps: a lock error names the lock, and a role problem names the missing action, for example that the client does not have authorization to perform `Microsoft.Compute/virtualMachines/delete`. That action name is exactly what you need to compare with your role definition.
 
 ### Explaining someone's access
 
