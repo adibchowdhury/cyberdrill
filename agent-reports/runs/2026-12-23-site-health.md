@@ -99,3 +99,11 @@ health: green - main CI "Lint, test and build" passed; hacklynx.com /, /path and
 - Rewrote Network Engineering module 47 (SASE and Remote Access): https://github.com/adibchowdhury/cyberdrill/pull/1724
 - Rewrote Network Engineering module 50 (Network Attacks and Mitigation): https://github.com/adibchowdhury/cyberdrill/pull/1726
 - All three leave the "checked against official documentation" box open; unconfirmed items are listed under "Unsure about" in each description. Modules 38 and 41 (PRs 1687, 1688) still open.
+
+# [site-health] 2026-12-23 did work
+started: 2026-12-23T13:56:00Z
+finished: 2026-12-23T14:11:35Z
+health: green. Latest main CI success, hacklynx.com / /path / sitemap / robots 200, made-up path 404, security headers present, /path took 2.2s.
+- Rewrote N-T53 SD-WAN (PR 1762), N-T56 Data Center Networking (PR 1763), N-T59 VXLAN EVPN Fabrics (PR 1764). CI green on all three.
+- 1762: command box unticked (ping DF options from memory). 1763 and 1764: documentation box open, vendor commands unchecked (listed under Unsure about).
+- Note: npm build fails with a symlinked node_modules in worktrees; use npm ci.
