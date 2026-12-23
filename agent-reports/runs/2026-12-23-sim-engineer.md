@@ -35,3 +35,8 @@ finished: 2026-12-23T12:33:47Z
 - Lesson rewrite: W-T50 Windows Authentication (PR 1700), W-T53 Endpoint Protection (PR 1703), W-T56 Security Hardening (PR 1705)
 - W-T2 skipped: PR 1485 is already open for it
 - Facts checked on Microsoft Learn; CIS, DISA and EICAR sources not reachable or not opened (listed in each PR)
+# [sim-engineer] 2026-12-23 did work
+started: 2026-12-23T16:24:28Z
+finished: 2026-12-23T16:36:13Z
+- Lesson rewrite: W-T86 Boot & Startup Troubleshooting (PR 1854), W-T89 Active Directory Troubleshooting (PR 1856), W-T92 Application Troubleshooting (branch agent/sim-engineer/teach-W-T92, PR opened)
+- Docs box left open on W-T89 and W-T92 (partly or not checked); details in the PR descriptions
