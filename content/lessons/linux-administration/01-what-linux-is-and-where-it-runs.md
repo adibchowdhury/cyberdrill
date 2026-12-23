@@ -87,7 +87,7 @@ If you ask who owns Linux, the honest answer is that nobody owns it in the way a
 
 ### Where Linux came from
 
-In 1983 Richard Stallman started the **GNU Project** with the goal of building a complete, free, Unix-like operating system. "Free" here meant freedom: anyone could run the software, study it, change it and share it. By the early 1990s the GNU Project had produced many of the essential tools, such as a compiler, a shell and the commands for copying and listing files, but it still lacked a finished kernel.
+In 1983 Richard Stallman announced the **GNU Project** (work began in 1984) with the goal of building a complete, free, Unix-like operating system. "Free" here meant freedom: anyone could run the software, study it, change it and share it. By the early 1990s the GNU Project had produced many of the essential tools, such as a compiler, a shell and the commands for copying and listing files, but it still lacked a finished kernel.
 
 In 1991 a Finnish student, Linus Torvalds, began writing a kernel as a hobby and published it for others to use and improve. A kernel without tools cannot be used, and tools without a kernel cannot run, so the two were combined: the GNU tools on top of the new Linux kernel. That combination is why you will sometimes see the full name "GNU/Linux". In everyday speech, "Linux" covers the whole thing.
 
