@@ -416,7 +416,7 @@ This is the first module's idea of a vulnerability meeting a threat. The vulnera
 
 Vendors publish fixes in two ways. Microsoft releases security updates for Windows on a monthly rhythm, on the second Tuesday of the month, commonly called Patch Tuesday, and issues out-of-band fixes when something cannot wait. Linux distributions publish updates through their **package repositories**, which are servers that hold the software, and a system downloads updates when you ask or on a schedule. Applications, browsers and firmware have their own update channels as well.
 
-Vulnerabilities are given public identifiers so everyone can talk about the same flaw. A **CVE** (Common Vulnerabilities and Exposures) identifier looks like `CVE-2021-34527`: the year it was assigned and a number. Each vulnerability also gets a **CVSS** score from 0 to 10 that describes how serious it is. Scores of 9.0 to 10.0 are Critical, 7.0 to 8.9 High, 4.0 to 6.9 Medium, and below that Low.
+Vulnerabilities are given public identifiers so everyone can talk about the same flaw. A **CVE** (Common Vulnerabilities and Exposures) identifier looks like `CVE-2021-34527`: the year it was assigned and a number. Each vulnerability also gets a **CVSS** score from 0 to 10 that describes how serious it is. Scores of 9.0 to 10.0 are Critical, 7.0 to 8.9 High, 4.0 to 6.9 Medium and 0.1 to 3.9 Low; a score of 0.0 means no impact.
 
 A score is a guide, not the whole answer. Two more questions help you decide what to patch first. Is the flaw being used in real attacks? The US agency CISA publishes the Known Exploited Vulnerabilities (KEV) catalogue, a list of flaws that attackers are actively using, and anything on it deserves fast action. And how exposed is the affected machine? A flaw in a service that listens to the internet is more urgent than the same flaw on a machine that is not reachable from outside. Combine severity, evidence of exploitation and exposure, and you can put a patch queue in a sensible order.
 
@@ -435,7 +435,7 @@ Different machines suit different approaches. Laptops and desktops generally tak
 
 ### How updates reach machines
 
-On Windows, a single laptop can get updates straight from Microsoft through Windows Update. An organisation with hundreds of machines usually manages them centrally, using a product such as Windows Server Update Services (WSUS), Windows Update for Business or Microsoft Intune. These tools let administrators approve updates, put machines into test and production rings, and see which machines have not installed them.
+On Windows, a single laptop can get updates straight from Microsoft through Windows Update. An organisation with hundreds of machines usually manages them centrally, using a product such as Windows Update for Business, Microsoft Intune or Windows Server Update Services (WSUS). Microsoft has deprecated WSUS, meaning it adds no new features, but still supports it and ships security updates for it, so you will meet it in many existing networks. These tools let administrators approve updates, put machines into test and production rings, and see which machines have not installed them.
 
 On Linux the package manager does the work. On Debian and Ubuntu, `apt update` refreshes the list of what is available, and `apt upgrade` installs it. On Red Hat family systems, `dnf` does both jobs. Both families can install security updates automatically, using `unattended-upgrades` on Debian and Ubuntu, or `dnf-automatic` on Red Hat systems.
 
