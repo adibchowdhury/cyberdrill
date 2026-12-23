@@ -4,41 +4,66 @@ Module 41 used a SAN or NAS for shared storage, and module 42 used a cluster to 
 
 ## Lesson 1: Storage Spaces Direct architecture and resiliency
 
-**Storage Spaces Direct** turns the local drives in a group of cluster nodes into one shared pool. Volumes are carved from the pool and their data is copied across nodes, so the loss of a drive or a whole server does not lose data. There is no SAN to buy.
+A company needs a pair of Hyper-V servers that keep running virtual machines even when one server dies. The traditional answer, which Module 41 described, is a SAN: a separate storage array that both servers connect to. A SAN works well but it is an extra device to buy, cable, update and pay support for. **Storage Spaces Direct**, or **S2D**, takes a different route. Each server keeps its own local drives, and software joins them into one pool that every server in the cluster can use. By the end of this lesson you should be able to describe how S2D is built, explain the resiliency options and how much usable space each gives, and say what you must have in place before enabling it. Our running example is a four-node cluster named `HQ-CL01` with servers `HQ-HV01` to `HQ-HV04`.
 
-### Key ideas
-- S2D is a feature of **Windows Server Datacenter edition** (Standard edition does not include it). It runs on a failover cluster of 2 to 16 nodes (module 42).
-- Each node contributes its **local drives**: NVMe, SSD and HDD. S2D uses the fastest drives as a **cache** for slower capacity drives automatically, and you do not configure the binding by hand.
-- Nodes talk to each other over the network using **SMB 3**, so the network is part of the storage system. Use fast links (at least 10 Gbps) and **RDMA**-capable adapters for good performance, with **SMB Multichannel** spreading traffic over several links.
-- **Hyperconverged** means the same cluster runs both storage and virtual machines. **Converged** (or disaggregated) means one cluster provides storage and a separate one runs the workloads.
-- **Resiliency** decides how many copies of data exist:
-  - **Two-way mirror**: two copies, survives one failure, about 50 percent usable capacity. Needs 2 or more nodes.
-  - **Three-way mirror**: three copies, survives two simultaneous failures, about 33 percent usable. Needs 3 or more nodes.
-  - **Parity**: data and parity information, more space-efficient but slower for writes. Needs 4 nodes for dual parity.
-  - **Mirror-accelerated parity** combines a mirror tier for hot data with a parity tier for cold data.
-  - **Nested resiliency** lets a **two-node** cluster survive two failures at once (for example, a drive in one node while the other node is down), at the cost of more space.
-- The cluster still needs **quorum**. A two-node cluster needs a witness, such as a file share or a cloud witness, or it stops when one node fails.
+### The idea: local drives that behave like shared storage
+
+In a normal server, a drive belongs to that server. If the server fails, the data on its drives is out of reach until the server is repaired. For a cluster that is a problem, because the point of a cluster (Module 42) is that another node takes over when one fails, and the other node needs the same data.
+
+S2D solves this in two steps. First, a layer called the **Software Storage Bus** lets every node see every other node's drives over the network. Second, Storage Spaces combines all those drives into a single **storage pool** and keeps several copies of each piece of data on different servers. When `HQ-HV02` fails, copies of its data still exist on `HQ-HV01`, `HQ-HV03` and `HQ-HV04`, so volumes stay online. Microsoft's documentation describes this as clustering two to sixteen servers with internal storage into a software-defined pool, where cache, tiers and resiliency are configured and managed automatically.
+
+You need the right edition and drives. S2D is part of **Windows Server Datacenter edition**, and Standard edition does not include it. The drives, SATA, SAS or NVMe, must be directly attached to one server each, with nothing hiding them. If a hardware RAID controller sits between the operating system and the drives, S2D cannot see them properly, so the drives must be presented in pass-through mode through a host bus adapter (HBA). Microsoft's hardware requirements call for at least two solid-state drives and at least four more drives in each server.
+
+### Cache and capacity
+
+A pool can mix fast and slow drives, and S2D uses that mix without you telling it how. It automatically uses the fastest drives, such as NVMe or SSD, as a **cache** for slower drives used for **capacity**. Writes land on the fast drives first and reads of hot data come from them. You do not assign cache drives by hand. In an all-flash cluster, where every drive is similar, the cache role may not be used. The cache is also why the drive minimum includes solid-state drives: a cluster made only of slow hard disks would have nothing fast to put in front of them, and virtual machines would feel every random read and write.
+
+### The network is part of the storage
+
+A SAN has its own cables and switches. S2D has none, so the ordinary network between the servers carries storage traffic. Nodes talk using **SMB 3**, the file-sharing protocol, together with **SMB Multichannel**, which spreads traffic across several network links, and **SMB Direct**, which uses **RDMA** (remote direct memory access) network cards to move data between servers with very little processor use. Microsoft strongly recommends 10 Gbps or faster network cards with RDMA. A slow or shared network does not just make file copies slow here. It slows every virtual machine disk in the cluster, and a network fault can look like a storage fault.
+
+### Hyperconverged and converged
+
+There are two ways to use the cluster. In a **hyperconverged** design, the same servers hold the storage and run the virtual machines. The VM files sit on volumes in the pool, and the servers that hold the disks also provide the processor and memory. This needs the fewest machines and suits small and medium companies and branch offices. In a **converged** (also called disaggregated) design, one S2D cluster provides storage through a Scale-Out File Server, and a separate Hyper-V cluster runs the VMs and reaches its disks over SMB. Converged lets you grow storage and compute independently, at the cost of more servers.
+
+### Resiliency: how many copies, and what it costs
+
+**Resiliency** is the choice of how S2D protects the data on a volume. The more protection, the less of the raw drive space you can use, so this is a decision about money against safety.
+
+| Type | How it protects | Failures survived | Usable space | Nodes needed |
+| --- | --- | --- | --- | --- |
+| Two-way mirror | Two copies on different servers | One | About 50% | 2 or more |
+| Three-way mirror | Three copies on different servers | Two at the same time | About 33% | 3 or more |
+| Dual parity | Data plus parity, like RAID 6 spread across servers | Two at the same time | 50% to 80% | 4 or more |
+| Mirror-accelerated parity | Mirror for new data, parity for old | Depends on the parts | Between the two | 4 or more |
+
+With a **mirror**, the cluster simply stores whole copies. It is the fastest for writes and the simplest to repair, and three-way mirror is the usual choice for virtual machine volumes. **Parity** stores data and calculated check information and uses less space, but each write costs more work, so it suits data that is written once and read often, such as backups and archives. **Mirror-accelerated parity** combines them in one volume: recent, busy data lives in a mirror tier, and older data is moved to a parity tier. A two-node cluster is a special case. A plain two-way mirror survives only one failure, which is risky when one node is already down for maintenance. **Nested resiliency** keeps extra copies inside each node as well, so a two-node cluster can survive a drive failing in one node while the other node is offline, again at a cost in space.
+
+### Quorum still applies
+
+S2D sits on a failover cluster, so the cluster still needs **quorum**, the majority vote that decides the cluster may keep running. With two nodes, losing one leaves no majority, so a two-node cluster needs a **witness**: a file share, a disk or a **cloud witness** in Azure that acts as a tie-breaker vote. Forgetting the witness is one of the commonest design mistakes. Larger clusters benefit too. With four nodes you can lose one node and still have a majority of three out of four votes, but a witness adds one more vote, which lets the cluster survive losing two nodes in some layouts. For a site with a good internet link, a cloud witness is the cheapest choice, because it needs only a small Azure storage account and no third server.
 
 ### In practice
-- Check that the drives are eligible. They must be empty and visible to the OS, with no partitions:
+
+- Before enabling S2D, check that drives are eligible. They must be empty, with no partitions, and visible to the operating system. `CanPool` should say `True` for the drives you want to use:
 
 ```powershell
 Get-PhysicalDisk | Select-Object FriendlyName, MediaType, Size, CanPool
 ```
 
-- After the cluster passes validation, enable S2D (this builds the pool and the cache):
+- After the cluster has passed validation, enable S2D. This builds the pool and the cache automatically:
 
 ```powershell
 Enable-ClusterStorageSpacesDirect
 ```
 
-- Create a mirrored volume from the pool, ready for use by the cluster (adapt the name and size):
+- Create a volume from the pool. `CSVFS_ReFS` formats it with ReFS and makes it a cluster shared volume, which the next lesson explains. Adapt the name and size:
 
 ```powershell
 New-Volume -FriendlyName "Vol1" -FileSystem CSVFS_ReFS -StoragePoolFriendlyName "S2D*" -Size 1TB
 ```
 
-- Check the health of the pool and its drives:
+- Check the health of the pool, the volumes and the drives. Anything other than `Healthy` and `OK` needs attention:
 
 ```powershell
 Get-StoragePool -IsPrimordial $false
@@ -46,13 +71,14 @@ Get-VirtualDisk
 Get-PhysicalDisk
 ```
 
-- Give a two-node cluster a cloud witness:
+- Give a two-node cluster a cloud witness. Use the storage account name and key from your own Azure account:
 
 ```powershell
 Set-ClusterQuorum -CloudWitness -AccountName "<storage account>" -AccessKey "<key>"
 ```
 
 ### Common mistakes
+
 - Using Standard edition and finding that S2D is not available.
 - Using drives behind a RAID controller. S2D needs direct access to the drives, in pass-through (HBA) mode.
 - Putting storage traffic on a slow or shared network.
@@ -60,63 +86,100 @@ Set-ClusterQuorum -CloudWitness -AccountName "<storage account>" -AccessKey "<ke
 - Forgetting the witness on a two-node cluster.
 - Treating S2D as a backup. It protects against hardware failure, not against deletion or ransomware.
 
+### Key ideas
+
+- S2D pools the local drives of two to sixteen cluster nodes into shared, resilient storage with no SAN.
+- It needs Datacenter edition, directly attached drives, and a fast network, ideally 10 Gbps with RDMA.
+- Fast drives are used automatically as cache for slower ones.
+- Hyperconverged runs storage and VMs on the same cluster. Converged separates them.
+- Mirrors are fast and simple, parity saves space, and nested resiliency protects two-node clusters.
+- Quorum still applies, so a two-node cluster needs a witness.
+
 ### Key terms
+
 - **Storage Spaces Direct (S2D)**: software that pools local drives across cluster nodes into shared storage.
 - **Storage pool**: the combined capacity of the drives.
 - **Resiliency**: how data is copied or protected so it survives failures.
 - **Hyperconverged**: storage and compute run on the same cluster.
 - **RDMA**: a network feature that moves data between servers with very low CPU use.
+- **Witness**: an extra vote that lets a cluster keep quorum when half of its nodes are down.
 
 ## Lesson 2: Cluster Shared Volumes and ReFS
 
-A volume in a cluster has to be usable by several nodes at once, because virtual machines can run, and restart, on any of them. **Cluster Shared Volumes (CSV)** make this possible, and **ReFS** is the file system S2D prefers for them.
+Once the S2D pool exists, you create volumes from it for virtual machines to live on. A volume in a cluster has an unusual requirement. A virtual machine can run on `HQ-HV01` in the morning and restart on `HQ-HV03` after a failure, and it must find its files at the same place without waiting for a disk to be handed over. This lesson explains the two technologies that make that work: **Cluster Shared Volumes**, which let all nodes use one volume at once, and **ReFS**, the file system S2D prefers underneath.
 
-### Key ideas
-- A **Cluster Shared Volume** is a volume that every node can read and write at the same time. Without CSV, only one node owns a disk at a time, and a role moving to another node has to wait for the disk to move too.
-- Every node sees the volume under the same path: `C:\ClusterStorage\Volume1`, `Volume2` and so on. Virtual machine files on it can be started on any node.
-- One node is the **coordinator** (owner) of each CSV and handles metadata changes. Other nodes read and write data directly when they can. If a node cannot reach the storage directly, its I/O goes over the network through the coordinator, which is called **redirected I/O** and is slower. Redirected I/O is a sign something is wrong or that maintenance is underway.
-- The CSV file system layer appears as **CSVFS**. Underneath it is NTFS or ReFS.
-- **ReFS (Resilient File System)** is designed for large volumes and virtual machines:
-  - **Checksums** on metadata and, optionally, data (integrity streams), so corruption is detected. On a mirrored or parity volume, S2D uses a good copy to repair it.
-  - **Block cloning** and **sparse VDL**, which make operations on virtual hard disk files such as creating fixed disks and merging checkpoints much faster.
-  - It does not need a long `chkdsk`: it repairs online.
-- Microsoft recommends **ReFS** for S2D volumes holding virtual machines. NTFS remains common for general purposes and for features ReFS does not support, so check the current feature comparison before choosing.
+### The problem with ordinary clustered disks
+
+In a classic failover cluster, a disk belongs to one node at a time. Only that node can read and write it, and the other nodes cannot touch it. If a clustered virtual machine has to move to another node, the disk must first be released by the old owner and mounted by the new one. That takes time, and it causes a problem: if several VMs share one disk, they all have to move together. In practice, administrators gave each VM its own disk, which is wasteful and awkward to manage.
+
+### How a Cluster Shared Volume works
+
+A **Cluster Shared Volume (CSV)** removes the restriction. It is a volume that every node in the cluster can read and write at the same time. Each node sees it under the same path on its own system drive, `C:\ClusterStorage\Volume1`, then `Volume2`, and so on, as if the volume were mounted locally on every server. A VM's files can sit in `C:\ClusterStorage\Volume1\app01`, and any node can start the machine from there. A moving VM therefore does not need its disk to move at all, which makes live migration and failover quick.
+
+The layer that makes this possible is **CSVFS**, the cluster file system layer that appears on top of the real file system, NTFS or ReFS. It coordinates access so that many nodes can use the same volume without damaging it.
+
+### The coordinator node and redirected I/O
+
+One node acts as the **coordinator**, also called the owner, of each CSV. It handles changes to metadata, the information about files such as creating, deleting or growing them. Reading and writing the data inside the files is done by each node directly over its storage path, so ordinary VM disk traffic does not pass through the coordinator.
+
+Sometimes a node cannot reach the storage directly. A failed path or a maintenance task such as a backup can cause it. Then its reads and writes are sent across the network through the coordinator. This is **redirected I/O**. It keeps the VMs running, but slower and with more network load. Redirected I/O is therefore a warning sign. If virtual machines suddenly become slow, check whether a CSV has fallen back to it before you blame the network.
+
+### ReFS: the file system S2D prefers
+
+**ReFS**, the Resilient File System, is the file system Microsoft recommends for S2D volumes that hold virtual machines. It is designed around the problems of large volumes and large virtual disk files. It stores **checksums** for metadata, and optionally for data through integrity streams, so corruption is detected instead of silently passed on. On a mirrored or parity volume, S2D can then read a good copy and repair the bad one automatically. ReFS also repairs problems online and has no long `chkdsk` run that takes a volume offline.
+
+For virtual machines, ReFS adds **block cloning** and **sparse VDL**. They make operations on virtual hard disk files, such as creating a fixed-size disk or merging a checkpoint, far faster, because ReFS can copy or skip work at the level of metadata. NTFS is still a good general choice and supports a few features ReFS does not, so check Microsoft's current feature comparison for the one you need. For VMs on S2D, ReFS is the usual answer, and choosing NTFS by habit gives up the self-healing.
+
+### Designing volumes
+
+You do not need one giant volume. A common design creates one CSV for each node, or a few of them, so that metadata work is spread across the coordinators instead of landing on one node. S2D follows the same idea when it creates volumes: it spreads their ownership across the nodes so that no server carries all of it. On the other hand, do not split volumes too finely either. Every volume is something to monitor and size, so create enough to share the work and no more. Keep the CSV folder for the cluster's own files only. Do not put anything the cluster does not manage in `C:\ClusterStorage`, and ask your antivirus vendor for the exclusions it recommends for those paths.
 
 ### In practice
+
 - List the CSVs and see which node owns each:
 
 ```powershell
 Get-ClusterSharedVolume
 ```
 
-- Turn an available cluster disk into a CSV:
+- Turn an available cluster disk into a CSV. The name comes from the cluster's disk list:
 
 ```powershell
 Add-ClusterSharedVolume -Name "Cluster Disk 2"
 ```
 
-- Check whether a CSV is running in direct or redirected mode:
+- Check whether each CSV is in direct or redirected mode on each node. Anything other than direct deserves a look:
 
 ```powershell
 Get-ClusterSharedVolumeState
 ```
 
-- Move ownership of a CSV to another node, for example before maintenance:
+- Move ownership of a CSV to another node, for example before maintenance on its current owner:
 
 ```powershell
 Move-ClusterSharedVolume -Name "Cluster Disk 2" -Node HQ-HV02
 ```
 
-- Look in `C:\ClusterStorage` on any node: the same folders are there.
+- Look in `C:\ClusterStorage` on two different nodes. The same folders are on both.
 
 ### Common mistakes
+
 - Putting files on `C:\ClusterStorage` that the cluster does not manage, such as a backup agent's cache.
 - Ignoring redirected I/O, then blaming the network when VM performance drops.
 - Formatting S2D volumes as NTFS by habit, losing the self-healing benefits of ReFS.
 - Running antivirus on CSV paths without the exclusions the vendor documents.
 - Making one huge volume, so a single node coordinates all the metadata.
 
+### Key ideas
+
+- A CSV is a volume that all nodes read and write at once, under `C:\ClusterStorage`.
+- Because the disk does not move, VMs fail over and live-migrate quickly.
+- One coordinator node handles metadata, and each node normally reads and writes data directly.
+- Redirected I/O sends data over the network through the coordinator, and signals a fault or maintenance.
+- ReFS adds checksums, online repair and fast virtual disk operations, and is recommended for S2D VM volumes.
+
 ### Key terms
+
 - **Cluster Shared Volume (CSV)**: a volume accessed by all cluster nodes at once.
 - **CSVFS**: the layer that lets multiple nodes use the file system underneath.
 - **Coordinator node**: the node that owns a CSV and handles its metadata.
@@ -125,20 +188,45 @@ Move-ClusterSharedVolume -Name "Cluster Disk 2" -Node HQ-HV02
 
 ## Lesson 3: Storage Replica and stretch clusters
 
-S2D keeps data safe inside one site. If the whole site is lost, in a fire or a power failure, the data goes with it. **Storage Replica** copies volumes to another server, cluster or site at the block level, so a second site holds a current copy.
+S2D keeps data safe when a drive or a server fails. It does nothing when the whole room is lost. If the server room at headquarters floods or loses power for a day, every copy S2D made is in the same room. **Storage Replica** is the Windows Server feature that copies a volume to a second location, so the data survives the loss of a site. In this lesson you will see how it works, the difference between synchronous and asynchronous replication, the three ways to arrange it, and why it is not a backup. Our example replicates a file server's `D:` volume from `HQ-FS01` at headquarters to `DR-FS01` at a disaster recovery site.
 
-### Key ideas
-- **Storage Replica** replicates a volume at the **block level**, below the file system. It does not care which files are on it. It works between two servers, between two clusters, or inside a **stretch cluster**.
-- **Synchronous replication** writes to both sites before telling the application the write is done. There is no data loss if the first site fails, but the writes wait for the second site, so the sites must be close and well connected (a round trip of 5 milliseconds or less is the usual guideline).
-- **Asynchronous replication** confirms the write first and sends it to the second site afterwards. It works over longer distances but can lose the most recent writes in a failure.
-- The destination volume is **not available for use** while replication runs. It is only mounted after a failover.
-- A **stretch cluster** is one failover cluster with nodes in two sites. Storage Replica keeps each site's volume in step, and if one site goes down the cluster restarts the roles at the other. This gives automatic failover. Server-to-server and cluster-to-cluster replication usually need a manual or scripted failover.
-- Each replicated volume needs a separate **log volume** on fast storage.
-- Storage Replica is included in Datacenter edition. Standard edition supports it with limits (one partnership, and a size limit on the volume), so check the current limits on Microsoft Learn.
-- Replication is not a backup. Deleted files and ransomware replicate too.
+### What Storage Replica does
+
+Storage Replica copies a volume at the **block level**. A block is a small fixed-size chunk of a disk. The feature works below the file system, so it does not look at files at all and does not care what is on the volume. It sees only that some blocks changed and sends those blocks to the other side. This avoids the weaknesses of file-based tools such as DFS Replication, which cannot copy files that are open and which deliberately throttle themselves, so the newest and busiest files are the last to arrive.
+
+Each replicated volume needs a second volume on the same server called the **log volume**, which records changes before they are sent. Microsoft recommends fast storage for the log, faster than the data volume, and never using it for anything else. Replication between servers uses SMB 3 and requires an Active Directory domain.
+
+### Synchronous and asynchronous replication
+
+The most important decision is when the application is told that a write is complete.
+
+With **synchronous** replication, the application writes a block, the block is written to the local log and sent to the other site, the other site writes it and acknowledges it, and only then does the application receive its "done". If the first site is lost a moment later, nothing is missing at the second site. That is zero data loss. The price is time: every write waits for a round trip to the other site, so the sites must be close and well connected. Microsoft's guideline is an average round-trip time of five milliseconds or less.
+
+With **asynchronous** replication, the application is told "done" as soon as the local write is safe, and the data is sent to the other site afterwards. The application is not slowed down, and the sites can be far apart. If the first site is destroyed, though, the most recent writes that had not left the building are lost. How much you can afford to lose is your **recovery point objective (RPO)**: zero for synchronous, and "a little" for asynchronous.
+
+### Three ways to arrange it
+
+Storage Replica supports three layouts. In **server-to-server** replication, two standalone servers replicate a volume, as with `HQ-FS01` and `DR-FS01`. In **cluster-to-cluster** replication, one cluster replicates to another cluster, which suits two S2D clusters in two cities. In both, failover is a manual decision, because nothing can safely guess whether a site has failed or only the link between them.
+
+A **stretch cluster** is one failover cluster whose nodes sit in two sites. Each site has its own storage, and Storage Replica keeps the two in step. If a site goes down, the cluster restarts its roles in the other site automatically, so a stretch cluster gives automatic failover where the other layouts do not.
+
+### What you can and cannot do with the copy
+
+While replication runs, the destination volume is not available. It is dismounted, and neither users nor programs can read it, because a file system cannot work properly while blocks change underneath it. Microsoft added a `Test-Failover` command that mounts a temporary read-write snapshot of the destination for testing or backup without breaking replication. The volume is mounted for ordinary use only after a failover.
+
+Storage Replica is included in Datacenter edition. Standard edition, from Windows Server 2019 onwards, can use it with limits: one replicated volume of up to 2 TB. Check the current limits on Microsoft Learn before designing.
+
+### Replication is not a backup
+
+Storage Replica copies every change, including the harmful ones. If someone deletes a folder, or ransomware encrypts a volume, the deletion or encryption is copied to the second site within moments, and both copies are gone. Replication protects against losing a site. A backup, as Module 44 describes, protects against losing data and lets you go back to a point before the damage. A good design uses both. Ask a simple question of any plan: if a user deletes the wrong folder on Monday and nobody notices until Wednesday, where do you get it back from? If the only answer is the replica, the plan has a hole.
+
+### Planning failover
+
+Replication is only half of a disaster plan. When `DR-FS01` becomes the source, the clients still have to find it. Plan the DNS names or DFS namespace they use, firewall rules, and the order of services. Then rehearse. A first failover test should never be during a real disaster. Write down who decides to fail over, how clients are redirected, how you would switch the direction of replication afterwards so the original site can take over again, and what you check once the second site is serving users. Run the rehearsal in a quiet window with the application owners present, and fix what it shows before the real event.
 
 ### In practice
-- Test the design before you build it. This measures the network and the expected performance:
+
+- Before building anything, test the design. This runs a measurement for ten minutes and writes a report that shows whether the network and the disks can carry the write load:
 
 ```powershell
 Test-SRTopology -SourceComputerName HQ-FS01 -SourceVolumeName D: -SourceLogVolumeName E: `
@@ -146,7 +234,7 @@ Test-SRTopology -SourceComputerName HQ-FS01 -SourceVolumeName D: -SourceLogVolum
   -DurationInMinutes 10 -ResultPath C:\Temp
 ```
 
-- Create a partnership (synchronous is the default; use `-ReplicationMode Asynchronous` for long distances):
+- Create the partnership. Synchronous is the default, and `-ReplicationMode Asynchronous` selects asynchronous for long distances:
 
 ```powershell
 New-SRPartnership -SourceComputerName HQ-FS01 -SourceRGName rg01 `
@@ -155,20 +243,21 @@ New-SRPartnership -SourceComputerName HQ-FS01 -SourceRGName rg01 `
   -DestinationVolumeName D: -DestinationLogVolumeName E:
 ```
 
-- Check replication status:
+- Check the state of replication and watch the initial copy finish:
 
 ```powershell
 Get-SRGroup
 Get-SRPartnership
 ```
 
-- To fail over manually, switch the direction of replication:
+- To fail over by hand, reverse the direction so the old destination becomes the source:
 
 ```powershell
 Set-SRPartnership -NewSourceComputerName DR-FS01 -SourceRGName rg02 -DestinationComputerName HQ-FS01 -DestinationRGName rg01
 ```
 
 ### Common mistakes
+
 - Choosing synchronous replication over a link with too much latency, so applications slow down.
 - Putting the log on slow disks.
 - Expecting to open the destination volume while replication is running.
@@ -176,7 +265,17 @@ Set-SRPartnership -NewSourceComputerName DR-FS01 -SourceRGName rg02 -Destination
 - Not testing the failover. The first attempt should not be during a real disaster.
 - Forgetting that clients need to find the new site: DNS, names and firewall rules need planning.
 
+### Key ideas
+
+- Storage Replica copies blocks of a volume to another server, cluster or site, below the file system.
+- Synchronous replication gives zero data loss and needs a low-latency link of about five milliseconds or less.
+- Asynchronous replication works over distance but can lose the latest writes.
+- Server-to-server and cluster-to-cluster failover is manual, and a stretch cluster fails over automatically.
+- The destination is not usable until failover, and each volume needs a log volume.
+- Replication copies deletions and ransomware too, so it never replaces backup.
+
 ### Key terms
+
 - **Storage Replica**: block-level replication of volumes between servers, clusters or sites.
 - **Synchronous / asynchronous replication**: waiting for the second copy before confirming a write, or not.
 - **Stretch cluster**: a cluster whose nodes sit in two sites, with replicated storage.
@@ -185,39 +284,63 @@ Set-SRPartnership -NewSourceComputerName DR-FS01 -SourceRGName rg02 -Destination
 
 ## Lesson 4: Azure Local overview
 
-**Azure Local** is Microsoft's platform for running virtual machines and containers on your own hardware, in your own building, while managing it from Azure. It was previously called **Azure Stack HCI**. Under the hood it is the same ideas you just met: a cluster, S2D and CSV.
+A retail chain has a small server room in each of two hundred shops. The tills must keep working when the internet link is down, but head office wants one place to see the health of every site, apply policy and deploy new applications. **Azure Local** is Microsoft's answer to that situation. It runs virtual machines and containers on hardware in your own building, and it is managed through Azure. You already know most of what is inside it, because it is built on a failover cluster, S2D and CSV. This lesson explains what Azure Local adds, how it is bought and connected, and when you would choose it or not. Microsoft previously called the product Azure Stack HCI, and you will still meet that name in older articles and in some commands.
 
-### Key ideas
-- Azure Local is delivered as a **separate operating system** and a **subscription service**, not a Windows Server edition. It is **billed per physical core, per month**, through an Azure subscription.
-- It runs on **validated hardware** from Microsoft partners, usually as a pre-built solution or as validated nodes you assemble to a specification.
-- The cluster is **registered with Azure** using **Azure Arc**. From the Azure portal you see its health, monitor it, update it and create virtual machines on it.
-- It must **connect to Azure periodically** to stay in good standing. If it stays offline too long, some features stop working. Check the current limit in Microsoft's documentation, because it has changed between releases.
-- It runs **virtual machines**, Arc-enabled workloads, containers and Azure services such as **Azure Virtual Desktop** and Kubernetes on your own site.
-- Reasons to use it: data that must stay on-premises for legal or latency reasons, a branch office or factory with poor internet, or a gradual move towards the cloud while keeping local capacity.
-- Reasons not to: for a small company with a few servers, plain Windows Server with Hyper-V is simpler and cheaper. For workloads that can live in the cloud, Azure virtual machines (module 69) avoid owning hardware.
-- You still need Windows Server skills: clustering, networking, storage and updates all work much as before, with Azure adding a management layer.
-- Features and names change often. Confirm anything you rely on in the current documentation.
+### What Azure Local is
+
+Azure Local is not an edition of Windows Server. It is a separate operating system, the Azure Local operating system, delivered with the Azure subscription that goes with it. It turns a group of physical servers into a hyperconverged cluster: compute, S2D storage and software-defined networking in one. Microsoft's documentation describes it as extending Azure to customer-owned locations, with **Azure Arc** as the common control plane. Azure Local supports only hyperconverged deployment, not the converged layout you met in lesson 1. In practice that means a smaller choice of designs: every node contributes drives and runs virtual machines, and you add capacity by adding nodes. Because the operating system, the clustering and the storage are tested together on validated hardware, there is less to assemble and fewer unsupported combinations than when you build an S2D cluster out of parts yourself.
+
+### How it is bought
+
+Two things are bought separately. The hardware comes from Microsoft partners and must be **validated**: servers, drives and network adapters that the partner and Microsoft have tested together, often sold as a pre-built system or as a list of approved parts. The software is a subscription, priced per physical processor core on your servers, plus consumption charges for any extra Azure services you attach. Everything is billed to your Azure subscription. This differs from Windows Server, which you license once. When you compare costs, include the monthly charge for every core.
+
+### How it connects to Azure
+
+Azure Local also changes how you update. Rather than choosing and installing each monthly update yourself, you use Azure's update management, which applies new versions of the operating system and the solution as a tested set, node by node, much as CAU does. The ideas you learn in this lesson and the next carry straight over. After the cluster is built, you **register** it with Azure, which uses Azure Arc to make the cluster appear in the Azure portal as a resource. From there you see its health, apply Azure Policy, monitor it with Azure Monitor, manage updates and create virtual machines, using the same tools and access controls as for any Azure resource. Day-to-day work can also use Windows Admin Center.
+
+The cluster has to stay in touch with Azure. If it is cut off for too long, some features stop working, and the permitted time has changed between releases, so read the current documentation for your version and design the site's internet link accordingly. Recent documentation also describes options for deployments that are disconnected from the cloud, so check what your version supports before you rely on either.
+
+### What it runs
+
+Azure Local runs ordinary virtual machines, including Windows Server and Linux guests, so you can move existing workloads over. It also runs Arc-enabled workloads, containers and Kubernetes, and Azure services such as Azure Virtual Desktop on your own site. Microsoft's examples include local processing where data must be handled at the source, factories and shops that must keep running through a network outage, workloads with very low latency needs, and organisations required to keep data in a particular place. In our retail example, the tills' software runs in virtual machines on the local cluster, so a shop trades normally when the internet link fails and catches up with Azure when it returns.
+
+### When to use it, and when not
+
+Choose Azure Local when work must stay on premises for legal, latency or resilience reasons, but you still want cloud-style management, or when you are moving to the cloud gradually and need local capacity for years. Do not choose it by default. A small company with two servers is better served by plain Windows Server with Hyper-V, which is simpler and has no per-core subscription. If the workload can live in the cloud, an Azure virtual machine (Module 69) means owning no hardware at all.
+
+Whichever you pick, the skills carry over. Clustering, networking, storage and updates on Azure Local work much as they do in Windows Server, with Azure added as the management layer. Features and names in this area change often, so confirm what you rely on in Microsoft's current documentation.
 
 ### In practice
-- Look at the Azure portal's **Azure Local** section to see registered clusters, their status and the last time they synced.
-- See the cluster's nodes and the Azure registration status from PowerShell on a node:
+
+- In the Azure portal, find the **Azure Local** section to see registered clusters, their status and when they last connected.
+- On a node, list the cluster members and read the Azure registration status:
 
 ```powershell
 Get-ClusterNode
 Get-AzureStackHCI
 ```
 
-- Review what you would buy: validated hardware list, the per-core price, and the network (switches, RDMA, VLANs) that the design requires.
-- Use the **Windows Admin Center** or the Azure portal for day-to-day management. The Arc connection also allows policies and tags to apply as for any Azure resource.
+- Before buying, list what the design needs: the validated hardware list, the price per core, and the network with its switches, RDMA and VLANs. Many Azure Local problems begin with a network that was too small.
+- For day-to-day management use Windows Admin Center or the Azure portal. Because of Arc, policy and tags apply as for other Azure resources.
 
 ### Common mistakes
+
 - Treating Azure Local as "Windows Server in the cloud". It runs on your hardware, in your site.
 - Buying hardware that is not on the validated list.
 - Underestimating the network requirements.
 - Forgetting the subscription cost when comparing to licensing Windows Server.
 - Letting the cluster go offline from Azure for a long time.
 
+### Key ideas
+
+- Azure Local is a separate operating system and subscription, not a Windows Server edition.
+- It builds a hyperconverged cluster from S2D and failover clustering on validated hardware.
+- Pricing is per physical core, billed through an Azure subscription.
+- Azure Arc registration lets you manage it from the Azure portal, and it must stay connected within the documented limits.
+- It suits local, low-latency or regulated workloads, and a small server room is usually better served by Windows Server.
+
 ### Key terms
+
 - **Azure Local**: Microsoft's on-premises hybrid platform for running workloads on validated hardware, managed from Azure (formerly Azure Stack HCI).
 - **Azure Arc**: the service that connects on-premises machines to Azure management.
 - **Validated hardware**: servers and parts Microsoft partners have tested for the platform.
@@ -225,26 +348,43 @@ Get-AzureStackHCI
 
 ## Lesson 5: Cluster-Aware Updating
 
-Patching a cluster by hand means draining each node, installing, rebooting, checking and moving on, one node at a time, without letting the cluster lose quorum or storage resilience. **Cluster-Aware Updating (CAU)** automates that sequence.
+Every month Microsoft publishes security updates, and every one of them has to be installed on every node of your cluster. On a single server that means a restart and a few minutes of downtime. On a cluster you can avoid the downtime, but only if you patch carefully: one node at a time, moving its work away first, waiting for it to come back, and making sure the storage has repaired itself before you touch the next. Doing that by hand across a dozen nodes is slow and easy to get wrong. **Cluster-Aware Updating (CAU)** does it for you. This lesson explains the sequence it follows, the two modes, and how to run it safely on `HQ-CL01`.
 
-### Key ideas
-- CAU installs updates on each node in turn, keeping the clustered roles available. For each node it: puts the node into **maintenance mode** (pausing it and **draining** its roles to other nodes), installs updates, restarts if needed, brings the node back, and then moves to the next.
-- It works on **S2D** clusters too: before moving on, it waits until the storage has finished **resynchronizing**, so the next node is not taken down while data is still being rebuilt.
-- **Self-updating mode**: the cluster runs a CAU role on a schedule and patches itself. No separate machine is needed.
-- **Remote-updating mode**: another computer (the **orchestrator**) starts the run on demand.
-- CAU uses Windows Update or WSUS (module 48) by default, and plug-ins can be used for other update sources.
-- **Run profiles** set behavior, such as how many times a node may retry and how long to wait.
-- Before the first run, check that the cluster is healthy and passes validation. Updating an unhealthy cluster makes it worse.
-- Patching a node reduces redundancy while it is out. On a two-node cluster, the remaining node and the witness are all that stand between you and an outage, so patch at a quiet time.
+### The problem: patching without breaking the cluster
+
+Imagine updating a four-node S2D cluster by hand. You pause `HQ-HV01` and drain it, which means moving its virtual machines to the other nodes. You install updates, restart and wait. While the node was away, its drives missed changes, so S2D must copy the missing data back. This **resync** takes time. If you restart `HQ-HV02` before the resync is done, some data has fewer copies than intended, and with two nodes down at once you may lose quorum or access to a volume. The right order is strict: one node at a time, and only when everything is healthy again.
+
+### What CAU does
+
+CAU automates exactly that loop. Microsoft's documentation lists its steps for each node in turn: put the node in maintenance mode, move the clustered roles off it, install the updates and anything they depend on, restart if needed, bring the node out of maintenance mode, restore its roles, and move to the next node. For workloads that survive being moved, such as Hyper-V virtual machines with live migration, this can happen with no downtime for users. For S2D clusters Microsoft recommends CAU, and it waits for storage repair to finish before it moves on.
+
+### Self-updating and remote-updating modes
+
+CAU can run in two modes. In **self-updating mode**, a CAU role is added to the cluster itself, with a schedule such as the second Sunday of the month. The cluster then patches itself with no extra machine, and the CAU role moves between nodes as each is updated. This suits branch offices with little IT support. In **remote-updating mode**, a separate computer, the **update coordinator**, which is not a member of the cluster, starts the run on demand and shows its progress. This suits servers without a graphical interface and times when you want to watch.
+
+Updates come from Windows Update or from WSUS (Module 48) by default, and plug-ins can add other sources, such as driver and firmware updates. **Run profiles** hold the settings for a run, such as how many times to retry a node, and can be reused across clusters.
+
+### Preparing for a run
+
+CAU does not make a sick cluster healthy. Before the first run, validate the cluster, check that all nodes are online and that storage is healthy, and run the CAU readiness test. Choose a window when the load is low. Patching takes a node out for a while, so on a two-node cluster the other node and the witness are all that stand between you and an outage. Setting `-RequireAllNodesOnline` makes CAU refuse to start when a node is already down, and `-MaxFailedNodes` limits how many failures it tolerates before it stops.
+
+### Reading the result
+
+After a run, read the report. It shows which updates were installed on which node, whether any node failed and why, and how long the run took. A CAU role that fails silently month after month is a common reason clusters fall behind on patches, so make the report part of your routine. Read it for three things: nodes that were skipped or failed, updates that installed but need another restart, and a run that took much longer than usual, which can point to a slow storage resync. If a node failed, find out why before the next scheduled run, because the same cause will return and the node will be unpatched in the meantime. Keep the reports as evidence for audits.
+
+### Patching one node by hand
+
+Sometimes you must work on a single node, for example to replace a part. The manual equivalent of what CAU does is to drain the node, do the work, and resume it. Always check storage health between nodes. On an S2D cluster that means running `Get-StorageJob` and waiting until no repair jobs remain, and checking that `Get-VirtualDisk` shows every volume as healthy, before you drain the next node. The drain step matters as much as the restart: it moves running virtual machines away with live migration instead of stopping them, which is what keeps users unaware of the work. Resuming with failback brings the roles home when the node is ready.
 
 ### In practice
-- Check that the cluster is ready for CAU:
+
+- Check that the cluster is ready for CAU. The test lists anything missing, such as a firewall rule or a service:
 
 ```powershell
 Test-CauSetup -ClusterName HQ-CL01
 ```
 
-- Add the self-updating role with a weekly schedule (adjust names and times):
+- Add the self-updating role on a schedule. This example runs on the second Sunday of each month, stops if more than one node fails, and refuses to start unless all nodes are online:
 
 ```powershell
 Add-CauClusterRole -ClusterName HQ-CL01 -DaysOfWeek Sunday -WeeksOfMonth 2 `
@@ -263,7 +403,7 @@ Invoke-CauRun -ClusterName HQ-CL01 -MaxFailedNodes 1 -RequireAllNodesOnline -For
 Get-CauReport -ClusterName HQ-CL01 -Last -Detailed
 ```
 
-- To patch one node by hand, drain it first, then resume it:
+- To patch one node by hand, drain it, do the work, then resume it and let roles return:
 
 ```powershell
 Suspend-ClusterNode -Name HQ-HV01 -Drain
@@ -271,13 +411,23 @@ Resume-ClusterNode -Name HQ-HV01 -Failback Immediate
 ```
 
 ### Common mistakes
+
 - Patching by hand and rebooting two nodes of a two-node cluster at the same time.
 - Starting an update while the storage is still resyncing or a node is already down.
-- Using `-RequireAllNodesOnline` off, so CAU proceeds when the cluster is already weakened.
+- Leaving out `-RequireAllNodesOnline`, so CAU proceeds when the cluster is already weakened.
 - Not setting a maintenance window, so a restart lands in business hours.
 - Never reading the CAU report.
 
+### Key ideas
+
+- CAU patches a cluster one node at a time: drain, update, restart, return, then the next.
+- On S2D clusters it waits for storage to resync before the next node, which prevents lost redundancy.
+- Self-updating mode patches on a schedule, and remote-updating mode is started from a separate coordinator.
+- A healthy, validated cluster and a quiet window are prerequisites.
+- Read the report after every run.
+
 ### Key terms
+
 - **Cluster-Aware Updating (CAU)**: automated, node-by-node patching of a failover cluster.
 - **Drain**: move roles off a node before taking it down.
 - **Self-updating / remote-updating**: the cluster patches itself on a schedule, or an orchestrator starts the run.
