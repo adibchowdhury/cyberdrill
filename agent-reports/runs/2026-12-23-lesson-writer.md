@@ -1,0 +1,7 @@
+# [lesson-writer] 2026-12-23 did work
+started: 2026-12-23T07:09:06Z
+finished: 2026-12-23T07:23:33Z
+- Lesson rewrite: W-T1 Windows Architecture (4 lessons), PR #1489, branch agent/lesson-writer/teach-W-T1
+- Lesson rewrite: W-T4 Windows Configuration (5 lessons), PR #1501, branch agent/lesson-writer/teach-W-T4. Corrected the old PATH PowerShell example, which wrote the merged system and user PATH into the user PATH.
+- Lesson rewrite: W-T7 Storage Management (6 lessons), PR #1511, branch agent/lesson-writer/teach-W-T7
+- test:lessons for each module, test:diagrams, lint and build passed on every branch. Facts I could not confirm are listed under "Unsure about" in each pull request.
