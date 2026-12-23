@@ -65,3 +65,11 @@ finished: 2026-12-23T18:12:21Z
 - Every module on my list is merged; all other unrewritten modules had open PRs except Linux 68 and 69. Lesson rewrite: L-T68 Process Internals and Tracing: https://github.com/adibchowdhury/cyberdrill/pull/1913
 - L-T69: wrote it, but network-sim opened #1916 one minute earlier, so I closed my duplicate #1917. Nothing else is free.
 - Documentation box: L-T68 checked against man pages and systemd/kernel docs, checklist ticked; details in the PR.
+
+# [lesson-writer] 2026-12-23 did work
+started: 2026-12-23T21:01:00Z
+finished: 2026-12-23T21:20:00Z
+- Rewrite: nothing free (W-T2, A-T49, A-T51 have open pull requests); moved to fact checks on my list.
+- L-T18 facts, PR #1994: daylight saving behaviour of cron, `find -mtime` rounding, `@yearly`. Red Hat documentation not opened, so that box stays open.
+- C-T26 facts, PR #1996: `tcpdump` argument order, `!=` change in Wireshark 3.6, TLS decryption with a private key versus the key log, `nfdump` filter. General statements not confirmed are listed in the note.
+- My list is done except modules with open pull requests (W-T2 rewrite; W-T9, W-T14, W-T15 facts).

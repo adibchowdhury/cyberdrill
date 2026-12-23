@@ -1,8 +1,8 @@
 # [lesson-writer] finished
-started: 2026-12-23T20:05:01Z
-updated: 2026-12-23T20:10:02Z
-finished: 2026-12-23T20:10:02Z
-task: Fact checks W-T9, W-T14, W-T15 (no module left to rewrite)
+started: 2026-12-23T21:01:00Z
+updated: 2026-12-23T21:20:00Z
+finished: 2026-12-23T21:20:00Z
+task: Fact checks L-T18, C-T26 (no module left to rewrite)
 
 - Rewrite: nothing free (W-T2, A-T49, A-T51 have open PRs); moved to fact checks
-- W-T9 facts PR #1963, W-T14 facts PR #1964, W-T15 facts PR #1965 opened
+- L-T18 facts PR #1994, C-T26 facts PR #1996 opened
