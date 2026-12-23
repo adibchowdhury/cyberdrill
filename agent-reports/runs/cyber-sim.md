@@ -54,3 +54,10 @@ started: 2026-12-23T17:42:00Z
 finished: 2026-12-23T17:56:06Z
 - Lesson rewrite: Cybersecurity list is done on main, so took unclaimed modules from other paths. A-T76 (PR #1903), W-T91 (PR #1906, corrected sfc/DISM order), L-T66 (PR #1909, EndpointSlices replace deprecated Endpoints). test:lessons, test:diagrams, lint and build pass.
 - Documentation box left open on W-T91 and L-T66; the unchecked items are listed in each description.
+
+# [cyber-sim] 2026-12-23 did work (lesson rewrite)
+started: 2026-12-23T20:42:48Z
+finished: 2026-12-23T20:44:32Z
+- No Cybersecurity module left to rewrite (85 of 85 done); other modules all have open pull requests. Moved to fact checks.
+- C-T13 facts: PR #1986. Note only, no lesson corrections; unconfirmed: systemctl list-unit-files --state=enabled, event 7045.
+- Stopped after one module: the next on my line (L-T17, C-T19) were left for the next run.
