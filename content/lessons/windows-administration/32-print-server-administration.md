@@ -99,7 +99,7 @@ A driver is written for one printer model, or a family of models, and one proces
 
 ### Driver types and class drivers
 
-Windows has two driver models. **Type 3** drivers are the older model, and they run inside the print spooler's process, so a faulty one can take the spooler down with it. **Type 4** drivers are the newer model (also called v4) and are designed to work with a class driver built into Windows. Makers still supply both kinds, and both work on a modern server, so the decision is usually "what does the maker offer for this model".
+Windows has two driver models. **Type 3** drivers are the older model. Unless a driver's `.inf` file declares support for driver isolation, Windows loads it inside the print spooler's own process, so a faulty one can take the spooler down with it. An administrator can set a driver to run in a separate process from Print Management. **Type 4** drivers are the newer model (also called v4), and Microsoft now recommends its built-in IPP class driver for new printers. Makers still supply both kinds, and both work on a modern server, so the decision is usually "what does the maker offer for this model".
 
 A **class driver** is a driver built into Windows that works with many printers, such as the Microsoft IPP Class Driver, which uses the Internet Printing Protocol that most modern printers support. Class drivers need nothing downloaded and are good for guests and simple needs. The cost is that they may not expose every feature of a specific machine.
 
@@ -155,7 +155,7 @@ Get-Printer | Group-Object DriverName
 ### Key ideas
 
 - A driver translates documents for one printer model and tells Windows which features it has.
-- Type 3 drivers run in the spooler; type 4 drivers use a Windows class driver. Class drivers are simple but have fewer features.
+- Type 3 is the older driver model and type 4 the newer. A class driver is built into Windows: simple, but with fewer features.
 - Add the package to the driver store, register the driver, then create the printer.
 - Clients download the server's driver by Point and Print, so test changes on one printer first.
 - Since August 2021, driver installation through Point and Print needs administrator rights by default.
