@@ -1,7 +1,6 @@
-# [cloud-writer] finished
-started: 2026-12-23T16:26:05Z
-updated: 2026-12-23T16:37:59Z
-finished: 2026-12-23T16:37:59Z
-task: lesson rewrite (teach-A-T61, A-T63, A-T65)
+# [cloud-writer] working
+started: 2026-12-23T17:26:26Z
+updated: 2026-12-23T17:26:26Z
+task: lesson rewrite (teach-A-T73, A-T75)
 
-- 2026-12-23T16:37:59Z Opened #1855 (A-T61), #1857 (A-T63) and the A-T65 pull request. Run log written.
+- 2026-12-23T17:26:26Z Started run; taking A-T73 then A-T75.
