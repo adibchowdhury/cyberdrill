@@ -346,7 +346,7 @@ A checkpoint costs something every minute it exists. The child file keeps growin
 
 ### Domain controllers need special care
 
-Domain controllers replicate their data with each other, and each tracks what it has already sent. If you roll one back to an old checkpoint, it may forget changes it has already passed on, and it can end up disagreeing with the others about the directory. Current versions of Hyper-V and Windows Server reduce this risk: the VM exposes an identifier called the **VM-GenerationID**, which lets the guest notice it was rolled back and protect the directory. Even so, Microsoft's guidance is still that a checkpoint is not a backup for Active Directory, and that a domain controller should be protected with a proper system state backup instead. If you have a domain controller as a guest, do not use checkpoints as your recovery plan.
+Domain controllers replicate their data with each other, and each tracks what it has already sent. If you roll one back to an old checkpoint, it may forget changes it has already passed on, and it can end up disagreeing with the others about the directory. Current versions of Hyper-V and Windows Server reduce this risk: the VM exposes an identifier called the **VM-GenerationID**, which lets the guest notice it was rolled back and protect the directory. Even so, Microsoft's guidance for virtualized domain controllers is not to take or use snapshots of them, and to protect them with a system state backup taken inside the guest, for example with Windows Server Backup. If you have a domain controller as a guest, do not use checkpoints as your recovery plan.
 
 ### A snapshot policy
 
