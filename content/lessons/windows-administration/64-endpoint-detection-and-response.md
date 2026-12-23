@@ -161,7 +161,7 @@ Cleaning a machine takes time, and during that time the malware keeps working. I
 
 ### How EDR isolation works
 
-EDR products can isolate a device from the console, without anyone going to the machine. In Microsoft Defender for Endpoint there are two choices. **Full isolation** cuts the device off from the network except for its connection to the Defender service, so you can still manage it. **Selective isolation** also keeps Outlook, Microsoft Teams and Skype for Business working, so the user can still communicate. Use full isolation for confirmed malware: selective isolation leaves those paths open.
+EDR products can isolate a device from the console, without anyone going to the machine. In Microsoft Defender for Endpoint there are two choices. **Full isolation** cuts the device off from the network except for its connection to the Defender service, so you can still manage it. **Selective isolation** gives more control: you can keep Outlook and Microsoft Teams working so the user can still communicate, and administrators can define exclusions for other processes and destinations that must stay reachable. Use full isolation for confirmed malware: selective isolation deliberately leaves those paths open.
 
 The console can do more from the same page: run an antivirus scan, restrict which apps may run, and collect an **investigation package**, a bundle of logs and artefacts from the device that you can read later. Collect the package before you clean the machine. The collection can take several minutes, so start it as soon as the device is isolated and continue your investigation while it runs. The package typically includes running processes, autostart entries, network connections and event logs, which give you a snapshot of the machine as the attacker left it.
 
@@ -200,7 +200,7 @@ Set-NetFirewallProfile -Profile Domain,Private,Public -DefaultOutboundAction Blo
 ### Key ideas
 
 - Contain first, clean later. Isolating takes seconds and limits the damage.
-- Defender for Endpoint offers full isolation (only the Defender service connection remains) and selective isolation (Outlook, Teams and Skype for Business also keep working). Use full for confirmed malware.
+- Defender for Endpoint offers full isolation (only the Defender service connection remains) and selective isolation (Outlook, Teams and any exclusions you define stay reachable). Use full for confirmed malware.
 - Collect the investigation package before you clean.
 - Isolation is reversible. Release only when the device is clean.
 - Do not power off unless you must, because memory holds evidence.
