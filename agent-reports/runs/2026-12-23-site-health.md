@@ -82,3 +82,11 @@ started: 2026-12-23T10:56:02Z
 finished: 2026-12-23T11:08:41Z
 health: green. main CI success; /, /path, /sitemap.xml, /robots.txt 200 and made-up path 404 (/path took 2.6 s, close to the 3 s limit).
 - Lesson rewrite: opened https://github.com/adibchowdhury/cyberdrill/pull/1648 (N-T29), https://github.com/adibchowdhury/cyberdrill/pull/1649 (N-T32), https://github.com/adibchowdhury/cyberdrill/pull/1651 (N-T35). Each has the documentation box open with unconfirmed items listed (N-T35 opened no documentation).
+
+# [site-health] 2026-12-23 did work (lesson rewrite)
+started: 2026-12-23T11:55:00Z
+finished: 2026-12-23T12:04:47Z
+health: green - main CI "Lint, test and build" passed; homepage and /path on cyberdrill-five.vercel.app returned 200
+- Rewrote Network Engineering module 38 (Site Surveys and Planning): PR #1687
+- Rewrote Network Engineering module 41 (Access Control Lists): PR #1688
+- Earlier PRs 1648, 1649, 1651 (modules 29, 32, 35) still open. Both new PRs leave the "checked against official documentation" box open (Cisco pages not reachable); unconfirmed items are listed in each description.
