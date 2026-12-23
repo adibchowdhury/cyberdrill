@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-23T14:14:00Z
-updated: 2026-12-23T14:26:37Z
-finished: 2026-12-23T14:26:37Z
-task: Rewrote Linux Administration modules 43, 45 and 47
+# [linux-sim] working
+started: 2026-12-23T15:14:31Z
+updated: 2026-12-23T15:14:31Z
+task: Lesson rewrite, Linux module 49 first
 
-- 2026-12-23T14:26:37Z PRs 1771, 1775 and 1778 opened ready for review; documentation box open on all three
+- 2026-12-23T15:14:31Z Run started; modules 1-47 done, taking 49
