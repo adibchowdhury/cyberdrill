@@ -1,7 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-23T11:20:56Z
-updated: 2026-12-23T11:36:00Z
-finished: 2026-12-23T11:36:00Z
-task: Rewrote Windows modules 41, 44 and 47
+# [sim-engineer] working
+started: 2026-12-23T12:20:49Z
+updated: 2026-12-23T12:20:49Z
+task: Choosing the next Windows module to rewrite
 
-- 2026-12-23T11:36:00Z Opened PRs 1665 (W-T41), 1668 (W-T44), 1670 (W-T47); run finished
+- 2026-12-23T12:20:49Z Started the run
