@@ -1,7 +1,7 @@
-# [cyber-sim] finished
-started: 2026-12-23T06:42:59Z
-updated: 2026-12-23T06:42:59Z
-finished: 2026-12-23T06:42:59Z
-task: none; C-P1 approved (PR #1474), no new cyber-sim feedback in project-sprint.md
+# [cyber-sim] working
+started: 2026-12-23T07:09:15Z
+updated: 2026-12-23T07:09:42Z
+task: Rewriting Cybersecurity module 2: Threats, actors and the attack lifecycle (C-T2)
 
-- 2026-12-23T06:42:59Z Checked project-sprint.md: no open cyber-sim item. Pilot rules: no project work until the owner's next feedback.
+- 2026-12-23T07:09:15Z Started the run
+- 2026-12-23T07:09:42Z Picked C-T2
