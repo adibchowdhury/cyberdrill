@@ -182,7 +182,7 @@ A script that works when everything is perfect is only half-written. Real system
 
 ### Two kinds of error
 
-PowerShell has **terminating** and **non-terminating** errors. A terminating error stops the current command, and, unless handled, the whole script. A non-terminating error prints a red message and the script continues with the next item. Most cmdlet errors are non-terminating: if `Get-Content` cannot find a file, it reports the error and your next line runs as if nothing happened. That default suits interactive work, where you can see the red text. In an unattended script it is dangerous, because the following lines may act on missing data.
+PowerShell has **terminating** and **non-terminating** errors. A terminating error stops the statement that caused it. Some terminating errors, such as one raised by `throw`, also stop the whole script unless you handle them. A non-terminating error prints a red message and the script continues with the next item. Most cmdlet errors are non-terminating: if `Get-Content` cannot find a file, it reports the error and your next line runs as if nothing happened. That default suits interactive work, where you can see the red text. In an unattended script it is dangerous, because the following lines may act on missing data.
 
 ### try, catch and finally
 
@@ -447,7 +447,7 @@ Running a configuration does not change the server directly. It produces a **MOF
 
 ### Choosing how the LCM behaves
 
-The LCM's behaviour is set by its **configuration mode**. `ApplyOnly` applies the configuration once and then leaves the machine alone. `ApplyAndMonitor`, the default, applies it and then checks periodically, reporting drift without fixing it. `ApplyAndAutoCorrect` also puts the machine back when it drifts. The right choice depends on trust. On a new baseline you are still testing, `ApplyAndMonitor` shows you what changes without surprising anyone. Once the standard is proven, `ApplyAndAutoCorrect` enforces it. The LCM can either have a configuration pushed to it, as in this lesson, or pull it from a central server, which suits large estates.
+The LCM's behaviour is set by its **configuration mode**. `ApplyOnly` applies the configuration once and then leaves the machine alone. `ApplyAndMonitor`, the default, applies it and then checks periodically (every 15 minutes unless you change `ConfigurationModeFrequencyMins`), reporting drift without fixing it. `ApplyAndAutoCorrect` also puts the machine back when it drifts. The right choice depends on trust. On a new baseline you are still testing, `ApplyAndMonitor` shows you what changes without surprising anyone. Once the standard is proven, `ApplyAndAutoCorrect` enforces it. The LCM can either have a configuration pushed to it, as in this lesson, or pull it from a central server, which suits large estates.
 
 ### Why not simply write a script?
 
