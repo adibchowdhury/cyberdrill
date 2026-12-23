@@ -315,6 +315,8 @@ export type TicketPlacement = {
   y: number | null;
   collapsed: boolean;
   hidden: boolean;
+  /** Set once the learner shows or hides the ticket column. Without it, `hidden` is from the old floating ticket. */
+  docked?: boolean;
   completedAt: string | null;
 };
 

@@ -9,6 +9,10 @@ import { allows } from "@/lib/sim/security";
 import type { Ace, ExplorerPayload, FsNode, Right, SimWindow } from "@/lib/sim/types";
 import { Dialog, dialogButton, dialogField, dialogFooter, dialogPrimary, menuPanel, menuRow } from "./dialog";
 import { useSim } from "./sim-context";
+import { menuPoint } from "./sim-stage";
+
+/** Room the longest right-click menu needs. */
+const MENU_SIZE = { width: 212, height: 264 };
 
 const QUICK = [
   ["Desktop", "C:\\Users\\Administrator\\Desktop"],
@@ -282,7 +286,7 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
                           event.preventDefault();
                           event.stopPropagation();
                           setSelected(node.name);
-                          setMenu({ x: event.clientX, y: event.clientY, name: node.name });
+                          setMenu({ ...menuPoint(event, MENU_SIZE), name: node.name });
                         }}
                       >
                         {node.name}
@@ -432,7 +436,7 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
     if ((event.target as HTMLElement).closest("button")) return;
     event.preventDefault();
     event.stopPropagation();
-    setMenu({ x: event.clientX, y: event.clientY, name: null });
+    setMenu({ ...menuPoint(event, MENU_SIZE), name: null });
   }
 }
 

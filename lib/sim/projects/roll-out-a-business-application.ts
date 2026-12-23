@@ -22,7 +22,7 @@ function hasNewOnly(state: MachineState, host: string) {
 
 export const rollOutABusinessApplication: SimProject = {
   path: "windows-administration",
-  phase: "windows-foundations",
+  phase: "core-systems-administration",
   module: "software-management",
   slug: "roll-out-a-business-application",
   machine: financePc,
