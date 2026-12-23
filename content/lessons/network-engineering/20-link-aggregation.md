@@ -18,9 +18,7 @@ The second weakness is **fragility**. The link is a single point of failure: a b
 
 The key point is that the rest of the network sees one link, not several. Spanning tree treats the bundle as a single connection, so it does not see a loop and does not block anything. All the member links forward traffic at the same time.
 
-{{visual:bundle-hashing}}
-
-The diagram shows several member links running between the same two switches. Follow how the bundle appears as one pipe, and notice that traffic from different conversations is spread across the members. How the switch decides which member to use is the subject of Lesson 4.
+Picture several member links running between the same two switches, appearing to everything else as one pipe, with traffic from different conversations spread across the members. How the switch decides which member to use is the subject of Lesson 4, where a diagram shows it.
 
 ### What you get: bandwidth and redundancy
 
