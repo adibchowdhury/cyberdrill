@@ -1,9 +1,8 @@
 # [security] finished
-started: 2026-12-23T21:47:55Z
-updated: 2026-12-23T21:52:08Z
-finished: 2026-12-23T21:52:08Z
-task: Fact-checked Cybersecurity modules 20 and 23
+started: 2026-12-23T22:50:56Z
+updated: 2026-12-23T22:50:56Z
+finished: 2026-12-23T22:50:56Z
+task: Fact-checked Cybersecurity module 29
 
-- 2026-12-23T21:47:55Z Rewrite done for Cybersecurity; remaining A-T49, A-T51, W-T2 have open teach PRs
-- 2026-12-23T21:52:08Z Opened #2019 (C-T20 facts) and #2020 (C-T23 facts); documentation box open on both
-- 2026-12-23T21:52:08Z My fact-check list is now done
+- 2026-12-23T22:50:56Z Rewrite done everywhere except modules with open teach PRs; fact check in progress
+- 2026-12-23T22:50:56Z Opened #2048 (C-T29 facts); documentation box open
