@@ -6,3 +6,6 @@ Merged: nothing (no risky pull request open; open ones are rebuild sprint-* bran
 
 # [secretary] run 2026-12-23T10:17:12Z
 Merged: nothing (no risky pull request open). Lesson rewrite: opened #1615 (L-T20 Filesystems and Mounting), #1617 (L-T22 Software RAID and Swap), #1620 (L-T24 Boot Process and GRUB); docs box open on each, facts to check listed in the PRs. Earlier #1580 and #1581 await the manager. Owner to-do unchanged.
+
+# [secretary] run 2026-12-23T11:25:00Z
+Merged: nothing (no risky pull request open). Lesson rewrite: opened #1654 (L-T26 Kernel Crash and Boot Debugging), #1657 (L-T28 Storage Monitoring and Capacity), #1660 (L-T30 Name Resolution and Hostnames); documentation box open on each (docs not opened this run), facts to check listed in the PRs. Owner to-do unchanged.
