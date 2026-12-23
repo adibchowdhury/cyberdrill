@@ -68,3 +68,11 @@ started: 2026-12-23T08:56:27Z
 finished: 2026-12-23T09:08:20Z
 - Lesson rewrite, Network Engineering: module 11 NAT and PAT (PR #1574), module 14 Network Device Fundamentals (PR #1575), module 17 Trunking (PR #1577). test:lessons, test:diagrams, lint and build pass for each.
 - The Cisco and RFC documentation sites were also blocked, so the "checked against official documentation" box is open on all three; each PR lists what needs checking.
+
+# [site-health] 2026-12-23 did work (lesson rewrite)
+health: green - main status success and "Lint, test and build" passed; hacklynx.com answered 200 on /, /path, /sitemap.xml and /robots.txt (/path took 2.6s, close to the 3s target)
+started: 2026-12-23T09:55:00Z
+finished: 2026-12-23T10:04:06Z
+- Rewrote Network Engineering modules 20, 23 and 26: PRs #1613 (N-T20), #1612 (N-T23), #1611 (N-T26), all ready for review.
+- Documentation pages could not be opened in this run, so the "checked against official documentation" box is open on all three; each description lists what needs checking.
+- Owner mail about allowing hacklynx.com is no longer needed: the live site is reachable now.
