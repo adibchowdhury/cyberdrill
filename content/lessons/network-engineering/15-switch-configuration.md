@@ -239,7 +239,7 @@ Put the tools in order. A user on port 5 says the network is slow. First run `sh
 
 ### Fixing an err-disabled port
 
-When a port is err-disabled, do not just switch it back on. Read `show logging` first. The log entry names the reason, for example "psecure-violation" or "bpduguard". If you re-enable without removing the cause, the port goes down again, and in the case of a loop you may have taken part of the network down in the meantime. After you have fixed the cause, enter `shutdown` and then `no shutdown` on the interface to bring it back. Some networks also turn on automatic recovery with `errdisable recovery`, which re-enables a port after a timer, but that only suits causes that fix themselves, and you should still read the log to learn that it happened.
+When a port is err-disabled, do not just switch it back on. Read `show logging` first. The log entry names the reason, for example "psecure-violation" or "bpduguard". If you re-enable without removing the cause, the port goes down again, and in the case of a loop you may have taken part of the network down in the meantime. After you have fixed the cause, enter `shutdown` and then `no shutdown` on the interface to bring it back. Some networks also turn on automatic recovery for one cause at a time, for example `errdisable recovery cause bpduguard`, which re-enables a port after a timer (the interval is set with `errdisable recovery interval`, 300 seconds by default), but that only suits causes that fix themselves, and you should still read the log to learn that it happened.
 
 ### In practice
 
@@ -361,7 +361,7 @@ One switch in a wiring closet is one point of failure, and a closet with six acc
 
 A **stack** is a group of switches from the same product family joined by dedicated stack cables, usually in a ring, so that each switch connects to two neighbours. The whole stack behaves as one device with **one management IP address, one configuration file and one control plane**, the part of the switch that makes decisions such as learning addresses and running protocols. You configure it once, and the stack of six switches looks like a single large switch with many ports.
 
-Within the stack, each switch has a role. One member is the **active** switch, which runs the control plane and holds the configuration; older documentation calls it the stack master. Another is the **standby**, ready to take over if the active switch fails. The rest are **members**, which forward traffic and follow instructions. The active switch is chosen by an election. Each member has a **priority**, a number where a higher value wins (the usual range is 1 to 15), and ties are broken by other criteria such as the lowest MAC address. Each member also has a **switch number**, which appears in interface names: `GigabitEthernet2/0/5` is port 5 of the second switch in the stack, where a single switch would be `GigabitEthernet1/0/5`.
+Within the stack, each switch has a role. One member is the **active** switch, which runs the control plane and holds the configuration; older documentation calls it the stack master. Another is the **standby**, ready to take over if the active switch fails. The rest are **members**, which forward traffic and follow instructions. The active switch is chosen by an election. Each member has a **priority**, a number where a higher value wins (the usual range is 1 to 15), and when priorities are equal the election looks at other criteria: a switch that is already active keeps the role, then the one that started up fastest, and finally the lowest MAC address. The default priority is 1. Each member also has a **switch number**, which appears in interface names: `GigabitEthernet2/0/5` is port 5 of the second switch in the stack, where a single switch would be `GigabitEthernet1/0/5`.
 
 ### What survives a failure
 
@@ -375,7 +375,7 @@ Larger switches are **modular**: a chassis, or box, with slots for line cards th
 
 ### Adding and removing members
 
-Stacks grow with the closet. When you add a switch, power it off first, cable it into the ring, and power it on. It joins as a member with the lowest-priority role, takes the stack's configuration for its ports and, if it has no configuration for that switch number yet, simply starts with defaults. Because the existing members keep forwarding, users on them are not disturbed, but if the new switch has a different software version it will not forward until that is fixed. To remove a member, shut down or remove its ports from the configuration plan first, then take it out, and expect a short loss of any uplinks that ran through it. Planning these changes for a quiet time is sensible, because even a brief ring break reduces stack bandwidth.
+Stacks grow with the closet. When you add a switch, power it off first, cable it into the ring, and power it on. It joins as a member, takes the stack's configuration for its ports and, if it has no configuration for that switch number yet, simply starts with defaults. Because the existing members keep forwarding, users on them are not disturbed, but if the new switch has a different software version it will not forward until that is fixed. To remove a member, shut down or remove its ports from the configuration plan first, then take it out, and expect a short loss of any uplinks that ran through it. Planning these changes for a quiet time is sensible, because even a brief ring break reduces stack bandwidth.
 
 ### What redundancy inside one device does not do
 
@@ -402,12 +402,12 @@ SW2-FL2-01(config)# switch 3 renumber 2
 
 - The output above is illustrative; exact columns vary by software version. The asterisk marks the switch you are logged in to, and the Role column shows who is active. `show switch stack-ports` reports the state of each stack cable.
 - On a modular chassis, `show module` lists the line cards and supervisors, and `show redundancy` reports the supervisor state.
-- Give the switch you want as active the highest priority, and set it before you boot the stack, since a changed priority takes effect at the next election. Renumbering a member changes its interface names, so interface configuration that referred to the old number no longer matches.
+- Give the switch you want as active the highest priority, and set it before you boot the stack: a changed priority does not remove the role from a switch that is already active, so it decides the outcome at the next election, for example after a reload. Renumbering a member takes effect after a restart and changes its interface names, so interface configuration that referred to the old number no longer matches.
 
 ### Common mistakes
 
 - Stacking switches of different families or with incompatible software and expecting them to join.
-- Leaving priorities at the default, so a different switch becomes active after every reboot.
+- Leaving priorities at the default, so which switch becomes active depends on start-up time and MAC address and not on your plan.
 - Plugging every uplink into one member. If that member fails, the whole closet is cut off.
 - Forgetting that adding or renumbering a member changes interface names in the configuration and in monitoring tools.
 - Treating a stack as a backup of the switch's configuration. It is one device: save the configuration and keep a copy off the device (lesson 5).
