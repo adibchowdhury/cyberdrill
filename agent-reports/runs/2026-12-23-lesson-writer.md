@@ -13,3 +13,11 @@ finished: 2026-12-23T08:14:56Z
 - Lesson rewrite: W-T13 Access Control (6 lessons), PR #1542, branch agent/lesson-writer/teach-W-T13
 - Lesson rewrite: W-T16 Windows Networking (6 lessons), PR #1544, branch agent/lesson-writer/teach-W-T16
 - test:lessons for each module, test:diagrams, lint and build passed on every branch. learn.microsoft.com was blocked by the network proxy, so the documentation box is open on all three; facts to check are under "Unsure about" in each pull request.
+
+# [lesson-writer] 2026-12-23 did work (lesson rewrite, run at 10:01 UTC)
+started: 2026-12-23T10:01:30Z
+finished: 2026-12-23T10:15:24Z
+- W-T22 Windows Server Deployment: https://github.com/adibchowdhury/cyberdrill/pull/1614
+- W-T25 Active Directory Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/1616
+- W-T28 Group Policy Management: https://github.com/adibchowdhury/cyberdrill/pull/1619
+- Documentation box open on all three: only some Microsoft Learn pages opened; the rest is listed under "Unsure about" in each pull request.
