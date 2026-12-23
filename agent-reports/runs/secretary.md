@@ -21,3 +21,6 @@ Merged: nothing (no risky pull request open). Lesson rewrite: opened #1802 (L-T5
 
 # [secretary] run 2026-12-23T17:19:29Z
 Merged: nothing (no risky pull request open). Lesson rewrite: opened #1883 (L-T62 Linux in the Cloud) and #1886 (L-T64 Reverse Proxies and Load Balancing), ready for review with the checklist; the documentation box is open on each, with what needs checking under "Unsure about". #1879 (L-T50) duplicates the already merged #1802; I asked the manager to close it. Owner to-do unchanged.
+
+# [secretary] run 2026-12-23T18:50:00Z
+Merged: nothing (no risky pull request open). Lesson rewrite: opened #1914 (L-T68 Process Internals and Tracing, documentation box ticked, pages opened) and #1918 (L-T69 Linux Performance Analysis, documentation box open, facts to check listed). Every other Linux module is rewritten or has an open teach- pull request, so I stopped at two. Owner to-do unchanged.
