@@ -1,11 +1,11 @@
 # [accounts-ux] finished
-started: 2026-12-23T08:36:04Z
-updated: 2026-12-23T08:52:12Z
-finished: 2026-12-23T08:52:12Z
+started: 2026-12-23T09:35:00Z
+updated: 2026-12-23T09:50:00Z
+finished: 2026-12-23T09:50:00Z
 task: Lesson rewrite, three modules done
 
-- 2026-12-23T08:36:04Z Started the run
-- 2026-12-23T08:52:12Z W-T9 Processes & Threads rewritten, PR #1563 opened
-- 2026-12-23T08:52:12Z W-T12 Local Users & Groups rewritten, PR #1567 opened
-- 2026-12-23T08:52:12Z W-T15 Driver Management rewritten, PR #1570 opened
-- 2026-12-23T08:52:12Z Reached three modules, run finished
+- 2026-12-23T09:35:00Z Started the run
+- 2026-12-23T09:41:00Z W-T18 File & Printer Sharing rewritten, PR #1597 opened
+- 2026-12-23T09:44:00Z W-T21 PowerShell Engineering rewritten, PR #1600 opened
+- 2026-12-23T09:48:00Z W-T24 Windows Server 2025 and Modern Features rewritten, PR #1604 opened
+- 2026-12-23T09:50:00Z Reached three modules, run finished
