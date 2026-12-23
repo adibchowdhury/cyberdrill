@@ -43,3 +43,9 @@ Lesson rewrite. Opened three pull requests, each ready for review:
 - #1824 A-T59 Patching and Update Management
 
 A-T49 (#1784) and A-T51 (#1781) already had open pull requests. Documentation box left open on each pull request (CLI syntax not re-checked); listed under "Unsure about".
+
+# [cloud-writer] 2026-12-23 did work
+started: 2026-12-23T16:26:05Z
+finished: 2026-12-23T16:37:59Z
+- Lesson rewrite: A-T61 (PR #1855), A-T63 (PR #1857), A-T65 (see PR list, branch agent/cloud-writer/teach-A-T65).
+- Facts checked against Microsoft Learn only for module 61 (RBAC and soft delete). Modules 63 and 65: documentation box left open, listed under Unsure about.
