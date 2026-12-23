@@ -34,15 +34,15 @@ MFA is not magic. Some methods can still be tricked, and the next lessons cover 
 
 ### Who needs it most
 
-Not every account carries equal risk. A stolen password for a user who can read one shared folder is bad. A stolen password for a **Global Administrator**, the Entra role that can change anything in the tenant, is a disaster: the attacker can create new accounts, change policies and read almost everything. Administrator accounts are therefore the first accounts you protect, and they are protected most strongly. Microsoft has also been phasing in mandatory MFA for sign-ins to the Azure portal and, in later phases, to command-line tools and automation, so even an organization that has done nothing will be asked to enable it. Check Microsoft's current announcements for the dates that apply to your tenants.
+Not every account carries equal risk. A stolen password for a user who can read one shared folder is bad. A stolen password for a **Global Administrator**, the Entra role that can change anything in the tenant, is a disaster: the attacker can create new accounts, change policies and read almost everything. Administrator accounts are therefore the first accounts you protect, and they are protected most strongly. Microsoft has also made MFA mandatory for Azure sign-ins in two phases. The first phase covers the Azure portal, the Microsoft Entra admin center and the Intune admin center. The second phase, which began on 1 October 2025, covers Azure CLI, Azure PowerShell, the Azure mobile app, infrastructure as code tools and REST API calls that create, update or delete resources. Read operations do not require MFA. So even an organization that has done nothing will be asked to use it, and scripts that sign in as an ordinary user account can stop working. Check Microsoft's current guidance for the dates that apply to your tenants, because an administrator can request a postponement.
 
-A new tenant starts with a free baseline called **security defaults**. When they are on, all users are asked to register for MFA, administrators must complete MFA when they sign in, privileged actions such as using the Azure portal require MFA, and legacy authentication (older sign-in protocols that cannot ask for a second factor) is blocked. For a small organization with no other policies, security defaults are the right first step.
+A new tenant starts with a free baseline called **security defaults**. When they are on, all users must register for MFA (using the Microsoft Authenticator app), administrators must complete MFA every time they sign in, anyone using the Azure portal, the Entra admin center, Azure PowerShell or Azure CLI must complete MFA, and legacy authentication (older sign-in protocols that cannot ask for a second factor) is blocked. Device code flow, a sign-in method for devices without a keyboard that attackers abuse in phishing, is blocked too. For a small organization with no other policies, security defaults are the right first step.
 
 ### In practice
 
-- Ana's company is new to Microsoft 365. The administrator checks that security defaults are on in the Entra admin center under Identity, then Overview, then Properties, then Manage security defaults.
+- Ana's company is new to Microsoft 365. The administrator checks that security defaults are on in the Entra admin center under Entra ID, then Overview, then Properties, then Manage security defaults.
 - A user reports a sign-in prompt on their phone that they did not start. Treat it as a leaked password: reset the password, revoke the user's sessions and review recent sign-ins.
-- Look for password spray in the sign-in logs. In the Entra admin center, open Monitoring and health, then Sign-in logs, filter to failures, and look for the same error code across many different users from one IP address.
+- Look for password spray in the sign-in logs. In the Entra admin center, open Monitoring & health, then Sign-in logs, filter to failures, and look for the same error code across many different users from one IP address.
 
 ### Common mistakes
 
@@ -93,7 +93,7 @@ A **passkey** works on the same FIDO2 idea, but the private key can live on a ph
 
 No single method suits every user, so organizations pick a baseline and a stronger tier. A sensible plan for Contoso looks like this. Everyone gets Microsoft Authenticator with number matching as the baseline. Administrators and people with access to sensitive finance data get FIDO2 security keys or Windows Hello for Business. Text messages remain available only as a backup for the few users with no smartphone, and are scheduled to be removed later. A site where phones are not allowed on the floor uses hardware tokens or security keys instead.
 
-Users register their methods themselves on the **combined registration** page at `aka.ms/mysecurityinfo`. They should register at least two. A person with only one method who loses their phone is locked out and needs the help desk to recover.
+Users register their methods themselves on the **combined registration** page at `https://mysignins.microsoft.com/security-info`. They should register at least two. A person with only one method who loses their phone is locked out and needs the help desk to recover.
 
 | Method | How it works | Can be relayed through a fake site? | Typical use |
 | --- | --- | --- | --- |
@@ -130,7 +130,7 @@ The output is a list of method objects, such as a password method, a Microsoft A
 - Methods differ in strength. Text messages and voice calls are weakest, OATH codes and push with number matching are in the middle, and FIDO2 keys, passkeys and Windows Hello for Business are strongest.
 - Phishing-resistant methods are tied to the real site's address, so a fake page gets nothing.
 - Number matching defeats prompt bombing because the user must type a number only the real sign-in shows.
-- Users should register at least two methods at `aka.ms/mysecurityinfo`.
+- Users should register at least two methods at `https://mysignins.microsoft.com/security-info`.
 - Use a stronger tier for administrators and sensitive roles.
 
 ### Key terms
@@ -149,7 +149,7 @@ Asking for MFA on every single sign-in is safe, but it is also tiresome. A user 
 
 Conditional Access is often described as a set of "if this, then that" statements. Each **policy** has two halves. The first half decides when the policy applies, which Microsoft calls **assignments**. The second half decides what happens, called **access controls**.
 
-Assignments have three parts. **Users** is who the policy covers: all users, chosen groups, or directory roles such as Global Administrator, and also who is excluded. **Target resources** is what they are trying to reach: all cloud apps, or particular ones such as the Azure management apps. **Conditions** are extra tests, such as the user's location, the device platform, the client app being used, or the sign-in risk that Microsoft's own detection assigns.
+Assignments have three parts. **Users** is who the policy covers: all users, chosen groups, or directory roles such as Global Administrator, and also who is excluded. **Target resources** is what they are trying to reach: all cloud apps, or particular ones such as the Azure management apps. **Conditions** are extra tests, such as the user's location, the device platform, the client app being used, or the sign-in risk that Microsoft's own detection assigns (risk-based conditions need Microsoft Entra ID P2, which includes ID Protection).
 
 Access controls come in two kinds. A **grant** control says what the user must do to get in. The strictest grant is block. Others allow access only if the user completes MFA, or uses a device that is marked compliant by your device management, or is joined to your on-premises directory, or meets an authentication strength. A **session** control limits what the user can do after signing in, such as shortening how long a session lasts.
 
@@ -232,7 +232,7 @@ Passwordless methods are built on public key cryptography. When Ana registers a 
 
 ### Getting the first method registered
 
-There is a chicken-and-egg problem. A new employee has no passwordless method yet, so how do they register one without a password? Entra ID answers this with the **Temporary Access Pass**. An administrator creates a time-limited code for the user, valid for a period from one hour up to thirty days, and optionally usable only once. The user signs in with that code, registers a security key or sets up Windows Hello, and the pass expires. The pass is also the recovery route for someone who lost every method. Because it is itself a way in, hand it over only after checking who is asking, never in a public chat.
+There is a chicken-and-egg problem. A new employee has no passwordless method yet, so how do they register one without a password? Entra ID answers this with the **Temporary Access Pass**. An administrator creates a time-limited code for the user, valid for a lifetime you choose, from 10 minutes up to 30 days (the default is one hour), and optionally usable only once. The user signs in with that code, registers a security key or sets up Windows Hello, and the pass expires. The pass is also the recovery route for someone who lost every method. Because it is itself a way in, hand it over only after checking who is asking, never in a public chat.
 
 ### Moving a company toward passwordless
 
@@ -284,7 +284,7 @@ A good policy can still cause an outage if it is rolled out badly. Picture a Fri
 
 Every plan starts with the question "what if we lock ourselves out?" The answer is **emergency access accounts**, also called break-glass accounts. These are cloud-only accounts, not tied to any person, whose single purpose is to get you back in when normal administrator access fails: a Conditional Access mistake, a failure of the MFA service, or the one person who held every admin role being unavailable.
 
-Make at least two. Give each a very long random password, store it securely offline, for example in a sealed envelope in a safe, and give the account the Global Administrator role. Exclude them from every Conditional Access policy so a misconfigured policy cannot block them. Because they sit outside the normal protections, protect them differently: Microsoft recommends a phishing-resistant method such as a FIDO2 key where possible, and you should set up an alert for any sign-in they make. In normal life nobody uses them, so any sign-in at all deserves a look.
+Make at least two. Give each the Global Administrator role and store its credentials securely, for example a FIDO2 security key in a fireproof safe, with a second copy kept in a different location. Mandatory MFA applies to these accounts too, so Microsoft recommends registering a passkey (FIDO2), or a certificate if you already run a public key infrastructure. Use a different method from the one your ordinary administrators use, so one failure cannot take out both. Exclude the accounts from every Conditional Access policy that blocks or restricts sign-in, so a misconfigured policy cannot block them. Because they sit outside the normal protections, you should set up an alert for any sign-in they make. In normal life nobody uses them, so any sign-in at all deserves a look.
 
 ### Rolling out in stages
 
@@ -319,7 +319,7 @@ A rollout plan for a 200-person company:
 5. Pilot the all-users policy with the IT team, then one department, then everyone.
 6. Block legacy authentication once the logs show nothing important uses it.
 
-Write each stage in a change ticket with the date, scope, exclusions, test results and rollback. Test an emergency account sign-in every few months, and confirm the alert fires.
+Write each stage in a change ticket with the date, scope, exclusions, test results and rollback. Test each emergency account sign-in at least every 90 days, and confirm the alert fires.
 
 ### Common mistakes
 
@@ -372,7 +372,7 @@ The checks from Lesson 5 apply again: check registration before you enforce, sta
 
 ### Reading the result in the sign-in log
 
-When a policy runs, every sign-in records what it did. In the Entra admin center, open a sign-in under Monitoring and health, then Sign-in logs, and look at the Conditional Access tab. It lists each policy that was evaluated and whether it was applied and met, applied and failed, not applied, or report-only. For a report-only policy it shows what the result would have been. This is how you find the administrator who would be blocked before the policy goes live, and it is also the first place to look when a user says they were blocked. The authentication details tab shows which method the user actually used, so you can tell whether a password plus authenticator code, or a security key, satisfied the sign-in.
+When a policy runs, every sign-in records what it did. In the Entra admin center, open a sign-in under Monitoring & health, then Sign-in logs, and look at the Conditional Access tab. It lists each policy that was evaluated and whether it was applied and met, applied and failed, not applied, or report-only. For a report-only policy it shows what the result would have been. This is how you find the administrator who would be blocked before the policy goes live, and it is also the first place to look when a user says they were blocked. The authentication details tab shows which method the user actually used, so you can tell whether a password plus authenticator code, or a security key, satisfied the sign-in.
 
 ### In practice
 
