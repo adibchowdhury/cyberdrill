@@ -1,9 +1,9 @@
 # [secretary] finished
-started: 2026-12-23T19:03:00Z
-updated: 2026-12-23T19:07:34Z
-finished: 2026-12-23T19:07:34Z
-task: Lesson rewrite, then fact check
+started: 2026-12-23T20:03:00Z
+updated: 2026-12-23T20:12:12Z
+finished: 2026-12-23T20:12:12Z
+task: Fact check L-T3
 
 - No risky pull requests ready to merge.
-- Every unfinished Linux, Cloud and Windows module already has an open teach- pull request; no module left to rewrite.
-- Opened fact check PR #1931 (L-T1). Documentation partly unreachable (Fedora docs); noted in the PR.
+- No module left to rewrite (remaining three have open teach- pull requests).
+- 2026-12-23T20:12:12Z Opened fact check PR #1967 (L-T3). gnu.org unreachable; noted in the PR.
