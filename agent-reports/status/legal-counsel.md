@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-23T13:37:00Z
-updated: 2026-12-23T13:52:00Z
-finished: 2026-12-23T13:52:00Z
-task: lesson rewrite N-T63, N-T66, N-T69
+# [legal-counsel] working
+started: 2026-12-23T14:38:33Z
+updated: 2026-12-23T14:38:33Z
+task: lesson rewrite N-T72, N-T75
 
-- 2026-12-23T13:52:00Z Opened pull requests 1750 (N-T63), 1753 (N-T66), 1756 (N-T69), all ready for review
+- 2026-12-23T14:38:33Z Checked: no legal reviews waiting; N-T72 and N-T75 are my last Network modules
