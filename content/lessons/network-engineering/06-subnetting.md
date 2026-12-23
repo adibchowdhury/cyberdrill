@@ -346,7 +346,7 @@ Try three questions in your head. First: what is the last usable address of `10.
 
 ### Using a tool to double-check
 
-A calculator catches slips, and you should use one before a plan goes into a firewall or cloud network, where a mistake can lock people out. On Linux, `ipcalc` is a command-line subnet calculator. Its output format differs between distributions, but a typical run looks like this:
+A calculator catches slips, and you should use one before a plan goes into a firewall or cloud network, where a mistake can lock people out. On Linux, `ipcalc` is a command-line subnet calculator. Its output format differs between distributions and versions (some also print each value in binary, and some add a wildcard mask line), but the lines that matter look like this:
 
 ```
 $ ipcalc 192.168.10.77/26
