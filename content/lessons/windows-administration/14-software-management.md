@@ -94,13 +94,7 @@ Order matters when versions collide. Many installers upgrade in place when you r
 
 ### Finding what is installed with PowerShell
 
-PowerShell can list installed software. The simplest way is `Get-Package`, which reads Windows Installer products and programs registered in the Uninstall keys:
-
-```powershell
-Get-Package | Sort-Object Name | Format-Table Name, Version, ProviderName
-```
-
-For more detail, read the keys directly. Reading both `HKLM` locations covers 64-bit and 32-bit programs:
+PowerShell can list installed software by reading the Uninstall keys directly. This is the method to rely on, because the keys are where Windows records installed programs. Reading both `HKLM` locations covers 64-bit and 32-bit programs:
 
 ```powershell
 $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
@@ -110,7 +104,7 @@ Get-ItemProperty $keys |
   Select-Object DisplayName, DisplayVersion, PSChildName, UninstallString
 ```
 
-`PSChildName` is the name of the subkey, which for an MSI product is its product code. You will see tutorials that use `Get-CimInstance Win32_Product` for the same job. Avoid it: it lists only MSI products, it is slow, and Microsoft documents that querying it makes Windows Installer verify every product, which can trigger repairs on a production server.
+`PSChildName` is the name of the subkey, which for an MSI product is its product code. You may also meet `Get-Package`, a cmdlet that lists software installed through PowerShell's PackageManagement system. Microsoft documents it for packages that PackageManagement installed, not as a full list of every program on the machine, so do not use it to prove that a program is absent. You will also see tutorials that use `Get-CimInstance Win32_Product` for the same job. Avoid it: it lists only MSI products, it is slow, and Microsoft documents that querying it makes Windows Installer verify every product, which can trigger repairs on a production server.
 
 ### Uninstalling quietly
 
@@ -140,14 +134,14 @@ msiexec /x {12345678-90AB-CDEF-1234-567890ABCDEF} /qn /norestart /l*v C:\Temp\re
 - The 64-bit, 32-bit and per-user keys are in different places, so check all three.
 - For an MSI product the subkey name is the product code, which `msiexec /x` needs.
 - Uninstalling keeps user data on purpose. Some upgrades need the old version removed first.
-- Prefer the registry or `Get-Package` to `Win32_Product`.
+- Read the Uninstall registry keys rather than `Win32_Product`.
 
 ### Key terms
 - **Uninstall key**: the registry entry that records an installed program and how to remove it.
 - **UninstallString**: the command stored in the registry that removes a program.
 - **QuietUninstallString**: a stored command that removes a program with no prompts.
 - **Per-user install**: software installed into one user's profile only.
-- **Get-Package**: a PowerShell cmdlet that lists installed software.
+- **Get-Package**: a PowerShell cmdlet that lists software installed through PackageManagement. It is not a complete list of programs.
 
 ## Lesson 3: Silent installs and switches
 
@@ -283,7 +277,7 @@ winget install --id 7zip.7zip --exact --silent `
 
 `--exact` makes WinGet match the ID exactly instead of searching loosely. `--silent` hides the installer. The two `--accept` options answer the licence and source agreements in advance. A script that leaves them out can stop at a question nobody sees.
 
-To see what is installed and what is out of date, run `winget list` and `winget upgrade`. With no arguments, `winget upgrade` only reports available updates. To apply them, name one package or use `--all`:
+To see what is installed and what is out of date, run `winget list` and `winget upgrade`. With no arguments, `winget upgrade` only reports available updates. To apply them, name one package or use `--all`. The `--all` option skips packages that you pinned with `winget pin` and packages whose installed version WinGet cannot determine, unless you add `--include-pinned` or `--include-unknown`:
 
 ```powershell
 winget upgrade --id 7zip.7zip
@@ -294,7 +288,7 @@ To remove a program: `winget uninstall --id 7zip.7zip`.
 
 ### Building a PC from a list
 
-Two commands turn a set of installed apps into a repeatable build. `winget export` writes the apps installed on this machine to a JSON file, and `winget import` installs everything in that file on another machine:
+Two commands turn a set of installed apps into a repeatable build. `winget export` writes the apps installed on this machine to a JSON file, and `winget import` installs everything in that file on another machine. Export warns about any installed program it cannot match to a package in a source, and by default the file does not record versions, so import installs the latest ones. Add `--include-versions` to export to keep them. You can also edit the JSON to remove apps you do not want:
 
 ```powershell
 winget export -o C:\Temp\apps.json
@@ -385,7 +379,11 @@ Then verify, because a clean exit code does not prove the right version is prese
 
 ```powershell
 Invoke-Command -ComputerName $pcs -ScriptBlock {
-  Get-Package -Name 'ExpenseTrack*' | Select-Object Name, Version
+  $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+          'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+  Get-ItemProperty $keys |
+    Where-Object DisplayName -like 'ExpenseTrack*' |
+    Select-Object DisplayName, DisplayVersion
 }
 ```
 
