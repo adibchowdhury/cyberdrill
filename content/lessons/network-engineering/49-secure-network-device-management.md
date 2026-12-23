@@ -1,21 +1,36 @@
 # Module 49: Secure Network Device Management
 
-Routers, switches, firewalls and wireless controllers control every packet in the company, so whoever logs in to them controls the network. They are also easy to forget. Default passwords, Telnet and shared accounts stay on devices for years because the network "just works". This module covers hardening a device, central sign-in with AAA, secure management protocols, protecting the control plane and auditing configurations. Examples use Cisco IOS and IOS XE syntax with invented values from private ranges. Other vendors use different commands for the same ideas, and options vary by software version, so check your device's documentation before you change a production device, and keep console access ready in case you lock yourself out.
+Routers, switches, firewalls and wireless controllers decide where every packet in the company goes, so whoever can sign in to them controls the network. They are also easy to forget. Default passwords, Telnet and shared accounts stay on devices for years because the network "just works". This module follows one small company through the whole job of securing its devices: hardening a single device, signing administrators in through a central server (AAA), choosing secure management protocols, protecting the part of the device that runs routing protocols, and then auditing every configuration to prove it stays that way. Examples use Cisco IOS and IOS XE syntax with invented values from private ranges. Other vendors use different commands for the same ideas, and options vary by software version, so check your device's documentation before you change a production device, and keep console access ready in case you lock yourself out.
 
 ## Lesson 1: Device hardening checklist
 
-Hardening means reducing what a device offers to an attacker: fewer services, stronger sign-in and clear records. A written checklist makes every device the same instead of depending on who set it up.
+Picture a company called Northwind Offices with 20 switches and routers installed over six years by several different people. An outside auditor scans the management network, finds the Telnet port open on 14 of the 20, and logs in to three of them with the password "cisco". Nothing was hacked. The devices were simply never made safe. By the end of this lesson you should be able to explain what hardening means, name the main things a hardened device does differently, read a baseline configuration line by line, and explain why a written checklist beats relying on each engineer's memory.
 
-### Key ideas
-- **Three planes, three sets of risks.** The **data plane** forwards user traffic. The **control plane** runs routing protocols and builds the tables the data plane uses. The **management plane** is how administrators sign in and configure the device. Hardening covers all three, and this module focuses on management and control.
-- **Change every default.** Remove default accounts and passwords, SNMP community strings such as `public` and `private`, and any demonstration settings.
-- **Store passwords with strong hashes.** On Cisco IOS, `enable secret` stores a hash, while the older `enable password` is stored in readable form. `service password-encryption` only applies a weak, reversible type 7 encoding, so it stops casual shoulder-surfing and nothing more. Newer software supports stronger types, such as scrypt (type 9).
-- **Turn off what you do not use.** Unused interfaces should be shut down and placed in an unused VLAN. Services such as the HTTP server, CDP or LLDP on outside-facing ports, and IP source routing should be off unless needed.
-- **Limit who can sign in and from where.** Management access should come only from a management network or jump host, and be filtered with an access list.
-- **Set timeouts and lockouts.** Idle sessions end after a few minutes. Repeated failed logins slow down or block guessing.
-- **Show a legal banner.** A login banner states that access is for authorized use only. Wording is a legal matter, so use text your organization approves.
-- **Keep software current.** A hardened configuration on a device with a known remote vulnerability is still exposed. Track vendor security advisories and plan upgrades.
-- **Use a standard.** Vendor hardening guides and benchmarks such as the CIS Benchmarks give a tested starting list.
+### What hardening means and why a device is a target
+
+**Hardening** means reducing what a device offers to an attacker and tightening what remains. Every service a device runs, such as a web page, a remote login or a discovery protocol, is a door. Every door that is unlocked, or locked with a default key, is an **attack surface**: the set of things an attacker can try. A network device is a rewarding target because it sits on the path of everything. Someone who controls a router can copy traffic, redirect it or switch the network off, and they do not need to touch a single user computer to do it.
+
+Hardening is not a one-time purchase. It is a list of settings, written down once and applied to every device the same way. Without the list, every engineer sets up a device from memory, and the network ends up with twenty slightly different levels of security.
+
+### Three planes, three sets of risks
+
+A network device does three different jobs, and each job has its own risks. Engineers call them planes. The **data plane** forwards the traffic that passes through the device, for example a user's web request travelling from a switch to a router. The **control plane** is the device's brain. It runs routing protocols, learns addresses and builds the tables the data plane uses to forward. The **management plane** is how administrators reach the device: remote logins, the web interface, SNMP monitoring and configuration backups.
+
+Hardening covers all three, but this module concentrates on the management plane (lessons 1 to 3 and 5 to 6) and the control plane (lesson 4). The reason is that the data plane is protected mostly by access lists and firewalls, which earlier modules covered, while the other two planes decide who can reconfigure the device and whether it keeps running under stress.
+
+### The core settings of a hardened device
+
+Most of a baseline falls into a handful of groups. The first is credentials. Remove every default account and password. Store the privileged-mode password with a strong hash. On Cisco IOS, `enable secret` stores a one-way hash, while the older `enable password` stores the password in readable form in the configuration. The command `service password-encryption` does something different and weaker: it applies a reversible scrambling called a **type 7** password to passwords that would otherwise be shown in the clear. Free tools turn a type 7 string back into the original password in a fraction of a second, so type 7 only stops someone glancing at your screen. Real protection comes from a hash type such as type 9, which uses the scrypt algorithm and is chosen with `algorithm-type scrypt` where the software supports it. The same is true of local user accounts: use the `secret` keyword for them, never `password`.
+
+The second group is switching off what you do not use. Unused switch ports should be shut down and placed in an unused VLAN, so that someone who plugs a laptop into a wall socket gets nowhere. The web server built into the device, CDP and LLDP on ports that face outside, and IP source routing (a rarely used feature that lets a sender choose the path of a packet and can be abused) should be off unless something depends on them.
+
+The third group is limiting how and from where people sign in. Idle sessions should end after a few minutes, repeated failed logins should lock the door for a while, and remote access should be allowed only from the management network or a hardened **jump host**, a server that administrators sign in to first and then use to reach the devices. A **login banner** states that access is for authorized use only. The wording is a legal matter, so use text your organization's legal team approves.
+
+The last group is keeping the software current. A perfectly hardened configuration on a device with a known remote vulnerability is still exposed, so someone must watch the vendor's security advisories and plan upgrades. Vendor hardening guides and industry benchmarks, such as the CIS Benchmarks, are tested starting lists and are better than inventing your own from scratch.
+
+### Reading a baseline configuration
+
+Follow the baseline in the next section as Northwind's new switch is built. The first lines add timestamps to log and debug messages, so that a log entry says when it happened to the millisecond. The `no` lines then turn off the web server, the secure web server, CDP and source routing. The `enable algorithm-type scrypt secret` line sets the privileged-mode password with a strong hash. The `banner login` block shows the legal notice, written between two copies of a delimiter character. The command `login block-for 120 attempts 5 within 60` is the lockout: if five failed logins happen within 60 seconds, the device refuses all further logins for 120 seconds, which makes guessing passwords far too slow to be useful. Finally, the interface block takes the last five ports, labels them, assigns them to unused VLAN 999 and shuts them down.
 
 ### In practice
 A baseline configuration for a new switch might include:
@@ -46,12 +61,22 @@ interface range GigabitEthernet1/0/20 - 24
 
 Use `no service password-recovery` with care. It prevents the usual way to reset a lost password, so a forgotten password may require resetting the device to defaults, which erases the configuration. Know your device's behaviour before using it. The example password is a placeholder. Never copy it onto a real device.
 
+To find old devices that still hold weak settings, search a saved configuration for the telltale lines. In the output of `show running-config`, a line such as `enable password cisco` means a readable default is in use, and `username admin password 7 0822455D0A16` means the account uses the reversible type 7 encoding. Both need replacing with `secret` versions.
+
 ### Common mistakes
 - Leaving the default or a shared password on devices because they sit in a locked room.
 - Believing type 7 passwords are secure and posting configurations with them.
 - Hardening new devices and never checking old ones.
-- Disabling a service without checking what depends on it, for example turning off CDP where a phone needs it.
+- Disabling a service without checking what depends on it, for example turning off CDP where an IP phone needs it.
 - Applying a lockout or an access list over a remote session with no way back in.
+
+### Key ideas
+- Hardening removes services and tightens settings so a device offers an attacker as little as possible.
+- A device has a data plane (forwarding), a control plane (routing and table building) and a management plane (administration), and each needs protecting.
+- `enable secret` and `secret` user passwords are hashed. `enable password` is readable, and type 7 is reversible.
+- Shut down and isolate unused ports, and turn off services nobody uses.
+- Limit sign-in by source, idle time and failed attempts, and show an approved banner.
+- Keep software current, and apply one written checklist or standard to every device.
 
 ### Key terms
 - **Hardening**: reducing a device's attack surface and tightening its settings.
@@ -59,21 +84,41 @@ Use `no service password-recovery` with care. It prevents the usual way to reset
 - **Type 7 password**: a weak, reversible Cisco encoding that is not real protection.
 - **Attack surface**: the services and settings an attacker can try to use.
 - **Baseline configuration**: the standard settings every device of a type should have.
+- **Jump host**: a hardened server through which administrators reach management interfaces.
 
 ## Lesson 2: AAA with TACACS+ and RADIUS
 
-**AAA** stands for authentication, authorization and accounting. It answers who you are, what you may do and what you did. With local accounts on each device, every password change is repeated everywhere, and nobody can tell who ran a command. A central AAA server solves both problems.
+Northwind's 20 devices each keep their own list of local accounts. When an administrator leaves, someone has to remember to delete the account on every device, and when something breaks nobody can tell which of the three people sharing the "admin" account typed the command that caused it. A central server solves both problems. After this lesson you should be able to explain what authentication, authorization and accounting each do, compare TACACS+ and RADIUS, read a basic AAA configuration, and set it up without locking yourself out.
 
-### Key ideas
-- **Authentication** proves identity, by password, certificate or multi-factor sign-in.
-- **Authorization** decides what the user may do after signing in, such as which privilege level or which commands.
-- **Accounting** records what happened: sign-ins, sign-outs and, with the right setting, each command.
-- **TACACS+ and RADIUS are the two common protocols.** TACACS+ (Cisco-originated, TCP port 49) encrypts the whole body of the packet and separates authentication, authorization and accounting, so it suits per-command control of device administration. RADIUS (UDP 1812 for authentication and 1813 for accounting, and the older 1645 and 1646 on some systems) encrypts only the password field and combines authentication and authorization. It is widely used for network access such as Wi-Fi, VPNs and 802.1X, and is supported on nearly all vendors' devices.
-- **Use a central directory.** The AAA server can check accounts against Active Directory or another directory, so leaving the company disables the account everywhere at once.
-- **Keep a fallback.** If the AAA server is unreachable, the device falls back to a local account, so administrators are not locked out. That local account needs a strong password and must be used only in emergencies.
-- **Least privilege.** Give each person the lowest level that does the job. A help-desk user may need `show` commands and nothing else.
-- **Named accounts, not shared ones.** Individual accounts make the accounting log mean something.
-- **Protect the AAA server.** It is now the key to the network. Place it in a protected segment, patch it and monitor it.
+### Three questions, one framework
+
+**AAA** stands for three separate jobs. **Authentication** answers "who are you?" by checking a password, a certificate or a multi-factor code. **Authorization** answers "what may you do?" once the identity is known, for example which privilege level the user gets or which commands are allowed. **Accounting** answers "what did you do?" by recording sign-ins, sign-outs and, if enabled, every command.
+
+The idea is to move these three jobs off each device and onto a central **AAA server**. The device becomes a client of that server. When an administrator signs in, the device asks the server to check the credentials, then asks what the user may do, and then reports what they did. Because the server can check accounts against a directory such as Active Directory, disabling one person's directory account removes their access to all 20 devices at the same time. Because every sign-in and command is recorded with a person's own name, the logs become useful evidence.
+
+### TACACS+ and RADIUS compared
+
+Two protocols carry these questions between device and server. **TACACS+** originated at Cisco and is now documented in RFC 8907. It runs over TCP port 49. It treats authentication, authorization and accounting as separate steps, which lets the server approve or refuse individual commands. It obfuscates the body of each packet using the shared secret, which is better than sending it in the clear, but RFC 8907 calls this obfuscation and not strong encryption, so TACACS+ traffic belongs on a protected management network and not across an untrusted one. **RADIUS** is defined in RFC 2865 for authentication and RFC 2866 for accounting. It runs over UDP, with port 1812 for authentication and 1813 for accounting. Older systems used ports 1645 and 1646, which clashed with another service, and you may still meet them. RADIUS protects only the password field in a request, combines authentication and authorization into one reply and has no per-command authorization.
+
+| | TACACS+ | RADIUS |
+| --- | --- | --- |
+| Transport | TCP port 49 | UDP 1812 (authentication), 1813 (accounting) |
+| Protection of the packet | Body obfuscated with the shared secret | Only the password field is hidden |
+| Authentication and authorization | Separate steps | Combined in one reply |
+| Per-command control | Yes | No |
+| Typical use | Administrators signing in to devices | Wi-Fi, VPN and 802.1X network access |
+
+The practical rule: use TACACS+ when you want to control and log what administrators type on devices, and RADIUS when users sign in to the network itself, such as on Wi-Fi or a VPN. Many organizations run both.
+
+### A configuration, step by step
+
+Read the configuration below in order. `aaa new-model` switches the device to AAA mode. This is a big step, because from then on every sign-in uses a method list, so do not type it casually on a remote session. The two `tacacs server` blocks define the servers by address and shared key, and the `aaa group server` block groups them so the device tries TAC1 and then TAC2. The `aaa authentication login default` line says: to sign in, ask the TACACS+ group, and use the local accounts only if no server answers. Then `aaa authorization exec` decides the privilege level the user gets, and `aaa accounting commands 15` sends a record to the servers for every command typed at privilege level 15.
+
+Notice the word "only if no server answers". The local fallback is used when the servers are unreachable. If a server is reachable and says the password is wrong, the device does not try the local account. That is what you want. It stops an attacker from simply going around the server, and it means the local account is purely an emergency door. That emergency account is often called a **break-glass account**, after the fire-alarm glass you break only in an emergency. Give it a strong, unique password, keep that password in a safe place and alert whenever it is used.
+
+### Setting it up without locking everyone out
+
+Changing how sign-in works over a remote session is one of the classic ways to lose access to a device. Work in this order. First create the break-glass local account. Next define both servers and the group. Then apply the authentication, authorization and accounting lines. After that, open a second session and confirm that you can sign in both with a central account and with the break-glass account. Only then close your first session and save the configuration. If the test fails, the first session is still open, and you can fix the mistake or undo it.
 
 ### In practice
 This IOS configuration signs administrators in through two TACACS+ servers, falls back to a local account, and logs commands:
@@ -99,7 +144,7 @@ aaa accounting commands 15 default start-stop group TACACS-SERVERS
 username breakglass privilege 15 algorithm-type scrypt secret Another-Example-2
 ```
 
-Before closing the session you used to enter these commands, open a second session and check you can sign in. A mistake in `aaa authentication login` with no fallback locks everyone out. The server addresses are in a management range, the keys are placeholders, and the syntax of `tacacs server` blocks depends on the software version.
+After applying it, `show aaa servers` lists each server with its request and failure counts, which tells you whether the device can reach them, and `show tacacs` shows the TACACS+ configuration. The server addresses are in a management range, the keys are placeholders, and the syntax of `tacacs server` blocks depends on the software version.
 
 ### Common mistakes
 - Turning on AAA over a remote session without testing, and with no local fallback.
@@ -108,33 +153,54 @@ Before closing the session you used to enter these commands, open a second sessi
 - Leaving the break-glass local account with a default or well-known password.
 - Never reading the accounting logs.
 
+### Key ideas
+- AAA is three jobs: authentication (who), authorization (what they may do) and accounting (what they did).
+- A central server means one place to add or remove people, and a log that names the person.
+- TACACS+ (TCP 49) separates the three jobs and can control commands. RADIUS (UDP 1812 and 1813) suits network access such as Wi-Fi and VPN.
+- The local account is used only when no server answers. Keep it, protect it and watch it.
+- Set up AAA in the safe order and test in a second session before closing the first.
+- Give each person their own account and the lowest privilege that does the job.
+
 ### Key terms
 - **AAA**: authentication, authorization and accounting.
 - **TACACS+**: a protocol for device administration AAA, using TCP port 49.
 - **RADIUS**: a protocol for network access AAA, using UDP ports 1812 and 1813.
 - **Privilege level**: a Cisco setting from 0 to 15 that limits which commands a user may run.
 - **Break-glass account**: a local emergency account used only when central sign-in fails.
+- **Method list**: the ordered list of sources, such as a server group and then local, that a device tries for sign-in.
 
 ## Lesson 3: Secure management protocols
 
-Management protocols carry the most sensitive data on the network: passwords, configurations and orders. Choose protocols that protect them, and keep the rest turned off.
+An administrator at Northwind types a password into Telnet on a switch in the warehouse. Anyone on the same network segment running a packet capture tool can read that password, along with every command, as plain text. This lesson explains which management protocols protect that traffic, which ones do not, and how to configure a device so only the safe ones answer. By the end you should be able to enable SSH version 2, restrict the remote-login lines to it, replace SNMP v2c with SNMPv3, and describe why management traffic belongs on its own network.
 
-### Key ideas
-- **Use SSH, not Telnet.** Telnet sends everything, passwords included, in plain text. SSH encrypts the session. Use SSH version 2.
-- **Use HTTPS, not HTTP, for web interfaces.** Or turn the web interface off if you do not use it.
-- **Use SNMPv3, not v1 or v2c.** SNMPv1 and v2c send a community string in clear text, which works like a password. SNMPv3 adds user authentication and encryption (the `priv` level). If you must use v2c, use a hard-to-guess string, restrict it to read-only and limit it with an access list.
-- **Use secure file transfer.** SCP or SFTP for configurations and software images, not TFTP or FTP, which send data unprotected.
-- **Use a separate management network.** Management interfaces live in their own VLAN or VRF. This is called **in-band** when management traffic shares the production network, and **out-of-band** when a dedicated network or console server carries it. Out-of-band lets you reach a device even when the production network is broken.
-- **Filter who may connect.** An access list on the virtual terminal lines allows only the management network or jump host.
-- **Protect the keys.** SSH host keys identify the device. Use RSA keys of 2048 bits or longer, or an equally strong algorithm that your software supports.
-- **Time matters.** Logs and certificates need accurate time, so use authenticated NTP.
+### Why management traffic needs protecting
+
+Management protocols carry the most sensitive information on the network: passwords, full configurations and the commands that change them. The older protocols were designed when the network was a trusted place and send all of this unprotected. **Telnet** sends everything, passwords included, in plain text. **HTTP** web interfaces do the same. **FTP** and **TFTP**, which copy files, send configuration backups and software images unprotected, and TFTP has no sign-in at all. **SNMP** versions 1 and 2c send a **community string** with each request, which is just a password in clear text, and "public" and "private" are the well-known defaults. Each of these has a secure replacement, and the aim is to enable the replacement and turn the old one off, because a protocol that is merely unused but still listening is still a door.
+
+### SSH instead of Telnet
+
+**SSH** (Secure Shell) gives you the same command line as Telnet, but encrypts the session and lets the device prove who it is. When an SSH client connects for the first time, the device presents its **host key**, and the client shows its fingerprint and stores it. On later connections the client warns if the key has changed, which can mean someone is impersonating the device. To make the device create that key, you give it a hostname and a domain name, because the key is named after them, and then generate an RSA key of at least 2048 bits with `crypto key generate rsa modulus 2048`. Then `ip ssh version 2` limits it to version 2, the version that fixed weaknesses in version 1.
+
+Enabling SSH does not disable Telnet. The remote-login lines on a Cisco device are the **VTY lines** (virtual terminals), and they accept whatever the `transport input` setting allows. If it says `all`, Telnet still works next to SSH, and a scan will show port 23 open. Setting `transport input ssh` on the lines closes it. This is the most common gap found in audits: SSH was enabled, and nobody removed Telnet.
+
+### Limiting who may connect
+
+Even SSH should not answer to the whole building. Create an access list that permits only the management network (here 10.0.99.0/24, where the jump host sits) and apply it to the VTY lines with `access-class MGMT-ONLY in`. Add `exec-timeout 10 0` to end idle sessions after ten minutes. A standard ACL is enough here, because you only need to match the source address. With `deny any log`, each refused attempt creates a log entry that someone can watch. Test the list from a second session before you close the first: if you apply it from a laptop that is outside 10.0.99.0/24, your own session is the one that gets refused at the next login, and the console cable is your only way back in.
+
+### SNMPv3 instead of v1 and v2c
+
+**SNMP** (Simple Network Management Protocol) lets a monitoring system ask devices for counters and status. It is valuable, and the old versions are weak. **SNMPv3** adds real user accounts, authentication of each message and optional encryption. Its security levels are `noauth` (a name only), `auth` (messages are authenticated) and `priv` (authenticated and encrypted). Use `priv`. A v3 configuration has three pieces: a **view** (which part of the device's data may be read), a **group** (which view the group may read and at which security level) and a **user** (credentials, joined to a group). If you cannot avoid v2c, choose a long random community string, make it read-only and limit it with an access list.
+
+### Moving files and separating management traffic
+
+Copy configurations and software images with SCP or SFTP, which both run over SSH. Do not use TFTP or FTP over links you do not trust. Keep the management interfaces of devices in a separate VLAN or routing instance. Management is **in-band** when it shares the production network and **out-of-band** when it uses a dedicated network or a console server. Out-of-band means you can still reach the device when the production network is the thing that is broken. Finally, accurate time matters: logs from different devices can only be lined up if their clocks agree, and certificates fail when the clock is wrong, so devices should take time from an NTP server that they authenticate.
 
 ### In practice
 This configuration enables SSH version 2 and restricts it to the management network:
 
 ```text
 hostname SW-ACCESS-01
-ip domain-name example.internal
+ip domain name example.internal
 crypto key generate rsa modulus 2048
 ip ssh version 2
 ip ssh time-out 60
@@ -151,17 +217,17 @@ line vty 0 15
  login authentication default
 ```
 
-Check the result with `show ip ssh` and `show running-config | section line vty`. A scan of the management network with a tool such as `nmap -p 22,23,80,443,161 10.0.99.0/24` shows which devices still answer on Telnet (23) or HTTP (80).
+Check the result with `show ip ssh`, which should say that SSH version 2 is enabled, and `show running-config | section line vty`. A scan of the management network with a tool such as `nmap -p 22,23,80,443,161 10.0.99.0/24` shows which devices still answer on Telnet (23) or HTTP (80). Only scan networks you are authorized to scan. If port 23 is still open on a device where you enabled SSH, look at the VTY lines first: they probably still say `transport input all`.
 
 For SNMP, a v3 user with authentication and encryption looks like this:
 
 ```text
+snmp-server view NMS-VIEW iso included
 snmp-server group NMS-GROUP v3 priv read NMS-VIEW
 snmp-server user monitor NMS-GROUP v3 auth sha Example-Auth-Pass-1 priv aes 128 Example-Priv-Pass-1
-snmp-server view NMS-VIEW iso included
 ```
 
-The exact options differ by version, and SHA and AES options available depend on the platform. Check the documentation for your release.
+The view covers the whole `iso` tree, the group requires the `priv` level and can only read, and the user `monitor` belongs to it with an SHA authentication password and an AES-128 encryption password. The monitoring system must be set up with the same user and passwords. The exact options differ by version, and the SHA and AES options available depend on the platform. Check the documentation for your release.
 
 ### Common mistakes
 - Allowing `transport input all`, which includes Telnet.
@@ -170,26 +236,47 @@ The exact options differ by version, and SHA and AES options available depend on
 - Using TFTP for backups over untrusted links.
 - Putting management interfaces on the same VLAN as user devices.
 
+### Key ideas
+- Telnet, HTTP, FTP, TFTP and SNMP v1 and v2c send data unprotected. SSH, HTTPS, SCP or SFTP and SNMPv3 replace them.
+- SSH needs a hostname, a domain name and an RSA key of 2048 bits or more, and should be set to version 2.
+- `transport input ssh` on the VTY lines is what actually closes Telnet.
+- An access class limits the sources that may reach the VTY lines, and an exec timeout ends idle sessions.
+- SNMPv3 at `priv` level authenticates and encrypts. Use a view, a group and a user.
+- Keep management on its own network, ideally out-of-band, and keep device clocks accurate.
+
 ### Key terms
 - **SSH**: Secure Shell, an encrypted remote login protocol.
 - **SNMPv3**: the version of SNMP with authentication and encryption.
+- **Community string**: the clear-text password that SNMP v1 and v2c send with each request.
 - **Out-of-band management**: management over a separate path from production traffic.
 - **VTY lines**: the virtual terminals used for remote login on Cisco devices.
-- **Jump host**: a hardened server through which administrators reach management interfaces.
+- **Host key**: the key a device uses to prove its identity to SSH clients.
 
 ## Lesson 4: Control plane protection
 
-The control plane is the device's brain. Its CPU processes routing protocol messages, ARP, management traffic and other packets addressed to the device itself. An attacker, or a mistake, that floods the control plane can make a healthy device slow or unreachable.
+A router at Northwind is healthy and forwarding traffic at full speed. Then someone, or something, starts sending it a stream of ping requests addressed to the router itself. The traffic that passes through the router is still fast, but the router's small processor is busy answering pings, and it misses the routing protocol messages from its neighbours. The neighbours decide it is dead, and the network reroutes or breaks. This lesson explains why that happens, how to limit it with control plane policing, and how to make routing protocols reject impostors.
 
-### Key ideas
-- **Most traffic goes through the device, not to it.** The data plane handles that quickly in hardware. Traffic **to** the device, such as routing updates, SSH, SNMP, ICMP and ARP, goes to the CPU, which is a small resource.
-- **A flood to the CPU is a denial of service.** Even a modest rate of pings or malformed packets can disrupt routing protocol sessions and then the whole network.
-- **Control Plane Policing (CoPP)** applies a quality of service policy to traffic going to the CPU. It permits needed traffic at sensible rates and limits or drops the rest. The name and syntax vary by vendor: Cisco has CoPP and CPPr, and other vendors have their own forms.
-- **Authenticate routing protocols.** Use authentication on OSPF, EIGRP, BGP and others so a rogue device cannot inject routes. For BGP, TCP-AO or MD5 authentication and limits on the number of prefixes accepted protect sessions.
-- **Filter at the edge.** Anti-spoofing filters and rules that drop traffic addressed to the device's own infrastructure addresses from outside the network keep attacks away from the CPU.
-- **Limit what answers.** Rate-limit ICMP, and turn off services such as `ip redirects` and `ip unreachables` on interfaces facing untrusted networks.
-- **Monitor CPU use.** A sudden jump in CPU or in control plane drops is a symptom of an attack or a fault, and an early warning.
-- **Test first.** A CoPP policy that drops legitimate routing traffic breaks the network. Start in a mode that only counts, review the counters and then enforce.
+### Traffic through the device and traffic to the device
+
+Most packets go **through** a router: they arrive on one interface and leave on another, and specialised forwarding hardware handles them very quickly. A smaller set of packets is addressed **to** the router itself: routing updates, SSH sessions, SNMP requests, ping, ARP and the like. The forwarding hardware cannot handle those, so it hands them up to the device's general-purpose CPU. That hand-off is called a **punt**. The CPU is powerful enough for normal levels of this traffic, but it is tiny compared with the forwarding hardware, so a flood of punted packets can use it all up. A flood of traffic at the CPU is a denial of service attack, and a misconfigured device or a loop can create the same effect by accident. Even a modest rate of malformed or unwanted packets can break routing sessions, and then the whole network.
+
+### Control Plane Policing
+
+**Control Plane Policing (CoPP)** applies a rate limit to the traffic that is punted to the CPU. You sort that traffic into classes, such as routing protocol traffic, management traffic from the management network and everything else, and give each class a rate. The device then passes what is under the rate and, depending on the policy, drops or marks what is above it. It uses the same class-map and policy-map structure as quality of service: an access list identifies a type of traffic, a `class-map` picks it up, a `policy-map` says what to do, and a `service-policy` applied to the special `control-plane` interface attaches it. Names and syntax vary by vendor and platform, so follow your vendor's guidance.
+
+The decision that matters is what to do when a class exceeds its rate. For SSH from the management network, dropping the excess is fine, because a human can retry. For routing protocols it is not. Dropping a router's OSPF hello messages can bring neighbours down, which is exactly the outage you are trying to prevent. So routing traffic is allowed through even when it exceeds the rate, and the other classes are dropped.
+
+### Deploying a policy safely
+
+A CoPP policy that drops legitimate traffic breaks the network, and you often learn this only when it is too late. So never enforce a policy you have not measured. Start with a policy that only counts: it classifies traffic and applies no drops. Read the counters with `show policy-map control-plane` for a few days, including a busy period, and see the normal rate of each class. Set your limits well above normal. Allow routing protocols to exceed. Then switch on the drops, and keep watching the counters. Using one rate for all traffic is a mistake for the same reason: the traffic types are not alike.
+
+### Authenticating routing protocols
+
+Policing limits how much traffic reaches the CPU, but it cannot tell a real neighbour from an impostor. A rogue device plugged into a network, or a compromised one, could send false routing updates and pull traffic through itself. Routing protocols therefore support authentication: neighbours share a key and each message is signed with it, so an update without a valid signature is ignored. OSPF and EIGRP support this directly, and newer IOS versions support HMAC-SHA through a key chain, which is stronger than the older MD5 option. For BGP, which links a company to other networks, use TCP-AO or MD5 authentication on each session and a limit on the number of prefixes a neighbour may send, so a neighbour's mistake cannot flood your tables.
+
+### Reducing what answers
+
+Other small settings help. Rate-limit ICMP. On interfaces that face untrusted networks, turn off `ip redirects` and `ip unreachables`, which make the device generate extra replies. Filter at the network edge: drop packets that claim to come from your own address space (anti-spoofing) and packets from outside that are addressed to your own infrastructure addresses. And watch CPU use and control plane drop counters. A sudden jump is an early warning of an attack or a fault, and monitoring it turns the first sign into an alert.
 
 ### In practice
 This simplified CoPP policy allows SSH from the management network at a limited rate, allows OSPF, and polices everything else:
@@ -217,7 +304,7 @@ control-plane
  service-policy input PM-COPP
 ```
 
-Rates are in bits per second here and are examples only. Real values come from measuring normal traffic with `show policy-map control-plane`, which shows packets and drops per class. This policy sets the routing class to transmit even when exceeded, because dropping routing hellos can bring neighbours down. Platforms differ in how they implement CoPP, so follow your vendor's guidance.
+Rates are in bits per second here and are examples only. Real values come from measuring normal traffic with `show policy-map control-plane`, which shows packets and drops per class. This policy sets the routing class to transmit even when exceeded, because dropping routing hellos can bring neighbours down. Because the routing class transmits everything, it only counts, which is the safe way to begin. Platforms differ in how they implement CoPP, so follow your vendor's guidance.
 
 For OSPF authentication on an interface, newer IOS versions support a key chain with HMAC-SHA:
 
@@ -231,12 +318,21 @@ interface GigabitEthernet0/0
  ip ospf authentication key-chain OSPF-KEYS
 ```
 
+Both routers on a link need the same key. After configuring both, `show ip ospf neighbor` should again show the neighbour as FULL. If the neighbour disappears, the keys or algorithms do not match.
+
 ### Common mistakes
 - Dropping routing protocol or management traffic with a policy that was never tested.
 - Using one rate limit for all traffic types.
 - Leaving routing protocols with no authentication on user-facing links.
 - Not watching control plane counters, so attacks go unseen.
 - Thinking that a firewall in front of the device protects its control plane from internal threats.
+
+### Key ideas
+- Traffic to the device is punted to a small CPU, so a flood of it can disrupt routing even when forwarding is fast.
+- CoPP classifies that traffic and rate-limits each class with the same tools as quality of service.
+- Never drop routing protocol traffic by accident. Measure first, count only, then enforce.
+- Routing protocols should authenticate neighbours, and BGP should also limit prefixes.
+- Turn off unneeded replies on untrusted interfaces, filter spoofed and infrastructure-addressed traffic at the edge, and monitor CPU and drops.
 
 ### Key terms
 - **Control plane**: the part of a device that runs protocols and builds forwarding tables.
@@ -247,21 +343,36 @@ interface GigabitEthernet0/0
 
 ## Lesson 5: Configuration auditing
 
-Configurations drift. A quick fix at 2 a.m. enables Telnet, a new device is built from an old template, an engineer forgets to remove a test account. Auditing finds those gaps before an attacker or an assessor does.
+Northwind hardens all 20 devices. Six months later someone enables Telnet on one switch at 2 a.m. to fix an urgent fault and never turns it off, a new switch is built from an old template, and a test account is forgotten. Nobody did anything unusual. The configurations simply drift away from the standard, and the only way to catch it is to look. After this lesson you should be able to explain how to collect and store configurations, how to detect what changed and who changed it, and how to search many devices for known risks.
 
-### Key ideas
-- **Back up every configuration, automatically.** Copy running configurations to a central, protected server after every change and on a schedule. Store them in version control, so you can see who changed what and when.
-- **Compare against a baseline.** The baseline is the standard hardening configuration. A device that departs from it is flagged. This is also called finding **configuration drift**.
-- **Check for specific risks.** Typical audit questions: is Telnet on, are there default or shared accounts, is SNMP v2c with a default string on, is the HTTP server on, are unused ports shut down, is logging to the central server, is the software version supported and free of known critical vulnerabilities?
-- **Tools help.** Open source and commercial tools back up configurations and check them against rules, such as Oxidized, RANCID, Ansible, Batfish and vendor products. A script that reads a configuration file and searches for patterns is a good start.
-- **Log and alert on changes.** Send logs to a central syslog server, and configure the device to record who made each change. Alert on changes made outside approved maintenance windows.
-- **Tie changes to approval.** The change record says who approved a change. The audit checks that every change on the device has one.
-- **Fix and report.** Findings need an owner, a deadline and a re-check. An audit with no follow-up improves nothing.
-- **Secure the backups.** Stored configurations can contain keys and community strings. Restrict access and encrypt them.
-- **Repeat.** Audit on a schedule, and again after major changes.
+### Why configurations drift
+
+A hardened device is only hardened until the next change. Quick fixes, copied templates, replaced hardware that is configured from a stale copy and engineers who leave with unfinished work all push devices away from the approved standard. Fixes made in an emergency are the worst offenders, because the person making them is thinking about the outage and not about the standard. This gradual difference is called **configuration drift**. An audit is a planned check of the devices' settings against a standard, and it finds drift before an attacker or an outside assessor does.
+
+### Back up and keep history
+
+An audit needs something to read, so the first step is to copy every device's running configuration to a central server automatically, after each change and on a schedule. Tools that do this include Oxidized, RANCID and Ansible. Keep the copies in **version control**, such as Git, a system that stores every version of a file with the time and the author of each change. Then you can ask what a device looked like last Tuesday, and what exactly changed. Treat the backup server as sensitive. Configurations can contain keys, community strings and password hashes, so restrict access and encrypt the storage.
+
+### Know who changed what
+
+Backups show that something changed. Logging shows who changed it and when. Send device logs to a central **syslog** server, a standard way for devices to send log messages over the network. On Cisco IOS, the `archive` feature can record each configuration command with the user who typed it, and keep numbered copies of the configuration in flash memory. If devices use AAA with accounting (lesson 2), each command is also recorded on the AAA server under the person's own account. Then tie the record to approval: every change on a device should match a change ticket that someone approved, and a change made outside an approved maintenance window should raise an alert.
+
+### Reading a configuration difference
+
+The most useful thing a versioned backup gives you is a **diff**, a listing of the lines that were added or removed between two versions. Suppose the Monday copy of a switch's configuration has `transport input ssh` on its VTY lines and the Tuesday copy has `transport input all`. The diff shows that one line replaced the other, the backup history shows the time, and the syslog or AAA accounting record shows which account was signed in at that moment. Together they answer the audit questions: what changed, when, by whom, and whether a change ticket covers it. If no ticket does, you have found an unapproved change, which is a finding even when the change itself was harmless.
+
+### Search for specific risks
+
+An audit asks concrete questions. Is Telnet allowed on any VTY line? Are there default or shared accounts? Is SNMP v2c on, with a default string? Is the HTTP server on? Are unused ports shut down? Do logs go to the central server? Is the software version supported and free of known critical vulnerabilities? You do not need a commercial product to start. With backups stored as files, a short script that reads each file and searches for patterns will answer many of them. Tools such as Batfish go further and analyse configurations as a model of the network.
+
+The two `grep` commands in the section below show the pattern. In `grep`, the option `-l` lists the files that contain a match, and `-L` (capital) lists the files that do not. So the first command finds configurations that allow Telnet, and the second finds configurations that are missing a required line. Both are useful, but they answer different questions, and mixing them up gives you a list that is exactly backwards.
+
+### Make findings count
+
+An audit that produces a list and no follow-up improves nothing. Give each finding an owner and a due date, track it in a ticket queue, and check again that it was fixed. Rank findings by risk, so that Telnet on a device reachable from user networks comes before a missing banner, and report progress to whoever asked for the audit, so they can see the number of open findings fall. Look at the other devices built from the same template as the one you fixed, because they probably have the same fault. Audit on a schedule, and again after major changes.
 
 ### In practice
-The team sets up central logging and change tracking, then audits the whole estate for the audit findings in the module's scenario: default passwords and Telnet.
+The team sets up central logging and change tracking, then audits the whole estate for the audit findings in this module's scenario: default passwords and Telnet.
 
 Logging to a syslog server and tracking configuration changes on IOS:
 
@@ -280,14 +391,14 @@ archive
  write-memory
 ```
 
-Compare the running and the saved configuration, or two archived copies, on the device:
+The `logging host` line sends messages to the syslog server, `logging trap informational` sets how detailed they are, and the `archive` block records configuration commands and keeps 14 saved copies of the configuration. Compare the saved and the running configuration, or two archived copies, on the device:
 
 ```text
-show archive config differences
+show archive config differences nvram:startup-config system:running-config
 show archive log config all
 ```
 
-For many devices, a short script searches the backup files for risky lines:
+The first shows the lines that differ between the two files, and the second lists the recorded configuration commands with the user who entered them. For many devices, a short script searches the backup files for risky lines:
 
 ```bash
 grep -l "transport input.*telnet\|transport input all" backups/*.cfg
@@ -303,6 +414,13 @@ The first command lists configurations that allow Telnet. The second lists the o
 - Treating the audit as the task of finding fault rather than of improving the baseline.
 - Recording changes without recording who approved them.
 
+### Key ideas
+- Configurations drift from the standard through quick fixes, old templates and forgotten changes.
+- Back up every configuration automatically into version control, and protect those backups.
+- Central syslog, the archive feature and AAA accounting show who changed what and when.
+- Searching backups for specific risks, with `grep -l` for matches and `grep -L` for missing lines, is an easy first audit.
+- Findings need an owner, a deadline and a re-check, and the audit repeats on a schedule.
+
 ### Key terms
 - **Configuration drift**: devices slowly differing from the approved baseline.
 - **Baseline**: the approved standard configuration.
@@ -312,17 +430,31 @@ The first command lists configurations that allow Telnet. The second lists the o
 
 ## Lesson 6: Config compliance and golden configs
 
-Auditing finds problems once. Compliance checking keeps finding them. A golden config is the approved standard that every device of a given type is compared with, and a compliance check measures how far each device has drifted from it.
+An audit finds problems once. Northwind wants to find them every day, on every device, without an engineer reading 20 files. That calls for two ideas: a golden config, which is the approved standard, and a compliance check, which measures how far each device is from it. By the end of this lesson you should be able to explain what goes into a golden config and what stays out, write compliance rules as present-or-absent tests, read a compliance report, and handle devices that cannot comply.
 
-### Key ideas
-- **A golden config is a template, not a full copy.** The management settings the whole network shares are the same on every device: SSH version, banner, AAA, logging and NTP servers, disabled services. Device-specific values, such as hostname and interface addresses, are variables filled in per device.
-- **Compliance rules are written as tests.** Each rule says what must be present (for example `ip ssh version 2`) or must be absent (for example `transport input telnet`). Each device then passes or fails each rule.
-- **Check the running configuration against the rules.** The running configuration is what the device does now. The startup configuration is what it will do after a reload. Both can differ, so check both, and treat a difference as a finding.
-- **Rules can be exact or by section.** A line-for-line match is simple. A section check, such as "every `line vty` block must contain `transport input ssh`", handles the fact that the order and surrounding lines differ between devices.
-- **Exceptions are recorded, not ignored.** A device that must break a rule, such as an old switch that cannot support SSH version 2, gets an exception with a reason, an owner and an expiry date. An undocumented failure is a finding. A documented exception is a managed risk.
-- **Store the golden config and the rules in version control.** Changes to the standard then go through review and have a history, like any other change.
-- **Remediation should be controlled.** Automatically pushing a fix to every failing device is fast but risky. Many teams fix low-risk findings automatically and send the rest through change management.
-- **Report trends, not only numbers.** The share of devices that pass each rule, tracked over time, shows whether hardening is improving or drifting.
+### What a golden config is
+
+A **golden config** is the approved standard that every device of a given type is built from and compared with. It is not a full copy of one device. If you paste one switch's configuration onto another, you also copy its hostname and its addresses, and create duplicate addresses on the network. Instead, the golden config is a **template**: the settings the whole network shares are written once, such as SSH version, banner, AAA, logging and NTP servers and disabled services. The values that differ per device, such as the hostname and interface addresses, are variables filled in when the configuration is generated. Templates are often written with a templating language, where text in double braces, such as `{{ hostname }}`, marks a variable.
+
+### Rules as tests
+
+A compliance rule is a test with a clear answer. A rule says what must be present, such as `ip ssh version 2`, or what must be absent, such as `transport input telnet`. Each device passes or fails each rule, and the result is a table the team can read at a glance. Rules come in two kinds. A line rule checks for an exact line anywhere in the configuration. A section rule checks inside a block, for example that every `line vty` block contains `transport input ssh`. Section rules matter because the order and the surrounding lines differ between devices, so a simple search could match a line in the wrong place.
+
+Keep rules reasonable. If every rule is strict enough that every device fails, nobody reads the report and it is useless. Write each rule so that its failure message tells the engineer what was found and not only that something is wrong, as in the report below, because "found: transport input all" is something a person can fix in a minute. Start with the rules that matter most, for example Telnet off, SSH version 2 on, no default accounts and logging on, and add more as you fix the first ones.
+
+### Running versus startup
+
+A device holds two configurations. The **running** configuration is what it is doing now. The **startup** configuration is what it loads after a reload. They can differ if an engineer fixed something and did not save it, or saved something and did not fix it. A compliance check that only reads the running configuration can pass a device whose startup configuration will undo the fix at the next power cut. So check both, and treat a difference between them as a finding in its own right.
+
+### Exceptions and remediation
+
+Some devices cannot meet a rule. An old switch may not support SSH version 2. Deleting the rule so everyone passes hides a real risk, and leaving the failure unexplained clutters the report. The right approach is an **exception**: a recorded approval that names the reason, an owner and an expiry date, together with a plan to replace or upgrade the device. An undocumented failure is a finding. A documented exception is a managed risk.
+
+**Remediation** means changing the device so that it meets the rules. Automatically pushing a fix to every failing device is fast, and it can also break the network quickly. Many teams fix low-risk findings automatically, test any other fix on one device first, and send the rest through the normal change process. Whichever way the fix is made, the next compliance run confirms it worked.
+
+### Keep the standard alive
+
+The golden config and the rules should be stored in version control, like the backups. A change to the standard is then reviewed and has a history. Revisit it when the organization's policy or the device software changes. A standard that nobody updates slowly turns into a list of rules for devices the company no longer owns. And report trends as well as snapshots: the share of devices passing each rule, tracked month by month, shows whether hardening is improving or the network is drifting back.
 
 ### In practice
 A team keeps this fragment in its golden config for access switches, written as a template. The text in double braces is a variable:
@@ -363,7 +495,7 @@ configure terminal
 copy running-config startup-config
 ```
 
-Remember that `service password-encryption` only obscures the passwords it covers in the configuration with a weak reversible method. It is not strong protection. Strong password storage uses types such as `secret` for enable and local users, so a compliance rule should check for those too.
+The last command saves the fix, so it survives a reload. Remember that `service password-encryption` only obscures the passwords it covers in the configuration with a weak reversible method. It is not strong protection. Strong password storage uses types such as `secret` for enable and local users, so a compliance rule should check for those too.
 
 ### Common mistakes
 - Treating the golden config as a copy of one device and pasting it everywhere, including its addresses.
@@ -372,6 +504,14 @@ Remember that `service password-encryption` only obscures the passwords it cover
 - Granting exceptions without an owner or an expiry date.
 - Never updating the standard when the organization's policy or the software version changes.
 - Automatically pushing remediation to all devices without a test on one first.
+
+### Key ideas
+- A golden config is a template of the shared settings, with variables for what differs per device.
+- Compliance rules are present-or-absent tests, with a pass or fail per device, either by line or by section.
+- Check running and startup configurations, because they can differ.
+- A device that cannot comply gets a recorded exception with a reason, an owner and an expiry date.
+- Test remediation on one device before pushing it widely, and confirm it with the next compliance run.
+- Keep the standard and rules in version control, and track pass rates over time.
 
 ### Key terms
 - **Golden config**: the approved standard configuration a device type is built from.
