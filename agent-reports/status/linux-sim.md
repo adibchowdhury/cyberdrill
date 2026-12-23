@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-23T04:13:30Z
-updated: 2026-12-23T04:22:34Z
-finished: 2026-12-23T04:22:34Z
-task: L-P1 to the owner's standard (PR 1478)
+# [linux-sim] working
+started: 2026-12-23T07:09:09Z
+updated: 2026-12-23T07:09:09Z
+task: Rewriting Linux Administration module 1 lessons (L-T1)
 
-- 2026-12-23T04:22:34Z PR 1478 marked ready for review; production-build screenshots uploaded and checked; description updated.
+- 2026-12-23T07:09:09Z Picked module 1 from the rewrite list.
