@@ -95,7 +95,7 @@ Follow the diagram step by step: watch the table gain a row after each first fra
 
 ### Aging
 
-Devices move. If someone unplugs the printer and plugs it into a different switch, the old table row would send frames into a dead port. To prevent that, every row has a timer which restarts each time the switch sees a frame from that address. If the timer runs out, the row is deleted. This is **aging**, and the default is 300 seconds on most Cisco switches. A deleted row is not a problem; the next frame from the device is simply learned again. The table also has a finite size, so aging keeps it from filling up with devices that have left.
+Devices move. If someone unplugs the printer and plugs it into a different switch, the old table row would send frames into a dead port. To prevent that, every row has a timer which restarts each time the switch sees a frame from that address. If the timer runs out, the row is deleted. This is **aging**, and the usual default is 300 seconds on Cisco switches, which an administrator can change. A deleted row is not a problem; the next frame from the device is simply learned again. The table also has a finite size, so aging keeps it from filling up with devices that have left.
 
 Switches make all of these decisions in dedicated hardware and forward most frames without changing them, so a modern switch can forward at the full speed of every port at once. That speed is the reason switches replaced hubs.
 
@@ -148,7 +148,7 @@ As a network grows from a handful of devices to hundreds, two questions decide w
 
 On the oldest Ethernet networks, all devices shared one cable, and later one hub. Only one device could transmit at a time. If two transmitted together, their signals overlapped and both frames were destroyed, which is a **collision**. Ethernet handled this with a rule called CSMA/CD (carrier sense multiple access with collision detection): a device listens first, sends if the wire is quiet, and if it detects a collision it stops, waits a random short time and tries again. The group of devices whose transmissions could collide is a **collision domain**.
 
-A hub repeats everything to every port, so all its ports share one collision domain. The busier it gets, the more collisions occur, and the slower everyone becomes. A switch ends this. Each switch port is its own collision domain, because the switch stores each frame and sends it on separately. Add full duplex, where a device sends and receives on separate wire pairs at the same time (lesson 5), and nothing can collide at all. On a modern switched network, collisions are therefore a sign of a fault, not normal behavior.
+A hub repeats everything to every port, so all its ports share one collision domain. The busier it gets, the more collisions occur, and the slower everyone becomes. A switch ends this. Each switch port is its own collision domain, because the switch handles the traffic of each port separately instead of repeating it everywhere. Add full duplex, where a device sends and receives on separate wire pairs at the same time (lesson 5), and nothing can collide at all. On a modern switched network, collisions are therefore a sign of a fault, not normal behavior.
 
 ### Broadcast domains: who must listen to whom
 
@@ -290,11 +290,11 @@ For gigabit over copper (1000BASE-T), autonegotiation is mandatory, so you shoul
 
 A **duplex mismatch** means one end is full duplex and the other is half duplex. The link does not go down. Both ends agree on the speed, so the link light is on and small tests such as ping work, which is why the problem hides so well.
 
-The trouble starts under load. The full-duplex end sends whenever it likes, without listening first. The half-duplex end expects to wait for quiet and to detect collisions. When both send, the half-duplex end sees a collision, often after it has already sent most of its frame (a **late collision**), and stops. The full-duplex end sees a truncated, damaged frame and counts a CRC error or a runt (a frame that is too short). Dropped frames force TCP to resend, and TCP slows down every time it loses data, so throughput collapses to a small fraction of what the link should deliver.
+The trouble starts under load. The full-duplex end sends whenever it likes, without listening first. The half-duplex end expects to wait for quiet and to detect collisions. When both send, the half-duplex end sees a collision, often after it has already sent most of its frame (a **late collision**), and stops. The full-duplex end, which does not wait for quiet, sends over the top of what the other end is sending, and the half-duplex end ends up with damaged frames that fail the error check (FCS and alignment errors), while the full-duplex end receives frames cut short, which it counts as runts (frames that are too short). Dropped frames force TCP to resend, and TCP slows down every time it loses data, so throughput collapses to a small fraction of what the link should deliver.
 
 ### How a mismatch happens
 
-The usual cause is a configuration mistake: one end is set by hand to, say, 100 Mbps full duplex, and the other end is left on automatic. An end on automatic that hears no negotiation pulses can still detect the speed from the signal (called parallel detection), but it cannot detect the duplex, so it assumes half duplex. Now one end is full and the other is half. Setting both ends to fixed values avoids this, and so does leaving both on automatic; the mistake is mixing the two.
+The usual cause is a configuration mistake: one end is set by hand to, say, 100 Mbps full duplex, and the other end is left on automatic. An end on automatic that hears no negotiation pulses can still detect the speed from the signal (called parallel detection), but it cannot detect the duplex, so it assumes half duplex. Now one end is full and the other is half. Cisco's guidance is that both sides of a link should have autonegotiation on, or both should have it off; the mistake is mixing the two.
 
 A different problem looks similar but is not a mismatch: a link negotiates at 100 Mbps when it should have reached 1 Gbps. Gigabit over copper uses all four wire pairs, and Fast Ethernet uses only two. A cable with a damaged conductor, a poor connector or a wall socket wired incorrectly may carry 100 Mbps and still fail at 1 Gbps. The ends honestly agree on the highest speed that works, so look at the cable before the computer.
 
@@ -304,7 +304,7 @@ Check both ends, because the symptoms differ on each side, and the diagram shows
 
 {{visual:duplex-mismatch}}
 
-Follow the two ends in the diagram and notice that each one blames the other: one sees collisions and the other sees damaged frames. The half-duplex side reports collisions, especially late collisions. The full-duplex side reports CRC errors, runts and frame errors. Seeing late collisions on one port and CRC errors on its neighbor is nearly diagnostic. Error counters that keep rising are the point: a few old errors are history, and rising ones are the fault. Note the counter values, generate some load such as a large file copy, and read them again to see which ones moved.
+Follow the two ends in the diagram and notice that each one blames the other: one sees collisions and the other sees damaged frames. Cisco's troubleshooting guidance describes it this way: the half-duplex side reports late collisions and a rising count of FCS and alignment errors, and the full-duplex side reports runts. Seeing late collisions and FCS errors on one port and runts on its neighbor is a strong sign of a mismatch. Error counters that keep rising are the point: a few old errors are history, and rising ones are the fault. Note the counter values, generate some load such as a large file copy, and read them again to see which ones moved.
 
 ### In practice
 
@@ -335,7 +335,7 @@ To fix a mismatch, set both ends to automatic. If you must hard-set one end, har
 - Speed and duplex must match at both ends of a link.
 - Full duplex sends and receives at the same time; half duplex takes turns and can collide.
 - Autonegotiation lets both ends agree on the best shared setting; keep it on, or fix both ends the same.
-- A mismatch leaves the link up but produces late collisions on one side and CRC errors on the other, and very slow transfers.
+- A mismatch leaves the link up but produces late collisions and FCS errors on the half-duplex side, runts on the full-duplex side, and very slow transfers.
 - A lower speed than expected usually means damaged cable or connectors.
 
 ### Key terms
@@ -394,7 +394,7 @@ Packet needs to be fragmented but DF set.
 
 On Windows, `-f` sets the DF bit and `-l` sets the data size. On Linux, the equivalent is `ping -M do -s 1472 192.0.2.10`. If 1,472 works and 1,473 fails, the path has a 1,500-byte limit. If 1,472 fails but something smaller works, some link on the path has a smaller MTU: reduce the size until it succeeds, then add 28 to find the MTU.
 
-On a Cisco switch, `show interfaces <port>` prints the MTU, and its counters include **giants**, frames over the maximum, and CRC errors. How a switch sets its frame size differs between platforms (some use `system mtu` or `system jumbomtu`, some need a reload), so check the documentation for the exact model before changing anything. Raise the MTU in a lab or a maintenance window: if you raise it on a server while the switch port is still at 1,500, the server's large frames are dropped.
+On a Cisco switch, `show interfaces <port>` prints the MTU, and its counters include **giants**, frames over the maximum, and CRC errors. How a switch sets its frame size differs between platforms (on Catalyst 9300 switches, for example, `system mtu` sets the global value, from 1500 to 9198 bytes, with 1500 as the default), so check the documentation for the exact model before changing anything. Raise the MTU in a lab or a maintenance window: if you raise it on a server while the switch port is still at 1,500, the server's large frames are dropped.
 
 ### Common mistakes
 
