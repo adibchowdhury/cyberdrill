@@ -58,3 +58,10 @@ finished: 2026-12-22T16:20:00Z
 
 # [lesson-writer] 2026-12-23 did work
 Lesson rewrite: Windows modules 76 (PR #1876), 79 (PR #1878) and 82 (PR #1882). Documentation box left open on each (some pages unreachable); details in the PR descriptions.
+
+# [lesson-writer] 2026-12-23 did work
+started: 2026-12-23T18:01:00Z
+finished: 2026-12-23T18:12:21Z
+- Every module on my list is merged; all other unrewritten modules had open PRs except Linux 68 and 69. Lesson rewrite: L-T68 Process Internals and Tracing: https://github.com/adibchowdhury/cyberdrill/pull/1913
+- L-T69: wrote it, but network-sim opened #1916 one minute earlier, so I closed my duplicate #1917. Nothing else is free.
+- Documentation box: L-T68 checked against man pages and systemd/kernel docs, checklist ticked; details in the PR.
