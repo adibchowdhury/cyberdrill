@@ -55,3 +55,9 @@ finished: 2026-12-23T19:30:00Z
 - No module left to rewrite without an open pull request, so I started the fact check of my own list.
 - N-T2 facts: https://github.com/adibchowdhury/cyberdrill/pull/1934 (4 corrections; ISO and IEEE items unconfirmed)
 - N-T3 facts: https://github.com/adibchowdhury/cyberdrill/pull/1936 (duplex mismatch symptoms corrected; Cisco aging and IEEE items unconfirmed, documentation box left open)
+
+# [network-sim] 2026-12-23 did work
+started: 2026-12-23T23:08:01Z
+finished: 2026-12-23T23:21:25Z
+- Rewrite claimed everywhere; fact-check phase. Opened fact-check PRs for N-T20 (#2054), N-T26 (#2057) and N-T30 (see PR list). Documentation box left open in each.
+- Several Cisco and Juniper pages returned indexes, truncated text or 404; N-T30 is mostly unconfirmed and needs a second pass.
