@@ -60,7 +60,7 @@ grep -E -c '(vmx|svm)' /proc/cpuinfo
 systemd-detect-virt
 ```
 
-- For a first lab, pick one hypervisor and stay with it. VirtualBox runs on Windows, macOS (Intel) and Linux and is free. Apple silicon Macs need a hypervisor that supports that CPU, and the guest must be the ARM build of Ubuntu.
+- For a first lab, pick one hypervisor and stay with it. VirtualBox runs on Windows, macOS (Intel and Apple silicon) and Linux and is free. On an Apple silicon Mac a VM can only run ARM guests, so you must download the ARM (arm64) build of Ubuntu Server instead of the amd64 one.
 
 ### Common mistakes
 
@@ -250,7 +250,7 @@ Putting a key on the server is only half of the improvement. As long as password
 
 ### Logging in with SSH keys
 
-Typed passwords can be guessed, and bots try thousands of guesses an hour against any server on the internet. **SSH keys** are the standard replacement. You generate a **key pair**: a private key that stays on your own computer and a public key that you copy to the server. When you connect, the server challenges your computer to prove it holds the private key, and your computer answers without ever sending the key itself. Someone who steals the public key learns nothing useful, which is why it is safe to put on any number of servers. The private key must never leave your machine.
+Typed passwords can be guessed, and automated bots keep trying guesses against any server that is reachable from the internet. **SSH keys** are the standard replacement. You generate a **key pair**: a private key that stays on your own computer and a public key that you copy to the server. When you connect, the server challenges your computer to prove it holds the private key, and your computer answers without ever sending the key itself. Someone who steals the public key learns nothing useful, which is why it is safe to put on any number of servers. The private key must never leave your machine.
 
 The key type `ed25519` is a modern, short and strong choice. `ssh-keygen` creates the pair and asks you for an optional passphrase that protects the private key on disk. `ssh-copy-id` then appends your public key to the file `~/.ssh/authorized_keys` on the server, which is the list of keys allowed to log in as that user.
 
@@ -348,7 +348,7 @@ One detail is worth knowing: a snapshot taken while the VM is running can includ
 
 ### In practice
 
-- In VirtualBox, take, list and restore a snapshot from the command line. The VM must be powered off to restore:
+- In VirtualBox, take, list and restore a snapshot from the command line. Power the VM off before you restore, because restoring throws away its current state:
 
 ```bash
 VBoxManage snapshot "ubuntu-lab" take clean-install
@@ -370,6 +370,14 @@ virsh snapshot-revert ubuntu-lab clean-install
 sudo hostnamectl set-hostname lab-02
 sudo rm /etc/ssh/ssh_host_*
 sudo dpkg-reconfigure openssh-server
+```
+
+- The clone also copies the machine ID, stored in `/etc/machine-id`. systemd treats an empty file as a request to create a new ID at the next boot, so empty the file on the clone and restart it, then print the file to see the new value:
+
+```bash
+sudo truncate -s 0 /etc/machine-id
+sudo reboot
+cat /etc/machine-id
 ```
 
 - Most graphical hypervisors offer the same functions in their snapshot and clone menus, if you prefer them.
