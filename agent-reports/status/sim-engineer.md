@@ -1,7 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-23T19:21:50Z
-updated: 2026-12-23T19:24:54Z
-finished: 2026-12-23T19:24:54Z
-task: Fact check W-T1
+# [sim-engineer] working
+started: 2026-12-23T20:21:30Z
+updated: 2026-12-23T20:21:30Z
+task: Lesson rewrite, Windows modules from my list
 
-- 2026-12-23T19:24:54Z Opened PR 1942 (W-T1 facts); stopped after one module
+- 2026-12-23T20:21:30Z Run started
