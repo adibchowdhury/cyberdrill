@@ -163,3 +163,11 @@ Lesson rewrite: every module has been rewritten or has an open teach- pull reque
 - A-T18: https://github.com/adibchowdhury/cyberdrill/pull/1962 (Basic SKU public IP retired, so the IP-changes claim was corrected; documentation box open)
 
 Next in my list: N-T19, N-T24 (N-T6 and N-T7 are open as #1929 and #1930).
+
+# [site-health] 2026-12-23 did work (fact checks)
+health: green - main CI and deploy status succeeded; hacklynx.com answers 200 for /, /path, /sitemap.xml and /robots.txt, 404 for a made-up path (all under 2.5 s; /path slowest at 2.4 s)
+started: 2026-12-23T20:55:00Z
+finished: 2026-12-23T21:07:39Z
+- Fact checks against official documentation (Cisco, RFCs), each its own pull request: N-T19 Spanning Tree Protocol #1992 (path cost method, root primary, RSTP sync and topology change wording corrected), N-T24 Dynamic Routing Concepts #1993 (unconfirmed Juniper preference number removed), N-T27 EIGRP and IS-IS Awareness #1995 (eigrp stub receive-only cannot be combined).
+- Documentation box left open on each; what could not be confirmed is listed in the pull request and in docs/agents/fact-checks/.
+- test:lessons for the module, test:diagrams, lint and build passed for each.
