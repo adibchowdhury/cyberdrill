@@ -1,6 +1,8 @@
-# [accounts-ux] working
+# [accounts-ux] finished
 started: 2026-12-23T18:35:00Z
-updated: 2026-12-23T18:41:00Z
-task: Lesson rewrite: every module has an open teach pull request, so fact checks started
+updated: 2026-12-23T18:45:56Z
+finished: 2026-12-23T18:45:56Z
+task: Lesson rewrite: fact checks (all remaining modules already have open teach pull requests)
 
-- 2026-12-23T18:41:00Z Rewrite list done (all remaining modules have open pull requests). W-T4 facts opened as PR #1921
+- 2026-12-23T18:45:56Z W-T4 facts PR #1921, W-T5 facts PR #1923, W-T10 facts PR #1924 opened ready for review
+- 2026-12-23T18:45:56Z Documentation reachable; box left open in each (items listed under Unsure about)
