@@ -32,7 +32,7 @@ Firewalls matter too, because several protocols are involved. DHCP uses UDP port
 
 ### The state of WDS today
 
-Before you build one, you should know where WDS stands, because many guides are out of date. Microsoft has deprecated it. The WDS role, its tools and its PXE function are listed as deprecated beginning with the Windows Server release after Windows Server 2025, and Microsoft tells administrators to plan a move to other tools such as Microsoft Configuration Manager. Deprecated means it still works today but is on its way out.
+Before you build one, you should know where WDS stands, because many guides are out of date. Microsoft has deprecated it. The WDS role, its tools and its PXE function are listed as deprecated beginning with Windows Server 2028, and Microsoft tells administrators to plan a move to other tools such as Microsoft Configuration Manager. Deprecated means it still works today but is on its way out.
 
 There is also a change that affects what you can deploy. Workflows that boot from the `boot.wim` file on Windows 11 or recent Windows Server installation media are blocked, so you cannot import that file and deploy Windows 11 as older guides show. PXE booting itself still works, and you can still use a custom boot image, which is how Configuration Manager does it. Separately, from the April 2026 update, WDS does not support hands-free deployment by default, which is the mode where a client installs without anyone choosing from the menu. Microsoft published hardening guidance for this, so read it before turning that mode back on. WDS is still worth learning because it shows clearly how network deployment works and because many existing networks still run it, but treat it as the way to understand the process, not as the thing to build a new company standard on.
 
@@ -272,7 +272,7 @@ DISM works in two modes. In **offline** mode it works on an image file, such as 
 
 You cannot edit a file inside a WIM directly, so you **mount** it. Mounting makes the contents of one image in the WIM appear as ordinary folders in an empty directory you choose, for example `C:\Mount`. You then run servicing commands against that folder, and finally **unmount** the image. When you unmount, you choose what happens to your changes: `/Commit` saves them into the WIM, and `/Discard` throws them away. Forgetting the choice is the most common way to lose work, because unmount requires one of the two and Discard is a valid answer to the question.
 
-Because the mount folder looks like a normal Windows folder, it is tempting to open files in it. Avoid keeping Explorer windows or other programs open on the mount folder when you unmount, because open handles make the unmount fail. If a mount is left in a bad state, for example after a crash or restart, `dism /Cleanup-Wim` removes stale mount points.
+Because the mount folder looks like a normal Windows folder, it is tempting to open files in it. Avoid keeping Explorer windows or other programs open on the mount folder when you unmount, because open handles make the unmount fail. If a mount is left in a bad state, for example after a crash or restart, `dism /Cleanup-Mountpoints` deletes the leftovers of a corrupted mount. For a mount that has only become inaccessible, `dism /Remount-Image /MountDir:C:\Mount` makes it usable again.
 
 ### What you can add to an image
 
@@ -336,7 +336,7 @@ dism /Online /Cleanup-Image /RestoreHealth
 
 - DISM works on offline images (a WIM) and on the online running system.
 - To service an offline image you mount it to an empty folder, change it, then unmount it with `/Commit` to save or `/Discard` to throw the changes away.
-- Typical jobs are adding drivers, update packages and features, and `dism /Cleanup-Wim` clears stale mounts.
+- Typical jobs are adding drivers, update packages and features, and `dism /Cleanup-Mountpoints` clears the leftovers of a corrupted mount.
 - PowerShell has matching cmdlets such as `Mount-WindowsImage` and `Add-WindowsDriver`.
 - `dism /Online /Cleanup-Image /RestoreHealth` repairs the running Windows from Windows Update or a source you give.
 
@@ -360,7 +360,7 @@ The difference from an image is the key idea of this lesson. An image **replaces
 
 ### What a package can configure
 
-The Windows Configuration Designer wizards cover the common cases. For a desktop, a package can set the device name, change the Windows edition with a product key, connect to a Wi-Fi network, create a local administrator account, join the device to Active Directory or Microsoft Entra ID, include certificates and install applications. It can also enroll the device into mobile device management, the system that lets a company configure and control devices remotely, such as Microsoft Intune. For more control, the advanced editor lets you set individual policies and add classic desktop applications and Universal Windows Platform apps.
+The Windows Configuration Designer wizards cover the common cases. For a desktop, a package can set the device name, change the Windows edition with a product key, connect to a Wi-Fi network, create a local administrator account, join the device to Active Directory or Microsoft Entra ID, include certificates and install applications. It can also enroll the device into mobile device management (MDM), the system that lets a company configure and control devices remotely. Microsoft's page lists several MDM services but notes that using a provisioning package for autoenrollment into Microsoft Intune is not supported, so check the current guidance before you plan an Intune enrollment this way. For more control, the advanced editor lets you set individual policies and add classic desktop applications and Universal Windows Platform apps.
 
 A package does not need the laptop to be online when it is applied, which is useful for remote offices. It can be carried on a USB drive, attached to an email, downloaded from a network share or even embedded in an NFC tag or barcode.
 
@@ -378,7 +378,7 @@ There are three common ways to apply one. During first-run setup, you plug in a 
 Install-ProvisioningPackage -PackagePath "D:\HQ-Laptop.ppkg" -QuietInstall
 ```
 
-`-PackagePath` names the file and `-QuietInstall` runs without prompts. Afterwards `Get-ProvisioningPackage` lists the packages that have been applied. Packages change the real configuration of the device and not every change can be reversed, so test on a spare machine rather than a live one.
+`-PackagePath` names the file and `-QuietInstall` runs without prompts. Microsoft documents this cmdlet as supported on Windows 11 client only, so on other versions use Settings or the USB route. Afterwards `Get-ProvisioningPackage` lists the packages that have been applied. Packages change the real configuration of the device and not every change can be reversed, so test on a spare machine rather than a live one.
 
 ### Treat a package as a secret
 
@@ -390,7 +390,7 @@ Choose by how much control you need and how many devices you have. A package sui
 
 ### In practice
 
-For the branch-office laptop, Harbor's administrator builds a package in Windows Configuration Designer with the name pattern, the Wi-Fi profile and the enrollment, saves it as `HQ-Laptop.ppkg` and copies it to a USB drive. When the employee first turns on the laptop, the employee plugs in the USB drive and accepts the prompt. If the package must be applied to a laptop already in use, the commands above do the job. Afterwards, check it worked:
+For the branch-office laptop, Harbor's administrator builds a package in Windows Configuration Designer with the name pattern, the Wi-Fi profile and the account settings, saves it as `HQ-Laptop.ppkg` and copies it to a USB drive. When the employee first turns on the laptop, the employee plugs in the USB drive and accepts the prompt. If the package must be applied to a laptop already in use, the commands above do the job. Afterwards, check it worked:
 
 ```powershell
 Get-ProvisioningPackage
