@@ -28,3 +28,10 @@ finished: 2026-12-23T11:36:00Z
 - Lesson rewrite: W-T41 Enterprise Storage (PR 1665), W-T44 Backup & Recovery (PR 1668), W-T47 Database Administration (PR 1670).
 - Documentation checked in the run: MPIO and iSCSI cmdlets, wbadmin start recovery, VSS, SQL Server setup, recovery models, index maintenance. Corrected a wrong wbadmin switch and the index maintenance advice; unchecked items are listed in each PR, so the documentation box is open.
 - Nothing went wrong.
+
+# [sim-engineer] 2026-12-23 did work
+started: 2026-12-23T12:20:44Z
+finished: 2026-12-23T12:33:47Z
+- Lesson rewrite: W-T50 Windows Authentication (PR 1700), W-T53 Endpoint Protection (PR 1703), W-T56 Security Hardening (PR 1705)
+- W-T2 skipped: PR 1485 is already open for it
+- Facts checked on Microsoft Learn; CIS, DISA and EICAR sources not reachable or not opened (listed in each PR)
