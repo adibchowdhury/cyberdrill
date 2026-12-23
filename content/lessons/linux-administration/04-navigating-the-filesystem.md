@@ -28,7 +28,7 @@ Three directories answer most of the questions an administrator asks in a first 
 
 ### Where programs and the rest of the system live
 
-Installed software lives mostly under `/usr`, an abbreviation often read as "Unix system resources". Inside it, programs are in `/usr/bin` (for everyone) and `/usr/sbin` (mainly for administrators), libraries are in `/usr/lib`, and documentation and shared data are in `/usr/share`. Older systems kept the essential programs in separate top-level directories `/bin`, `/sbin` and `/lib`. On current Debian, Ubuntu and Red Hat family releases those are **symbolic links** to the matching `/usr` directories, a layout called "merged /usr", so both paths reach the same files. A symbolic link is a small file that points to another location. You will make one yourself in the last lesson.
+Installed software lives mostly under `/usr`, which the standard describes as the place for shareable, read-only data: files that do not change while the system runs, except when software is installed. Inside it, programs are in `/usr/bin` (for everyone) and `/usr/sbin` (mainly for administrators), libraries are in `/usr/lib`, and documentation and shared data are in `/usr/share`. Older systems kept the essential programs in separate top-level directories `/bin`, `/sbin` and `/lib`. On current Debian, Ubuntu and Red Hat family releases those are **symbolic links** to the matching `/usr` directories, a layout called "merged /usr", so both paths reach the same files. A symbolic link is a small file that points to another location. You will make one yourself in the last lesson.
 
 The remaining directories have specific jobs. `/tmp` is for temporary files that any user may create, and it may be emptied at reboot. `/opt` is for optional, self-contained software that a vendor installs in its own directory, such as `/opt/vendor-app`. `/boot` holds the kernel and the boot loader. `/dev` holds **device files**, which represent hardware such as disks. `/proc` and `/sys` are **virtual filesystems**: the kernel generates them on the fly to report information about processes and hardware, and nothing in them is stored on disk. Finally `/mnt` and `/media` are conventional places to attach other storage, and `/srv` is meant for data that a service serves to others.
 
@@ -306,7 +306,7 @@ When you search from `/`, `find` tries to open directories your account may not 
 
 ### locate, and finding commands
 
-On current Debian and Ubuntu, `locate` comes from the package `plocate`. On Red Hat family systems it is `mlocate` or `plocate`. It may not be installed on a minimal server. After installing it, run `sudo updatedb` to build the first index. From then on, `locate sshd_config` instantly lists every path containing that text.
+On Debian and Ubuntu, the package named `locate` is the GNU version from the same project as `find`, and a separate package named `plocate` provides a faster alternative with the same command name. On Red Hat family systems the package is `mlocate` or `plocate`, depending on the release, and `dnf provides '*/bin/locate'` tells you which one your release offers. None of them may be installed on a minimal server. After installing it, run `sudo updatedb` to build the first index. From then on, `locate sshd_config` instantly lists every path containing that text.
 
 A related but different question is "where is this command?". `which ls` shows which program in your `PATH` (the list of directories the shell searches for commands) would run, and `type` does the same including shell builtins. `whereis ssh` also shows the program's manual page. These look up commands, not arbitrary files, so use `find` or `locate` for those.
 
@@ -383,7 +383,7 @@ This separation of name and file is what makes links possible. Nothing says a fi
 
 A **hard link** is another directory entry pointing to the same inode. After you create one, the two names are completely equal. There is no "original" and no "copy": the data exists once, and either name reaches it. Change the file through one name and the change shows through the other. The inode keeps a count of how many names refer to it, shown as the second column of `ls -l`. The data is removed only when that count reaches zero, that is, when the last name is deleted.
 
-Hard links have two limits that follow from how they work. They cannot point to a directory, because that could create loops in the tree. And they cannot cross to a different filesystem, because inode numbers are only unique within one filesystem, so a name on one disk cannot refer to an inode on another.
+Hard links have two limits that follow from how they work. They cannot point to a directory: the system call that creates hard links fails with "Operation not permitted" when the target is a directory. And they cannot cross to a different filesystem, because inode numbers are only unique within one filesystem, so a name on one disk cannot refer to an inode on another.
 
 ### Symbolic links: a signpost
 
