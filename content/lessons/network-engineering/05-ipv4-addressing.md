@@ -199,7 +199,7 @@ Several other ranges have fixed meanings. You will meet these often, so learn th
 
 ### Reading an address on sight
 
-When you meet an address, ask three short questions. Does it start with 10, or with 192.168, or with 172 and a second number from 16 to 31? Then it is private. Does it start with 127 or 169.254? Then it is loopback or a self-assigned address. Does it start with a number from 224 to 239? It is multicast. Anything else is probably public. This quick sorting is useful all the time. If a firewall log shows a connection from 10.0.10.20 to 203.0.113.10, you know at once that an inside device is reaching a public server.
+When you meet an address, ask three short questions. Does it start with 10, or with 192.168, or with 172 and a second number from 16 to 31? Then it is private. Does it start with 127 or 169.254? Then it is loopback or a self-assigned address. Does it start with a number from 224 to 239? It is multicast. Anything else is probably public, apart from a few reserved ranges such as 100.64.0.0/10 and the documentation ranges this course uses. This quick sorting is useful all the time. If a firewall log shows a connection from 10.0.10.20 to 203.0.113.10, you know at once that an inside device is reaching a public server.
 
 ### In practice
 
@@ -274,7 +274,7 @@ Take two examples. For the printer at 10.0.10.77, the check shows the same netwo
 
 ### When the gateway is wrong
 
-Seeing how it fails helps the rule stick. Suppose the workstation's gateway was typed as 10.0.11.1 by mistake. The workstation applies its mask to 10.0.11.1, gets the network 10.0.11.0, and sees that it is not its own network 10.0.10.0. It cannot reach that address directly, so no packet to the internet can leave. Some systems warn about the setting, and either way the host fails every time it tries to send beyond the network. The user sees pages that never load while the printer next door works fine, because that traffic never needed a gateway.
+Seeing how it fails helps the rule stick. Suppose the workstation's gateway was typed as 10.0.11.1 by mistake. The workstation applies its mask to 10.0.11.1, gets the network 10.0.11.0, and sees that it is not its own network 10.0.10.0. It cannot reach that address directly, so no packet to the internet can leave. Whether the system accepts such a setting depends on the operating system, but a host that has it fails every time it tries to send beyond the network. The user sees pages that never load while the printer next door works fine, because that traffic never needed a gateway.
 
 The return path matters too. The web server replies to 10.0.10.20 using its own address, mask and gateway, and every router along the way needs a route back to 10.0.10.0/24. A working request needs both directions. So "I can send but get no reply" can be a problem anywhere along the way back, not only at your own settings.
 
