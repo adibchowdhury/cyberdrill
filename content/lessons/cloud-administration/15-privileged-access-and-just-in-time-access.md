@@ -34,7 +34,7 @@ The slow danger is **role creep**. A role granted for a project is not removed w
 
 ### In practice
 
-- Contoso starts by listing who holds directory roles. In the Entra admin center, open Identity, then Roles & admins, select a role, then Assignments.
+- Contoso starts by listing who holds directory roles. In the Entra admin center, open Entra ID, then Roles & admins, select a role, then Assignments.
 - The same list is available with Microsoft Graph PowerShell. The script finds the Global Administrator role definition, then lists the assignments for that role along with who holds them:
 
 ```powershell
@@ -88,7 +88,7 @@ JIT does not make the account harder to steal. It makes the account worth much l
 
 PIM adds a second dimension to a role assignment. An **eligible** assignment means the person can have the role but does not hold it now. An **active** assignment means the person holds the role right now. Both kinds can be **permanent** or **time-bound**. A contractor who works until 30 June could be eligible until that date, after which the eligibility ends by itself.
 
-To turn an eligible role into an active one the person **activates** it. They go to PIM, choose the role, write the reason, and depending on the settings complete MFA again, enter a ticket number or wait for an approver. The role then stays active for a set time, usually a few hours, and expires on its own. If the work finishes sooner, they can deactivate it manually. Follow this sequence in the diagram, from the request through the checks to the time-limited role.
+To turn an eligible role into an active one the person **activates** it. They go to PIM, choose the role, write the reason, and depending on the settings complete MFA again, enter a ticket number or wait for an approver. The role then stays active for a set time, usually a few hours, and expires on its own. If the work finishes sooner, they can deactivate it manually, though PIM does not allow deactivation within five minutes of activation. Follow this sequence in the diagram, from the request through the checks to the time-limited role.
 
 {{visual:pim-activation}}
 
@@ -96,7 +96,7 @@ Every activation is written to the **audit history**, which records who held whi
 
 ### What the engineer sees on the day
 
-It helps to walk through one activation. Dana is a support engineer who is eligible for User Administrator. A manager phones: a new starter cannot sign in, and the account needs repairing. Dana opens PIM and sees two tabs of roles, those she is eligible for and those that are active. She selects Activate beside User Administrator. PIM asks for a reason and, because the role requires it, a fresh MFA check, so she approves a prompt on her phone. She chooses the duration, for example two hours. The role becomes active within a minute or so. Until she signs out and back in, her current session may not show the new permission, because her access token was issued before the role existed. Dana repairs the account, and when two hours pass the role is removed on its own. Nobody had to remember to take her permission away.
+It helps to walk through one activation. Dana is a support engineer who is eligible for User Administrator. A manager phones: a new starter cannot sign in, and the account needs repairing. Dana opens PIM and sees two tabs of roles, those she is eligible for and those that are active. She selects Activate beside User Administrator. PIM asks for a reason and, because the role requires it, a fresh MFA check, so she approves a prompt on her phone. She chooses the duration, for example two hours. PIM adds the active assignment within seconds. Until she signs out and back in, her current session may not show the new permission, because her access token was issued before the role existed. Dana repairs the account, and when two hours pass the role is removed on its own. Nobody had to remember to take her permission away.
 
 ### What PIM covers and what it needs
 
@@ -110,7 +110,7 @@ AWS has no feature named PIM, but it builds the same idea differently. Engineers
 
 ### In practice
 
-- In the Entra admin center, open Identity governance, then Privileged Identity Management, then Microsoft Entra roles. Here you manage assignments and role settings.
+- In the Entra admin center, open ID Governance, then Privileged Identity Management, then Microsoft Entra roles. Here you manage assignments and role settings.
 - A support engineer who must reset a finance administrator's password opens PIM, goes to My roles, selects Eligible assignments, chooses Activate beside Helpdesk Administrator, types "INC-4812 reset password for finance admin", completes MFA and has the role for the duration set on that role.
 - Check who holds a role right now by listing the active schedule instances. This returns each current assignment with its type and end time:
 
@@ -158,13 +158,13 @@ Once Contoso has turned on PIM, Priya faces a design question that decides wheth
 
 Every role in PIM has its own **role settings**. They fall into three groups: activation (what the person must do to turn the role on), assignment (what is allowed when an administrator makes someone eligible or active) and notification (who is told). You can change them at any time, and a new setting applies from the next activation.
 
-The activation settings are the ones that matter most. **Maximum activation duration** is how long an activation lasts before it ends automatically. The default is eight hours and the allowed range runs from 30 minutes to 24 hours. A short duration is safer, because the window an attacker could use a stolen session is smaller, but it must be long enough to finish the usual task without constant reactivation.
+The activation settings are the ones that matter most. **Maximum activation duration** is how long an activation lasts before it ends automatically. The allowed range runs from one hour to 24 hours. A short duration is safer, because the window an attacker could use a stolen session is smaller, but it must be long enough to finish the usual task without constant reactivation.
 
 ### Proving who is asking and why
 
-Several settings add evidence at the time of activation. **Require justification** makes the person write why they need the role. **Require ticket information** also asks for a ticket number and a ticket system, so every activation can be matched to a request in your service desk. When an auditor asks why someone was Global Administrator on a Tuesday afternoon, the activation record points to ticket INC-4812.
+Several settings add evidence at the time of activation. **Require justification** makes the person write why they need the role. **Require ticket information** also asks for a ticket number and a ticket system, so every activation can be matched to a request in your service desk. PIM only records this text and does not check it against your ticketing system, which is why the approver or a later review has to look the ticket up. When an auditor asks why someone was Global Administrator on a Tuesday afternoon, the activation record points to ticket INC-4812.
 
-**Require Azure MFA on activation** forces a fresh multi-factor check at the moment of activation. Without it, an administrator who signed in with MFA at 8 a.m. could activate a powerful role at 4 p.m. without proving anything new, even if the session has since been taken over by someone else. If the role needs a particular strength of sign-in, such as a phishing-resistant method from Module 13, you can require a Conditional Access **authentication context** on activation instead.
+**On activation, require multifactor authentication** asks for a multi-factor check at the moment of activation. Without it, an administrator who signed in with MFA at 8 a.m. could activate a powerful role at 4 p.m. without proving anything new, even if the session has since been taken over by someone else. Microsoft notes that the prompt can be skipped when the person already used strong credentials or MFA earlier in the same session, so if you need a new proof every time, use the authentication context option below. If the role needs a particular strength of sign-in, such as a phishing-resistant method from Module 13, you can require a Conditional Access **authentication context** on activation instead.
 
 ### Approval
 
@@ -233,7 +233,7 @@ The reviewer is the most important choice, because a review is only as good as t
 
 ### Schedule, answers and defaults
 
-A review has a **schedule** (one time, weekly, monthly, quarterly or annual) and a **duration**, the number of days reviewers have to respond. For each person, the reviewer chooses **Approve** to keep access or **Deny** to remove it, and can be asked to give a reason. Offering reviewers recommendations, such as "this user has not signed in for 90 days", gives them something to base the decision on.
+A review has a **schedule** (one time, weekly, monthly, quarterly or annual) and a **duration**, the number of days reviewers have to respond. For each person, the reviewer chooses **Approve** to keep access or **Deny** to remove it, and can be asked to give a reason. Offering reviewers recommendations, such as "this user has not signed in for 30 days", gives them something to base the decision on.
 
 The more important design choice is what happens when nobody answers. Settings include whether to **auto apply results** and what the **default** is for no response: for example, remove access, keep access or take the reviewer's recommendation. If auto apply is off, an administrator must apply the results by hand, and a tired administrator may never do it. For sensitive access, the default for no response should be to remove, so silence cannot keep access alive.
 
@@ -251,7 +251,7 @@ AWS has no single equivalent. Teams use **IAM Access Analyzer**, which can show 
 
 ### In practice
 
-- Priya sets up a quarterly review of all admin roles. In the Entra admin center, she opens Identity governance, then Access reviews, then New access review. She chooses the scope, selects the roles, picks reviewers, sets the review to recur every three months and turns on auto apply.
+- Priya sets up a quarterly review of all admin roles. In the Entra admin center, she opens ID Governance, then Access Reviews, then New access review. She chooses the scope, selects the roles, picks reviewers, sets the review to recur every three months and turns on auto apply.
 - Start with a smaller scope, such as one role, so reviewers learn the process before it reaches everyone.
 - Keep the results. Auditors will ask for the review history: who decided, what they decided and what changed afterward.
 
@@ -291,13 +291,13 @@ Microsoft recommends at least **two** emergency access accounts so a lost creden
 
 They are **cloud-only** accounts on the tenant's own `onmicrosoft.com` domain, because an account synced from on-premises Active Directory would fail with the on-premises directory. They are **not tied to a person**, so they still work when the people who hold admin roles are away or have left. They hold the **Global Administrator** role as a **permanent active** assignment. PIM is not used here, since PIM relies on sign-in and an activation workflow that may be the very thing that is broken.
 
-Each account has a **long, random password**, stored in at least two sealed locations, such as a safe in two offices, and no one person knows all of it. Current guidance leans toward a **passkey or FIDO2 key**, which resists phishing. Because Microsoft now requires MFA for access to the admin portals, plan how these accounts will meet that requirement, and check Microsoft's current emergency access guidance for the details that apply to your tenant.
+Each account needs credentials that meet Microsoft's mandatory MFA requirement. Microsoft's current guidance recommends a **passkey (FIDO2)**, which resists phishing, or certificate-based authentication if you already run a public key infrastructure. Keep the credentials in secure, fireproof safes in separate locations, known only to the few people authorized to use them, and use a different method from the one your ordinary administrators use. Check Microsoft's current emergency access guidance for the details that apply to your tenant.
 
 ### Protect, watch and test
 
 These accounts sit outside the normal controls, so they are protected in other ways. Treat the credentials as you would a safe's combination: the fewer people who can reach them, the better, and every access should leave a record. Do not use them for daily work. A break-glass account that signs in routinely is no longer an alarm. **Monitor** them, so that any sign-in raises an alert at once, using sign-in log queries or an alert rule in Azure Monitor. In normal life nobody should sign in with them, so a sign-in is either a real emergency or an attack.
 
-**Test** them regularly, every few months, by signing in, confirming the role works and then recording the test. A break-glass account that has never been tested may have an expired password or a failed device on the day it is needed.
+**Test** them regularly, at least every 90 days, by signing in, confirming the role works and then recording the test. A break-glass account that has never been tested may have an expired password or a failed device on the day it is needed.
 
 A common design excludes emergency accounts from some Conditional Access policies, so one wrong policy cannot lock them out. That is a deliberate exception and it carries risk, so protect the accounts with strong credentials, monitoring and storage, and write the exception down.
 
@@ -307,8 +307,8 @@ In AWS, the account's **root user** plays a similar role. It is the identity cre
 
 ### In practice
 
-- Priya creates `bg-admin-01@contoso.onmicrosoft.com` and `bg-admin-02@contoso.onmicrosoft.com`, assigns Global Administrator to both, sets long random passwords, and registers a FIDO2 key for each. Each key and password goes in a separate sealed location, with a record of who may open them.
-- She creates an alert that fires on any sign-in by those accounts. The sign-ins appear in the Entra admin center under Monitoring and health, then Sign-in logs, when filtered by user.
+- Priya creates `bg-admin-01@contoso.onmicrosoft.com` and `bg-admin-02@contoso.onmicrosoft.com`, assigns Global Administrator to both, and registers a FIDO2 key for each. Each key goes in a separate sealed location, with a record of who may open them.
+- She creates an alert that fires on any sign-in by those accounts. The sign-ins appear in the Entra admin center under Monitoring & health, then Sign-in logs, when filtered by user.
 - She writes a short runbook: when to use the account, who authorizes it, and what to do afterwards (rotate the password, review what was changed, record the incident).
 
 ### Common mistakes
@@ -323,7 +323,7 @@ In AWS, the account's **root user** plays a similar role. It is the identity cre
 
 - A break-glass account restores access when normal administrator sign-in fails.
 - Build at least two: cloud-only, on the onmicrosoft.com domain, not tied to a person, permanently Global Administrator.
-- Use long random credentials or a FIDO2 key, stored securely in separate places.
+- Register a passkey (FIDO2) or certificate for each account and store it securely in separate places.
 - Alert on every sign-in and test the accounts regularly.
 - On AWS, protect the root user the same way and avoid using it day to day.
 
@@ -344,7 +344,7 @@ PIM manages three kinds of assignment, and the portal lists each separately. **M
 
 ### Azure resources in PIM
 
-To bring Azure roles under PIM, you first **discover** and onboard the subscription or management group in PIM. After that, an Azure RBAC role assignment can be made **eligible** instead of permanent, so an engineer who needs Owner on production activates it for a few hours with justification, in the same way as an Entra role. Each role at each scope has its own settings, so Owner on production can require approval while Reader on a test subscription needs nothing.
+To bring Azure roles under PIM, you first **discover** and onboard the subscription or management group in PIM. When you do, PIM creates its own service principal and gives it the User Access Administrator role on that resource, so it can manage assignments. After that, an Azure RBAC role assignment can be made **eligible** instead of permanent, so an engineer who needs Owner on production activates it for a few hours with justification, in the same way as an Entra role. Each role at each scope has its own settings, so Owner on production can require approval while Reader on a test subscription needs nothing.
 
 ### PIM for Groups
 
@@ -364,12 +364,12 @@ AWS has a similar pattern without a single feature for it. Engineers sign in wit
 
 ### A worked example
 
-Follow Contoso's platform team through one week. On Monday nothing needs production, so nobody holds Contributor and the group has no active members. On Tuesday an engineer, Lee, needs to scale up a service. He opens PIM, selects Groups, finds `grp-prod-contributors` and activates his membership for three hours with the ticket number in the justification. Within a couple of minutes his token gets Contributor on the production subscription. When he finishes, or when three hours pass, the membership ends and Contributor goes with it. On Friday, the weekly review of the PIM audit history shows Lee activated twice and the others not at all, which is just what the team expected. Had every engineer activated daily, Priya would have asked why, because that pattern suggests the access should be redesigned.
+Follow Contoso's platform team through one week. On Monday nothing needs production, so nobody holds Contributor and the group has no active members. On Tuesday an engineer, Lee, needs to scale up a service. He opens PIM, selects Groups, finds `grp-prod-contributors` and activates his membership for three hours with the ticket number in the justification. Once the activation has applied and his session picks up the change, which can take a little while, he holds Contributor on the production subscription. When he finishes, or when three hours pass, the membership ends and Contributor goes with it. On Friday, the weekly review of the PIM audit history shows Lee activated twice and the others not at all, which is just what the team expected. Had every engineer activated daily, Priya would have asked why, because that pattern suggests the access should be redesigned.
 
 ### In practice
 
 - For the platform team, Priya creates `grp-prod-contributors`, assigns it Contributor on the production subscription as a permanent role, and in PIM for Groups makes the engineers eligible members. They activate for a few hours, with a justification, when needed.
-- To make a direct Azure role eligible, open the subscription in the Azure portal, go to Access control (IAM), then Role assignments, and add an assignment of type **Eligible**. You can also manage this from Privileged Identity Management in the Entra admin center.
+- To make a direct Azure role eligible, open the subscription in the Azure portal, go to Access control (IAM), then Role assignments, and add an assignment of type **Eligible** (the Assignment type tab appears only when the tenant has Entra ID P2 or ID Governance, and eligible assignments cannot be created for applications, service principals or managed identities). You can also manage this from Privileged Identity Management in the Entra admin center.
 - Review the audit history and watch for people who activate every day. Those roles may need a different design: a permanent but narrower role, or a separate service identity for the repeated task.
 
 ### Common mistakes
