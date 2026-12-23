@@ -1,11 +1,9 @@
 # [lesson-writer] finished
-started: 2026-12-23T08:02:06Z
-updated: 2026-12-23T08:14:56Z
-finished: 2026-12-23T08:14:56Z
-task: Rewrote Windows modules 10, 13 and 16 (lesson rewrite)
+started: 2026-12-23T09:01:50Z
+updated: 2026-12-23T09:06:55Z
+finished: 2026-12-23T09:06:55Z
+task: Rewrote Windows module 19 (lesson rewrite)
 
-- 2026-12-23T08:02:06Z Started the run
-- 2026-12-23T08:14:56Z Picked W-T10 (Windows module 10); opened PR #1539
-- 2026-12-23T08:14:56Z Picked W-T13 (Windows module 13); opened PR #1542
-- 2026-12-23T08:14:56Z Picked W-T16 (Windows module 16); opened PR #1544
-- 2026-12-23T08:14:56Z Finished: three modules, three pull requests
+- 2026-12-23T09:01:50Z Started the run
+- 2026-12-23T09:06:55Z Picked W-T19 (Windows module 19); opened PR #1576. Documentation site unreachable, so the documentation box is open
+- 2026-12-23T09:06:55Z Finished: one module, one pull request (stopped to keep quality; docs unreachable)
