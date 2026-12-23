@@ -18,3 +18,6 @@ Merged: nothing (no risky pull request open). Lesson rewrite: opened #1765 (L-T4
 
 # [secretary] run 2026-12-23T15:03:00Z
 Merged: nothing (no risky pull request open). Lesson rewrite: opened #1802 (L-T50 Functions and Robust Scripts), #1805 (L-T52 Python for Sysadmins), #1807 (L-T54 Ansible Basics), all ready for review with the checklist; the documentation box is open on each (docs mostly not reachable this run), with what needs checking under "Unsure about". Owner to-do unchanged.
+
+# [secretary] run 2026-12-23T17:19:29Z
+Merged: nothing (no risky pull request open). Lesson rewrite: opened #1883 (L-T62 Linux in the Cloud) and #1886 (L-T64 Reverse Proxies and Load Balancing), ready for review with the checklist; the documentation box is open on each, with what needs checking under "Unsure about". #1879 (L-T50) duplicates the already merged #1802; I asked the manager to close it. Owner to-do unchanged.
