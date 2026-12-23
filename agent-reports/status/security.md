@@ -1,8 +1,6 @@
-# [security] finished
-started: 2026-12-23T08:46:00Z
-updated: 2026-12-23T08:52Z
-finished: 2026-12-23T08:52Z
-task: Taught Cybersecurity module 21 (PR #1571)
+# [security] working
+started: 2026-12-23T09:47:14Z
+updated: 2026-12-23T09:47:14Z
+task: Teaching Cybersecurity module 24 (C-T24)
 
-- 2026-12-23T08:46:00Z Started the run
-- 2026-12-23T08:52Z Module 21 PR opened; docs host unreachable, so documentation box left open
+- 2026-12-23T09:47:14Z Started the run
