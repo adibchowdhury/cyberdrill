@@ -132,10 +132,10 @@ Add-DnsServerResourceRecordA -ZoneName "harborline.local" -Name "HQ-APP01" -IPv4
 Add-DnsServerResourceRecordCName -ZoneName "harborline.local" -Name "intranet" -HostNameAlias "HQ-APP01.harborline.local."
 ```
 
-- Remove a wrong record, then add the right one:
+- Remove the wrong record, then add the right one. Name the old address with `-RecordData`. Without it, the cmdlet deletes every A record with that name, including the correct one:
 
 ```powershell
-Remove-DnsServerResourceRecord -ZoneName "harborline.local" -Name "HQ-APP01" -RRType "A" -Force
+Remove-DnsServerResourceRecord -ZoneName "harborline.local" -Name "HQ-APP01" -RRType "A" -RecordData "10.20.30.99" -Force
 ```
 
 - In DNS Manager, right-click a zone and choose **New Host (A or AAAA)** or **New Alias (CNAME)**. Tick **Create associated pointer (PTR) record** to fill the reverse zone at the same time.
@@ -147,6 +147,7 @@ Remove-DnsServerResourceRecord -ZoneName "harborline.local" -Name "HQ-APP01" -RR
 - Pointing a CNAME at an IP address. A CNAME target must be a name.
 - Forgetting the trailing dot on a fully qualified name in PowerShell, so the name is treated as relative.
 - Changing a record with a long TTL and expecting everyone to see it at once.
+- Removing a record by name and type alone, which deletes every record with that name and type.
 
 ### Key ideas
 
