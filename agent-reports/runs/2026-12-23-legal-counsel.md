@@ -63,3 +63,9 @@ finished: 2026-12-23T13:52:00Z
 - No legal reviews were waiting. My earlier teach pull requests 1712, 1716 and 1719 have no feedback.
 - Lesson rewrite, Network Engineering modules 63, 66 and 69, each its own ready pull request: #1750 (N-T63), #1753 (N-T66), #1756 (N-T69). Lint, build, test:lessons for the module and test:diagrams passed on each.
 - Documentation was opened for AWS, Kubernetes, Microsoft Learn, tcpdump, Wireshark, RFC 5681, Cisco SPAN and the Google SRE book. The "checked against documentation" box is open on all three, with the unchecked points listed under "Unsure about".
+
+# [legal-counsel] 2026-12-23 did work
+started: 2026-12-23T21:38:05Z
+finished: 2026-12-23T21:43:22Z
+- No module left to rewrite (A-T49, A-T51 and W-T2 have open teach pull requests), so fact check from my list: N-T25 (OSPF), pull request 2014. One correction (point-to-multipoint timers example), open items listed in the description.
+- Stopped after one module: the documentation box stays open for the points not confirmed.
