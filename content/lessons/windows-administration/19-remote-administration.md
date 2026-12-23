@@ -157,7 +157,7 @@ Second, the **second hop** problem. Suppose you connect to `HQ-APP01` and, from 
 
   A reply that lists a product version means WinRM is working. An error means the service, the listener or the firewall needs attention.
 - You want the free space on every file server. Use `Invoke-Command` with the server names as above, then pipe the result to `Sort-Object PSComputerName`.
-- The WinRM firewall rule normally allows connections from the whole network on the Domain profile, but only from the local subnet on a Public profile. Tighten it to the admin subnet:
+- The WinRM firewall rule normally allows connections from any address on the Domain and Private profiles, but only from the local subnet on the Public profile. Tighten it to the admin subnet:
 
   ```powershell
   Set-NetFirewallRule -DisplayName "Windows Remote Management (HTTP-In)" -RemoteAddress 10.20.40.0/24
@@ -168,7 +168,7 @@ Second, the **second hop** problem. Suppose you connect to `HQ-APP01` and, from 
 
 - Setting `TrustedHosts` to `*` to make an error disappear. It disables the check that you are talking to the right computer.
 - Forgetting that returned objects are copies, then wondering why a method call fails.
-- Running `Enable-PSRemoting` on a PC whose network is set to Public and ignoring the warning.
+- Forcing `Enable-PSRemoting` to work on a Windows client whose network is set to Public, by adding `-SkipNetworkProfileCheck`, without understanding the risk. Windows refuses by default on a Public network, and the switch opens a rule for the local subnet.
 - Expecting a remote command to reach a third computer with your credentials (the second hop).
 - Leaving sessions created with `New-PSSession` open.
 
@@ -202,7 +202,7 @@ It is important to understand what RSAT does *not* give you. It gives you the to
 
 ### Installing RSAT on Windows 10 and 11
 
-On modern client Windows, each RSAT tool is a **Feature on Demand**: an optional piece of Windows that is downloaded when you ask for it. Windows calls each one a **capability**, and it has a name beginning with `Rsat.`. You can add them in **Settings > System > Optional features**, or from an elevated PowerShell window. RSAT is not available on Home editions.
+On modern client Windows, most RSAT tools are a **Feature on Demand**: an optional piece of Windows that is downloaded when you ask for it. A few, such as the Hyper-V management tools, are ordinary Windows features that you turn on in the **Windows Features** dialog instead. Windows calls each one a **capability**, and it has a name beginning with `Rsat.`. You can add them in **Settings > System > Optional features**, or from an elevated PowerShell window. RSAT installs only on Windows 10 and 11 Pro and Enterprise, not on Home.
 
 First, list the capabilities and their state:
 
@@ -254,13 +254,13 @@ Keeping tools on admin PCs rather than on servers has three advantages. There is
 
 - Installing RSAT on every server rather than on the admin PC.
 - Expecting RSAT to work from a PC that is not on the domain and cannot resolve the server's name.
-- Looking for RSAT under the old **Windows Features** dialog on Windows 11 instead of **Optional features** or `Add-WindowsCapability`.
+- Looking for the Active Directory, DNS or DHCP tools in the **Windows Features** dialog on Windows 11, when they are in **Optional features** or installed with `Add-WindowsCapability`.
 - Running tools with a normal account and wondering why changes are refused.
 
 ### Key ideas
 
 - RSAT is the set of management consoles and PowerShell modules for roles such as Active Directory, DNS, DHCP and Group Policy.
-- On Windows 10 and 11 each tool is a Feature on Demand (capability); on Windows Server it is a Windows feature.
+- On Windows 10 and 11 most tools are a Feature on Demand (capability); on Windows Server they are Windows features.
 - RSAT supplies the tools, not the permission: you still need rights on the target and network access to it.
 - Managing from an admin PC keeps extra software and extra sign-ins off the servers.
 
@@ -301,7 +301,7 @@ If the first succeeds and the second reports `TcpTestSucceeded : True`, WinRM is
 
 ### Who may use the gateway
 
-There are two layers of access, and beginners often mix them up. The first is who may open the **gateway**. By default, members of the local Users group on the gateway computer can sign in, and a separate role of **Gateway Administrators** controls who can change gateway settings. The second layer is what that person may do on each **server**: the gateway uses the person's own credentials, so a user without administrator rights on `HQ-FS01` can open WAC but cannot change anything there. Give access to both layers deliberately.
+There are two layers of access, and beginners often mix them up. The first is who may open the **gateway**. WAC has two gateway roles: **gateway users**, who may connect and manage servers through the gateway, and **gateway administrators**, who also decide who gets access and how people sign in. Until you define access groups in WAC, these roles follow each person's Windows account access to the gateway computer. The second layer is what that person may do on each **server**: the gateway uses the person's own credentials, so a user without administrator rights on `HQ-FS01` can open WAC but cannot manage that server by default. Give access to both layers deliberately.
 
 ### Protecting the gateway
 
@@ -337,7 +337,7 @@ Place the gateway on a server that is switched on whenever administrators might 
 - **Windows Admin Center**: a browser-based management tool for Windows servers and PCs.
 - **Gateway**: the computer that runs WAC and connects to the managed servers.
 - **Connection**: a server or PC added to WAC.
-- **Gateway Administrators**: the role that may change WAC's own settings.
+- **Gateway administrators**: the role that decides who may use the gateway and how they sign in.
 - **Certificate authority**: the service that issues certificates the network's computers trust.
 
 ## Lesson 5: Remote MMC consoles
