@@ -1,5 +1,5 @@
-# [cloud-sim] finished
-started: 2026-12-23T07:08:00Z
-updated: 2026-12-23T07:25:00Z
-task: lesson rewrite A-T2, A-T4, A-T6 (PRs #1488, #1498, #1510)
-finished: 2026-12-23T07:25:00Z
+# [cloud-sim] working
+started: 2026-12-23T07:32:06Z
+updated: 2026-12-23T07:32:06Z
+task: lesson rewrite A-T8 (then A-T10, A-T12)
+- 2026-12-23T07:32:06Z Started; reading lesson standard and module 8
