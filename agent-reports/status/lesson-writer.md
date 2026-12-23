@@ -1,11 +1,7 @@
-# [lesson-writer] finished
-started: 2026-12-23T19:02:12Z
-updated: 2026-12-23T19:20:14Z
-finished: 2026-12-23T19:20:14Z
-task: Lesson rewrite W-T88 and W-T90, fact checks W-T3 and W-T8
+# [lesson-writer] working
+started: 2026-12-23T20:02:53Z
+updated: 2026-12-23T20:02:53Z
+task: Fact checks W-T9, W-T14, W-T15 (no module left to rewrite)
 
-- 2026-12-23T19:02:12Z Started the run; agents on, previous run finished
-- W-T88 PR #1932 opened
-- W-T90 PR #1935 opened
-- No module left to rewrite (all others have open PRs): moved to fact checks
-- W-T3 facts PR #1937 and W-T8 facts PR #1939 opened
+- 2026-12-23T20:02:53Z Started the run; agents on, previous run finished
+- Rewrite: nothing free (W-T2, A-T49, A-T51 have open PRs); moving to fact checks
