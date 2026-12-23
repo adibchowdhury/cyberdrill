@@ -182,13 +182,13 @@ Each line gives the page name, its section number in brackets and the descriptio
 
 ### Choosing good search words
 
-`apropos` searches word by word and not for whole phrases, so short, plain words work best. A search for `disk` or `password` finds results, while a long sentence finds nothing. When one word returns too much, there are several ways to narrow it. Use `-a` to require every word to match, as in `apropos -a disk usage`. Limit the search to one manual section with `-s`: `apropos -s 8 mount` shows only the administration commands. Or pipe the output into `grep` to filter further, for example `apropos password | grep -i change`.
+`apropos` treats each keyword you give it as a pattern and shows every page that matches any one of them. A keyword can match inside a longer word, so `disk` also finds descriptions that contain `diskless`. Short, plain words work best. A search for `disk` or `password` finds useful results. If you put a whole sentence in quotes, it is read as one pattern that must appear exactly as written, and nothing has that wording, so you get no results. If you leave the quotes off, every word counts as a separate keyword, and you get a flood of unrelated pages. When one word returns too much, there are several ways to narrow it. Use `-a` to require every word to match, as in `apropos -a disk usage`. Limit the search to one manual section with `-s`: `apropos -s 8 mount` shows only the administration commands. Or pipe the output into `grep` to filter further, for example `apropos password | grep -i change`.
 
 Section numbers help you judge the results. An entry in section 1 is a command any user can run. An entry in section 8 is an administration command that often needs `sudo`. An entry in section 3 is a programming function, which is rarely what an administrator wants, and you can ignore it.
 
 ### The database behind the search
 
-`apropos` does not read every page each time. It looks up keywords in a prebuilt database, which is why it is fast. On most systems that database is rebuilt automatically after packages change. On a freshly installed minimal system it may not exist yet, and `apropos` then answers `nothing appropriate`. The fix is to run `sudo mandb`, which builds it. On older Red Hat family releases the equivalent tool was called `makewhatis`.
+`apropos` does not read every page each time. It looks up keywords in a prebuilt database, which is why it is fast. The `mandb` program builds it. Depending on the installation, a periodic job runs `mandb` for you, or you have to run it by hand after new manual pages are installed. On a freshly installed minimal system the database may not exist yet, and `apropos` then answers `nothing appropriate`. The fix is to run `sudo mandb`.
 
 It is worth remembering this because "nothing appropriate" looks like "no such command exists", and it nearly always means the database is empty. Rebuild it and search again before you conclude anything.
 
@@ -304,10 +304,10 @@ dpkg -L bash | grep /usr/share/doc
 rpm -qd bash
 ```
 
-- Find which package owns a file on Debian or Ubuntu:
+- Find which package owns a file on Debian or Ubuntu. This example uses the SSH client's configuration file, so it needs `openssh-client` to be installed. On RHEL-family systems the equivalent is `rpm -qf /etc/ssh/ssh_config`:
 
 ```bash
-dpkg -S /bin/ls
+dpkg -S /etc/ssh/ssh_config
 ```
 
 ### Common mistakes
@@ -339,7 +339,7 @@ The local documentation answers "what does this option do". Sooner or later you 
 
 The most valuable thing you have is the exact text of the error. Copy it rather than paraphrasing it, because a small difference such as a different file name or error code can change the meaning, and note which command produced it. "SSH does not work" is a complaint. `ssh: connect to host 192.0.2.10 port 22: Connection refused` is a clue: it says the machine answered but nothing was listening on port 22, which points at the SSH service and not at the network.
 
-Then read the logs around the time of the failure. On a system that uses systemd, which includes all current mainstream distributions, `journalctl -u ssh` shows the messages of one service, and `journalctl -xe` shows the most recent entries with extra explanation. More files are under `/var/log`. Often the real reason is a line or two above the error you saw on screen. When you read a log, find the first error in the sequence rather than the last one, because later messages are often only consequences of the first failure.
+Then read the logs around the time of the failure. On a system that uses systemd, which includes all current mainstream distributions, `journalctl -u ssh` shows the messages of one service (the SSH service is called `ssh` on Debian and Ubuntu and `sshd` on Red Hat family systems), and `journalctl -xe` shows the most recent entries with extra explanation. More files are under `/var/log`. Often the real reason is a line or two above the error you saw on screen. When you read a log, find the first error in the sequence rather than the last one, because later messages are often only consequences of the first failure.
 
 ### Searching well
 
