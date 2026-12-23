@@ -24,9 +24,7 @@ Second, the client checks who it is talking to. During the key exchange the serv
 
 Third, the server checks who is connecting. This is **user authentication**: Priya proves she is allowed to log in as `priya`, with a password or, much better, with a key pair of her own. Only after this succeeds does the server start her shell. Notice that the order matters. Encryption comes first, so even her password is never sent in the clear, and the server is verified before she sends any credential.
 
-Follow these stages in the diagram, which shows the key exchange and an encrypted tunnel carrying the traffic.
-
-{{visual:ssh-key-exchange-tunnel}}
+Lesson 4 returns to the diagram of the key exchange and the encrypted tunnel that results from it.
 
 ### Host keys and user keys are different things
 
