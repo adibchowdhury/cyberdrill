@@ -33,7 +33,7 @@ For TCP, the firewall watches the three-step handshake that opens a connection a
 
 ### Where firewalls sit
 
-A **network firewall** is a device, or a virtual machine, placed between two parts of a network, for example between the office and the internet, or between the office and the server room. A **host-based firewall** runs on a single computer and protects only that computer. Examples are Windows Defender Firewall, `nftables` and `iptables` on Linux, and `ufw`, a simpler front end for them. Cloud platforms offer **security groups**, which are firewall rules attached to virtual machines. Each kind has a use. A network firewall protects many machines with one set of rules. A host firewall still protects a laptop on a café network, and it limits what an attacker can reach once inside, which is why defence in depth uses several layers.
+A **network firewall** is a device, or a virtual machine, placed between two parts of a network, for example between the office and the internet, or between the office and the server room. A **host-based firewall** runs on a single computer and protects only that computer. Examples are the firewall built into Windows, `nftables` and `iptables` on Linux, and `ufw`, a simpler front end for them. Cloud platforms offer **security groups**, which are firewall rules attached to virtual machines. Each kind has a use. A network firewall protects many machines with one set of rules. A host firewall still protects a laptop on a café network, and it limits what an attacker can reach once inside, which is why defence in depth uses several layers.
 
 Every firewall has a boundary to what it can do. It controls only traffic that passes through it, so two computers in the same flat network talk to each other without it. It cannot read encrypted content, because the contents are scrambled, unless it is set up to decrypt it, which Lesson 2 covers. And it judges where a connection goes, not what the program does inside it: a connection to port 443 that carries stolen data looks just like a normal visit to a website.
 
@@ -354,7 +354,7 @@ sudo journalctl -k --since "1 hour ago" | grep nft-drop
 
 The `prefix` text makes the entries easy to search for.
 
-Windows Defender Firewall can log dropped packets to a file. Turn it on for all three profiles, then read the end of the file. The log shows the date, time, action (DROP or ALLOW), protocol, source and destination addresses and ports, and more:
+The Windows firewall can log dropped packets to a file. `-LogBlocked True` turns that on for the three profiles (Domain, Private and Public), and the file name shown is the default location Microsoft documents. Read the end of the file to see the entries, which record the date, time, action, protocol, and source and destination addresses and ports:
 
 ```powershell
 Set-NetFirewallProfile -Profile Domain,Private,Public -LogBlocked True -LogFileName "%systemroot%\system32\LogFiles\Firewall\pfirewall.log"
