@@ -40,3 +40,10 @@ started: 2026-12-23T16:24:28Z
 finished: 2026-12-23T16:36:13Z
 - Lesson rewrite: W-T86 Boot & Startup Troubleshooting (PR 1854), W-T89 Active Directory Troubleshooting (PR 1856), W-T92 Application Troubleshooting (branch agent/sim-engineer/teach-W-T92, PR opened)
 - Docs box left open on W-T89 and W-T92 (partly or not checked); details in the PR descriptions
+
+# [sim-engineer] 2026-12-23 did work
+started: 2026-12-23T17:21:36Z
+finished: 2026-12-23T17:35:51Z
+- Lesson rewrite: my own list is done (module 2 already has an open pull request), so I took modules from other Windows lists (step 7).
+- W-T85 Centralized Logging: PR #1892. W-T88 Network Troubleshooting: PR #1894. W-T90 Group Policy Troubleshooting: PR #1896.
+- In each, the documentation box is left open: Splunk pages (85) and some netsh, Wireshark and Group Policy details (88, 90) could not be checked; each description lists them.
