@@ -184,7 +184,7 @@ The receiver fetches that public key and checks the signature. If it verifies, t
 
 **DMARC**, Domain-based Message Authentication, Reporting and Conformance, adds the missing link. The owner publishes a policy in DNS at `_dmarc.<domain>`. DMARC requires **alignment**: the domain in the visible `From` address must match the domain that passed SPF, or the domain that signed with DKIM. DMARC passes when at least one of the two passes and is aligned. With relaxed alignment, which is the default, a subdomain of the same organisation counts as a match, and with strict alignment the names must be identical.
 
-The policy tag `p=` tells receivers what to do with a message that fails: `none` means monitor only, `quarantine` means send it to the junk folder, and `reject` means refuse it. The tag `rua=` gives an address where receivers send daily aggregate reports, which show who is sending mail using your domain, whether the mail passed, and which of your senders need fixing.
+The policy tag `p=` tells receivers what to do with a message that fails: `none` means monitor only, `quarantine` means send it to the junk folder, and `reject` means refuse it. The tag `rua=` gives an address where receivers send aggregate reports, by default about once a day (the separate `ri=` tag can change the interval), which show who is sending mail using your domain, whether the mail passed, and which of your senders need fixing.
 
 ### Rolling it out without losing real mail
 
@@ -378,7 +378,7 @@ Use the Report Phishing button, then delete it.
 If you already clicked or typed a password, call the service desk now: ext. 1000.
 ```
 
-In Microsoft 365 you can block a sender with the Tenant Allow/Block List in Microsoft Defender, or in your gateway's block list; the exact steps depend on your platform, so check your vendor's documentation.
+In Microsoft 365 you can block a sender or domain with the Tenant Allow/Block List in the Microsoft Defender portal (Microsoft treats such messages as high confidence phishing and quarantines them), or in your gateway's block list; the exact steps depend on your platform, so check your vendor's documentation.
 
 ### Common mistakes
 
