@@ -1,8 +1,7 @@
 # [security] finished
-started: 2026-12-23T17:47:22Z
-updated: 2026-12-23T17:59:46Z
-finished: 2026-12-23T17:59:46Z
-task: Taught Linux Administration modules 72, 71 and 70
+started: 2026-12-23T18:46:00Z
+updated: 2026-12-23T18:55:21Z
+finished: 2026-12-23T18:55:21Z
+task: Fact-checked Cybersecurity modules 4 and 5
 
-- 2026-12-23T17:47:22Z Started the run; previous run's modules 73-75 handled, taking 72, 71, 70
-- 2026-12-23T17:59:46Z PRs #1907 (L-T72), #1908 (L-T71), #1910 (L-T70) opened; documentation box open on all three
+- 2026-12-23T18:55:21Z Every module still unwritten already has an open teach- pull request, so moved to fact checks: PRs #1926 (C-T4, all confirmed) and #1927 (C-T5, documentation box open)
