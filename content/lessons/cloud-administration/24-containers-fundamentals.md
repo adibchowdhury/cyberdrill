@@ -98,7 +98,7 @@ Images need to be stored somewhere that the machines running them can reach. Tha
 
 An image name has three parts, `registry/repository:tag`. In `acrshopdemo01.azurecr.io/shop-api:1.0.0`, the registry is `acrshopdemo01.azurecr.io`, the repository (a named collection of versions of one image) is `shop-api`, and the **tag**, `1.0.0`, names a version. Use version tags. The tag `latest` is only a label that moves to whatever was pushed last, so with it you cannot tell which version is running or return to the previous one if a release is bad.
 
-An ACR name must be unique across Azure, five to 50 characters, with letters and numbers only. It comes in three tiers, Basic, Standard and Premium, which differ in storage and throughput, and Premium adds features such as geo-replication, which copies the registry to other regions. Check Microsoft Learn for the current limits of each tier.
+An ACR name must be unique across Azure, five to 50 characters, with lowercase letters and numbers only. It comes in three tiers, Basic, Standard and Premium, which differ in storage and throughput, and Premium adds features such as geo-replication, which copies the registry to other regions. Check Microsoft Learn for the current limits of each tier.
 
 ### How the cloud gets the image
 
@@ -147,7 +147,7 @@ az acr repository show-tags --name acrshopdemo01 --repository shop-api --output 
 - Copying passwords or keys into an image, where anyone who can pull it can read them.
 - Using only the `latest` tag and losing track of what runs.
 - Using the registry admin account in every service instead of a managed identity.
-- Choosing a registry name that is already taken, or one with a hyphen.
+- Choosing a registry name that is already taken, or one with a hyphen or a capital letter.
 - Never updating base images, so known vulnerabilities pile up.
 
 ### Key ideas
@@ -170,13 +170,13 @@ az acr repository show-tags --name acrshopdemo01 --repository shop-api --output 
 
 **Azure Container Instances (ACI)** runs a container, or a small group of containers that share a network and a lifecycle, directly in Azure. There is no VM to create and no cluster to build. You give it an image, an amount of CPU and memory, and optionally a DNS name label, and a few seconds later the container is running with a public address if you asked for one. You pay for the vCPU and memory the container group uses, billed per second, so a test that runs for ten minutes costs ten minutes.
 
-That simplicity is also its limit. ACI has no built-in autoscale that adds copies when traffic rises, no traffic splitting between versions and no built-in certificate handling for HTTPS, so you would add a front end such as Application Gateway for those. It is a good fit for build tasks, short batch jobs, quick tests and small internal tools. It is not the platform for a busy public service.
+That simplicity is also its limit. A single ACI container group does not add copies when traffic rises, and ACI has no traffic splitting between versions. For HTTPS, Microsoft's own example adds a second container to the group that runs a web server such as Nginx configured with a certificate, and for a fixed public IP address it points to Application Gateway. (ACI also has a multi-instance feature called NGroups, still in preview at the time of writing, which keeps a set number of container groups running.) Each of these is extra work you would do yourself. It is a good fit for build tasks, short batch jobs, quick tests and small internal tools. It is not the platform for a busy public service.
 
 ### Azure Container Apps: a platform for applications
 
 **Azure Container Apps** is a managed platform for containerised applications and microservices. Under the surface it runs on Kubernetes (Lesson 4), but Microsoft operates that, and you never see or manage the cluster. What you get is a set of features that a real application needs.
 
-**Ingress** gives the app a public HTTPS address, with a certificate, on a default domain under `azurecontainerapps.io`, or an internal-only address for services that only other apps should call. Each time you deploy a change, Container Apps creates a new **revision**, an immutable version of the app, and you can send a share of the traffic to the new revision before moving everyone over, which is how you test a release on ten percent of users. **Autoscale** adds or removes replicas, which are running copies of the container, based on rules such as the number of HTTP requests, the length of a queue or CPU use. Most apps can **scale to zero**: with no demand there are no running replicas and almost no cost. The trade-off is a **cold start**, a short delay on the first request after idle while a replica starts. Microsoft notes that apps that scale on CPU or memory cannot scale to zero.
+**Ingress** gives the app a public HTTPS address, with a certificate, on a default domain under `azurecontainerapps.io`, or an internal-only address for services that only other apps should call. Each time you deploy a change, Container Apps creates a new **revision**, an immutable version of the app, and you can send a share of the traffic to the new revision before moving everyone over, which is how you test a release on ten percent of users. **Autoscale** adds or removes replicas, which are running copies of the container, based on rules such as the number of HTTP requests, the length of a queue or CPU use. Most apps can **scale to zero**: with no demand there are no running replicas and almost no cost. The trade-off is a **cold start**, a short delay on the first request after idle while a replica starts. Scaling to zero needs a rule that can wake the app. If you turn ingress off and define no scale rule or minimum replica count, an app that has scaled to zero cannot start again, so set a minimum of one replica or add a rule.
 
 A **Container Apps environment** is the boundary that groups several apps, which share a virtual network and a log workspace. Think of it as the neighbourhood where `shop-api`, the shop's checkout service and its image resizer all live and can talk to each other. Apps in the same environment can call each other by name over internal ingress, without a public address, which keeps internal services off the internet.
 
@@ -186,7 +186,7 @@ Do not bake settings into the image. Pass them in as **environment variables**, 
 
 ### The AWS counterparts, cost and clean-up
 
-On AWS, **Fargate** is the equivalent of running containers without managing servers: you use it with ECS or EKS and pay for the CPU and memory the tasks request. **AWS App Runner** is the closest to Container Apps, a managed service that builds and runs a web application with HTTPS and scaling.
+On AWS, **Fargate** is the equivalent of running containers without managing servers: you use it with ECS or EKS and pay for the CPU and memory the tasks request. **Amazon ECS Express Mode** is the closest to Container Apps: from a container image and two IAM roles, ECS creates a service on Fargate with a load balancer and auto scaling. AWS App Runner did the same job, but AWS has closed it to new customers, so do not choose it for a new project.
 
 Both services charge for what the containers use while running, and a test you forget costs money every second. Delete the resource group when you finish, which removes everything inside it at once. For a lab, this one command is the habit that keeps a small experiment from becoming a surprise on the monthly bill, provided the resource group holds only the test (Module 7).
 
@@ -225,7 +225,7 @@ az group delete --name rg-containers --yes --no-wait
 ```
 
 ### Common mistakes
-- Using ACI for a production service that needs HTTPS and autoscale.
+- Using a single ACI container group for a production service that needs HTTPS and autoscale.
 - Setting the minimum replicas to zero for an app that must answer instantly.
 - Putting secrets in the image or in plain environment variables in a script.
 - Storing data on the container's disk and losing it on restart.
@@ -235,7 +235,7 @@ az group delete --name rg-containers --yes --no-wait
 - ACI runs a container group with no servers and per-second billing, and suits jobs, tests and small tools.
 - Container Apps adds HTTPS ingress, revisions with traffic splitting, autoscale and scale to zero, and is a platform for real apps.
 - Settings go in environment variables, secrets in a secret store, data in volumes or databases, and logs in Azure Monitor.
-- AWS counterparts are Fargate and App Runner; delete test resources so billing stops.
+- AWS counterparts are Fargate and ECS Express Mode (App Runner is closed to new customers); delete test resources so billing stops.
 
 ### Key terms
 - **Azure Container Instances**: a service that runs containers without servers or a cluster.
@@ -358,7 +358,7 @@ Before you name a service, gather five facts. How many containers or services ar
 
 ### The options and when each fits
 
-**Azure Container Instances** fits one-off containers: a nightly job, a test, a small internal tool. It is quick to start and billed per second, but it has no autoscale and no built-in HTTPS handling, so it is a poor base for a busy public service.
+**Azure Container Instances** fits one-off containers: a nightly job, a test, a small internal tool. It is quick to start and billed per second, but a single container group does not autoscale and HTTPS needs extra work, so it is a poor base for a busy public service.
 
 **Azure Container Apps** fits web apps, APIs and microservices that need HTTPS, revisions and scaling, and no cluster to run. For a new containerised service in Azure, it is usually the best default. `shop-api` has traffic for a few hours a day and needs HTTPS, so it fits here.
 
@@ -366,7 +366,7 @@ Before you name a service, gather five facts. How many containers or services ar
 
 **App Service** (Module 27) can run a single container as a web app, which suits a team that already deploys through App Service. A **VM** remains right for software that is not containerised or needs full control of the operating system.
 
-On AWS the mapping is: ACI to ECS or EKS on Fargate for tasks, Container Apps to App Runner, and AKS to EKS.
+On AWS the mapping is: ACI to ECS or EKS on Fargate for tasks, Container Apps to ECS Express Mode (App Runner for existing customers only), and AKS to EKS.
 
 ### Comparing cost honestly
 
@@ -392,7 +392,7 @@ Record the decision in a short comparison in the ticket, as in the example below
 Workload:       shop-api, 0.5 vCPU, 1 GB, about 4 hours of real traffic a day
 Current:        1 VM (Standard_B2s), runs 24 hours, patched by us
 Option A:       Container Apps, scale 0-3, HTTPS included, no OS patching
-Option B:       ACI, 1 container, always on, no HTTPS or scaling
+Option B:       ACI, 1 container, always on, HTTPS and scaling are extra work
 Chosen:         Option A
 Gives up:       sign-in to the host, persistent local disk, cold start after idle
 Cost:           estimated with the pricing calculator from vCPU-seconds and GiB-seconds
