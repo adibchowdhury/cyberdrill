@@ -128,10 +128,10 @@ On a client, do not wait for the cycle. Refresh now and watch what happens:
 
 ```powershell
 gpupdate /force
-Invoke-GPUpdate -Computer ACC-PC07 -Force
+Invoke-GPUpdate -Computer ACC-PC07 -RandomDelayInMinutes 0
 ```
 
-The first runs on the computer itself. The second runs from an administrator's PC and asks a remote computer to refresh. If `gpupdate` reports that a restart or sign-out is needed, do it.
+The first runs on the computer itself, and `/force` makes it reapply every setting instead of only the ones that changed. The second runs from an administrator's PC and asks a remote computer to refresh by scheduling the `gpupdate` command there. By default the cmdlet adds a random delay, so a refresh you expect at once can take several minutes. `-RandomDelayInMinutes 0` removes the delay. If `gpupdate` reports that a restart or sign-out is needed, do it.
 
 Before you link a new GPO to a large OU, link it first to a small test OU that holds one or two computers, check the result, and only then widen it.
 
@@ -401,9 +401,9 @@ After every GPO has been processed, with inheritance, filtering, precedence and 
 
 ### Reading a gpresult report
 
-The command that reports the RSoP is `gpresult`. You run it on the computer that has the problem, not on your own PC. Its summary has several parts that are worth reading in order.
+The command that reports the RSoP is `gpresult`. You run it on the computer that has the problem, not on your own PC, or you point it at that computer with the `/s` option and name the user with `/user`. Its summary has several parts that are worth reading in order.
 
-Near the top it shows the **site** the computer is in, the domain controller it used and the **last time policy was applied**. If that time is old, the computer has not been refreshing, which points to a connectivity problem. Next comes **Applied Group Policy Objects**: the list of GPOs that did reach this computer or user. The list that follows is as useful: **The following GPOs were not applied because they were filtered out**. Each is given with a reason, such as Denied (Security), which means filtering by permission; Empty, which means the GPO has no settings in that half; Disabled, which means the GPO or its link is switched off; or Not Applied (WMI Filter), which means a query came back false. The reason usually names the fix.
+Near the top it shows the **site** the computer is in, the domain controller it used and the **last time policy was applied**. If that time is old, the computer has not been refreshing, which points to a connectivity problem. Next comes **Applied Group Policy Objects**: the list of GPOs that did reach this computer or user. The list that follows is as useful: **The following GPOs were not applied because they were filtered out**. Each is given with a reason, such as Denied (Security), which means filtering by permission; Empty, which means the GPO has no settings in that half; Disabled, which means the GPO or its link is switched off; or a WMI filter reason, which means the query came back false. The reason usually names the fix.
 
 Finally the report lists the **security groups** the user and computer belong to. Group membership is read when the user signs in, so if you have just added someone to a group, they must sign out and in again before it counts.
 
@@ -487,13 +487,13 @@ The **GroupPolicy** PowerShell module comes with the Group Policy Management fea
 
 ### Back up before every change
 
-A **GPO backup** is a folder of files holding a GPO's settings and its security filtering. Take one before every change, so that the last known good version can be restored in a minute. What a backup does not contain is also worth knowing: it does not store the **links** to OUs, and WMI filters are separate objects that the backup only refers to. If you restore a GPO into a domain where it is missing, you must link it again. So record the links in your change notes or export them with a script as well. Keep backups somewhere that survives the loss of the domain controller, not on the same server.
+A **GPO backup** is a folder of files holding a GPO's settings and its security filtering. Take one before every change, so that the last known good version can be restored in a minute. What a backup does not contain is also worth knowing: it does not store the **links** to OUs, and WMI filters are separate objects that the backup only refers to. If a GPO has been deleted and you bring it back, for example with `Import-GPO -CreateIfNeeded` (`Restore-GPO` fails when the GPO no longer exists), you must link it again. So record the links in your change notes or export them with a script as well. Keep backups somewhere that survives the loss of the domain controller, not on the same server.
 
 `Restore-GPO` returns a GPO to a backed-up state. `Import-GPO` is a different, more flexible tool: it copies the settings from a backup into another GPO, which may have a different name or live in a different domain. That is how a GPO tested in a lab is promoted into production.
 
 ### Test on a copy
 
-Never try a change for the first time on the GPO that everyone receives. `Copy-GPO` makes a duplicate inside the domain, which you link to a **test OU** that holds one or two computers. You change the copy, check the result with `gpresult`, and only when it behaves do you apply the same change to the real GPO. This costs a few minutes and removes the worst failures. The test OU should contain machines that match the real ones: the same Windows version and the same kind of user, otherwise the test proves little. A test copy also lets you break things deliberately, for example to learn what a setting really does before you recommend it to anyone.
+Never try a change for the first time on the GPO that everyone receives. `Copy-GPO` makes a duplicate inside the domain (add `-CopyAcl` if the copy should keep the original's permissions), which you link to a **test OU** that holds one or two computers. You change the copy, check the result with `gpresult`, and only when it behaves do you apply the same change to the real GPO. This costs a few minutes and removes the worst failures. The test OU should contain machines that match the real ones: the same Windows version and the same kind of user, otherwise the test proves little. A test copy also lets you break things deliberately, for example to learn what a setting really does before you recommend it to anyone.
 
 ### Prove what changed
 
@@ -522,12 +522,11 @@ Copy-GPO -SourceName "Workstation Baseline" -TargetName "Workstation Baseline TE
 New-GPLink -Name "Workstation Baseline TEST" -Target "OU=Test,OU=Workstations,DC=harborline,DC=local"
 ```
 
-Set a value in the test GPO, here the interactive logon inactivity limit, in seconds, which is 10 minutes:
+Set a registry-based value in the test GPO (the key and value name here are only an example):
 
 ```powershell
 Set-GPRegistryValue -Name "Workstation Baseline TEST" `
-    -Key "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System" `
-    -ValueName InactivityTimeoutSecs -Type DWord -Value 600
+    -Key "HKLM\Software\Policies\Contoso" -ValueName "Example" -Type DWord -Value 1
 ```
 
 Save a report to attach to the ticket:
@@ -536,14 +535,15 @@ Save a report to attach to the ticket:
 Get-GPOReport -Name "Workstation Baseline TEST" -ReportType Html -Path D:\Reports\baseline-test.html
 ```
 
-Once tested, apply the settings to production. If something breaks later, restore the last backup:
+Once the test copy behaves, back it up and import its settings into production. If something breaks later, restore the production GPO from the backup taken before the change:
 
 ```powershell
-Import-GPO -BackupGpoName "Workstation Baseline TEST" -TargetName "Workstation Baseline" -Path D:\GpoBackups\2026-12-18
+Backup-GPO -Name "Workstation Baseline TEST" -Path D:\GpoBackups\2026-12-18-test
+Import-GPO -BackupGpoName "Workstation Baseline TEST" -TargetName "Workstation Baseline" -Path D:\GpoBackups\2026-12-18-test
 Restore-GPO -Name "Workstation Baseline" -Path D:\GpoBackups\2026-12-18
 ```
 
-Take care that the backup you import from is the one that holds your tested copy, so look in the backup folder first. To start a clean-up, list GPOs that are not linked anywhere. Review each one before you remove it:
+`Import-GPO` replaces the settings of the target GPO with those in the backup. `Restore-GPO` needs the GPO to still exist in the domain. Each command reads a backup folder, so check which folder holds the version you mean before you run it. To start a clean-up, list GPOs that are not linked anywhere. Review each one before you remove it:
 
 ```powershell
 Get-GPO -All | Where-Object { ([xml](Get-GPOReport -Guid $_.Id -ReportType Xml)).GPO.LinksTo -eq $null } |
