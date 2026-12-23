@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { chromeButton } from "./chrome";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   Bell,
@@ -1440,5 +1441,4 @@ function Caption({ kind }: { kind: "min" | "max" | "restore" | "close" }) {
 }
 
 const wallpaperClass = "bg-[#041525] bg-[radial-gradient(ellipse_at_18%_22%,rgba(56,189,248,0.55),transparent_46%),radial-gradient(ellipse_at_78%_18%,rgba(8,145,178,0.65),transparent_42%),radial-gradient(ellipse_at_60%_78%,rgba(37,99,235,0.45),transparent_48%),conic-gradient(from_140deg_at_42%_46%,#041525,#0c4a6e,#083344,#164e63,#041525)]";
-const chromeButton = "inline-flex h-8 items-center rounded-md border border-[#3a4558] px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#93c5fd]";
 const windowButton = "inline-flex h-8 w-11 items-center justify-center text-[#1a1a1a] outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0067c0]";

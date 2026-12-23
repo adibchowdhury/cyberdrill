@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowRight, Check, Circle, Lock, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Check, Minus, Plus, RotateCcw, ShieldCheck, X } from "lucide-react";
+import { chromeBar, chromeButton, simFont } from "@/components/sim/chrome";
 import { Mascot } from "@/components/brand/mascot";
 import type { OfficeStageHandle } from "@/components/scenes/hacklynx-office/stage";
 import { lessonHref } from "@/lib/path/data";
@@ -21,7 +22,12 @@ const OfficeScene3D = dynamic(() => import("./office-scene3d").then((mod) => mod
 const store = createBrowserStore();
 const IDLE_MS = 45_000;
 
-const button = "rounded border border-line bg-surface px-3 py-1.5 text-sm text-foreground outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent";
+/** The office fills its whole view: nothing is drawn over it on the left or top. */
+const FULL_VIEW = { left: 0, top: 0 };
+/** Light-card styles, as in the Windows simulator's ticket panel. */
+const label = "text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]";
+const link = "text-xs text-[#0067c0] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#0067c0]";
+const lightButton = "inline-flex h-8 items-center rounded border border-[#d1d1d1] bg-white px-3 text-sm text-[#1b1b1b] outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#0067c0]";
 
 const TAGS = ITEMS.filter((item) => item.kind === "tag");
 const CONTROL_ITEMS = ITEMS.filter((item) => item.kind === "control");
@@ -51,9 +57,6 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref, next }: 
   const [focused, setFocused] = useState<string | null>(null);
   const stateRef = useRef(state);
   const stage = useRef<OfficeStageHandle>(null);
-  const taskCard = useRef<HTMLDivElement>(null);
-  /** The room the task card takes over the office: its width on a wide view; a fixed band at the top on a narrow one, so the view does not jump as the card grows. */
-  const [reserve, setReserve] = useState({ left: 0, top: 0 });
   const drag = useRef<{ id: string; sx: number; sy: number; moved: boolean } | null>(null);
   /** A drag ends with a click on the tray button; that click must not pick the item up again. */
   const justDragged = useRef(false);
@@ -115,6 +118,12 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref, next }: 
   // The lynx offers a hint when the learner has been on the same task for a while.
   const results = definition.tasks.map((task) => task.check(state));
   const now = currentTask(definition, state);
+  // a new task starts with nothing open from the last one
+  const [taskShown, setTaskShown] = useState(now);
+  if (taskShown !== now) {
+    setTaskShown(now);
+    setSelected(null);
+  }
   const firstOpen = now;
   const everythingDone = now === -1;
   useEffect(() => {
@@ -202,23 +211,6 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref, next }: 
   // what gets a numbered pin: the assets in task 1, everything in the office in task 2
   const pinned = useMemo<string[]>(() => (now === 0 ? [...ASSET_IDS] : now === 1 ? OBJECTS.map((object) => object.id) : []), [now]);
 
-  useEffect(() => {
-    const card = taskCard.current;
-    const scene = card?.parentElement;
-    if (!card || !scene) return;
-    const measure = () => {
-      const over = getComputedStyle(card).position === "absolute";
-      const wide = scene.clientWidth >= 900;
-      const next = !over ? { left: 0, top: 0 } : wide ? { left: card.offsetWidth + 16, top: 0 } : { left: 0, top: 190 };
-      setReserve((old) => (old.left === next.left && old.top === next.top ? old : next));
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(card);
-    observer.observe(scene);
-    measure();
-    return () => observer.disconnect();
-  }, []);
-
   // Escape puts down what is held and returns to the opening view, as in the office kit
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -241,196 +233,208 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref, next }: 
   const trayItems = now === 0 ? TAGS : now === 2 || now === 3 ? CONTROL_ITEMS : [];
   const heldSlots = OFFICE_SCENE.slots.filter((slot) => validSlots.includes(slot.id));
 
+  /** What the learner works with in the current task, shown under it in the ticket. */
+  const workArea = (
+    <div className="mt-2 space-y-3 border-l-2 border-[#0067c0] pl-3">
+      <div aria-live="polite">
+        <p className="text-[13px] leading-normal text-[#1b1b1b]">{nextStep(now, state)}</p>
+        {now === 0 ? <p className="mt-1 text-xs text-[#3f3f46]">{ASSET_IDS.filter((id) => state.inspected.includes(id)).length} of 3 assets read</p> : null}
+      </div>
+      {trayItems.length > 0 ? (
+        <section aria-label={now === 0 ? "Property tags" : "Safeguards"}>
+          <h4 className={label}>{now === 0 ? "PROPERTY TAGS" : "SAFEGUARDS"}</h4>
+          <TrayRow items={trayItems} state={state} armed={armed} onArm={arm} onTakeBack={(id) => attempt({ type: "unplace", item: id })} onDown={onTrayPointerDown} onMove={onTrayPointerMove} onUp={onTrayPointerUp} />
+        </section>
+      ) : null}
+      {inspector ? (
+        <section aria-label="What you clicked" className="rounded-lg border border-[#e5e5e5] bg-[#f9f9f9] p-3">
+          <div className="flex items-start justify-between gap-2">
+            <h4 className="text-sm font-semibold">{inspector.title}</h4>
+            <button type="button" aria-label="Close" onClick={() => setSelected(null)} className="grid h-6 w-6 place-items-center rounded text-[#5f5f5f] outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+          <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[13px] leading-normal">
+            {inspector.lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          {canLog ? (
+            <fieldset className="mt-2.5">
+              <legend className={label}>LOG YOUR FINDING</legend>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {(["vulnerability", "threat"] as const).map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={state.logged[inspector.id] === kind}
+                    onClick={() => attempt(state.logged[inspector.id] === kind ? { type: "unlog", id: inspector.id } : { type: "log", id: inspector.id, kind })}
+                    className={state.logged[inspector.id] === kind ? "inline-flex h-8 items-center rounded bg-[#0067c0] px-3 text-sm font-semibold text-white outline-none hover:bg-[#005a9e] focus-visible:ring-2 focus-visible:ring-[#0067c0] focus-visible:ring-offset-1" : lightButton}
+                  >
+                    {kind === "vulnerability" ? "A weakness" : "A threat"}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+        </section>
+      ) : null}
+      {gentle.length > 0 ? (
+        <section aria-label="Notes" className="rounded-lg border border-[#f7d87c] bg-[#fff4ce] p-2.5" role="status">
+          {gentle.map((note) => (
+            <p key={note.id} className="mb-1 text-[13px] text-[#5c4400] last:mb-0">
+              {note.text}
+            </p>
+          ))}
+        </section>
+      ) : null}
+      {effects.length > 0 && now >= 2 ? <Effects effects={effects} /> : null}
+    </div>
+  );
+
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background text-foreground">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-surface px-4 py-2">
-        <Link href={backHref} className="text-sm text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent">
-          Back to learning path
-        </Link>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs uppercase tracking-wide text-muted">{eyebrow}</p>
-          <h1 className="truncate text-base font-semibold">{title}</h1>
-        </div>
-        <button type="button" className={`${button} inline-flex items-center gap-1`} onClick={() => dispatch({ type: "reset" })}>
-          <RotateCcw size={14} aria-hidden="true" /> Start over
-        </button>
-        {next ? (
-          <Link href={next.href} title={next.label} className={`${button} inline-flex items-center gap-1`}>
-            Next module <ArrowRight size={14} aria-hidden="true" />
+    <div className="flex h-full min-h-0 flex-col bg-[#111318] text-white" style={{ fontFamily: simFont }}>
+      <header className={chromeBar}>
+        <span className="inline-flex items-center gap-2 font-semibold">
+          <ShieldCheck className="h-5 w-5 text-[#60a5fa]" aria-hidden="true" />
+          HackLynx
+        </span>
+        <h1 className="min-w-0 truncate text-sm font-semibold">{title}</h1>
+        <p className="hidden text-sm text-[#a1a1aa] min-[1300px]:block">{eyebrow}</p>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button type="button" className={`${chromeButton} gap-1.5`} onClick={() => dispatch({ type: "reset" })}>
+            <RotateCcw size={14} aria-hidden="true" /> Start over
+          </button>
+          {next ? (
+            <Link href={next.href} title={next.label} className={`${chromeButton} gap-1.5`}>
+              Next module <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          ) : null}
+          <Link href={backHref} className={chromeButton}>
+            Back to learning path
           </Link>
-        ) : null}
+        </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto min-[1000px]:flex-row min-[1000px]:overflow-hidden">
-        {/* Left: the ticket, its tasks and the lynx */}
-        <aside aria-label="Ticket" className="order-last shrink-0 overflow-y-auto min-[1000px]:order-none border-t border-line bg-surface p-4 min-[1000px]:w-80 min-[1000px]:border-r min-[1000px]:border-t-0">
-          <p className="text-xs text-muted">
-            {definition.ticket.id} · {definition.ticket.priority} priority
-          </p>
-          <h2 className="mt-1 text-sm font-semibold">{definition.ticket.title}</h2>
-          <p className="mt-1 text-xs text-muted">From {definition.ticket.from}</p>
-          <p className="mt-2 text-sm">{definition.ticket.request}</p>
-          <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Tasks</h3>
-          <ol className="mt-1 space-y-2">
-            {definition.tasks.map((task, index) => {
-              const done = results[index];
-              const current = index === now;
-              const locked = !done && !current;
-              return (
-                <li key={task.id} aria-current={current ? "step" : undefined} className={`flex items-start gap-2 rounded-md border p-2 text-sm ${current ? "border-accent bg-accent/10" : "border-transparent"} ${locked ? "text-muted" : ""}`}>
-                  {done ? <Check size={16} className="mt-0.5 shrink-0 text-success" aria-hidden="true" /> : locked ? <Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> : <Circle size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />}
-                  <span>
-                    <span className="sr-only">{done ? "Done: " : current ? "Current task: " : "Locked: "}</span>
-                    {current ? <span className="mb-0.5 block text-[10px] font-bold uppercase tracking-wide text-accent">Do this now</span> : null}
-                    {task.title}
-                    {!locked ? (
-                      <a className="block text-xs text-accent underline-offset-2 hover:underline" href={lessonHref(definition.path, definition.slug, task.lessonSlug)} target="_blank" rel="noreferrer">
-                        Review lesson {task.lesson}
-                      </a>
-                    ) : (
-                      <span className="block text-xs">Unlocks when the task above is done</span>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="mt-3 text-xs text-muted" role="status">
-            {everythingDone ? "Every task passed. Well done." : `${doneCount} of ${results.length} tasks done. Progress is saved in this browser.`}
-          </p>
-          <div className="mt-4 flex items-start gap-2" aria-live="polite">
-            <Mascot mood={everythingDone ? "celebrate" : hintOpen ? "puzzled" : "idle"} size={56} />
-            {everythingDone && allTasksDone(definition, state) ? (
-              <p className="rounded-lg border border-line bg-background p-2 text-sm">
-                You walked the office, found what was wrong and layered the fix. Dana can show the new starters.
-                {next ? (
-                  <Link href={next.href} className="mt-1 block text-accent underline-offset-2 hover:underline">
-                    Go on to {next.label}
-                  </Link>
-                ) : null}
-              </p>
-            ) : hintOpen && firstOpen >= 0 ? (
-              <p className="rounded-lg border border-line bg-background p-2 text-sm">
-                <span className="font-semibold">Stuck? </span>
-                {definition.tasks[firstOpen].hint}
-              </p>
-            ) : (
-              <p className="p-2 text-xs text-muted">Take your time. I will nudge you if you stall.</p>
-            )}
+        {/* Left: the ticket, as in the Windows simulator. The current task holds everything you work with. */}
+        <aside aria-label="Ticket" className="order-last shrink-0 p-3 min-[1000px]:order-none min-[1000px]:w-[360px] min-[1000px]:overflow-y-auto min-[1000px]:pr-0">
+          <div className="rounded-xl bg-white text-[#1b1b1b] shadow-[0_16px_48px_rgba(0,0,0,0.28)]">
+            <div className="flex items-center gap-2 border-b border-[#e5e5e5] px-3 py-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold tracking-[0.08em] text-[#5f5f5f]">TICKET</p>
+                <p className="text-sm font-semibold">{definition.ticket.id}</p>
+              </div>
+              {everythingDone ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#dff6dd] px-2 py-0.5 text-xs font-semibold text-[#107c10]">
+                  <Check size={12} aria-hidden="true" /> Done
+                </span>
+              ) : null}
+              <span className="rounded-full bg-[#f3f3f3] px-2 py-0.5 text-xs">{definition.ticket.priority}</span>
+            </div>
+            <div className="px-3 py-3 text-sm">
+              <h2 className="text-base font-semibold">{definition.ticket.title}</h2>
+              <blockquote className="mt-2">{definition.ticket.request}</blockquote>
+              <p className="mt-1 text-xs text-[#3f3f46]">{definition.ticket.from}</p>
+              <h3 className={`mt-4 ${label}`}>TASKS</h3>
+              <ol className="mt-1 space-y-2">
+                {definition.tasks.map((task, index) => {
+                  const done = results[index];
+                  const current = index === now;
+                  return (
+                    <li key={task.id} aria-current={current ? "step" : undefined} className={current ? "-mx-2 rounded-lg bg-[#eff6fc] px-2 py-2" : ""}>
+                      <div className="flex items-start gap-2">
+                        <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full ${done ? "bg-[#107c10] text-white" : current ? "border-2 border-[#0067c0]" : "border border-[#5f5f5f]"}`} aria-hidden="true">
+                          {done ? <Check className="h-3 w-3" /> : null}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="sr-only">{done ? "Complete. " : current ? "Current task. " : "Not started. "}</span>
+                          <span className={current ? "font-semibold" : ""}>{task.title}</span>
+                          <a className={`mt-0.5 block ${link}`} href={lessonHref(definition.path, definition.slug, task.lessonSlug)} target="_blank" rel="noreferrer">
+                            Review lesson {task.lesson}
+                          </a>
+                        </span>
+                      </div>
+                      {current ? workArea : null}
+                    </li>
+                  );
+                })}
+              </ol>
+              <div className="mt-4" role="progressbar" aria-valuemin={0} aria-valuemax={results.length} aria-valuenow={doneCount} aria-label={`${doneCount} of ${results.length} tasks`}>
+                <div className="h-1.5 overflow-hidden rounded-full bg-[#e5e5e5]">
+                  <div className="h-full bg-[#107c10]" style={{ width: `${(doneCount / results.length) * 100}%` }} />
+                </div>
+                <p className="mt-1 text-xs text-[#3f3f46]" role="status">
+                  {everythingDone ? "Every task passed. Well done." : `${doneCount} of ${results.length} tasks done.`} Progress is saved in this browser.
+                </p>
+              </div>
+              {everythingDone && effects.length > 0 ? (
+                <div className="mt-3">
+                  <Effects effects={effects} />
+                </div>
+              ) : null}
+              <div className="mt-4 flex items-start gap-2" aria-live="polite">
+                <Mascot mood={everythingDone ? "celebrate" : hintOpen ? "puzzled" : "idle"} size={52} />
+                {everythingDone && allTasksDone(definition, state) ? (
+                  <p className="rounded-lg border border-[#e5e5e5] bg-[#f9f9f9] p-2 text-sm">
+                    You walked the office, found what was wrong and layered the fix. Dana can show the new starters.
+                    {next ? (
+                      <Link href={next.href} className={`mt-1 block text-sm ${link}`}>
+                        Go on to {next.label}
+                      </Link>
+                    ) : null}
+                  </p>
+                ) : hintOpen && firstOpen >= 0 ? (
+                  <p className="rounded-lg border border-[#e5e5e5] bg-[#f9f9f9] p-2 text-sm">
+                    <span className="font-semibold">Stuck? </span>
+                    {definition.tasks[firstOpen].hint}
+                  </p>
+                ) : (
+                  <p className="p-2 text-xs text-[#5f5f5f]">Take your time. I will nudge you if you stall.</p>
+                )}
+              </div>
+            </div>
           </div>
         </aside>
 
-        {/* The office, with the one task card over it */}
-        <main className="flex min-h-[520px] min-w-0 flex-1 flex-col bg-raised p-3">
-          <section aria-label={`${COMPANY} office`} className="relative flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-lg bg-[#11141e] shadow-inner">
-            <div className="relative min-h-[320px] flex-1">
-              <OfficeScene3D
-                handle={stage}
-                reserve={reserve}
-                placements={state.placements}
-                selected={selected}
-                inspected={state.inspected}
-                logged={state.logged}
-                pinned={pinned}
-                validSlots={validSlots}
-                held={heldItem !== null}
-                hoverSlot={hoverSlot}
-                focused={focused}
-                onObject={onObject}
-                onSlot={(slotId) => (armed ? place(armed, slotId) : setMessage("Choose an item from the task card first."))}
-                onSlotHover={setHoverSlot}
-                onHover={setHoverLabel}
-                onFocus={setFocused}
-                onBackground={() => setSelected(null)}
-              />
-            </div>
-            {/* the task card: the current task, what you clicked, and only the items this task uses */}
-            <div ref={taskCard} className="order-first m-2 mb-0 flex flex-col rounded-[14px] border border-white/10 bg-[#10131bf5] text-white shadow-lg sm:absolute sm:left-3 sm:top-3 sm:z-10 sm:m-0 sm:max-h-[calc(100%-84px)] sm:w-[min(340px,calc(100%-24px))]">
-              <div className="overflow-y-auto px-4 py-3">
-                <div aria-live="polite">
-                  <p className="flex items-baseline justify-between gap-2 text-[11px] font-bold uppercase tracking-[1px] text-[#76a5ff]">
-                    <span>{everythingDone ? "All tasks done" : `Task ${now + 1} of ${definition.tasks.length}`}</span>
-                    {now === 0 ? <span className="text-xs font-normal normal-case tracking-normal text-[#bec6d5]">{ASSET_IDS.filter((id) => state.inspected.includes(id)).length} / 3 read</span> : null}
-                  </p>
-                  {everythingDone ? null : <h2 className="mt-1.5 text-base font-semibold leading-snug">{definition.tasks[now].title}</h2>}
-                  <p className="mt-1 text-[13px] leading-normal text-[#d6dae5]">{nextStep(now, state)}</p>
-                </div>
-                {trayItems.length > 0 ? (
-                  <section aria-label={now === 0 ? "Property tags" : "Safeguards"} className="mt-3">
-                    <h3 className="text-[11px] font-bold uppercase tracking-[1px] text-[#bec6d5]">{now === 0 ? "Property tags" : "Safeguards"}</h3>
-                    <TrayRow items={trayItems} state={state} armed={armed} onArm={arm} onTakeBack={(id) => attempt({ type: "unplace", item: id })} onDown={onTrayPointerDown} onMove={onTrayPointerMove} onUp={onTrayPointerUp} />
-                  </section>
-                ) : null}
-                {inspector ? (
-                  <section aria-label="What you clicked" className="mt-3 rounded-lg border border-white/10 bg-white/5 p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-semibold">{inspector.title}</h3>
-                      <button type="button" aria-label="Close" onClick={() => setSelected(null)} className="rounded p-0.5 text-[#bec6d5] outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-[#76a5ff]">
-                        <X size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[13px] leading-normal text-[#d6dae5]">
-                      {inspector.lines.map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                    {canLog ? (
-                      <fieldset className="mt-2.5">
-                        <legend className="text-[11px] font-bold uppercase tracking-[1px] text-[#bec6d5]">Log your finding</legend>
-                        <div className="mt-1 flex flex-wrap gap-2">
-                          {(["vulnerability", "threat"] as const).map((kind) => (
-                            <button
-                              key={kind}
-                              type="button"
-                              aria-pressed={state.logged[inspector.id] === kind}
-                              onClick={() => attempt(state.logged[inspector.id] === kind ? { type: "unlog", id: inspector.id } : { type: "log", id: inspector.id, kind })}
-                              className={`rounded-lg border px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#76a5ff] ${state.logged[inspector.id] === kind ? "border-[#76a5ff] bg-[#1853ee]" : "border-white/20 hover:bg-white/10"}`}
-                            >
-                              {kind === "vulnerability" ? "A weakness" : "A threat"}
-                            </button>
-                          ))}
-                        </div>
-                      </fieldset>
-                    ) : null}
-                  </section>
-                ) : null}
-                {gentle.length > 0 ? (
-                  <section aria-label="Notes" className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/10 p-2.5" role="status">
-                    {gentle.map((note) => (
-                      <p key={note.id} className="mb-1 text-[13px] text-amber-200 last:mb-0">
-                        {note.text}
-                      </p>
-                    ))}
-                  </section>
-                ) : null}
-                {effects.length > 0 && (now === -1 || now >= 2) ? (
-                  <details className="mt-3 text-[13px] text-[#d6dae5]">
-                    <summary className="cursor-pointer text-[11px] font-bold uppercase tracking-[1px] text-[#bec6d5]">What your safeguards do ({effects.length})</summary>
-                    <ul className="mt-1 space-y-1" role="status">
-                      {effects.map((effect) => (
-                        <li key={effect.id}>{effect.text}</li>
-                      ))}
-                    </ul>
-                  </details>
-                ) : null}
-              </div>
-            </div>
-            <p className="pointer-events-none absolute bottom-4 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-[#10131bf5] px-5 py-2.5 text-[13px] text-[#d3d8e5] shadow-lg min-[1200px]:block">
+        {/* The office */}
+        <main className="flex min-h-[460px] min-w-0 flex-1 flex-col p-3">
+          <section aria-label={`${COMPANY} office`} className="relative min-h-[380px] flex-1 overflow-hidden rounded-xl border border-[#2a3140] bg-[#11141e]">
+            <OfficeScene3D
+              handle={stage}
+              reserve={FULL_VIEW}
+              placements={state.placements}
+              selected={selected}
+              inspected={state.inspected}
+              logged={state.logged}
+              pinned={pinned}
+              validSlots={validSlots}
+              held={heldItem !== null}
+              hoverSlot={hoverSlot}
+              focused={focused}
+              onObject={onObject}
+              onSlot={(slotId) => (armed ? place(armed, slotId) : setMessage("Choose an item from the ticket first."))}
+              onSlotHover={setHoverSlot}
+              onHover={setHoverLabel}
+              onFocus={setFocused}
+              onBackground={() => setSelected(null)}
+            />
+            <p className="pointer-events-none absolute bottom-3 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-white/95 px-4 py-1.5 text-xs text-[#1b1b1b] shadow-[0_8px_24px_rgba(0,0,0,0.28)] min-[1200px]:block">
               Drag to rotate · Scroll to zoom · Right-drag to pan
             </p>
-            <div className="absolute bottom-3 right-3 z-10 flex gap-1 rounded-[14px] border border-white/10 bg-[#10131bf5] p-1 text-white shadow-lg">
-              <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => stage.current?.zoom(0.8)} className="rounded-lg p-2 outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-[#76a5ff]">
-                <Minus size={18} aria-hidden="true" />
+            <div className="absolute bottom-3 right-3 z-10 flex gap-0.5 rounded-lg bg-white p-1 text-[#1b1b1b] shadow-[0_8px_24px_rgba(0,0,0,0.28)]">
+              <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => stage.current?.zoom(0.8)} className="grid h-8 w-8 place-items-center rounded outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
+                <Minus size={16} aria-hidden="true" />
               </button>
-              <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => stage.current?.zoom(1.25)} className="rounded-lg p-2 outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-[#76a5ff]">
-                <Plus size={18} aria-hidden="true" />
+              <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => stage.current?.zoom(1.25)} className="grid h-8 w-8 place-items-center rounded outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
+                <Plus size={16} aria-hidden="true" />
               </button>
-              <button type="button" aria-label="Reset view" title="Reset view" onClick={() => stage.current?.reset()} className="rounded-lg p-2 outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-[#76a5ff]">
-                <RotateCcw size={18} aria-hidden="true" />
+              <button type="button" aria-label="Reset view" title="Reset view" onClick={() => stage.current?.reset()} className="grid h-8 w-8 place-items-center rounded outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
+                <RotateCcw size={16} aria-hidden="true" />
               </button>
             </div>
-            {hoverLabel ? <p className="pointer-events-none absolute bottom-3 left-3 z-10 rounded bg-white px-2 py-1 text-xs text-[#10131b]">{hoverLabel}</p> : null}
+            {hoverLabel ? <p className="pointer-events-none absolute left-3 top-3 z-10 rounded bg-white px-2 py-1 text-xs text-[#1b1b1b] shadow">{hoverLabel}</p> : null}
           </section>
-          <p className="mt-2 min-h-5 text-sm text-muted" role="status" aria-live="polite">
+          <p className="mt-2 min-h-5 text-sm text-[#b4bac6]" role="status" aria-live="polite">
             {loaded ? message : "Loading your saved work…"}
           </p>
           <div className="sr-only">
@@ -471,6 +475,20 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref, next }: 
   );
 }
 
+/** What the placed safeguards do, folded away until asked for. */
+function Effects({ effects }: { effects: { id: string; text: string }[] }) {
+  return (
+    <details className="text-[13px]">
+      <summary className={`cursor-pointer ${label}`}>WHAT YOUR SAFEGUARDS DO ({effects.length})</summary>
+      <ul className="mt-1 list-disc space-y-1 pl-4" role="status">
+        {effects.map((effect) => (
+          <li key={effect.id}>{effect.text}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function TrayRow({
   items,
   state,
@@ -505,7 +523,7 @@ function TrayRow({
               onPointerUp={onUp}
               onClick={() => onArm(item.id)}
               style={{ touchAction: "none" }}
-              className={`flex cursor-grab items-center gap-1.5 rounded-lg border px-2 py-1 text-xs text-white outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#76a5ff] ${armed === item.id ? "border-[#76a5ff] bg-[#1853ee]/40" : "border-white/20"} ${placed ? "opacity-60" : ""}`}
+              className={`flex cursor-grab items-center gap-1.5 rounded border px-2 py-1 text-xs text-[#1b1b1b] outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0] ${armed === item.id ? "border-[#0067c0] bg-[#eff6fc]" : "border-[#d1d1d1] bg-white hover:bg-[#f5f5f5]"} ${placed ? "opacity-60" : ""}`}
             >
               <span className="inline-flex h-5 min-w-6 items-center justify-center rounded px-1 text-[10px] font-bold text-white" style={{ background: item.color }}>
                 {item.glyph}
@@ -513,7 +531,7 @@ function TrayRow({
               {item.label}
             </button>
             {placed ? (
-              <button type="button" aria-label={`Take back ${item.label}`} onClick={() => onTakeBack(item.id)} className="ml-0.5 rounded p-0.5 text-[#bec6d5] outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-[#76a5ff]">
+              <button type="button" aria-label={`Take back ${item.label}`} onClick={() => onTakeBack(item.id)} className="ml-0.5 rounded p-0.5 text-[#5f5f5f] outline-none hover:text-[#1b1b1b] focus-visible:ring-2 focus-visible:ring-[#0067c0]">
                 <X size={12} aria-hidden="true" />
               </button>
             ) : null}
