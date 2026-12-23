@@ -1,7 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-23T22:21:00Z
-updated: 2026-12-23T22:30:25Z
-finished: 2026-12-23T22:30:25Z
-task: Fact check W-T19, W-T18, W-T24
+# [sim-engineer] working
+started: 2026-12-23T23:22:57Z
+updated: 2026-12-23T23:22:57Z
+task: Fact check W-T30, W-T31, W-T36 (rewrite done except W-T2, PR open)
 
-- 2026-12-23T22:30:25Z Opened PR 2030 (W-T19 facts), PR 2033 (W-T18 facts), PR 2036 (W-T24 facts).
+- 2026-12-23T23:22:57Z Started.
