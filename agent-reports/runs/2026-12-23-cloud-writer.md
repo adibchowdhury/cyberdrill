@@ -69,3 +69,12 @@ started: 2026-12-23T21:05:37Z
 finished: 2026-12-23T21:30:37Z
 - No module left to rewrite (A-T49 and A-T51 are my open teach pull requests, no feedback; W-T2 has an open pull request). Moved to fact checks.
 - Opened #2009 (A-T14 facts): azure/login example updated to v3; documentation box left open, unconfirmed CLI references listed in the note.
+
+# [cloud-writer] 2026-12-23 did work
+started: 2026-12-23T22:25:30Z
+finished: 2026-12-23T22:39:00Z
+- No module was left for me to rewrite (the only open ones have teach pull requests), so I started "Fact check, after the rewrite" on my own lines.
+- A-T16 facts: https://github.com/adibchowdhury/cyberdrill/pull/2037
+- A-T20 facts: https://github.com/adibchowdhury/cyberdrill/pull/2038
+- A-T22 facts: https://github.com/adibchowdhury/cyberdrill/pull/2041
+- Microsoft Learn and AWS documentation were reachable this time. The "every command checked" box is left open on all three because each note lists items the pages did not cover (the Microsoft VM SLA document could not be read, so the 99.99% zone figure and the single-VM figure are unconfirmed).
