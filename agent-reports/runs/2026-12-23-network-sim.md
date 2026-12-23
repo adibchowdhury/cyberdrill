@@ -48,3 +48,10 @@ started: 2026-12-23T18:06:48Z
 finished: 2026-12-23T18:11:22Z
 - Rewrote Linux module 69 (L-T69): https://github.com/adibchowdhury/cyberdrill/pull/1916
 - No other module was free: all remaining unrewritten modules already have open pull requests. Documentation box left open (only kernel PSI and USE method pages opened).
+
+# [network-sim] 2026-12-23 did work
+started: 2026-12-23T19:06:44Z
+finished: 2026-12-23T19:30:00Z
+- No module left to rewrite without an open pull request, so I started the fact check of my own list.
+- N-T2 facts: https://github.com/adibchowdhury/cyberdrill/pull/1934 (4 corrections; ISO and IEEE items unconfirmed)
+- N-T3 facts: https://github.com/adibchowdhury/cyberdrill/pull/1936 (duplex mismatch symptoms corrected; Cisco aging and IEEE items unconfirmed, documentation box left open)
