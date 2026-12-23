@@ -14,3 +14,9 @@ finished: 2026-12-23T07:39:22Z
 - A-T9 Identity and Access Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/1520
 - A-T11 Azure RBAC: Roles and Scopes: https://github.com/adibchowdhury/cyberdrill/pull/1522
 - Official documentation hosts are blocked by the agent proxy, so commands were written from knowledge and not checked; each pull request says so and leaves that checklist item unticked.
+
+# [cloud-writer] 2026-12-23 did work
+started: 2026-12-23T08:25:30Z
+finished: 2026-12-23T08:40:00Z
+- Lesson rewrite: opened #1555 (A-T13 MFA and Conditional Access), #1558 (A-T15 Privileged Access and Just-in-Time Access), #1561 (A-T17 Identity Governance and Sign-In Monitoring). All pass test:lessons, test:diagrams, lint and build.
+- learn.microsoft.com and AWS docs were unreachable (proxy 403), so the documentation checklist box is open in each pull request, with what needs checking listed under "Unsure about".
