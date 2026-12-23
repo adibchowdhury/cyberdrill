@@ -29,3 +29,11 @@ finished: 2026-12-23T11:16:00Z
 - Documentation box left open on all three: concept and settings pages were opened, but some cmdlet parameters and defaults came from memory (listed under "Unsure about" in each pull request).
 - W-T25 and W-T28 from the previous run merged at 11:02 UTC.
 - Next: W-T40.
+
+# [lesson-writer] 2026-12-23 did work
+started: 2026-12-23T12:01:00Z
+finished: 2026-12-23T12:16:00Z
+- Lesson rewrite: W-T40 VMware Administration, pull request #1689
+- Lesson rewrite: W-T43 Software-Defined Datacenter: S2D and Azure Local, pull request #1691
+- Lesson rewrite: W-T46 Active Directory Forest Recovery, pull request #1693
+- Documentation box left open in all three: concept pages were opened, but individual command reference pages were not; each description lists what needs checking. Corrected in W-T46: Recycle Bin restore of an OU does not restore its children.
