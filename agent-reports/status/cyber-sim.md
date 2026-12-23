@@ -1,9 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-23T07:09:15Z
-updated: 2026-12-23T07:25:46Z
-finished: 2026-12-23T07:25:46Z
-task: Lesson rewrite: C-T2, C-T5, C-T8 done
+# [cyber-sim] working
+started: 2026-12-23T07:43:44Z
+updated: 2026-12-23T07:43:44Z
+task: Lesson rewrite: C-T11, C-T14, C-T17
 
-- 2026-12-23T07:09:15Z Started the run
-- 2026-12-23T07:25:46Z Opened PR #1494 (C-T2) and #1506 (C-T5)
-- 2026-12-23T07:25:46Z Opened PR #1514 (C-T8); run finished
+- 2026-12-23T07:43:44Z Started the run; writing C-T11
