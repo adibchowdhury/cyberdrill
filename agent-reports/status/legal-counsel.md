@@ -1,5 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-22T23:38:21Z
-updated: 2026-12-22T23:38:21Z
-finished: 2026-12-22T23:38:21Z
-task: marketing claims, children and security-training audit, no changes
+# [legal-counsel] working
+started: 2026-12-23T00:38:09Z
+updated: 2026-12-23T00:38:09Z
+task: Choosing today's work (legal reviews, requests, backlog)
+
+- 2026-12-23T00:38:09Z Started the run
