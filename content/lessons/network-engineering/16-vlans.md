@@ -94,7 +94,7 @@ A port is in one VLAN at a time, and it appears in the output of `show vlan brie
 
 ### What happens when VLANs and ports disagree
 
-Order matters. If you assign a port to a VLAN that does not exist, the result depends on the platform and software version. Some switches create the VLAN automatically, and some leave the port without a working VLAN. Do not rely on either. Create the VLAN first, then assign ports.
+Order matters. If you assign a port to a VLAN that does not exist, the result depends on the platform and software version. Cisco's Catalyst 9300 documentation says the switch creates the missing VLAN, but other switches may refuse the command or leave the port without a working VLAN. Do not rely on either. Create the VLAN first, then assign ports.
 
 Deleting a VLAN needs care too. The command `no vlan 10` removes the VLAN from the database, but it does **not** move the ports that were in it. Those ports become **inactive**: they remember the old VLAN number, they appear in no VLAN's list of ports, and the devices on them are cut off. If you ever see a port whose users have no network and the port is not listed in `show vlan brief`, check whether its VLAN still exists. Recreating the VLAN brings the ports back at once.
 
@@ -182,7 +182,7 @@ It also helps security and fault finding. A phone problem is a VLAN 150 problem,
 
 ### Checking that it worked
 
-After configuring the port, check the port and the learned addresses. The switchport output shows both VLANs on the port. The MAC address table should show two addresses on the port: the phone in the voice VLAN and the PC in the data VLAN. If you see only one, either the phone has not started tagging or the PC is not connected through it. Note that a port with a voice VLAN may not appear in the VLAN 150 list in `show vlan brief`; the switchport output is the reliable place to look.
+After configuring the port, check the port and the learned addresses. The switchport output shows both VLANs on the port. The MAC address table should show two addresses on the port: the phone in the voice VLAN and the PC in the data VLAN. If you see only one, either the phone has not started tagging or the PC is not connected through it. Use `show vlan brief` to confirm that VLAN 150 exists, since the voice VLAN must be present and active for the phone to use it, but rely on the switchport output to see the voice VLAN on the port.
 
 ### In practice
 
@@ -254,7 +254,7 @@ Unused wall sockets are an easy way into a network, because anyone can plug a de
 
 ### Native VLAN and trunks
 
-Module 17 covers trunks in detail, but one rule belongs in a design. On a trunk, frames of one VLAN, the **native VLAN**, cross untagged. It is VLAN 1 by default. Both ends of a trunk must agree on it. A mismatch breaks traffic for that VLAN, and Cisco switches log a message beginning `%CDP-4-NATIVE_VLAN_MISMATCH`. A common design practice is to choose an unused VLAN as the native VLAN on every trunk, so that nothing real travels untagged. Write the choice into the plan next to the other VLANs, so the next technician does not assume the default and change one end by mistake.
+Module 17 covers trunks in detail, but one rule belongs in a design. On a trunk, frames of one VLAN, the **native VLAN**, cross untagged. It is VLAN 1 by default. Both ends of a trunk must agree on it. Cisco warns that a mismatch can cause spanning-tree loops, and Cisco switches that see a different native VLAN on the neighbour through CDP log a native VLAN mismatch warning. A common design practice is to choose an unused VLAN as the native VLAN on every trunk, so that nothing real travels untagged. Write the choice into the plan next to the other VLANs, so the next technician does not assume the default and change one end by mistake.
 
 ### Documenting the design
 
@@ -326,7 +326,7 @@ If the access VLAN shown is not the one you intended, you have found the misassi
 
 ### Then look at the whole switch
 
-`show vlan brief` lists every VLAN with its name, status and the access ports in it. It is the overview for the whole switch: you see at a glance which VLANs exist and which ports are in each. Remember its limits. Trunk ports do not appear in it, because they belong to many VLANs, so a missing port does not mean a missing link. Ports that are shut down still appear under their VLAN, so a quick glance can also tell you whether a spare port has been parked as intended. And a port with a voice VLAN appears only under its data VLAN.
+`show vlan brief` lists every VLAN with its name, status and the access ports in it. It is the overview for the whole switch: you see at a glance which VLANs exist and which ports are in each. Remember its limits. Trunk ports do not appear in it, because they belong to many VLANs, so a missing port does not mean a missing link. Ports that are shut down still appear under their VLAN, so a quick glance can also tell you whether a spare port has been parked as intended. And it is not the place to look for a port's voice VLAN: use the switchport output for that.
 
 ### Follow the device by its MAC address
 
