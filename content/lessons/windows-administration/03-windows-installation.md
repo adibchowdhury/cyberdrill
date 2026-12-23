@@ -97,7 +97,7 @@ Think of a filing room. The partition table is the floor plan on the door, the p
 
 There are two styles, and the firmware mode you saw in Module 2 decides which one a Windows machine uses.
 
-**MBR** (Master Boot Record) is the older style, from the days of legacy BIOS. It stores a table of at most four primary partitions, and with the usual 512-byte sectors it cannot address more than 2 TB of a disk. A larger disk can still be used, but anything past 2 TB is wasted.
+**MBR** (Master Boot Record) is the older style, from the days of legacy BIOS. It stores a table of only four partition entries (more partitions need a nested structure called an extended partition), and with the usual 512-byte sectors it cannot address more than 2 TB of a disk. A larger disk can still be used, but anything past 2 TB is wasted.
 
 **GPT** (GUID Partition Table) is the modern style, used with UEFI. It supports disks far larger than any available today, and many more partitions, 128 in Windows. It also keeps a second copy of its table at the end of the disk and checks it with a checksum, so damage to the first copy can be detected and repaired.
 
@@ -105,7 +105,7 @@ There are two styles, and the firmware mode you saw in Module 2 decides which on
 | --- | --- | --- |
 | Firmware | Legacy BIOS | UEFI |
 | Largest usable disk | 2 TB | Far beyond today's disks |
-| Partitions | 4 primary | 128 in Windows |
+| Partitions | 4 table entries | 128 in Windows |
 | Backup of the table | No | Yes, at the end of the disk |
 
 The rule that matters is this: Windows boots from GPT only when the machine started in UEFI mode, and from MBR only when it started in legacy BIOS mode. Windows 11 requires UEFI, so a Windows 11 install is always on a GPT disk.
@@ -116,7 +116,7 @@ When you point Setup at unallocated space on a UEFI machine, it builds the layou
 
 {{visual:install-partitions}}
 
-The **EFI System Partition (ESP)** is a small FAT32 partition, roughly 100 MB by default, that holds the boot loader. This is the partition the UEFI firmware reads to find Windows. The **Microsoft Reserved Partition (MSR)** is 16 MB and holds nothing you will ever see. Windows keeps it free for internal use, and it does not appear in File Explorer or in Disk Management. The **Windows partition**, which becomes drive C:, holds the operating system, apps and user files. The **recovery partition** holds the Windows Recovery Environment, the repair tools you reach when a PC fails to start. Its place on the disk varies between versions: on current builds it sits after the Windows partition, which lets Windows enlarge it later when a feature update needs more room.
+The **EFI System Partition (ESP)** is a small FAT32 partition that holds the boot loader. Microsoft's guidance sets a minimum of 200 MB on drives with 512-byte sectors and 300 MB on drives with 4K sectors, and the size Setup picks differs between versions. This is the partition the UEFI firmware reads to find Windows. The **Microsoft Reserved Partition (MSR)** is 16 MB and holds nothing you will ever see. Windows keeps it free for internal use, and it does not appear in File Explorer or in Disk Management. The **Windows partition**, which becomes drive C:, holds the operating system, apps and user files. The **recovery partition** holds the Windows Recovery Environment, the repair tools you reach when a PC fails to start. Its place on the disk varies between versions: on current builds it sits after the Windows partition, which lets Windows enlarge it later when a feature update needs more room.
 
 You may see fewer partitions on a virtual machine or a machine installed by a particular tool, and the sizes differ between versions. What matters is the roles. Take away the ESP and the machine cannot start. Take away recovery and you lose the repair tools.
 
@@ -161,7 +161,7 @@ The first command only checks whether the conversion is possible. Run it first, 
 ### Key ideas
 
 - A disk is divided into partitions, and its partition style (MBR or GPT) is the table that records them.
-- MBR belongs to legacy BIOS and is limited to 2 TB and four primary partitions; GPT belongs to UEFI and supports far more.
+- MBR belongs to legacy BIOS and is limited to 2 TB and four partition table entries; GPT belongs to UEFI and supports far more.
 - A standard UEFI install creates an EFI System Partition, a Microsoft Reserved Partition, the Windows partition and a recovery partition.
 - The firmware mode and the partition style must agree, or Setup refuses the disk.
 - `Get-Disk` and `Get-Partition` show the layout; `mbr2gpt` converts without erasing data.
@@ -205,11 +205,11 @@ The clean install gives you a known state. Whatever was wrong with the old syste
 
 You start Setup from within the running Windows. Mount the ISO (double-click it in File Explorer) and run `setup.exe` from the virtual drive. Setup checks the machine, offers to download updates, and then asks what to keep. On Windows 11 the choices are to keep personal files and apps, to keep personal files only, or to keep nothing. Pick the first for a straight upgrade. Setup restarts the computer several times, and the screen may sit on one message for a long time. It is working, so do not turn the machine off.
 
-After an upgrade, the old system is kept for a short period so the user can go back, in a folder called `Windows.old`. It takes many gigabytes, and Windows removes it by itself after a number of days, which is one reason to check free disk space before you begin.
+After an upgrade, the old system is kept for a short period so the user can go back, in a folder called `Windows.old`. It takes many gigabytes, and Windows removes it by itself ten days after the upgrade, which is one reason to check free disk space before you begin.
 
 ### Checking readiness
 
-Before either method, check three things. First, the hardware must meet the requirements of the new version. Windows 11 needs a compatible 64-bit processor, 4 GB of memory, 64 GB of storage, UEFI with Secure Boot, and TPM 2.0, the parts you met in Module 2. Microsoft's PC Health Check app reports whether a PC qualifies. Second, there must be enough free space on the system drive for Setup's working files. Third, the apps the user relies on must be known to work on the new version. For an upgrade, also confirm that the upgrade path is supported. Windows allows upgrades only between certain versions and editions, and Windows Server has its own list, which usually permits upgrading from a few releases back. Microsoft's documentation holds the current table, so look it up rather than relying on memory.
+Before either method, check three things. First, the hardware must meet the requirements of the new version. Windows 11 needs a compatible 64-bit processor, 4 GB of memory, 64 GB of storage, UEFI firmware that is Secure Boot capable, and TPM 2.0, the parts you met in Module 2. Microsoft's PC Health Check app reports whether a PC qualifies. Second, there must be enough free space on the system drive for Setup's working files. Third, the apps the user relies on must be known to work on the new version. For an upgrade, also confirm that the upgrade path is supported. Windows allows upgrades only between certain versions and editions, and Windows Server has its own list, which usually permits upgrading from a few releases back. Microsoft's documentation holds the current table, so look it up rather than relying on memory.
 
 ### Back up first, every time
 
@@ -335,7 +335,7 @@ A small piece of the `windowsPE` pass shows the idea. It tells Setup to wipe dis
     <WillWipeDisk>true</WillWipeDisk>
     <CreatePartitions>
       <CreatePartition wcm:action="add">
-        <Order>1</Order><Type>EFI</Type><Size>100</Size>
+        <Order>1</Order><Type>EFI</Type><Size>200</Size>
       </CreatePartition>
       <CreatePartition wcm:action="add">
         <Order>2</Order><Type>MSR</Type><Size>16</Size>
@@ -348,7 +348,7 @@ A small piece of the `windowsPE` pass shows the idea. It tells Setup to wipe dis
 </DiskConfiguration>
 ```
 
-Read it as a sentence: on disk 0, erase everything, then create a 100 MB EFI partition, a 16 MB reserved partition, and a Windows partition using all the rest. This sample does not create a recovery partition. Microsoft's documentation shows how to add one, and a file that defines its own layout has to include everything you want.
+Read it as a sentence: on disk 0, erase everything, then create a 200 MB EFI partition (the smallest size Microsoft's guidance allows), a 16 MB reserved partition, and a Windows partition using all the rest. This sample does not create a recovery partition. Microsoft's documentation shows how to add one, and a file that defines its own layout has to include everything you want.
 
 ### Where Setup finds the file
 
