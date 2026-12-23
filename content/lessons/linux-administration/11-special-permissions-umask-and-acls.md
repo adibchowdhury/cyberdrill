@@ -61,7 +61,7 @@ chmod u-s /tmp/testprog
 - Setting setuid on a script and expecting it to work. The kernel ignores it.
 - Setting setuid root on a program to "make a permissions problem go away". Fix the ownership or group instead.
 - Ignoring a capital `S`. It means the special bit has no effect and someone changed the mode carelessly.
-- Running `chmod -R` with a numeric mode and accidentally clearing special bits you needed.
+- Running `chmod -R` with a numeric mode such as `755` and clearing special bits you needed. On regular files and on the sticky bit this happens silently; on directories GNU `chmod` keeps setuid and setgid unless you add a leading zero (`00755`).
 
 ### Key ideas
 
@@ -112,7 +112,7 @@ A world-writable directory without the sticky bit is a common mistake and a real
 
 ### Where you meet it
 
-You will find the sticky bit on `/tmp`, on `/var/tmp` (which keeps files across a reboot, where `/tmp` may not), and on upload spools and scratch folders. Whenever more than one user needs to add files to the same place, ask whether they should also be able to delete each other's, and if not, set it. Do the same check when you inherit a server: list the world-writable directories with the search above and look at each one. Old servers often have shared folders that someone made `777` years ago to fix a problem and never revisited. Adding the sticky bit costs one command and does not stop anyone from adding files, so it rarely breaks anything.
+You will find the sticky bit on `/tmp`, on `/var/tmp` (which holds temporary files for an unspecified, usually longer, time than `/tmp`), and on upload spools and scratch folders. Whenever more than one user needs to add files to the same place, ask whether they should also be able to delete each other's, and if not, set it. Do the same check when you inherit a server: list the world-writable directories with the search above and look at each one. Old servers often have shared folders that someone made `777` years ago to fix a problem and never revisited. Adding the sticky bit costs one command and does not stop anyone from adding files, so it rarely breaks anything.
 
 ### In practice
 - Check `/tmp` and `/var/tmp`:
@@ -420,7 +420,7 @@ The commands are `setcap` and `getcap`. They come from the `libcap2-bin` package
 
 ### Reading the flags
 
-The `+ep` part states how the capability applies. The letter `p` means **permitted**: the program is allowed to use the capability. The letter `e` means **effective**: it is switched on when the program starts. Without `e`, a program that does not know how to switch the capability on will still fail with "permission denied", which is a common confusion. A third flag, `i` for inheritable, is rarely needed. For a server that must bind a low port, `cap_net_bind_service=ep` is the usual form. Older versions of libcap print `+ep` where newer ones print `=ep`, and both mean the same thing.
+The `+ep` part states how the capability applies. The letter `p` means **permitted**: the program is allowed to use the capability. The letter `e` means **effective**: it is switched on when the program starts. Without `e`, a program that does not know how to switch the capability on will still fail with "permission denied", which is a common confusion. A third flag, `i` for inheritable, is rarely needed. For a server that must bind a low port, `cap_net_bind_service=ep` is the usual form. Depending on the version of libcap, the output is written `=ep` or `+ep`, and both mean the same thing.
 
 ### What capabilities cannot do
 
@@ -448,7 +448,7 @@ sudo setcap 'cap_net_bind_service=+ep' /usr/local/bin/inventory-api
 getcap /usr/local/bin/inventory-api
 ```
 
-The output looks like `/usr/local/bin/inventory-api cap_net_bind_service=ep`. Older versions of libcap print it as `cap_net_bind_service+ep`; both mean the same thing.
+The output looks like `/usr/local/bin/inventory-api cap_net_bind_service=ep`. Depending on the version of libcap, it may print `cap_net_bind_service+ep` instead; both mean the same thing.
 
 - Remove the capability when it is no longer needed:
 
