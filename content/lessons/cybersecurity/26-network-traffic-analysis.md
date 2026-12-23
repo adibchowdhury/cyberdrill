@@ -31,12 +31,12 @@ A capture can later be needed as evidence in a disciplinary case or an investiga
 Capture on a Linux sensor with `tcpdump`, limited to the one laptop, writing to a rotating set of files:
 
 ```bash
-sudo tcpdump -i eth0 -nn -s 0 host 192.168.1.50 -w /var/captures/laptop.pcap -C 100 -W 5
+sudo tcpdump -i eth0 -nn -s 0 -w /var/captures/laptop.pcap -C 100 -W 5 host 192.168.1.50
 ```
 
-`-i eth0` chooses the interface. `-nn` stops name lookups, which would add traffic of their own. `-s 0` keeps whole packets, not just the first part. `-w` writes to a file. `-C 100 -W 5` rotates the file every 100 million bytes and keeps five of them.
+`-i eth0` chooses the interface. `-nn` stops name lookups, which would add traffic of their own. `-s 0` keeps whole packets, not just the first part. `-w` writes to a file. `-C 100 -W 5` starts a new file every 100 million bytes (the unit is millions of bytes, not mebibytes) and keeps five of them, overwriting the oldest. The capture filter, `host 192.168.1.50`, goes last, after the options.
 
-Record the hash straight away, so the evidence is protected from the start:
+Stop the capture with Ctrl+C, then record the hash straight away, so the evidence is protected from the start. A file that is still being written has no final hash:
 
 ```bash
 sha256sum /var/captures/laptop.pcap*
@@ -89,7 +89,7 @@ At Marlowe, the steps for the suspect laptop might go like this. First show ever
 
 ### Mistakes that change the meaning of a filter
 
-Two traps catch nearly every beginner. The first is mixing the two filter languages from Lesson 1. A capture filter such as `host 192.168.1.50` is not valid in the display filter bar, where the same idea is written `ip.addr == 192.168.1.50`. The second is the `!=` operator on fields that appear twice in a packet. A packet has two addresses, so `ip.addr != 10.0.0.1` can mean "some address is not 10.0.0.1", which is true of almost every packet, and Wireshark's behaviour here has changed between versions. Write `!(ip.addr == 10.0.0.1)` instead, which says what you mean on every version. Finally, remember that a port number is only a convention: malware can send something that is not TLS over port 443, or anything over any port.
+Two traps catch nearly every beginner. The first is mixing the two filter languages from Lesson 1. A capture filter such as `host 192.168.1.50` is not valid in the display filter bar, where the same idea is written `ip.addr == 192.168.1.50`. The second is the `!=` operator on fields that appear twice in a packet. A packet has two addresses. In Wireshark versions before 3.6, `ip.addr != 10.0.0.1` meant "some address is not 10.0.0.1", which is true of almost every packet. From 3.6 it means "no address equals 10.0.0.1", which is what most people intend. Write `!(ip.addr == 10.0.0.1)` instead, which says the same thing on every version. Finally, remember that a port number is only a convention: malware can send something that is not TLS over port 443, or anything over any port.
 
 ### In practice
 
@@ -112,7 +112,7 @@ If your team uses the same filters often, save them as **filter buttons** in Wir
 
 ### Common mistakes
 - Using capture-filter syntax (`host 10.0.0.1`) in the display filter bar.
-- Writing `ip.addr != 10.0.0.1`. Before Wireshark 4.0 it still showed packets where the other address matched, and the meaning differs between versions; write `!(ip.addr == 10.0.0.1)`, which behaves the same everywhere.
+- Writing `ip.addr != 10.0.0.1`. Before Wireshark 3.6 it still showed packets where the other address matched, and the meaning differs between versions; write `!(ip.addr == 10.0.0.1)`, which behaves the same everywhere.
 - Trusting port numbers: malware can use port 443 for non-TLS traffic, or any port for anything.
 - Reading packet by packet instead of using Statistics to find the interesting hosts first.
 
@@ -154,7 +154,7 @@ The rule is **hash first, run never**. Calculate the SHA-256 hash of the recover
 
 ### Encrypted traffic you are entitled to read
 
-Sometimes the stream you want is TLS. If it belongs to a server you run, and you hold its keys, or if you have set up a lab where programs log their TLS session secrets to a file, Wireshark can decrypt the stream using them. That is legitimate only for traffic you are entitled to read. Without keys, work with what remains visible: the SNI, the certificate's details, the timing and the volume. A certificate issued to an odd name, valid for only a few days or signed by nobody known, is itself a clue worth recording.
+Sometimes the stream you want is TLS. If it belongs to a server you run, or if you have set up a lab where a browser or other program logs its TLS session secrets to a file (the `SSLKEYLOGFILE` setting), Wireshark can decrypt the stream using them. The session-secrets file works for every connection. The server's private key works only for older connections that use an RSA key exchange, in TLS 1.2 and earlier, and never for TLS 1.3 or for the common ephemeral Diffie-Hellman key exchanges, so do not count on having the key alone. That is legitimate only for traffic you are entitled to read. Without keys, work with what remains visible: the SNI, the certificate's details, the timing and the volume. A certificate issued to an odd name, valid for only a few days or signed by nobody known, is itself a clue worth recording.
 
 ### In practice
 
@@ -207,7 +207,7 @@ Routers, firewalls and switches produce flows and send them to a **collector**, 
 
 ### How a flow record is made
 
-The device that exports flows watches packets as they pass and keeps a running entry for each conversation. When a conversation ends, or has been quiet for a while, the device closes the entry and sends it to the collector. A long conversation is also cut into pieces: the device exports a record after a maximum time, often a few minutes, and starts a new one. So a four-hour upload appears as many records, and you add them up to see the total. The timeouts are set on the device, and they explain why a flow record does not match a packet capture exactly.
+The device that exports flows watches packets as they pass and keeps a running entry for each conversation. When a conversation ends, or has been quiet for a while, the device closes the entry and sends it to the collector. A long conversation is also cut into pieces: the device exports a record after a maximum time, set on the device, and starts a new one. So a four-hour upload appears as many records, and you add them up to see the total. The timeouts are set on the device, and they explain why a flow record does not match a packet capture exactly.
 
 ### Questions flows answer
 
@@ -234,7 +234,7 @@ tshark -r laptop.pcap -q -z conv,tcp
 tshark -r laptop.pcap -q -z endpoints,ip
 ```
 
-With the open-source `nfdump` toolset on a flow collector, this lists the ten outbound destinations that received the most bytes from the office network, ignoring traffic that stays inside the private ranges. `-R` selects the directory of records for a day, `-s dstip/bytes` produces statistics by destination, and the quoted text is the filter:
+With the open-source `nfdump` toolset on a flow collector, this lists the ten outbound destinations that received the most bytes from the office network, ignoring traffic to the `192.168.0.0/16` range. (Private addresses also include `10.0.0.0/8` and `172.16.0.0/12`, so add them to the filter if your network uses them.) `-R` reads every record file in the directory for a day, `-s dstip/bytes` produces statistics by destination, and the quoted text is the filter:
 
 ```bash
 nfdump -R /var/flows/2026/12/16 -s dstip/bytes -n 10 'src net 192.168.1.0/24 and not dst net 192.168.0.0/16'
