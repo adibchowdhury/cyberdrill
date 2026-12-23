@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Globe, NotebookPen, RotateCcw, SquareTerminal } from "lucide-react";
+import { ArrowRight, Check, Globe, NotebookPen, RotateCcw, ShieldCheck, SquareTerminal } from "lucide-react";
 import { chromeBar, chromeButton, simFont } from "@/components/sim/chrome";
 import { Mascot } from "@/components/brand/mascot";
 import { pressKey, prompt } from "@/lib/sims/linux/engine";
@@ -33,7 +33,7 @@ const ICONS: Record<AppId, React.ReactNode> = {
 /** Window positions for the apps the current task needs: one app fills the desktop, two share it. */
 const frameFor = (app: AppId, apps: AppId[]): Frame => {
   if (apps.length === 1) return { x: 2, y: 3, w: 96, h: 93 };
-  return app === "browser" ? { x: 2, y: 3, w: 56, h: 93 } : { x: 59, y: 3, w: 39, h: 93 };
+  return app === "browser" ? { x: 2, y: 3, w: 47, h: 93 } : { x: 50, y: 3, w: 48, h: 93 };
 };
 const arranged = (apps: AppId[]): Record<AppId, Win> => ({
   terminal: { frame: frameFor("terminal", apps), z: 3, minimized: false, maximized: false },
@@ -157,7 +157,10 @@ export function LinuxDesktop({ project, path, slug, title, eyebrow, backHref, ne
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-[#111318] text-white" style={{ fontFamily: simFont }}>
       <header className={chromeBar}>
-        <span className="text-sm font-semibold">HackLynx</span>
+        <span className="inline-flex items-center gap-2 font-semibold">
+          <ShieldCheck className="h-5 w-5 text-[#60a5fa]" aria-hidden="true" />
+          HackLynx
+        </span>
         <h1 className="min-w-0 truncate text-sm font-semibold">{title}</h1>
         <p className="hidden text-sm text-[#a1a1aa] min-[1300px]:block">{eyebrow}</p>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -194,7 +197,7 @@ export function LinuxDesktop({ project, path, slug, title, eyebrow, backHref, ne
               <blockquote className="mt-2">{project.ticket.request}</blockquote>
               <p className="mt-1 text-xs text-[#3f3f46]">{project.ticket.from}</p>
               <details className="mt-2">
-                <summary className="cursor-pointer text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">REQUIREMENTS</summary>
+                <summary className="cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0] text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">REQUIREMENTS</summary>
                 <ul className="mt-1 list-disc space-y-1 pl-4">
                   {project.ticket.requirements.map((line) => (
                     <li key={line}>{line}</li>
@@ -222,11 +225,8 @@ export function LinuxDesktop({ project, path, slug, title, eyebrow, backHref, ne
                         </span>
                       </div>
                       {current ? (
-                        <div className="mt-2 space-y-2 pl-6">
-                          <p className="text-[13px] text-[#3f3f46]">
-                            <span className="font-semibold">Start here: </span>
-                            {task.where}
-                          </p>
+                        <div className="mt-2 space-y-2 border-l-2 border-[#0067c0] pl-3">
+                          <p className="text-[13px] leading-normal text-[#1b1b1b]">{task.where}</p>
                           {note ? (
                             <p role="status" className="rounded-lg border border-[#f7d87c] bg-[#fff4ce] p-2 text-[13px] text-[#5c4400]">
                               {note}

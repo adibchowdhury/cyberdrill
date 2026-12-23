@@ -58,7 +58,7 @@ export const distroProject: DesktopProject = {
     {
       id: "inspect",
       apps: ["terminal"],
-      where: "Open the Terminal on the ubuntu-lab tab.",
+      where: "The terminal is already open on ubuntu-lab. Click in it, type a command at the $ prompt and press Enter. You need two commands from lesson 1: uname with the option that prints the kernel release, and the systemd tool that detects whether this machine is virtual.",
       title: "On ubuntu-lab, check the kernel version and whether it is a virtual machine",
       lesson: 1,
       hint: "Open the Terminal on ubuntu-lab. One command prints the kernel release, and another reports the virtualization type.",
@@ -67,7 +67,7 @@ export const distroProject: DesktopProject = {
     {
       id: "family",
       apps: ["terminal"],
-      where: "In the Terminal. Each machine has its own tab; read the file on both.",
+      where: "Print the file /etc/os-release with a command that shows a file's contents (cat, for example). Do it on ubuntu-lab, then click the rocky-lab tab at the top of the terminal and do it there. Read the ID and ID_LIKE lines.",
       title: "On both machines, read /etc/os-release to find each one's distribution and family",
       lesson: 3,
       hint: "Each machine has its own tab in the terminal. Look at the ID and ID_LIKE lines in /etc/os-release on both.",
@@ -76,7 +76,7 @@ export const distroProject: DesktopProject = {
     {
       id: "ubuntu-web",
       apps: ["terminal"],
-      where: "In the Terminal, on the ubuntu-lab tab.",
+      where: "On the ubuntu-lab tab, use apt with sudo (installing needs root): first refresh the package lists, then install the Apache web server package.",
       title: "Install the web server on ubuntu-lab with apt",
       lesson: 3,
       hint: "On Debian-family systems the package manager is apt, and it needs root. Refresh the package lists first, then install the Apache package.",
@@ -93,7 +93,7 @@ export const distroProject: DesktopProject = {
     {
       id: "rocky-web",
       apps: ["terminal"],
-      where: "In the Terminal, on the rocky-lab tab.",
+      where: "Click the rocky-lab tab and install Apache there with dnf, also with sudo. The Red Hat family names the Apache package differently from Debian.",
       title: "Install the web server on rocky-lab with dnf",
       lesson: 3,
       hint: "Switch to the rocky-lab tab. This family uses dnf, and the Apache package has a different name there.",
@@ -109,7 +109,7 @@ export const distroProject: DesktopProject = {
     {
       id: "support",
       apps: ["browser"],
-      where: "Open the Web Browser and use the vendor bookmarks.",
+      where: "In the Web Browser, open each vendor's life cycle page from the bookmarks bar: Ubuntu, Rocky Linux and Fedora Server. Note when each release's free support ends.",
       title: "Open the Ubuntu, Rocky Linux and Fedora life cycle pages in the browser and read their support dates",
       lesson: 5,
       hint: "The browser has a bookmark for each vendor's life cycle page. A release's support end date matters more than its version number.",
@@ -118,7 +118,7 @@ export const distroProject: DesktopProject = {
     {
       id: "recommend",
       apps: ["browser", "editor"],
-      where: "In the Text Editor, open recommendation.txt, write your line and save. The browser stays beside it for the dates.",
+      where: "recommendation.txt is open in the Text Editor. Write one line that starts with \"I recommend\": the release that is still supported in December 2031 for free, its package manager and its support end date. Then press Save (or Ctrl+S). The Web Browser beside it still has the dates; the buttons under the desktop switch between the two.",
       title: "Save a recommendation in recommendation.txt: the release that is supported for five years, with its package manager and end date",
       lesson: 5,
       hint: "Which of the three is still supported in December 2031 without a paid subscription? Write one line that starts with \"I recommend\", with the package manager and the date, and save the file.",

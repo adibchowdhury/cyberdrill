@@ -23,7 +23,7 @@ const BANNER = "Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-45-generic x86_64
 /** Projects that need several machines and tools get the lab desktop; the rest get one terminal. */
 export function LinuxServer(props: SimulatorProps) {
   const desktop = findDesktopProject(props.path, props.module, props.project);
-  if (desktop) return <LinuxDesktop project={desktop} slug={props.project} path={props.path} title={props.title} eyebrow={props.eyebrow} backHref={props.backHref} />;
+  if (desktop) return <LinuxDesktop project={desktop} slug={props.project} path={props.path} title={props.title} eyebrow={props.eyebrow} backHref={props.backHref} next={props.next} />;
   return <LinuxTerminal {...props} />;
 }
 
