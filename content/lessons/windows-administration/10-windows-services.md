@@ -232,7 +232,7 @@ There is the cause of the ticket. LedgerSync is Manual, so after each reboot it 
 Set-Service -Name LedgerSync -StartupType Automatic
 ```
 
-For the delayed variant, use `sc.exe`, which accepts the value `delayed-auto`:
+For the delayed variant, use `sc.exe`, which accepts the value `delayed-auto` in every version of Windows. (Newer PowerShell versions also accept `Set-Service -StartupType AutomaticDelayedStart`.)
 
 ```text
 sc.exe config LedgerSync start= delayed-auto
@@ -496,7 +496,7 @@ From the command line, `sc.exe failure` does the same and can be scripted:
 sc.exe failure LedgerSync reset= 86400 actions= restart/60000/restart/60000/restart/60000
 ```
 
-Reading it: `reset= 86400` resets the count after 86,400 seconds, which is one day. `actions=` is a list of action and delay pairs separated by forward slashes. The delay is in **milliseconds**, so 60000 is one minute. Each pair belongs to the first, second and third failure in turn. Remember the space after each equals sign. To see what is set, run `sc.exe qfailure LedgerSync`.
+Reading it: `reset= 86400` resets the count after 86,400 seconds, which is one day. `actions=` is a list of action and delay pairs separated by forward slashes. The delay is in **milliseconds**, so 60000 is one minute. Each pair belongs to the first, second and third failure in turn, and if the service fails more often than there are pairs, the last action repeats. The count itself starts again from zero after a restart of the machine as well as after the reset period. Remember the space after each equals sign. To see what is set, run `sc.exe qfailure LedgerSync`.
 
 ### Recovery is a safety net, not a fix
 
