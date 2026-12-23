@@ -106,7 +106,7 @@ It is tempting to picture an attacker sitting at a sign-in page and guessing, bu
 
 **Password spraying** flips the approach. Instead of trying many passwords against one account, which triggers lockouts, the attacker tries a few very common passwords, such as `Welcome2026!`, against many accounts, one or two attempts each. No single account fails often enough to lock, but across hundreds of users a few will match.
 
-**Phishing** tricks the user into typing the password into a fake page. **Infostealer malware** runs on a victim's computer and copies saved passwords and session cookies out of the browser. **Brute force against stolen hashes** is different again: if an attacker steals a database of password hashes, they can guess passwords offline as fast as their hardware allows, with nothing to slow them down. Against a fast hash such as NTLM, a format Windows has long used for password hashes, one modern graphics card can try billions of guesses per second.
+**Phishing** tricks the user into typing the password into a fake page. **Infostealer malware** runs on a victim's computer and copies saved passwords and session cookies out of the browser. **Brute force against stolen hashes** is different again: if an attacker steals a database of password hashes, they can guess passwords offline as fast as their hardware allows, with nothing to slow them down. Against a fast hash such as NTLM, a format Windows has long used for password hashes, a modern graphics card can test guesses at enormous speed, because nothing slows the attacker down.
 
 All of these point at the same two lessons. First, a password that is reused is only as safe as the weakest site that holds it. Second, whatever a defender stores must be built to survive theft.
 
@@ -313,7 +313,7 @@ Group       LAKESIDE\Domain Admins    ActiveDirectory
 User        LAKESIDE\dreyes           ActiveDirectory
 ```
 
-The last line is the finding: Dana, an accounts clerk, is a local administrator of her own laptop "so things just work". Replace that with a standard account and a controlled way to request elevation. On Linux, see who can use `sudo`, and what the current user may run:
+The last line is the finding: Dana, an accounts clerk, is a local administrator of her own laptop "so things just work". Replace that with a standard account and a controlled way to request elevation. On Ubuntu, see who is in the `sudo` group and what the current user may run with `sudo`:
 
 ```bash
 $ getent group sudo
