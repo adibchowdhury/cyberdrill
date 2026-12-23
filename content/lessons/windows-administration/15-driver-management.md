@@ -179,7 +179,7 @@ When a package enters the store, Windows renames its INF to a **published name**
 
 PnPUtil needs an **elevated** Command Prompt or PowerShell, which means one opened with Run as administrator. Without it, you get an access-denied message that people sometimes mistake for a driver fault. PnPUtil has been included in Windows since Windows Vista. The modern options, beginning with a slash such as `/add-driver`, are available starting in Windows 10, version 1607. The older single-letter options, such as `-i -a`, are still supported but are described as legacy, so write new scripts with the slash versions.
 
-The commands fall into a few groups. `/enum-drivers` lists the packages in the store. `/add-driver` puts a package in the store, and with `/install` also installs it on matching devices. `/delete-driver` removes a package from the store. `/export-driver` copies packages out to a folder. `/enum-devices` lists devices, and with `/problem` only those with a problem. `/scan-devices` asks Windows to look for hardware again.
+The commands fall into a few groups. `/enum-drivers` lists the packages in the store. `/add-driver` puts a package in the store, and with `/install` also installs it on matching devices. Even with `/install`, PnPUtil does not force a package onto a device when Windows ranks another matching driver higher, so a successful add does not always change the driver in use. `/delete-driver` removes a package from the store. `/export-driver` copies packages out to a folder. `/enum-devices` lists devices, and with `/problem` only those with a problem. `/scan-devices` asks Windows to look for hardware again.
 
 ### Removing a package safely
 
@@ -340,7 +340,7 @@ This proves two things: who published the package, and that the files are unchan
 
 ### What Windows requires
 
-On 64-bit versions of Windows, **kernel-mode drivers**, the ones that run with full system privileges, must be signed through Microsoft's driver signing programme. In practice, drivers come to you already signed, from Windows Update or from the hardware maker, so you rarely do the signing. Your task is to notice when something is not signed and to resist the pressure to bypass it.
+On 64-bit versions of Windows, **kernel-mode drivers**, the ones that run with full system privileges, must be signed. Starting with Windows 10, version 1607, Windows will not load new kernel-mode drivers that Microsoft has not signed through its Hardware Dev Center, either by hardware certification or by attestation. In practice, drivers come to you already signed, from Windows Update or from the hardware maker, so you rarely do the signing. Your task is to notice when something is not signed and to resist the pressure to bypass it.
 
 When a driver fails the check, Windows refuses to load it, and the device shows **Code 52**, "Windows cannot verify the digital signature for the drivers required for this device". The usual causes are an old, unsigned driver, a package that was changed or corrupted in the download, or a driver intended for another system.
 
@@ -366,7 +366,7 @@ Three checks cover most cases. `driverquery /si` lists installed drivers and whe
 driverquery /si
 ```
 
-The output lists each driver's device name, whether it is signed, and the publisher, so unsigned entries stand out.
+The output lists the installed drivers and whether each one is signed, so unsigned entries stand out. Add `/fo csv` if you want to save the list for a spreadsheet.
 
 - Check the signature of a downloaded package before you install it:
 
