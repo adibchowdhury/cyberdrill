@@ -2,6 +2,7 @@ export type PublishedLesson = {
   key: string;
   href: string;
   label: string;
+  title: string;
   pathSlug: string;
   moduleNumber: number;
   lessonNumber: number;

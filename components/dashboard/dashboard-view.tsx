@@ -1,297 +1,348 @@
 "use client";
 
+import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { phasePath } from "@/lib/path/data";
-import { legacyLessonStorageKey } from "@/lib/path/keys";
-import { getPathProgress, lessonCompletedAt, type PathProgress } from "@/lib/path/progress";
+import { useEffect, useMemo, useState } from "react";
+import { pathHref } from "@/lib/path/data";
+import type { PathIllustration } from "@/lib/path/paths";
+import { getPathProgress, type PathProgress } from "@/lib/path/progress";
+import { currentOwner } from "@/lib/progress/account";
+import { curriculumLessons } from "@/lib/progress/curriculum-lessons";
 import { subscribeLessons } from "@/lib/progress/lessons";
-import { firstModuleLesson } from "@/lib/progress/first-lesson";
-import type { PublishedLesson } from "@/lib/progress/lesson-types";
-import { lessonProgressSummary, projectProgressSummary, recentActivity, relativeTime } from "@/lib/progress/summary";
-import { catalogProjects } from "@/lib/projects/catalog";
-import { Mascot } from "@/components/brand/mascot";
+import {
+  activeProject,
+  continueLesson,
+  lastLesson,
+  lessonsCompleted,
+  pathActivityAt,
+  recentActivity,
+  relativeTime,
+  weekActivity,
+  withSavedCompletions,
+  type ActivityEvent,
+} from "@/lib/progress/summary";
+import { CubeArt, DoneArt, FlameArt, PathArt } from "./dashboard-icons";
+import styles from "./dashboard.module.css";
+import { LynxScene } from "./lynx-scene";
+import { ProjectRoom } from "./project-room";
 
-const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-const primaryButton = `inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent hover:bg-primary-hover ${focusRing}`;
-
-const card = "min-w-0 rounded-xl border border-line bg-surface p-5";
-
-function subscribeClock() {
-  return () => {};
-}
-
-function todayLabel() {
-  return new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-}
+const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[#8cc0ff]";
+const eyebrow = "text-xs font-semibold tracking-[0.09em] text-[#7cb8ff] uppercase";
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const ACTIVITY_LABEL: Record<ActivityEvent["kind"], string> = {
+  "lesson-completed": "Lesson completed",
+  "project-started": "Project started",
+  "project-completed": "Project completed",
+};
 
 export type DashboardPath = {
   slug: string;
   title: string;
-  href: string;
-  lessons: PublishedLesson[];
+  illustration: PathIllustration;
+  /** Keys of lessons that have no text yet, so they are not counted. */
+  unpublished: string[];
 };
 
-function displayName(email: string | null) {
-  const local = email?.split("@")[0]?.trim();
-  return local || "Guest";
+/** This browser's saves for a project, whichever simulator made them. */
+function readProjectSaves(projectSlug: string): string[] {
+  const owner = `:${currentOwner()}:`;
+  const ending = new RegExp(`:${projectSlug}:v\\d+$`);
+  try {
+    return Object.keys(localStorage)
+      .filter((key) => key.startsWith("cyberdrill:sim") && key.includes(owner) && ending.test(key))
+      .map((key) => localStorage.getItem(key) ?? "");
+  } catch {
+    return [];
+  }
 }
 
-function activityAt(path: DashboardPath, progress: PathProgress) {
-  let latest = "";
-  for (const lesson of path.lessons) {
-    const viewed = progress.lessons[lesson.key]?.firstViewedAt;
-    const legacyViewed =
-      path.slug === "windows-administration"
-        ? progress.lessons[legacyLessonStorageKey(lesson.moduleNumber, lesson.lessonNumber)]?.firstViewedAt
-        : null;
-    for (const stamp of [lessonCompletedAt(progress, path.slug, lesson.moduleNumber, lesson.lessonNumber), viewed, legacyViewed]) {
-      if (stamp && stamp > latest) latest = stamp;
-    }
-  }
-  for (const project of catalogProjects) {
-    if (project.pathSlug !== path.slug) continue;
-    for (const stamp of [progress.projectStarts[project.slug], progress.projectCompleted[project.slug]]) {
-      if (stamp && stamp > latest) latest = stamp;
-    }
-  }
-  const visited = progress.lastVisited;
-  if (visited && (visited.href === path.href || visited.href.startsWith(`${path.href}/`) || visited.href.startsWith(`${path.href}?`))) {
-    if (visited.at > latest) latest = visited.at;
-  }
-  return latest;
-}
-
-function orderedPaths(paths: DashboardPath[], progress: PathProgress | null) {
-  if (!progress) return paths;
-  return paths
-    .map((path, index) => ({ path, index, at: activityAt(path, progress) }))
-    .sort((a, b) => {
-      if (a.at && b.at && a.at !== b.at) return a.at < b.at ? 1 : -1;
-      if (Boolean(a.at) !== Boolean(b.at)) return a.at ? -1 : 1;
-      return a.index - b.index;
-    })
-    .map((item) => item.path);
-}
-
-export function DashboardView({ email, paths }: { email: string | null; paths: DashboardPath[] }) {
-  const today = useSyncExternalStore(subscribeClock, todayLabel, () => null);
-  const [progress, setProgress] = useState<PathProgress | null>(null);
-  const [now, setNow] = useState<number | null>(null);
-  const firstLesson = firstModuleLesson();
-
+function useProgress() {
+  const [loaded, setLoaded] = useState<{ progress: PathProgress; now: Date } | null>(null);
   useEffect(() => {
     let current = true;
     const load = () => {
-      void getPathProgress().then((next) => {
-        if (!current) return;
-        setProgress(next);
-        setNow(Date.now());
+      void getPathProgress().then((progress) => {
+        if (current) setLoaded({ progress: withSavedCompletions(progress, readProjectSaves), now: new Date() });
       });
     };
     load();
     const unsubscribe = subscribeLessons(load);
+    // Coming back to an open tab: new day, new "ago" times, and work done in another tab.
+    const onShow = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onShow);
     return () => {
       current = false;
       unsubscribe();
+      document.removeEventListener("visibilitychange", onShow);
     };
   }, []);
+  return loaded;
+}
 
-  const ordered = orderedPaths(paths, progress);
-  const lessons = ordered.flatMap((path) => path.lessons);
-  const summaries = progress ? ordered.map((path) => ({ path, summary: lessonProgressSummary(path.slug, path.lessons, progress) })) : null;
-  const projects = progress ? projectProgressSummary(progress) : null;
-  const activity = progress ? recentActivity(lessons, progress) : null;
-  const current = summaries?.[0];
-  const started = Boolean(projects && (projects.inProgress.length > 0 || projects.completed.length > 0));
+function Skeleton({ className }: { className: string }) {
+  return <div className={`animate-pulse rounded-lg bg-[#1a2c5e] motion-reduce:animate-none ${className}`} aria-hidden="true" />;
+}
+
+export function DashboardView({ name, paths }: { name: string | null; paths: DashboardPath[] }) {
+  const loaded = useProgress();
+  const lists = useMemo(() => paths.map((path) => ({ ...path, lessons: curriculumLessons(path.slug, new Set(path.unpublished)) })), [paths]);
+
+  const view = useMemo(() => {
+    if (!loaded) return null;
+    const { progress, now } = loaded;
+    const last = lastLesson(lists, progress);
+    return {
+      now,
+      last,
+      next: continueLesson(lists, progress),
+      project: activeProject(progress),
+      startedAny: Object.keys(progress.projectStarts).length > 0,
+      activity: recentActivity(lists, progress),
+      week: weekActivity(progress, now),
+      rows: lists
+        .map((path) => ({ ...path, done: lessonsCompleted(path.lessons, progress), at: pathActivityAt(path, progress) }))
+        .sort((a, b) => b.at.localeCompare(a.at)),
+    };
+  }, [lists, loaded]);
+
+  const isNew = view !== null && !view.last && view.week.count === 0 && !view.startedAny;
+  const rows = view?.rows ?? lists.map((path) => ({ ...path, done: null }));
 
   return (
-    <div>
-      <div className="flex items-center gap-4">
-        <Mascot mood="wave" size={56} />
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Welcome back, {displayName(email)}</h1>
+    <div className={styles.dashboard}>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+        <h1 className="min-w-0 text-2xl font-bold tracking-tight break-words text-white sm:text-[1.75rem]">
+          {isNew ? "Welcome" : "Welcome back"}
+          {name ? `, ${name}` : ""}!{" "}
+          <span className={styles.hand} aria-hidden="true">
+            👋
+          </span>
+        </h1>
+        <p className="flex min-h-6 items-center gap-2 text-sm text-[#c5d3f2]">
+          {view ? (
+            <>
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              {view.now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+            </>
+          ) : null}
+        </p>
       </div>
-      {today ? (
-        <p className="mt-2 text-sm text-muted">{today}</p>
-      ) : (
-        <p className="mt-2 h-5 w-56 animate-pulse rounded bg-raised motion-reduce:animate-none" aria-hidden="true" />
-      )}
-      {email ? null : <p className="mt-3 text-sm text-muted">Your progress is saved in this browser.</p>}
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-          <section className={card}>
-            <h2 className="text-lg font-semibold text-foreground">Continue where you left off</h2>
-            {progress === null ? (
-              <div className="mt-4 h-16 animate-pulse rounded-lg bg-raised motion-reduce:animate-none" aria-hidden="true" />
-            ) : progress.lastVisited ? (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <p className="min-w-0 text-sm break-words text-foreground">{progress.lastVisited.label}</p>
-                <Link href={progress.lastVisited.href} className={`shrink-0 ${primaryButton}`}>
-                  Resume
-                </Link>
-              </div>
-            ) : (
-              <div className="mt-4">
-                <p className="text-sm text-muted">You have not opened a lesson yet. Your place is saved here as soon as you do.</p>
-                {firstLesson ? (
-                  <Link href={firstLesson.href} className={`mt-4 ${primaryButton}`}>
-                    Start your first lesson
-                  </Link>
-                ) : null}
-              </div>
-            )}
-          </section>
 
-          <section>
-            <h2 className="text-lg font-semibold text-foreground">Your learning path</h2>
-            <ul className="mt-4 flex flex-col gap-4">
-              {(summaries ?? ordered.map((path) => ({ path, summary: null }))).map(({ path, summary }) => {
-                const bar = summary && summary.published > 0 ? Math.round((summary.completed / summary.published) * 100) : 0;
-                return (
-                  <li key={path.slug} className={card}>
-                    <p className="text-sm font-medium text-foreground">{path.title}</p>
-                    {summary === null ? (
-                      <div className="mt-4 h-24 animate-pulse rounded-lg bg-raised motion-reduce:animate-none" aria-hidden="true" />
-                    ) : (
-                      <>
-                        <p className="mt-3 text-sm text-foreground">
-                          {summary.completed} of {summary.published} lessons
-                        </p>
-                        <div
-                          className="mt-3 h-1.5 overflow-hidden rounded-full bg-raised"
-                          role="progressbar"
-                          aria-valuemin={0}
-                          aria-valuemax={summary.published}
-                          aria-valuenow={summary.completed}
-                          aria-label={`${path.title} lessons completed`}
-                        >
-                          <div className="h-full rounded-full bg-accent" style={{ width: `${bar}%` }} />
-                        </div>
-                        <p className="mt-3 text-sm text-foreground">
-                          {summary.modulesCompleted} of {summary.modulesWithContent} modules
-                        </p>
-                        {summary.phase ? <p className="mt-2 text-sm text-muted">Current phase: {summary.phase.phaseTitle}</p> : null}
-                        {summary.next ? (
-                          <p className="mt-2 text-sm text-foreground">
-                            Next up:{" "}
-                            <Link href={summary.next.href} className={`text-accent underline-offset-2 hover:underline ${focusRing}`}>
-                              {summary.next.label}
-                            </Link>
-                          </p>
-                        ) : summary.published > 0 ? (
-                          <p className="mt-2 text-sm text-muted">You&apos;ve completed every published lesson.</p>
-                        ) : null}
-                      </>
-                    )}
-                    <Link href={path.href} className={`mt-5 ${primaryButton}`}>
-                      Open path
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+      <div className={styles.board}>
+        <Hero view={view} firstPath={lists[0]} />
+        <Project view={view} />
 
-          <section className={card}>
-            <h2 className="text-lg font-semibold text-foreground">Projects</h2>
-            {projects === null ? (
-              <div className="mt-4 h-24 animate-pulse rounded-lg bg-raised motion-reduce:animate-none" aria-hidden="true" />
-            ) : (
-              <>
-                <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-foreground">
-                  <li>{projects.inProgress.length} in progress</li>
-                  <li>{projects.completed.length} completed</li>
-                  <li>{projects.availableToStart} available to start</li>
-                </ul>
-                {projects.inProgress.length > 0 ? (
-                  <ul className="mt-4 flex flex-col gap-3">
-                    {projects.inProgress.map((project) => (
-                      <li key={project.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-raised px-3 py-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-foreground">{project.title}</p>
-                          <p className="mt-1 text-sm text-muted">
-                            Module {project.moduleNumber}: {project.moduleTitle}
-                          </p>
-                        </div>
-                        {project.href ? (
-                          <Link href={project.href} className={primaryButton}>
-                            Continue
-                          </Link>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                ) : started ? null : (
-                  <p className="mt-4 flex items-center gap-3 text-sm text-muted">
-                    <Mascot mood="puzzled" size={36} />
-                    <span>
-                    No projects started yet.{" "}
-                    <Link href="/projects?available=1" className={`text-accent underline-offset-2 hover:underline ${focusRing}`}>
-                      Available projects
-                    </Link>
-                    </span>
-                  </p>
-                )}
-              </>
-            )}
-            <Link href="/projects" className={`mt-5 ${primaryButton}`}>
-              View all projects
+        <section className={`${styles.card} ${styles.paths}`} aria-labelledby="dash-paths">
+          <div className="mb-2 flex items-center justify-between gap-4">
+            <h2 id="dash-paths" className="text-lg font-bold text-white">
+              Your learning paths
+            </h2>
+            <Link href="/path" className={`inline-flex items-center gap-1 rounded-md text-sm font-semibold text-[#7cb8ff] hover:text-white ${focusRing}`}>
+              View all <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-          </section>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-6">
-          <section className={card}>
-            <h2 className="text-lg font-semibold text-foreground">Recent activity</h2>
-            {activity === null || now === null ? (
-              <div className="mt-4 h-24 animate-pulse rounded-lg bg-raised motion-reduce:animate-none" aria-hidden="true" />
-            ) : activity.length === 0 ? (
-              <p className="mt-4 text-sm text-muted">Your activity will show up here.</p>
-            ) : (
-              <ul className="mt-4 flex flex-col gap-3">
-                {activity.map((event) => (
-                  <li key={event.id}>
-                    <Link href={event.href} className={`block rounded-lg px-1 py-1 hover:bg-hover ${focusRing}`}>
-                      <span className="block text-sm text-foreground">{event.label}</span>
-                      <span className="mt-1 block text-xs text-muted">{relativeTime(event.at, now)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className={card}>
-            <h2 className="text-lg font-semibold text-foreground">Quick links</h2>
-            <ul className="mt-4 flex flex-col gap-2">
-              <li>
-                <Link href="/path" className={`text-sm text-accent underline-offset-2 hover:underline ${focusRing}`}>
-                  Learning paths
+          </div>
+          <ul className={styles.pathList}>
+            {rows.map((path) => (
+              <li key={path.slug}>
+                <Link href={pathHref(path.slug)} className={`${styles.pathRow} hover:bg-[#13235a] ${focusRing}`}>
+                  <PathArt name={path.illustration} className={styles.pathIcon} />
+                  <span className="min-w-0 flex-1 text-[0.95rem] font-semibold text-white">{path.title}</span>
+                  {path.done === null ? (
+                    <Skeleton className="h-4 w-24" />
+                  ) : (
+                    <span className="shrink-0 text-sm text-[#c5d3f2] tabular-nums">
+                      {path.done} / {path.lessons.length}
+                      <span className="max-[420px]:sr-only"> lessons</span>
+                    </span>
+                  )}
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#c5d3f2]" aria-hidden="true" />
                 </Link>
               </li>
-              <li>
-                <Link href="/projects" className={`text-sm text-accent underline-offset-2 hover:underline ${focusRing}`}>
-                  Projects
-                </Link>
-              </li>
-              <li>
-                {progress === null ? (
-                  <span className="inline-block h-5 w-40 animate-pulse rounded bg-raised motion-reduce:animate-none" aria-hidden="true" />
-                ) : (
-                  <Link
-                    href={current?.summary.phase ? phasePath(current.path.slug, current.summary.phase.phaseSlug) : (current?.path.href ?? "/path")}
-                    className={`text-sm text-accent underline-offset-2 hover:underline ${focusRing}`}
-                  >
-                    {current?.summary.phase?.phaseTitle ?? current?.path.title ?? "Learning paths"}
-                  </Link>
-                )}
-              </li>
-            </ul>
-          </section>
+            ))}
+          </ul>
+        </section>
+
+        <div className={styles.side}>
+          <Week view={view} />
+          <Recent view={view} />
         </div>
       </div>
     </div>
+  );
+}
+
+type View = {
+  now: Date;
+  last: ReturnType<typeof lastLesson>;
+  next: ReturnType<typeof continueLesson>;
+  project: ReturnType<typeof activeProject>;
+  startedAny: boolean;
+  activity: ActivityEvent[];
+  week: ReturnType<typeof weekActivity>;
+} | null;
+
+function Hero({ view, firstPath }: { view: View; firstPath: { slug: string; title: string } }) {
+  let label = "Continue learning";
+  let title: string;
+  let detail: string;
+  let action: { href: string; label: string };
+  if (view?.next) {
+    const { lesson, kind } = view.next;
+    if (kind === "next") label = "Up next";
+    title = lesson.title;
+    detail = `${lesson.phaseTitle}  •  Module ${lesson.moduleNumber}, lesson ${lesson.lessonNumber}`;
+    action = { href: lesson.href, label: kind === "resume" ? "Resume lesson" : "Start lesson" };
+  } else if (view?.last) {
+    label = "Path complete";
+    title = "You finished every lesson in this path";
+    detail = "Pick another path and keep going.";
+    action = { href: "/path", label: "Choose a path" };
+  } else {
+    label = "Start here";
+    title = "Pick a path and open your first lesson";
+    detail = "Your place is saved here as soon as you do.";
+    action = { href: "/path", label: "Choose a path" };
+  }
+
+  return (
+    <section className={`${styles.card} ${styles.hero}`} aria-labelledby="dash-continue">
+      <div className={styles.heroText}>
+        {view ? (
+          <>
+            <p className="text-xs font-semibold tracking-[0.09em] text-[#a9d2ff] uppercase">{label}</p>
+            <h2 id="dash-continue" className={`mt-1.5 text-white ${styles.heroTitle} ${title.length > 36 ? styles.heroTitleLong : ""}`} title={title}>
+              {title}
+            </h2>
+            <p className="mt-2 text-sm text-[#dbe8ff]">{detail}</p>
+            <Link
+              href={action.href}
+              className="mt-4 inline-flex h-11 items-center gap-2.5 rounded-xl bg-white px-5 text-[0.95rem] font-bold text-[#0a2f9c] outline-none hover:bg-[#dcebff] focus-visible:ring-4 focus-visible:ring-[#8cc0ff] motion-safe:transition-colors"
+            >
+              {action.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </>
+        ) : (
+          <>
+            <h2 id="dash-continue" className="sr-only">
+              Continue learning
+            </h2>
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="mt-3 h-9 w-full" />
+            <Skeleton className="mt-3 h-4 w-3/4" />
+            <Skeleton className="mt-5 h-11 w-40" />
+          </>
+        )}
+      </div>
+      <LynxScene theme={view?.last?.pathSlug ?? (view ? "welcome" : firstPath.slug)} className={`${styles.lynx} ${view ? "" : "invisible"}`} />
+    </section>
+  );
+}
+
+function Project({ view }: { view: View }) {
+  const project = view?.project;
+  return (
+    <section className={`${styles.card} ${styles.project}`} aria-labelledby="dash-project">
+      {view ? (
+        <>
+          <ProjectRoom pathSlug={project?.pathSlug ?? view.last?.pathSlug ?? "windows-administration"} />
+          <div className="relative flex h-full flex-col">
+            <p className={eyebrow}>{project ? "Active project" : "Projects"}</p>
+            <h2 id="dash-project" className="mt-1 line-clamp-2 text-lg leading-snug font-bold text-white" title={project?.title}>
+              {project ? project.title : view.startedAny ? "Pick your next project" : "No project started yet"}
+            </h2>
+            <p className="mt-0.5 truncate text-sm text-[#c5d3f2]">
+              {project ? `Module ${project.moduleNumber}  •  ${project.moduleTitle}` : "Practice on realistic IT tickets."}
+            </p>
+            <Link
+              href={project?.href ?? "/projects?available=1"}
+              className={`static mt-auto inline-flex items-center gap-1.5 self-start text-sm font-semibold text-[#8cc4ff] [text-shadow:0_1px_6px_#081028] hover:text-white ${styles.cover}`}
+            >
+              {project ? "Continue project" : "Browse projects"} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <h2 id="dash-project" className="sr-only">
+            Active project
+          </h2>
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="mt-3 h-6 w-3/4" />
+        </>
+      )}
+    </section>
+  );
+}
+
+function Week({ view }: { view: View }) {
+  const week = view?.week;
+  return (
+    <section className={styles.card} aria-labelledby="dash-week">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="dash-week" className="text-lg font-bold text-white">
+          This week
+        </h2>
+        {week ? (
+          <p className="flex items-center gap-2 text-sm text-[#c5d3f2]">
+            <FlameArt className={`h-5 w-4 ${week.count ? "" : "opacity-40 grayscale"}`} />
+            <span>
+              <strong className="text-white">{week.count}</strong> {week.count === 1 ? "day" : "days"} active
+            </span>
+          </p>
+        ) : (
+          <Skeleton className="h-5 w-24" />
+        )}
+      </div>
+      <ol className="mt-3 grid grid-cols-7 justify-items-center gap-1.5 text-white">
+        {DAYS.map((day, index) => {
+          const active = week?.active[index] ?? false;
+          return (
+            <li key={day} className="flex w-full justify-center" aria-current={week?.today === index ? "date" : undefined}>
+              <span className={`${styles.day} ${active ? styles.dayActive : ""} ${week?.today === index ? styles.dayToday : ""}`}>
+                <span aria-hidden="true">{day[0]}</span>
+                {active ? <Check className="-mb-1 h-3 w-3" strokeWidth={3.5} aria-hidden="true" /> : null}
+                <span className="sr-only">
+                  {day}
+                  {active ? ", active" : ""}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function Recent({ view }: { view: View }) {
+  return (
+    <section className={`${styles.card} ${styles.recent}`} aria-labelledby="dash-recent">
+      <h2 id="dash-recent" className="text-lg font-bold text-white">
+        Recent activity
+      </h2>
+      {!view ? (
+        <Skeleton className="mt-3 h-16 w-full" />
+      ) : view.activity.length === 0 ? (
+        <p className="mt-2 text-sm leading-6 text-[#c5d3f2]">Lessons you finish and projects you start show up here.</p>
+      ) : (
+        <ul className="mt-1.5">
+          {view.activity.map((event) => (
+            <li key={event.id} className="border-t border-[#223a78]">
+              <Link href={event.href} className={`flex items-center gap-3 rounded-lg px-1 py-1.5 hover:bg-[#13235a] ${focusRing}`}>
+                {event.kind === "project-started" ? <CubeArt className="h-8 w-8 shrink-0" /> : <DoneArt className="h-8 w-8 shrink-0" />}
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-white">{event.title}</span>
+                  <span className="block text-xs text-[#c5d3f2]">
+                    {ACTIVITY_LABEL[event.kind]} · {relativeTime(event.at, view.now.getTime())}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -1,18 +1,11 @@
 "use client";
 
-import { EVERYTHING_FREE } from "@/lib/access-rules";
 import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon } from "@/components/icons";
 import { AccountDropdown } from "@/components/layout/account-dropdown";
-import { isCurrent } from "@/components/layout/nav-state";
-
-const nav = [
-  { href: "/path", label: "Learning paths" },
-  { href: "/interview-academy", label: "Interview Academy" },
-  ...(EVERYTHING_FREE ? [] : [{ href: "/pricing", label: "Pricing" }]),
-] as const;
+import { isCurrent, learnerNav, publicNav } from "@/components/layout/nav-state";
 
 const signInClass =
   "inline-flex h-9 items-center justify-start rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent";
@@ -33,7 +26,6 @@ export function MobileMenu({
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDivElement>(null);
-  const dashboardCurrent = isCurrent(pathname, "/dashboard");
 
   useEffect(() => {
     if (!open) return;
@@ -98,7 +90,7 @@ export function MobileMenu({
           </button>
         </div>
         <nav aria-label="Mobile" className="flex flex-col gap-1 p-3">
-          {nav.map((item) => {
+          {(email ? learnerNav : publicNav).map((item) => {
             const current = isCurrent(pathname, item.href);
             return (
               <Link
@@ -111,30 +103,13 @@ export function MobileMenu({
                 }`}
               >
                 {item.label}
-                {"beta" in item ? (
-                  <span className="ml-1.5 rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] leading-none font-semibold tracking-wide text-accent uppercase">
-                    Beta
-                  </span>
-                ) : null}
               </Link>
             );
           })}
         </nav>
         <div className="mt-auto border-t border-line p-4">
           {email ? (
-            <div className="flex flex-col gap-2">
-              <Link
-                href="/dashboard"
-                aria-current={dashboardCurrent ? "page" : undefined}
-                onClick={() => onClose(false)}
-                className={`rounded-lg px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors ${
-                  dashboardCurrent ? "bg-selected font-semibold text-accent" : "text-foreground hover:bg-raised"
-                }`}
-              >
-                Dashboard
-              </Link>
-              <AccountDropdown email={email} placement="above" onNavigate={() => onClose(false)} />
-            </div>
+            <AccountDropdown email={email} placement="above" onNavigate={() => onClose(false)} />
           ) : (
             <div className="flex flex-col gap-2">
               <Link href="/login" onClick={() => onClose(false)} className={signInClass}>

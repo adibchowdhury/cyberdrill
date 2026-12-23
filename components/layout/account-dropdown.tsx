@@ -54,7 +54,7 @@ export function AccountDropdown({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((current) => !current)}
-        className="grid h-9 w-9 place-items-center rounded-full bg-selected text-sm font-semibold text-accent outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors"
+        className="grid h-9 w-9 place-items-center rounded-full bg-primary text-sm font-semibold text-on-accent outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:transition-colors"
       >
         <span className="sr-only">Account</span>
         {initial}

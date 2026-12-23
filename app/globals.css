@@ -265,6 +265,19 @@ html {
   animation-range: entry;
 }
 
+/* /dashboard (components/dashboard/) */
+.dash-chrome {
+  background:
+    radial-gradient(ellipse 50% 40% at 40% 100%, #0b2a9a80, transparent),
+    radial-gradient(ellipse 40% 50% at 100% 60%, #0a237a66, transparent),
+    #030818;
+}
+
+.dash-chrome > header {
+  border-bottom-color: #1d3472;
+  background-color: #040a1e;
+}
+
 .home-chrome > header {
   position: absolute;
   top: 0;

@@ -7,9 +7,8 @@ import { EVERYTHING_FREE } from "@/lib/access-rules";
 import { PasswordUpdatedNotice } from "@/components/home/password-updated-notice";
 import { getViewer, redirectToLogin } from "@/lib/access";
 import { getOwnSubscription, type AccountSubscription } from "@/lib/billing/subscription";
-import { pathHref } from "@/lib/path/data";
 import { learningPaths } from "@/lib/path/paths";
-import { publishedLessons } from "@/lib/progress/published";
+import { unpublishedLessonKeys } from "@/lib/progress/published";
 import { pageMeta } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,15 +41,10 @@ export default async function DashboardPage() {
         <PasswordUpdatedNotice />
       </Suspense>
       <DashboardView
-        email={email}
+        name={email?.split("@")[0]?.trim() || null}
         paths={learningPaths
           .filter((path) => path.status === "available")
-          .map((path) => ({
-            slug: path.slug,
-            title: path.title,
-            href: pathHref(path.slug),
-            lessons: publishedLessons(path.slug),
-          }))}
+          .map(({ slug, title, illustration }) => ({ slug, title, illustration, unpublished: unpublishedLessonKeys(slug) }))}
       />
       {viewer.signedIn && (!EVERYTHING_FREE || subscription) ? <PlanCard pro={viewer.pro} subscription={subscription} /> : null}
     </>
