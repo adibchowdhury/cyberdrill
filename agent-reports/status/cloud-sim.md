@@ -1,7 +1,6 @@
-# [cloud-sim] finished
-started: 2026-12-23T17:31:00Z
-updated: 2026-12-23T17:44:22Z
-task: lesson rewrite A-T72, A-T74, A-T76 (PRs #1897, #1898, #1900)
-finished: 2026-12-23T17:44:22Z
+# [cloud-sim] working
+started: 2026-12-23T19:33:04Z
+updated: 2026-12-23T19:33:04Z
+task: fact check A-T1 (all rewrites done or taken)
 
-- 2026-12-23T17:44:22Z Done: three modules rewritten, one pull request each, checks passing; documentation box left open (only the Arc onboarding facts and one template-spec page were opened)
+- 2026-12-23T19:33:04Z Lesson rewrite list complete; starting fact check of A-T1
