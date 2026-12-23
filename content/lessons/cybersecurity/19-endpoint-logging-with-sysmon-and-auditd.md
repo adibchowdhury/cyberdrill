@@ -101,7 +101,7 @@ In a domain, you set audit policy once with Group Policy, under Computer Configu
 
 ### The events to know
 
-A handful of event IDs tell most stories. A successful logon is **4624** and a failed one is **4625**. Logoff is **4634**, or **4647** when the user initiated it. **4672** records special privileges assigned to a new logon, which means an administrator-level logon. **4688** records that a new process was created. **4720** records a user account being created, and **4728** and **4732** record a member being added to a security-enabled global or local group. **4698** records a scheduled task being created. **1102** says the Security log was cleared, and **104** in the System log says another log was cleared.
+A handful of event IDs tell most stories. A successful logon is **4624** and a failed one is **4625**. Logoff is **4634**, or **4647** when the user initiated it. **4672** records sensitive privileges, such as debugging programs or backing up files, being assigned to a new logon. Administrator logons produce it, and so does every logon of the SYSTEM account, so many of these events are normal. **4688** records that a new process was created. **4720** records a user account being created, and **4728** and **4732** record a member being added to a security-enabled global or local group. **4698** records a scheduled task being created. **1102** says the Security log was cleared, and **104** in the System log says another log was cleared.
 
 The 4688 event has a catch. It records the program's name but shows the command line only if you also enable "Include command line in process creation events". Without it you can see that `powershell.exe` ran but not what it was told to do, which is the most useful part.
 
@@ -189,7 +189,7 @@ Return to Jamie's workstation. An email attachment is opened in Word from Outloo
 
 {{visual:office-spawn-chain}}
 
-This is why the **parent-child relationship** is among the best clues in endpoint data. Each process has a parent that started it. Word starting `powershell.exe` is suspicious because Word has no ordinary reason to do that, and so is a web server process starting `cmd.exe`. The Security log's event 4688 can show a parent if configured, but Sysmon records it consistently, together with the full command line and the user.
+This is why the **parent-child relationship** is among the best clues in endpoint data. Each process has a parent that started it. Word starting `powershell.exe` is suspicious because Word has no ordinary reason to do that, and so is a web server process starting `cmd.exe`. The Security log's event 4688 names the creating process on Windows 10 and later, and shows the command line only when you enable it, but Sysmon records the parent and the full command line in every process creation event.
 
 ### The events worth knowing
 
@@ -197,11 +197,11 @@ Each Sysmon event type has a number. **Event 1** is a process being created, wit
 
 ### Reading one process event
 
-Open a single event 1 and read it field by field. `UtcTime` says when it happened. `Image` is the full path of the program that started, and `CommandLine` is how it was called. `User` is the account it ran as. `ParentImage` and `ParentCommandLine` say what started it, which is where the Word-to-PowerShell chain shows up. `Hashes` holds fingerprints of the program file, usually including SHA-256. `ProcessGuid` is a unique identifier for that process instance; it is how you connect an event 1 to the network connection (event 3) or file creation (event 11) that the same process made later, because process ID numbers get reused and GUIDs do not. Following one GUID across events is how you rebuild what a single program did.
+Open a single event 1 and read it field by field. `UtcTime` says when it happened. `Image` is the full path of the program that started, and `CommandLine` is how it was called. `User` is the account it ran as. `ParentImage` and `ParentCommandLine` say what started it, which is where the Word-to-PowerShell chain shows up. `Hashes` holds fingerprints of the program file. Which algorithms appear depends on the configuration: Sysmon's own default is SHA1, and the `HashAlgorithms` entry can add MD5, SHA256 or IMPHASH, or `*` for all. `ProcessGuid` is a unique identifier for that process instance; it is how you connect an event 1 to the network connection (event 3) or file creation (event 11) that the same process made later, because process ID numbers get reused and GUIDs do not. Following one GUID across events is how you rebuild what a single program did.
 
 ### What Sysmon is not
 
-Sysmon is a logging tool, not a protection tool. Newer versions can block some things (version 14 added blocking of executable file creation and file shredding), but it is no substitute for endpoint protection software. An attacker with administrator rights may try to stop it or alter its configuration. So alert when the Sysmon service stops, and restrict who can change the configuration. Think of Sysmon as the camera and endpoint protection as the lock: you want both, and the camera is what lets you see how someone got past the lock.
+Sysmon is a logging tool, not a protection tool. Newer versions can block some things (events 27 and 28 report blocked creation of executable files and blocked file shredding), but it is no substitute for endpoint protection software. An attacker with administrator rights may try to stop it or alter its configuration. So alert when the Sysmon service stops, and restrict who can change the configuration. Think of Sysmon as the camera and endpoint protection as the lock: you want both, and the camera is what lets you see how someone got past the lock.
 
 ### Include and exclude rules
 
@@ -231,7 +231,7 @@ Here is a tiny configuration fragment that logs network connections made by Powe
 </Sysmon>
 ```
 
-`NetworkConnect` is the event type (event 3). `onmatch="include"` means record only connections that match a rule, and the rule says the program's path ends with `powershell.exe`. The `schemaversion` must match your Sysmon version, so check the documentation for your release.
+`NetworkConnect` is the event type (event 3). `onmatch="include"` means record only connections that match a rule, and the rule says the program's path ends with `powershell.exe`. The `schemaversion` is the version of the configuration format, which is independent of the Sysmon program version; `sysmon64.exe -? config` prints the current one, so use that rather than copying the number shown here.
 
 Read recent process creation events (event 1):
 
@@ -462,7 +462,7 @@ After a few weeks, the central log platform is receiving Sysmon events from ever
 
 Sysmon filters work per event type. Inside each section, an `onmatch` setting says how the rules are used: `include` records only events that match a rule, and `exclude` records everything except events that match. You cannot assume that an event type with no rules behaves the same as another; which types log by default differs, and `sysmon -c` prints the effective configuration so you can see it.
 
-A rule has three parts. The **field** names what to look at, such as `Image` (the program's path), `ParentImage`, `CommandLine`, `TargetFilename` or `DestinationPort`. The **condition** says how to compare, for example `is`, `contains`, `begin with` or `end with`. The value is what to compare to. A condition that matches the whole value is tighter than `contains`, which matches anywhere. When one rule must match several fields together, wrap them in a **rule group** with `groupRelation="and"`; use `"or"` when any one is enough.
+A rule has three parts. The **field** names what to look at, such as `Image` (the program's path), `ParentImage`, `CommandLine`, `TargetFilename` or `DestinationPort`. The **condition** says how to compare, for example `is`, `contains`, `begin with` or `end with`. The value is what to compare to. A condition that matches the whole value is tighter than `contains`, which matches anywhere. When one rule must match several fields together, wrap the filter in a **rule group** (a `RuleGroup` element) with `groupRelation="and"`; use `"or"` when any one is enough. Without a rule group, rules on the same field combine as OR and rules on different fields as AND, and exclude rules override include rules.
 
 ### Start from something reviewed
 
@@ -512,12 +512,12 @@ Exclude one noisy and trusted program from file-create events, without touching 
 Keep one high-value rule that is never excluded: a process creation include for PowerShell launched by Word.
 
 ```xml
-<ProcessCreate onmatch="include">
-  <Rule groupRelation="and">
+<RuleGroup groupRelation="and">
+  <ProcessCreate onmatch="include">
     <ParentImage condition="end with">winword.exe</ParentImage>
     <Image condition="end with">powershell.exe</Image>
-  </Rule>
-</ProcessCreate>
+  </ProcessCreate>
+</RuleGroup>
 ```
 
 Apply the change to a test group and compare event volume before and after:
