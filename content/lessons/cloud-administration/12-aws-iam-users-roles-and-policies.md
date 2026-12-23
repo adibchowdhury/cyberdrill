@@ -10,9 +10,9 @@ Imagine you have just opened an AWS account for your company, Northwind. You typ
 
 Every AWS account is created with one identity called the **root user**. You sign in as root with the email address you used to open the account. Root has complete access to everything in the account, and ordinary IAM permissions cannot limit it. There is no policy you can attach to root that says "everything except deleting the database". That is exactly why you should not work as root. Any mistake or stolen password has unlimited effect.
 
-Use root only for the small number of tasks that genuinely require it, such as changing the account's name or email address, changing the support plan, or closing the account. AWS publishes the list. Everything else, including all day-to-day administration, is done by ordinary identities with limited permissions.
+Use root only for the small number of tasks that genuinely require it, such as changing the root email address or password of a standalone account, closing a standalone account, or restoring permissions when the only IAM administrator has locked themselves out. Other account settings, such as the account name and contact details, do not need root. AWS publishes the full list, and inside AWS Organizations the management account can do several of these tasks for member accounts. Everything else, including all day-to-day administration, is done by ordinary identities with limited permissions.
 
-Protect root properly. Give it a long unique password, turn on **multi-factor authentication (MFA)**, which asks for a second proof of identity such as a code from a phone app or a hardware key, and do not create access keys for it. Access keys are long-lived credentials that scripts use in place of a password, and a root access key left in a file is a disaster waiting to happen. Also use an email address that a team controls, such as a shared mailbox, instead of one person's address. If the person who opened the account leaves, you want the account recovery emails to stay with the company.
+Protect root properly. Give it a long unique password, turn on **multi-factor authentication (MFA)**, which asks for a second proof of identity such as a code from a phone app or a hardware key, and do not create access keys for it unless you have a task that needs them. Access keys are long-lived credentials that scripts use in place of a password, and a root access key left in a file is a disaster waiting to happen. Also use an email address that a team controls, such as a shared mailbox, instead of one person's address. If the person who opened the account leaves, you want the account recovery emails to stay with the company.
 
 ### IAM users and what they can do
 
@@ -67,7 +67,7 @@ aws iam list-access-keys --user-name ana.silva
 
 ### Key ideas
 
-- The root user has unlimited power that policies cannot restrict, so protect it with MFA, give it no access keys and use it rarely.
+- The root user has complete access in its account, and IAM policies inside that account cannot limit it (only an organization's service control policies can restrict a member account's root user), so protect it with MFA, give it no access keys and use it rarely.
 - An IAM user is a named identity in the account. It can do nothing until a policy allows it.
 - An ARN is the unique name of anything in AWS, and the 12-digit number in it is the account ID.
 - Groups hold permissions for many users and cannot be nested.
@@ -91,7 +91,7 @@ A **policy** is a JSON document that lists permissions. JSON is a way of writing
 
 `Effect` says whether the rule allows or denies: its value is either `Allow` or `Deny`. `Action` says which operations it covers. Actions are named after the service and the call, for example `s3:GetObject` to read a file from the S3 storage service, or `ec2:DescribeInstances` to list virtual machines. `Resource` says what the rule applies to, given as one or more ARNs, or `*` for everything. An optional `Condition` limits when the rule applies, such as only when the request comes from a certain address or only when the person signed in with MFA.
 
-The `Version` should always be `"2012-10-17"`. That is the date of the current policy language, not the date you wrote the policy, and leaving it out makes some newer features unavailable.
+The `Version` should always be `"2012-10-17"`. That is the date of the current policy language, not the date you wrote the policy, and leaving it out means features such as policy variables do not work.
 
 A wildcard `*` matches many things. `s3:Get*` means every action whose name starts with `s3:Get`. `"Action": "*"` with `"Resource": "*"` allows every action on every resource, which is full administrator access. Wildcards are convenient, and they are also how permissions grow far beyond what anyone intended.
 
@@ -243,7 +243,7 @@ aws sts get-caller-identity
 
 - A role is an identity with permissions and no credentials of its own. A trusted caller assumes it and gets temporary credentials.
 - The trust policy says who can assume the role. The permission policies say what it can do.
-- STS issues the credentials. They last one hour by default, up to the role's maximum of twelve, and then expire.
+- STS issues the credentials. They last one hour by default, up to the role's maximum session duration of twelve hours, and then expire. A role assumed from another role (role chaining) is limited to one hour.
 - Cross-account access works because one account trusts another, and the caller's own account must also allow the assume action.
 - Services use roles, through instance profiles on EC2, so no keys are stored.
 
@@ -273,7 +273,7 @@ Beyond the policies attached to an identity, several layers set a ceiling on wha
 
 A **permission boundary** is a policy you set on a user or role to define the most it can ever do. Suppose Ana's policy allows `s3:*`, but her boundary allows only `s3:Get*` and `s3:List*`. She can read and list, but not delete, because deletion is outside the boundary. The effective permissions are those allowed by both her policies and her boundary. Boundaries let you delegate safely: you can allow a team to create roles for their applications, on the condition that every role they create carries the boundary, so no role can exceed it.
 
-**Service control policies (SCPs)** work at a larger scale. They belong to AWS Organizations, the service that groups many accounts, and set the maximum permissions for whole accounts. They apply to every identity in a member account, including its root user. A **session policy** goes the other way, narrowing a single assumed-role session below what the role normally allows.
+**Service control policies (SCPs)** work at a larger scale. They belong to AWS Organizations, the service that groups many accounts, and set the maximum permissions for whole accounts. They apply to every identity in a member account, including its root user, but not to the organization's management account. A **session policy** goes the other way, narrowing a single assumed-role session below what the role normally allows.
 
 So within one account, a request is checked against identity policies, any resource-based policy, any permission boundary, any SCP and any session policy, and an explicit deny in any of them ends it. Same-account resource-based policies can also grant access on their own to a named user, which is why a bucket policy sometimes works when the user has no policy at all.
 
