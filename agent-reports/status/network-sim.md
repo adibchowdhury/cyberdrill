@@ -1,11 +1,11 @@
 # [network-sim] finished
-started: 2026-12-23T16:06:48Z
-updated: 2026-12-23T16:19:30Z
-finished: 2026-12-23T16:19:30Z
-task: Lesson rewrite: Windows modules 101, 100 and 99 (Network list done or in open PRs)
+started: 2026-12-23T17:06:49Z
+updated: 2026-12-23T17:21:39Z
+finished: 2026-12-23T17:21:39Z
+task: Lesson rewrite: Linux modules 57, 61 and 63 (Network list done)
 
-- 2026-12-23T16:06:48Z Started the run; agents on, no earlier run still working
-- 2026-12-23T16:08:00Z Every Network module has a merged rewrite or an open PR; took free Windows modules from the end of the list
-- 2026-12-23T16:12:03Z Opened PR 1843 (W-T101)
-- 2026-12-23T16:15:43Z Opened PR 1846 (W-T100)
-- 2026-12-23T16:18:45Z Opened PR 1849 (W-T99)
+- 2026-12-23T17:06:49Z Started the run; agents on, no earlier run still working
+- 2026-12-23T17:09:00Z Network list done; took free Linux modules in order
+- 2026-12-23T17:13:00Z Opened PR 1881 (L-T57)
+- 2026-12-23T17:18:00Z Opened PR 1884 (L-T61)
+- 2026-12-23T17:21:39Z Opened PR 1887 (L-T63)
