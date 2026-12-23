@@ -95,7 +95,7 @@ The `x` in the second field means "the password is not here, look in `/etc/shado
 
 A line in `/etc/shadow` has nine fields: the name, the password hash, the date of the last password change, the minimum and maximum password age, the warning period, the inactivity period, the account expiry date and a reserved field. Dates are counted in days since 1 January 1970, so `20810` means a particular day in 2026 rather than a calendar date. The `chage -l` command, which you will use in lesson 3, translates them into readable dates.
 
-The hash is a one-way scramble of the password. The system stores it instead of the password itself, and when you log in it scrambles what you typed and compares the results. The start of the hash names the algorithm: `$6$` means SHA-512, and `$y$` means yescrypt, the default on recent Debian and Ubuntu releases. If the field begins with `!` or `*`, no password can match, so password login is disabled. That is how locking works, and lesson 5 uses it.
+The hash is a one-way scramble of the password. The system stores it instead of the password itself, and when you log in it scrambles what you typed and compares the results. The start of the hash names the algorithm: `$6$` means SHA-512, and `$y$` means yescrypt, which recent Debian and Ubuntu releases use. If the field begins with `!` or `*`, no password can match, so password login is disabled. That is how locking works, and lesson 5 uses it.
 
 Only root can read `/etc/shadow` (on some systems, also the `shadow` group). If it were world-readable, any user could copy the hashes and crack them offline at leisure.
 
@@ -173,7 +173,7 @@ The most important difference is the home directory. On Red Hat family systems, 
 
 ### The options you will use
 
-A realistic command for Sam is `sudo useradd -m -s /bin/bash -c "Sam Lee" -G support sam`. Read it option by option. `-m` creates the home directory, `/home/sam`. `-s /bin/bash` sets the login shell, the program that starts when Sam logs in. `-c "Sam Lee"` stores a comment, normally the full name, which `ls` and other tools show. `-G support` makes Sam a member of the supplementary group `support`. The final word, `sam`, is the login name.
+A realistic command for Sam is `sudo useradd -m -s /bin/bash -c "Sam Lee" -G support sam`. Read it option by option. `-m` creates the home directory, `/home/sam`. `-s /bin/bash` sets the login shell, the program that starts when Sam logs in. `-c "Sam Lee"` stores a comment, normally the full name, which tools such as `getent passwd` display. `-G support` makes Sam a member of the supplementary group `support`. The final word, `sam`, is the login name.
 
 Other options include `-g` to set a different primary group, `-u` to choose a specific UID (useful for matching IDs across servers) and `-d` to set a home path other than the default.
 
@@ -193,7 +193,7 @@ The most dangerous option is `-G` on `usermod`, which replaces the whole list of
 
 ### adduser on Debian and Ubuntu
 
-Debian and Ubuntu also provide `adduser`, a friendlier command that asks questions, creates the home directory and sets the password in one go. It is good for typing by hand, but it is not available on Red Hat family systems and behaves differently from `useradd`. Use `useradd` in scripts and instructions you share, since it is the same everywhere. A runbook that says `adduser` will fail on a Red Hat server, and one that says bare `useradd` will leave Debian users without a home, so write the full command with `-m` in every procedure your team follows.
+Debian and Ubuntu also provide `adduser`, a friendlier command that asks questions, creates the home directory and sets the password in one go. It is good for typing by hand, but its questions and its defaults belong to the Debian packaging. On Red Hat family systems `adduser` is only another name for `useradd`, so the same command line gives you none of those questions and no password prompt. Use `useradd` in scripts and instructions you share, since it behaves the same everywhere. A runbook that says `adduser` will behave differently on a Red Hat server, and one that says bare `useradd` will leave Debian users without a home, so write the full command with `-m` in every procedure your team follows.
 
 ### In practice
 - Create a user with a home directory, a Bash shell, a full name and membership of the `support` group:
@@ -235,7 +235,7 @@ sudo chage -l sam
 - A new account has no usable password. Set one with `passwd` and make the user change it with `passwd -e` or `chage -d 0`.
 - New homes are filled from `/etc/skel`.
 - `usermod` changes an account: `-s` shell, `-c` comment, `-l` name, `-L` lock, `-U` unlock, `-e` expiry.
-- Do not change the name or UID of someone logged in. `useradd` suits scripts, while `adduser` is a Debian-family convenience.
+- Do not change the name or UID of someone logged in. `useradd` suits scripts, while `adduser` is a Debian-family convenience (on Red Hat family systems it is just another name for `useradd`).
 
 ### Key terms
 - **useradd**: the command that creates an account.
@@ -343,7 +343,7 @@ Locking does not log anyone out. If Sam is connected now, the session continues.
 
 ### Check state, then archive
 
-`sudo passwd -S sam` prints a one-line summary, where the second field tells you whether the password is usable (`P`), locked (`L`) or empty (`NP`). `sudo chage -l sam` shows the expiry. Use both to confirm that your changes took effect, rather than assuming.
+`sudo passwd -S sam` prints a one-line summary, where, in the version of `passwd` that Debian and Ubuntu ship, the second field tells you whether the password is usable (`P`), locked (`L`) or empty (`NP`). Other versions of `passwd` can print the summary differently, so check `man passwd` on your own system. `sudo chage -l sam` shows the expiry. Use both to confirm that your changes took effect, rather than assuming.
 
 Before deleting anything, decide what the company needs from the account. A manager may need the files, and many organisations must keep records for a set time. Archive the home directory first, for example with `sudo tar -czf /root/sam-home.tar.gz /home/sam`.
 
@@ -351,7 +351,7 @@ Before deleting anything, decide what the company needs from the account. A mana
 
 `sudo userdel sam` removes the account from the files but leaves the home directory in place. `sudo userdel -r sam` also removes the home directory and the mail spool. Deletion is permanent. Do it last, and according to your company's retention policy rather than the day the person leaves.
 
-After deleting, look for files that no longer have an owner: `sudo find / -xdev -nouser`. The `-xdev` option stays on one file system, so the search does not wander into mounted network drives, and `-nouser` finds files whose UID matches no account. To find files still owned by an account you plan to remove, use `find / -xdev -user sam`. Never give a new employee the old UID, because they would silently inherit every file the old account left behind. The system normally avoids this, since `useradd` picks the next unused number, but a script that sets `-u` by hand can reuse one by mistake. If files must stay, change their owner to a manager or a shared account, and record who received them.
+After deleting, look for files that no longer have an owner: `sudo find / -xdev -nouser`. The `-xdev` option stays on one file system, so the search does not wander into mounted network drives, and `-nouser` finds files whose UID matches no account. To find files still owned by an account you plan to remove, use `find / -xdev -user sam`. Never give a new employee the old UID, because they would silently inherit every file the old account left behind. `useradd` normally picks a number greater than every existing UID, but if you delete the account with the highest UID, the next new account can receive that same number. A script that sets `-u` by hand can reuse one just as easily. This is another reason to archive or reassign the old files before you delete the account. If files must stay, change their owner to a manager or a shared account, and record who received them.
 
 ### In practice
 - Lock a leaver completely: lock the password, expire the account and end their sessions:
