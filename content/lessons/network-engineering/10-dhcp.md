@@ -147,7 +147,7 @@ Here the exclusion is written first and applies to every pool, and the pool itse
 - Making a scope too small. Devices that cannot get a lease fall back to `169.254.x.x`.
 - Entering a reservation with the wrong MAC address. The device ignores it and takes an ordinary address.
 - Building a scope on a Windows server that is not authorized in Active Directory, then wondering why it never answers.
-- Choosing a lease length without thinking about the kind of network: weeks for guest Wi-Fi, minutes for a stable office.
+- Choosing a lease length without thinking about the kind of network: hours for guest Wi-Fi, days for a stable office.
 
 ### Key ideas
 
@@ -277,7 +277,7 @@ Resilience matters too, because a DHCP server that is down means no new devices 
 
 On Cisco equipment, a relay is configured with `ip helper-address` on the interface that faces the clients. The command takes the server's address. A detail worth knowing: by default, this command forwards not only DHCP but several other UDP broadcast services too, including TFTP (port 69), DNS (53), the time service (37), TACACS (49) and the NetBIOS name and datagram services (137 and 138). That is usually harmless, but if it surprises you, those extra protocols can be switched off with `no ip forward-protocol udp <port>`.
 
-Remember what the switches do before the router. When DHCP snooping is on (Lesson 5), a switch may add option 82 to requests as they pass. A router acting as a relay can treat a request that arrives with option 82 but no giaddr as suspicious, and drop it. This is a known cause of "the relay is configured and still nothing works"; it is solved by adjusting either the snooping option on the switch or the router's trust of relay information.
+Remember what the switches do before the router. When DHCP snooping is on (Lesson 5), a switch may add option 82 to requests as they pass. Cisco documents that a DHCP server which is not set up to handle option 82 may stop leasing addresses to those requests, and a router acting as a relay may also refuse a request that arrives with option 82 already present. Either is a known cause of "the relay is configured and still nothing works"; the fix is on the switch (the relay information option) or on the server or router that receives it.
 
 ### In practice
 
