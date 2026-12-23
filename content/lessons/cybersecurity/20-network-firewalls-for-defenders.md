@@ -4,19 +4,17 @@ A firewall is the most familiar network control, and one of the most misconfigur
 
 ## Lesson 1: How firewalls decide: packet filtering and state
 
-A firewall sits between networks, or on a single host, and decides for each packet or connection whether to allow or block it. The simplest firewalls look at one packet at a time. Modern ones remember connections.
+Every network has the same awkward problem: the computers you want to protect also have to talk to other computers. Staff must reach websites, customers must reach your web server, and none of that should give a stranger on the internet a way in. A firewall is the part of the network that makes the decision, packet by packet or connection by connection, about what may pass. By the end of this lesson you should be able to read a firewall rule, explain why modern firewalls keep a table of connections, and say what a firewall can and cannot see.
 
-### Key ideas
-- A **packet filter** checks each packet on its own against a list of rules. A rule normally matches on **source address, destination address, protocol (TCP, UDP, ICMP), source port and destination port**, and has an **action**: allow (accept) or deny (drop or reject).
-- A **stateless** filter has no memory. Return traffic must be allowed by its own rule, so you end up opening wide port ranges for replies, which is both awkward and risky.
-- A **stateful** firewall keeps a **state table** (also called a connection table) of connections it has seen. When an inside host starts a connection, the firewall records it and automatically allows the replies. Unsolicited packets that match no known connection are checked against the rules or dropped.
-- Stateful inspection tracks the TCP handshake and sequence. For connectionless protocols such as UDP and ICMP it infers a "connection" from addresses, ports and a timeout.
-- **Drop** discards a packet silently. **Reject** discards it and sends an error back. Drop gives an outsider less information; reject is friendlier to internal users because they fail fast.
-- Firewalls come in forms: a **network firewall** (an appliance or virtual device between zones), a **host-based firewall** (Windows Defender Firewall, `nftables`, `iptables`, `ufw`) and **cloud security groups**. Defence in depth uses more than one.
-- A firewall can only control traffic that passes through it. It cannot see traffic inside one flat network segment, and it cannot read encrypted content unless it is set up to decrypt it.
+Throughout this module we follow one small example. Brightwater Clinic has about forty staff. Their office network uses the addresses 192.0.2.0/24, their public web server is 198.51.100.10 and their mail server is 198.51.100.20. These addresses come from ranges that are reserved for use in documentation, so they are safe to print in examples. A stranger on the internet appears as 203.0.113.50.
 
-### In practice
-- Read a rule as "if all of these match, do this". A typical rule table looks like this (documentation addresses used):
+### What a packet filter looks at
+
+Data crosses a network in small units called **packets**. Each packet carries a header, which is like the writing on an envelope, and the header says where the packet came from, where it is going and what kind of conversation it belongs to. A basic firewall, called a **packet filter**, reads only that header and compares it with a list of rules. Five pieces of information are normally enough to describe a rule: the **source address**, the **destination address**, the **protocol** (TCP, UDP or ICMP, the family a packet belongs to), the **source port** and the **destination port**. A port is a number that tells the receiving computer which program a packet is for. Web servers listen on port 443 for secure web traffic, mail servers on port 25 for incoming mail, and the remote administration tool SSH on port 22.
+
+Each rule also has an **action**. **Allow** (some products say accept or permit) lets the packet through. **Deny** stops it. A deny can be done in two ways, and the difference matters. **Drop** discards the packet and says nothing, so the sender just waits and eventually gives up. **Reject** discards it and sends an error back, so the sender learns at once that the door is closed. Drop tells an outsider nothing about what is behind the firewall, so it is the usual choice towards the internet. Reject is kinder inside the company, where you would rather a mistyped address fail in a second than hang for a minute.
+
+Read a rule as a sentence: if every field matches this packet, take this action. Here is Brightwater's first rule table. The last line is the safety net, and Lesson 3 explains why it matters.
 
 ```text
 #  Source           Destination      Proto  Dst port  Action
@@ -25,29 +23,71 @@ A firewall sits between networks, or on a single host, and decides for each pack
 3  Any              Any              Any    Any       Deny
 ```
 
-- On a Linux host, `nftables` expresses a stateful rule like this. The `ct state` line is what makes it stateful:
+### The reply problem and the state table
+
+Rule 1 lets a staff computer send a packet to the web server on port 443. Now think about the web server's answer. The reply travels the other way, from 198.51.100.10 back to the staff computer, and it does not come from port 443 on the staff computer's side. The computer picked a temporary, high-numbered port for this conversation, say 51234, and the reply goes back to that port. A filter with no memory, called a **stateless** filter, sees the reply as a brand new packet from a server to a high port on an office computer. Rule 1 does not match, and rule 3 denies it. To make web browsing work, the administrator would have to add a rule allowing replies from anywhere on port 443 to any high port. That rule is both awkward and dangerous, because an attacker can aim packets at the same wide-open range.
+
+A **stateful** firewall solves this by remembering. When the staff computer's first packet goes out and a rule allows it, the firewall writes an entry in its **state table**, also called the connection table. The entry records both ends, the ports and the protocol. When a packet arrives, the firewall first asks whether it belongs to a conversation in the table. If it does, the packet is allowed with no further rule. If it does not, the packet is checked against the rules, and by default a packet that nobody asked for is dropped. The result is the behaviour you want: inside computers can start conversations and get answers, and outsiders cannot start conversations towards the inside.
+
+For TCP, the firewall watches the three-step handshake that opens a connection and the exchange that closes it, so it knows when a conversation has really begun and ended. UDP and ICMP have no handshake, so the firewall treats a first packet and a matching answer as a pretend connection, and forgets it after a timeout. The timeouts differ between products, which is one reason an unusual application can behave differently on different firewalls.
+
+### Where firewalls sit
+
+A **network firewall** is a device, or a virtual machine, placed between two parts of a network, for example between the office and the internet, or between the office and the server room. A **host-based firewall** runs on a single computer and protects only that computer. Examples are Windows Defender Firewall, `nftables` and `iptables` on Linux, and `ufw`, a simpler front end for them. Cloud platforms offer **security groups**, which are firewall rules attached to virtual machines. Each kind has a use. A network firewall protects many machines with one set of rules. A host firewall still protects a laptop on a café network, and it limits what an attacker can reach once inside, which is why defence in depth uses several layers.
+
+Every firewall has a boundary to what it can do. It controls only traffic that passes through it, so two computers in the same flat network talk to each other without it. It cannot read encrypted content, because the contents are scrambled, unless it is set up to decrypt it, which Lesson 2 covers. And it judges where a connection goes, not what the program does inside it: a connection to port 443 that carries stolen data looks just like a normal visit to a website.
+
+### In practice
+
+On a Linux host, `nftables` expresses a stateful policy as a small ruleset file. The `ct state` line is the state table at work, and the `policy drop` setting is a default deny, an idea Lesson 3 explains. The file lists SSH on port 22 so that you do not lock yourself out of a remote server:
+
+```text
+table inet filter {
+  chain input {
+    type filter hook input priority 0; policy drop;
+    ct state established,related accept
+    ct state invalid drop
+    iif lo accept
+    tcp dport 22 accept
+  }
+}
+```
+
+Check the file for mistakes before loading it, then load it and read back what is active:
 
 ```bash
-sudo nft add table inet filter
-sudo nft add chain inet filter input '{ type filter hook input priority 0; policy drop; }'
-sudo nft add rule inet filter input ct state established,related accept
-sudo nft add rule inet filter input tcp dport 22 accept
+sudo nft -c -f /etc/nftables.conf
+sudo nft -f /etc/nftables.conf
 sudo nft list ruleset
 ```
 
-- On Windows, list the host firewall profile settings with:
+`-c` only checks the syntax and changes nothing. `established,related` means replies and closely linked connections, `invalid` means packets that fit no known conversation, and `iif lo` allows the computer to talk to itself.
+
+On Windows, this shows whether the firewall is on for each network profile and what happens to traffic that no rule covers:
 
 ```powershell
 Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction, DefaultOutboundAction
 ```
 
+On a default Windows install, inbound traffic with no matching rule is blocked and outbound traffic with no matching rule is allowed. That second half surprises many people and is the subject of the mistakes below.
+
 ### Common mistakes
+
 - Thinking a firewall is only a perimeter device. Host firewalls and internal segmentation stop an attacker moving sideways.
 - Assuming "stateful" means "safe". It controls connections, not what the application does inside them.
 - Setting a drop policy on a remote server without first allowing your own management connection, which locks you out.
 - Forgetting that outbound rules exist. Controlling outbound traffic limits data theft and malware calling home.
 
+### Key ideas
+
+- A packet filter checks each packet's addresses, protocol and ports against rules, and each rule ends in allow or deny.
+- A stateless filter has no memory, so replies need their own wide rules. A stateful firewall records connections in a state table and allows replies automatically.
+- Drop is silent, reject sends an error back.
+- Firewalls come as network devices, host software and cloud security groups, and a layered defence uses more than one.
+- A firewall controls only what passes through it, and it cannot read encrypted content unless it decrypts it.
+
 ### Key terms
+
 - **Packet filter**: a firewall that decides packet by packet using addresses, protocol and ports.
 - **Stateful inspection**: tracking connections so that replies are allowed automatically.
 - **State table**: the firewall's record of active connections.
@@ -55,37 +95,66 @@ Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction, Defau
 
 ## Lesson 2: Next-generation firewalls and application control
 
-Ports no longer tell you what traffic really is. Many applications use port 443, and attackers hide inside allowed ports. Next-generation firewalls look further into the traffic.
+The first lesson described a firewall that judges traffic by address and port. That worked when each program had its own port, so port 25 meant mail and port 80 meant the web. Today nearly everything travels over web ports, because they are allowed almost everywhere. File sharing, video calls, remote-control tools and an attacker's stolen data can all arrive over port 443. A firewall that only reads the port cannot tell them apart. This lesson covers the next-generation firewall, the kind built to look further into traffic, what it can see, what it costs and where it still falls short.
 
-### Key ideas
-- A **next-generation firewall (NGFW)** adds features on top of stateful filtering. Names vary by vendor, but common ones are **application identification**, **user identification**, an **intrusion prevention system (IPS)**, URL and category filtering, malware scanning and **TLS inspection**.
-- **Application control** identifies the application from its behaviour and content rather than the port, so a rule can allow "web browsing" but block "file-sharing app" even if both use 443.
-- **User and group awareness** links a rule to an identity from the directory, such as Active Directory, instead of only an IP address. This keeps rules working when addresses change.
-- **IPS** compares traffic to known attack signatures and behaviours and can block it. It can produce **false positives** (blocking good traffic), so new signatures are often run in detect-only mode first.
-- **TLS inspection** (decryption) lets the firewall see inside encrypted traffic. It needs a trusted firewall certificate on client devices, uses processing power, raises privacy and legal questions, and is normally skipped for sensitive categories such as banking and health.
-- A **web application firewall (WAF)** is a different control: it protects a specific web application from attacks such as SQL injection and cross-site scripting. It understands HTTP, and sits in front of the web server.
-- An NGFW does not replace other controls. It will miss traffic it cannot decrypt, new threats with no signature and attacks that use stolen valid credentials.
+### Why ports stopped being enough
+
+Imagine Brightwater's rule that lets staff reach the internet on port 443. A receptionist uses it to open the patient booking site. A curious employee uses it to run a peer-to-peer file-sharing program, and a piece of malware uses it to send a stolen file to 203.0.113.50. For a port-based firewall all three are identical: TCP, destination port 443, allowed. The firewall did its job exactly as written, and the rule was still too weak. To make better decisions, the firewall has to understand what is inside the traffic.
+
+### What a next-generation firewall adds
+
+A **next-generation firewall (NGFW)** does everything a stateful firewall does and adds several kinds of awareness. The feature names differ between vendors, so look for the idea, not the label.
+
+**Application identification** recognises the application from the way it behaves and what it sends, not from the port. The firewall may notice, for example, the distinctive opening exchange of a particular file-sharing program. A rule can then say "allow web browsing, block peer-to-peer file sharing", and it holds even though both use port 443. **User and group awareness** ties the rule to a person's identity from the company directory, such as Active Directory, rather than to an IP address. If the Finance team's computers get new addresses, the rule keeps working, and the log shows a name, not just a number. **URL and category filtering** blocks or allows websites by type, such as gambling or known malware sites. **Malware scanning** inspects files as they cross the firewall.
+
+An **intrusion prevention system (IPS)** compares traffic with a database of known attack patterns, called signatures, and with unusual behaviour, and it can block a match. Module 21 covers IDS and IPS in depth. The point here is the risk: a signature can match harmless traffic by mistake, which is a **false positive**, and blocking it breaks something a user needed. For that reason an IPS profile is usually started in detect-only mode, where it records what it would have blocked, and switched to blocking once the matches have been checked.
+
+### Looking inside encrypted traffic
+
+Most web traffic is encrypted with TLS, so a firewall that wants to see applications, files or attack patterns inside it must decrypt it first. This is called **TLS inspection**. The firewall sits in the middle of the connection. It ends the browser's encrypted connection, reads the content, starts a second encrypted connection to the real website and passes the content along. To make the browser accept this, the firewall presents certificates signed by the firewall's own certificate authority, and the company has to install that authority as trusted on every managed device. Otherwise users see certificate warnings for every site.
+
+Decryption has real costs. It uses a lot of processing power, so a firewall can slow down or need to be bigger. It exposes private information, because the firewall can now read what staff do online, which raises privacy and legal questions that need a clear policy and a notice to staff. For those reasons, inspection is normally skipped for sensitive categories such as online banking and health sites, and some applications refuse to work through it. Traffic that is not decrypted still gets judged on the weaker information that stays visible, such as the destination name.
+
+### A different tool: the web application firewall
+
+A **web application firewall (WAF)** is easy to confuse with an NGFW and does a different job. It sits in front of one web application and understands HTTP, the language of the web, in detail. It looks for attacks aimed at the application itself, such as SQL injection, which tricks a database into running an attacker's commands, and cross-site scripting, which gets a user's browser to run an attacker's script. Brightwater's public booking site would sit behind a WAF, in addition to the network firewall. A WAF can buy time while a flaw in the code is fixed, but it does not replace fixing the code.
+
+### What an NGFW still misses
+
+Do not treat an NGFW as a complete answer, because every one of its checks has a gap. It cannot see inside traffic it does not decrypt. It misses new attacks that have no signature yet. And it cannot detect an attacker who signs in with a stolen, valid password and then behaves like a normal user. It is one layer of several. At Brightwater, that means the NGFW sits alongside the endpoint protection on each computer, the email filtering from Module 18 and the logging described in Lesson 5. If the NGFW misses something, another layer has a chance to catch it, and if one layer is switched off by mistake, the others still work.
 
 ### In practice
-- Write application-aware rules in plain words first, then in the vendor's tool:
+
+Write application-aware rules in plain words first, then translate them into the vendor's tool. The plain-language version is what you show an owner or an auditor:
 
 ```text
-Allow  Group: Finance  ->  App: Banking portal  ->  Category: Financial  (inspect: off)
-Allow  Group: All staff ->  App: Web browsing    ->  Category: Business  (inspect: on)
-Block  Any             ->  App: Peer-to-peer file sharing
+Allow  Group: Finance    ->  App: Banking portal    ->  Category: Financial  (decrypt: off)
+Allow  Group: All staff  ->  App: Web browsing      ->  Category: Business   (decrypt: on)
+Block  Any               ->  App: Peer-to-peer file sharing
 ```
 
-- Start new IPS profiles in **detect** mode, review what would be blocked for a week or two, then enable **block** for high-confidence signatures.
-- Keep signature, application and URL databases updated. An out-of-date NGFW behaves like an ordinary packet filter.
-- Place a WAF in front of public web apps, as well as a network firewall.
+Notice that the first rule turns decryption off for banking, which follows the privacy point above.
+
+When you introduce an IPS profile, run it in detect mode for a week or two. Read what it would have blocked and ask whether each match was a real problem. Then turn on blocking for the signatures you trust, and leave the doubtful ones in detect mode. Keep the signature, application and URL databases updated, because an NGFW with old definitions slowly turns back into an ordinary packet filter.
 
 ### Common mistakes
+
 - Turning on every feature at once and then disabling them all when users complain.
 - Enabling TLS inspection without telling staff, or inspecting traffic that should be private.
 - Trusting "application" labels blindly: attackers can disguise traffic, and unknown applications still need a decision.
 - Treating a WAF as a reason not to fix vulnerable code.
 
+### Key ideas
+
+- Ports no longer tell you what traffic is, because many applications share port 443.
+- An NGFW adds application, user, URL and malware awareness and an IPS to stateful filtering.
+- IPS signatures can cause false positives, so start in detect mode.
+- TLS inspection lets the firewall see inside encrypted traffic, at the cost of processing power, privacy questions and a trusted firewall certificate on every device.
+- A WAF protects one web application from attacks such as SQL injection. It does not replace a network firewall or a code fix.
+- An NGFW cannot see what it does not decrypt, does not know new threats and cannot spot misuse of valid credentials.
+
 ### Key terms
+
 - **NGFW**: a firewall that adds application, user and threat awareness to stateful filtering.
 - **IPS**: intrusion prevention system; detects and blocks known attack patterns.
 - **TLS inspection**: decrypting and re-encrypting traffic so it can be scanned.
@@ -93,20 +162,13 @@ Block  Any             ->  App: Peer-to-peer file sharing
 
 ## Lesson 3: Rule ordering, default deny and least access
 
-Firewall rules are processed in order, and the first match wins. A good rule base is built on a deny-by-default stance and gives every system only the access it needs.
+A firewall is only as good as its rules, and rules go wrong in a few predictable ways. The same three ideas prevent most of the damage: rules are read in order, everything not clearly allowed should be blocked, and every system should get only the access it needs. This lesson shows how a firewall reads its rules, why a single careless rule can cancel all the others, and how to build a rule base that you can still explain a year later.
 
-### Key ideas
-- Rules are checked **top to bottom** and the **first matching rule** decides. Later rules are never reached for that packet.
-- **Default deny** (implicit deny) means anything not explicitly allowed is blocked. It is the safe base for inbound traffic and a good target for outbound traffic too. Many firewalls include an implicit deny at the end; adding an explicit final deny rule with logging makes it visible.
-- **Least access** (least privilege for networks): allow only the needed source, destination, protocol and port. Prefer specific addresses and named groups over whole networks.
-- **Risky rules** to look for: **any-any** (any source to any destination), **any** as source on an inbound rule, wide port ranges, allowing all ports for a server, and rules for management protocols (RDP 3389, SSH 22, SMB 445, Telnet 23) open to the internet.
-- **Shadowed rules** are never hit because an earlier, broader rule already matches. **Redundant** rules duplicate another. **Overlapping** rules make behaviour hard to predict.
-- A sensible order: specific **deny** rules for known-bad traffic and anti-spoofing at the top, then specific **allow** rules, grouped by zone or application, then the **final deny and log** rule.
-- Every rule should have an **owner**, a **business reason**, a **ticket reference** and often an **expiry date** in its comment or description.
-- Segment first, then write rules between zones (for example user LAN, servers, DMZ, guest, management) so each rule set is smaller and easier to explain.
+### First match wins
 
-### In practice
-- Compare these two rule sets. In the first, rule 1 hides everything below it:
+A firewall reads its rules from the top down and stops at the first rule that matches the packet. Everything below that rule is ignored for that packet. This is the most important fact about rule bases, because it means order is part of the meaning. The same two rules in a different order can allow what you meant to block.
+
+Look at two versions of the rules that guard Brightwater's web server, where Remote Desktop (port 3389) must be reachable only from the administrator's computer at 192.0.2.50. In the first version, an engineer added a temporary test rule at the top and never removed it.
 
 ```text
 Bad order
@@ -119,8 +181,31 @@ Better order
 3  Any            -> Any              Any    Deny    log
 ```
 
-- Anti-spoofing: block inbound packets from the internet whose source address is a private address (RFC 1918) or your own internal range, because they cannot be legitimate.
-- Windows example of a narrow inbound rule that allows one service from one management subnet:
+In the bad version, every packet matches rule 1, so rule 2 is never reached and the web server's Remote Desktop is open to the world. Rule 2 is **shadowed**: an earlier, broader rule covers it so that it can never match. A **redundant** rule duplicates another, and **overlapping** rules partly cover the same traffic, which makes the result hard to predict. In the better version, the specific allow comes first, then a deny for everyone else, then a final catch-all.
+
+### Default deny
+
+The last line of the better version is the **default deny**, also called implicit deny: anything that is not explicitly allowed is blocked. It is the safe starting point because it reverses the question you have to answer. Without it you must think of every dangerous thing and block it, and you will miss one. With it, you list what is needed, and everything you forgot stays closed. Many firewalls have an invisible deny at the end of the rule list, and it is still worth writing it as an explicit rule with logging turned on, so that blocked traffic shows up in the logs and the intent is visible to the next person.
+
+Default deny is the right base for inbound traffic. It is also a good target for outbound traffic, although it takes more work. A server that should never start connections to the internet can be allowed to reach only its update server, and then malware on that server cannot call home. Outbound default deny is usually introduced one zone at a time.
+
+### Least access
+
+**Least access** is the network version of least privilege: each rule allows only the source, destination, protocol and port that the job needs. A rule for the mail server should say TCP port 25 to 198.51.100.20, not every port to the whole 198.51.100.0/24 range. Prefer one named host or a named group over a subnet, and a subnet over "any".
+
+Some rules are risky enough to look for on sight. An **any-any** rule has "any" as both source and destination. "Any" as the source of an inbound rule opens a service to the whole internet. Wide port ranges and "all ports" to a server expose services nobody knew were running. Management protocols such as RDP (3389), SSH (22), SMB file sharing (445) and Telnet (23) open to the internet are among the most attacked services there are, and they should be reachable only from a small trusted source, such as an administrator's computer or a VPN.
+
+### Building a readable rule base
+
+A sensible order, from top to bottom, is: first the specific deny rules for known-bad traffic and the anti-spoofing rules, then the specific allow rules grouped by zone or application, and finally the deny-and-log rule. **Anti-spoofing** means blocking packets that claim an impossible source. A packet arriving from the internet whose source is a private address from RFC 1918, such as 10.1.2.3, or whose source is your own internal range, cannot be genuine, because the internet does not route private addresses and nobody outside is on your inside.
+
+Writing rules is easier after **segmentation**, which means dividing the network into zones such as the office computers, the servers, a DMZ (the exposed zone that holds public servers), guest Wi-Fi and the management network. Rules between a few well-defined zones are shorter and easier to explain than one rulebook for a flat network. Module 22 covers segmentation in detail.
+
+Finally, every rule needs a label that answers four questions: who owns it, why it exists, which ticket approved it and when it should expire. In the good example above, the comment on rule 1 does this. A rule with no label becomes a rule nobody dares to delete.
+
+### In practice
+
+Here is a narrow Windows rule that allows Remote Desktop to one server, but only from the management subnet. Each option does one thing: the direction, the protocol and port, who may connect, and the action.
 
 ```powershell
 New-NetFirewallRule -DisplayName "Allow RDP from admin subnet" `
@@ -128,15 +213,32 @@ New-NetFirewallRule -DisplayName "Allow RDP from admin subnet" `
   -RemoteAddress 192.0.2.0/24 -Action Allow
 ```
 
-- Always test a new default-deny policy in a lab or maintenance window and keep console access, so a mistake does not lock you out.
+To confirm what the rule really contains, read it back and check its address filter:
+
+```powershell
+Get-NetFirewallRule -DisplayName "Allow RDP from admin subnet" | Get-NetFirewallAddressFilter
+```
+
+Before you switch a firewall to default deny, try it in a lab or in a maintenance window, and keep a way in that does not depend on the firewall, such as the server's console. Otherwise one missing allow rule can lock you out of the device you need to fix it.
 
 ### Common mistakes
+
 - Adding a broad "temporary" allow rule and never removing it.
 - Putting an allow rule above a deny rule that was meant to apply first.
 - Allowing a whole subnet when only one host needs access.
 - Leaving rules with no comment, so nobody dares to remove them.
 
+### Key ideas
+
+- The first matching rule decides, so rule order is part of what a rule base means.
+- Default deny blocks everything not explicitly allowed, and an explicit final deny rule with logging makes it visible.
+- Least access allows only the needed source, destination, protocol and port.
+- Look for any-any rules, internet-facing management ports, wide port ranges and shadowed or redundant rules.
+- Put specific denies and anti-spoofing first, specific allows next and the catch-all deny last.
+- Give every rule an owner, a reason, a ticket and, ideally, an expiry date.
+
 ### Key terms
+
 - **First match**: the rule that decides is the first one that matches the packet.
 - **Default deny**: block everything that is not explicitly allowed.
 - **Any-any rule**: a rule with "any" as source and destination, usually far too broad.
@@ -144,20 +246,29 @@ New-NetFirewallRule -DisplayName "Allow RDP from admin subnet" `
 
 ## Lesson 4: Reviewing and cleaning up a rule base
 
-Rule bases grow for years. A regular review removes risk and makes the firewall easier to run. Because a wrong change can cause an outage, the work must be careful and reversible.
+A rule base is never finished. A project needs access, so a rule is added. The project ends and the rule stays. Staff leave, servers are retired, a supplier contract ends, and the rules that served them remain, often with a comment that says only "test". After a few years the firewall holds hundreds of rules, and no one can say which are safe to remove. This lesson teaches how to review a rule base with evidence, sort rules into groups, and change them without causing an outage.
 
-### Key ideas
-- Review on a **schedule** (many frameworks expect at least yearly, and many teams do it every quarter) and after major changes, mergers or incidents. Standards such as PCI DSS require periodic rule review.
-- Start with **evidence**: export the rule base, the **hit counts** (how often each rule matched) and the logs. A rule with zero hits over a long period, such as 6 to 12 months, is a candidate for removal, but check for seasonal or disaster-recovery use first.
-- Classify each rule: **needed**, **too broad** (tighten it), **unused** (disable then remove), **duplicate or shadowed** (merge or remove), **no owner** (find one) or **dangerous** (fix first).
-- Check the high-risk items first: any-any rules, internet-facing management ports, old servers that no longer exist, rules for third parties whose contract ended, and rules with no logging.
-- **Disable before delete.** Disable a candidate rule, watch for complaints and logs for an agreed period, and only then remove it. Keep the configuration backup so the change can be rolled back.
-- Follow **change management**: a written plan, risk assessment, approval, a maintenance window, testing steps, a **rollback plan** and communication to affected teams.
-- Document the result: the final policy, what was removed and why, and who owns each remaining rule.
-- Automation helps: many vendors offer rule analysis reports, and configuration-as-code with version control provides a history of every change.
+### Why old rules are a risk
 
-### In practice
-- A simple review record for one finding:
+An unneeded rule is an opening that nobody is watching. If the server it pointed at has been replaced, the address may now belong to a different system. If the supplier is no longer under contract, their access still works. Beyond the direct risk, a bloated rule base is hard to understand, so mistakes hide in it, and audits take longer. Security standards expect a regular review: version 4.0 of the PCI DSS card payment standard, for instance, asks for the configuration of network security controls to be reviewed at least every six months. Many teams do it every quarter, and also after a merger, a major change or an incident.
+
+### Start with evidence
+
+Do not decide by reading rules and guessing. Export three things: the rule base itself, the **hit count** for each rule (how often it has matched traffic), and the logs. A rule with zero hits over a long period, such as six to twelve months, is a candidate for removal. It is only a candidate. Before you trust a zero, check when the counters were last reset, because a counter that was cleared last week proves nothing. Also ask whether the rule serves something rare, such as year-end processing, a yearly audit or a disaster recovery site that is meant to be quiet until the day it is needed.
+
+Then sort every rule into one of a few groups: **needed** and correct, **too broad** (tighten it), **unused** (disable, then remove), **duplicate or shadowed** (merge or remove), **no owner** (find one, and if none can be found, treat it as unused) and **dangerous** (fix first). Start with the high-risk items: any-any rules, management ports open to the internet, rules for servers that no longer exist, rules for suppliers whose contract has ended, and rules that have no logging.
+
+### Changing the firewall safely
+
+A firewall change can take down a service for the whole company, so the cleanup follows ordinary **change management**: a written plan, an assessment of the risk, approval, a maintenance window, test steps, and a **rollback plan**, which is the exact steps to return to the previous working state. The most important safety rule is to **disable before you delete**. A disabled rule is out of action but still in the configuration, so if something breaks, you re-enable it in seconds. Watch the logs and the help desk for an agreed period, and delete only when no one has complained. Keep a backup of the configuration from before the change so that a full rollback is possible.
+
+Work in small batches. If you disable fifty rules at once and a service fails, you do not know which rule it was. Disable a handful, test, wait and repeat. After each batch, test the services the business depends on: the web server, email, VPN, DNS, backups and monitoring.
+
+Record what you did. The final record should state the policy, what was removed and why, and who owns each rule that remains. Many firewalls produce an analysis report that finds shadowed and unused rules, and keeping the configuration in a version-control system gives you a history of every change for free.
+
+### A worked example
+
+At Brightwater, the review finds this rule near the top of the list. It is the kind of finding a review exists to catch.
 
 ```text
 Rule 214: Any -> 198.51.100.30, TCP 1-65535, Allow
@@ -168,17 +279,29 @@ Rollback: Re-enable rule 214 from backup config dated 2026-12-16.
 Window: Saturday 02:00 to 04:00, change CHG-4019.
 ```
 
-- Export hit counts in a spreadsheet, sort by zero hits and by "Any", and work down the list.
-- Before removing anything, ask the owner of the server or application. Use logs to prove nobody uses the rule.
-- Retest key services after each change: web, email, VPN, DNS, backups and monitoring.
+The hit count tells you the rule is heavily used, so you cannot simply delete it. The logs tell you what the use is: mostly traffic to ports 445 and 3389 from the internet, which looks like attackers probing for file sharing and Remote Desktop. So the correct fix is to replace the rule with two narrow ones. The owner of the server confirms that the website needs only port 443 and that the administrator connects from 192.0.2.50.
+
+### In practice
+
+Export the hit counts to a spreadsheet and sort twice: once by zero hits, and once by rules that contain "Any". Work down both lists. Before you remove a rule, ask the owner of the server or application, and use the logs to show that nobody uses it. After each change, run a short test of key services and note the result in the change ticket.
 
 ### Common mistakes
+
 - Deleting dozens of rules in one change. Make small batches, so a failure is easy to trace.
 - Trusting zero hits without checking when the counters were last reset or whether the rule serves a rare event, such as year-end processing or disaster recovery.
 - Having no rollback plan or no saved copy of the old configuration.
 - Cleaning up once and never reviewing again.
 
+### Key ideas
+
+- Old rules are unwatched openings, and large rule bases hide mistakes.
+- Review on a schedule and after major changes, using the rule export, hit counts and logs as evidence.
+- Sort rules into needed, too broad, unused, duplicate or shadowed, no owner and dangerous, and take the dangerous ones first.
+- Disable before you delete, work in small batches and keep a backup and a rollback plan.
+- Test the key services after each change and document the result.
+
 ### Key terms
+
 - **Hit count**: the number of times a rule has matched traffic.
 - **Rule review**: a periodic check that each rule is needed, correct and owned.
 - **Change management**: the process of planning, approving, testing and recording a change.
@@ -186,42 +309,77 @@ Window: Saturday 02:00 to 04:00, change CHG-4019.
 
 ## Lesson 5: Logging and monitoring firewall activity
 
-A firewall that logs nothing is a blind spot. Its logs show who tried to reach what, which attacks were blocked and which rules are in use. They are one of the richest sources for a security operations team.
+A firewall sees every connection that crosses it, which makes it one of the best witnesses a security team has. When something goes wrong, the first questions are who connected to what, when, and whether the firewall allowed it. If the firewall did not keep a record, those questions have no answer. This lesson explains what a log entry contains, what to log and where to send it, which patterns suggest an attack, and how to watch the firewall itself.
 
-### Key ideas
-- A **log entry** usually records time, source and destination address and port, protocol, the rule that matched, the action (allow, deny), bytes and sometimes the user or application.
-- Log **denied** traffic, especially hits on the final deny rule, and log **allowed** traffic on sensitive paths, such as inbound to servers and outbound from servers. Logging everything can overload the device and storage, so choose deliberately.
-- Send logs to a central place such as a **syslog** server or a **SIEM**. A firewall that is compromised can lose its own local logs, and central storage supports correlation with other sources.
-- Keep clocks accurate with **NTP**, so firewall events line up with endpoint and server logs.
-- Patterns worth alerting on: many denied connections from one source to many ports (a **port scan**) or many hosts (a **sweep**); repeated blocked connections to RDP or SSH; **outbound** traffic from a server to unusual countries or to ports it never normally uses; large data transfers at odd hours; regular, evenly spaced connections that may be **beaconing** to an attacker's server; and changes to the rules themselves.
-- Monitor the firewall's **own health and administration**: failed logins, configuration changes, high CPU or full state tables. Restrict management access to a dedicated network and require MFA.
-- Retention should meet policy and regulation: long enough to investigate an incident found weeks later.
+### What a log entry tells you
+
+Each log entry is a short record of one connection or packet. A typical entry holds the time, the source and destination addresses and ports, the protocol, the rule that matched, the action taken (allow or deny) and how many bytes moved. A next-generation firewall often adds the user and the application. Together these answer the investigator's basic questions. Here is one deny entry from Brightwater's firewall, written in a simplified form:
+
+```text
+2026-12-21 03:12:07  DENY  TCP  203.0.113.50:44211 -> 198.51.100.10:3389  rule=Final-deny  bytes=0
+```
+
+Read it from left to right. At 03:12 a computer at 203.0.113.50 tried to open a Remote Desktop connection to the web server. No rule allowed it, so the final deny rule stopped it. One entry like this means little, because the internet constantly probes every public address. Many such entries, in a pattern, are the thing to look for.
+
+### What to log, and where to send it
+
+Logging everything is tempting but costly: the device slows down, storage fills and the important entries drown in noise. Choose on purpose. Log **denied** traffic, especially hits on the final deny rule, because it shows what outsiders and insiders are trying that you did not allow. Log **allowed** traffic on sensitive paths, such as inbound connections to servers and outbound connections from servers. A server that suddenly connects to an unfamiliar address on the internet deserves attention.
+
+Do not leave the logs only on the firewall. An attacker who gains control of a device can wipe its local logs, and a full disk can silently stop logging. Send a copy to a central place in real time, usually by **syslog**, a standard way for devices to send log messages over the network, into a **SIEM**, a system that collects logs from many sources, correlates them and raises alerts. Central storage also lets you line up firewall events with logs from servers, the VPN and endpoints. That only works if the clocks agree, so every device should keep time with **NTP**, the standard network time protocol. Retention should be long enough for an investigation: incidents are often discovered weeks after they began, so a log that is kept for three days is of little use.
+
+### Reading a pattern: a short walk-through
+
+Suppose Brightwater's SIEM raises an alert at 03:30: 3,000 denied connections from 203.0.113.50 in ten minutes, all to port 3389, each on a different public address in the clinic's range. Three simple questions give a quick answer: where did it come from, what was it aimed at, and did it get through? The source is external. The destinations include servers that do not run Remote Desktop at all. Every attempt was blocked at the final deny rule, so nothing got through. This is a sweep from a stranger on the internet, and the right response is to note it, check that no attempt on the one address that does accept Remote Desktop succeeded, and consider blocking the source. If the same pattern showed up from an address that was **allowed** and was then followed by a successful sign-in, it would be a serious incident instead.
+
+### Patterns worth alerting on
+
+Alert on patterns, not on single packets, because a lone blocked packet is normal. Three of the patterns concern traffic coming in. Many denied connections from one source to many ports on one host is a **port scan**, where an intruder looks for open services. Many denied connections from one source to one port on many hosts is a **sweep**, which looks for any machine offering a single service, such as Remote Desktop. Repeated blocked or failed attempts on RDP or SSH from one address look like password guessing, and are worth a closer look if one of them ever succeeds.
+
+Three more concern traffic going out. A server that connects to an unusual country, or on a port it never normally uses, may be under someone else's control. Large transfers at odd hours can be data being taken out. And regular, evenly spaced connections to the same address, say one small connection every sixty seconds all night, may be **beaconing**: a compromised computer checking in with its controller to ask for orders. The last pattern is not about traffic at all. Any change to the firewall's own rules should raise an alert, because an attacker who gets in may open a door for later.
+
+Many compromises are first seen not as a blocked attack but as strange outbound traffic, so ignoring outbound logs is a costly habit. The firewall logs are also useful after the alert: if a computer is found infected, you can search for every connection it made before it was caught, to see what it reached and how much data left.
+
+### Watching the firewall itself
+
+The firewall is a high-value target, because whoever controls it controls the network's doors. Monitor its own health and administration: failed and successful administrator logins, configuration changes, high CPU, and a state table that is nearly full, which can mean an attack or a misconfiguration. Restrict management access to a dedicated management network and require multi-factor authentication for administrators. Send the firewall's administration events to the same central place as its traffic logs, so that a change made at 02:00 by an account that is normally idle is noticed by someone who is not the person who made it.
 
 ### In practice
-- A host-based example on Linux: with a default-drop policy, log a limited number of inbound packets that reach the end of the chain, then read them in the journal. The `limit` keeps the log from flooding; packets over the limit are still dropped by the policy:
+
+On a Linux host with a default-drop policy, you can log the packets that reach the end of the chain. The `limit` keeps the log from flooding, and packets above the limit are still dropped by the policy. Then you read the entries from the kernel log:
 
 ```bash
 sudo nft add rule inet filter input limit rate 5/minute log prefix "nft-drop: " counter
 sudo journalctl -k --since "1 hour ago" | grep nft-drop
 ```
 
-- Windows Defender Firewall can log dropped packets. Enable it and read the file:
+The `prefix` text makes the entries easy to search for.
+
+Windows Defender Firewall can log dropped packets to a file. Turn it on for all three profiles, then read the end of the file. The log shows the date, time, action (DROP or ALLOW), protocol, source and destination addresses and ports, and more:
 
 ```powershell
 Set-NetFirewallProfile -Profile Domain,Private,Public -LogBlocked True -LogFileName "%systemroot%\system32\LogFiles\Firewall\pfirewall.log"
 Get-Content "$env:SystemRoot\System32\LogFiles\Firewall\pfirewall.log" -Tail 20
 ```
 
-- A quick triage question set for an alert: Is the source internal or external? Is the destination a server that should receive this? Was the traffic allowed or blocked? Has the same source appeared in other logs, such as the VPN, web server or EDR?
-- Review the **top blocked sources and ports** weekly, and the rules with no hits monthly, to feed the next rule review.
+When an alert arrives, a quick set of questions gets you a first answer. Is the source internal or external? Is the destination a server that should receive this? Was the traffic allowed or blocked? Has the same source appeared in other logs, such as the VPN, a web server or the endpoint protection? Finally, feed what you learn back in. Review the top blocked sources and ports every week, and the rules with no hits every month, and use both lists in the next rule review from Lesson 4.
 
 ### Common mistakes
+
 - Logging only to the firewall itself, where an attacker or a full disk can erase it.
 - Alerting on every blocked packet. The internet is noisy; alert on patterns and on successful connections that should not exist.
 - Ignoring outbound logs. Many compromises are first seen as strange outbound traffic.
 - Not watching changes to the firewall configuration.
 
+### Key ideas
+
+- A log entry records time, addresses, ports, protocol, rule, action and bytes, and sometimes the user and application.
+- Log denied traffic and allowed traffic on sensitive paths, and send copies to a central syslog server or SIEM with synchronised clocks.
+- Alert on patterns such as scans, sweeps, repeated attempts on RDP or SSH, odd outbound traffic, beaconing and rule changes.
+- Watch the firewall's own logins, configuration changes and health, and protect its management access.
+- Keep logs long enough to investigate an incident discovered weeks later.
+
 ### Key terms
+
 - **Syslog**: a standard protocol for sending log messages to a central server.
 - **SIEM**: a system that collects, correlates and alerts on logs from many sources.
 - **Port scan**: probing many ports on a host to find open services.
