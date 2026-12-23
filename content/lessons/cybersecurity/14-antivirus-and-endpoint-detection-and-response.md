@@ -349,7 +349,7 @@ An alert you never receive is more dangerous than a noisy one. **Coverage gaps**
 
 To measure coverage, compare lists: the devices you expect to have an agent (from asset inventory), the devices reporting, and the devices with protection settings such as tamper protection turned off. The differences are your gaps. A machine that stopped reporting may be switched off or retired, or an attacker may have disabled the agent, so each one needs an answer.
 
-**Tamper protection** prevents anyone, including malware and local administrators, from turning off or altering the agent. Turn it on everywhere it is supported.
+**Tamper protection** keeps important security settings from being turned off or changed, including attempts made through the registry or through management tools such as Group Policy. In Microsoft Defender for Endpoint it protects settings such as real-time protection and the antivirus exclusion list. Turn it on everywhere it is supported.
 
 ### Measuring and testing
 
@@ -396,7 +396,7 @@ For coverage, report a simple list: devices expected, devices reporting, devices
 - **Exclusion**: a setting that makes the tool ignore something.
 - **Alert fatigue**: reduced attention caused by too many alerts.
 - **Coverage gap**: a system or behaviour the tool does not see.
-- **Tamper protection**: a control that prevents the security agent from being turned off or changed.
+- **Tamper protection**: a control that keeps the security agent's settings from being turned off or changed.
 
 ## Lesson 6: Attack Surface Reduction rules and application control with WDAC and AppLocker
 
@@ -414,7 +414,7 @@ The log is `Microsoft-Windows-Windows Defender/Operational`. Event 1122 means a 
 
 ASR still lets any program run unless it breaks a rule. **Application control** goes further: instead of looking for bad software, it lists the software that is allowed and blocks everything else. This is **allow listing**. The effect on attackers is large, because a new malicious program that is not on the list simply does not start, however new or unrecognisable it is.
 
-Windows has two features for it. **WDAC** (Windows Defender Application Control, now branded App Control for Business) is the strong option. The kernel enforces its policies. It can allow software by publisher, by file hash, or by the reputation of the software, and it covers drivers and scripts as well as programs. **AppLocker** is the older, simpler feature. Its rules allow executables, installers and scripts by publisher, path or hash, and it needs the Application Identity service to be running. Microsoft recommends WDAC for new deployments and treats AppLocker as a lighter control that gets security fixes only.
+Windows has two features for it. **WDAC** (Windows Defender Application Control, now branded App Control for Business) is the strong option. It applies to the whole computer and every user of it. It can allow software by publisher, by file hash, by the reputation of the software or by the path it runs from, and it controls drivers as well as applications. **AppLocker** is the older, simpler feature. Its rules allow executables, installers and scripts by publisher, path or hash, and it needs the Application Identity service to be running. Microsoft recommends WDAC for new deployments and treats AppLocker as a lighter control that gets security fixes only.
 
 ### Choosing how to identify allowed software
 
@@ -477,6 +477,6 @@ Report the result in a ticket as a short table: the rule or policy, mode, device
 
 - **ASR rule**: a Defender Antivirus rule that blocks one risky behaviour, set to audit, warn or block.
 - **Application control**: allowing only approved software to run and blocking the rest.
-- **WDAC**: the kernel-enforced Windows application control feature, also called App Control for Business.
+- **WDAC**: the Windows application control feature that allows only approved drivers and applications to run, now called App Control for Business.
 - **AppLocker**: the older Windows allow-list feature that works from rules on publisher, path or hash.
 - **Audit mode**: a setting that logs what would be blocked without blocking it.
