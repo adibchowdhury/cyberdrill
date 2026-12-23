@@ -43,7 +43,7 @@ const STEP_TEXT: Record<string, string> = {
 const darkField = "h-8 min-w-0 rounded border border-white/30 bg-[#0f1115] px-2 text-xs text-[#e6e6e6] outline-none focus-visible:ring-2 focus-visible:ring-[#9ecbff]";
 const button = "inline-flex h-8 items-center gap-1 rounded border border-white/25 px-2 text-xs outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#9ecbff]";
 
-export function NetworkBuilder({ builder: project, path, project: projectSlug, title, eyebrow, backHref }: SimulatorProps & { builder: BuilderProject }) {
+export function NetworkBuilder({ builder: project, path, project: projectSlug, title, eyebrow, backHref, next }: SimulatorProps & { builder: BuilderProject }) {
   const fresh = useCallback(() => createBuilder(project.slug, project.devices, project.cables), [project]);
   const [state, setState] = useState<BuilderState>(fresh);
   const [selected, setSelected] = useState<string>(project.devices[0].id);
@@ -228,19 +228,99 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
     <div className="fixed inset-0 z-40 flex flex-col bg-[#0f1115] text-[#e6e6e6]">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-white/15 bg-[#171a21] px-4 py-2">
         <Link href={backHref} className="text-sm text-[#9ecbff] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#9ecbff]">
-          Back to path
+          Back to learning path
         </Link>
         <div className="min-w-0 flex-1">
           <p className="text-xs text-[#b4bac6]">{eyebrow}</p>
           <h1 className="truncate text-sm font-semibold">{title}</h1>
         </div>
-        <p className="text-xs text-[#b4bac6]">HackLynx simulation · not affiliated with Cisco or Microsoft</p>
+        {next ? (
+          <Link href={next.href} className={button}>
+            Next module
+          </Link>
+        ) : null}
         <button type="button" onClick={reset} className={button}>
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          Reset network
+          Start over
         </button>
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <aside aria-label="Ticket" className="order-first max-h-[40vh] shrink-0 overflow-auto border-b border-white/15 bg-[#fff] text-[#1b1b1b] md:max-h-none md:w-80 md:border-b-0 md:border-r">
+          <div className="flex items-center gap-2 border-b border-[#e5e5e5] px-3 py-2">
+            <div className="flex-1">
+              <p className="text-[11px] font-semibold tracking-[0.08em] text-[#5f5f5f]">TICKET</p>
+              <p className="text-sm font-semibold">{project.ticket.id} · {done} of {project.tasks.length} tasks</p>
+            </div>
+            <button type="button" aria-expanded={ticketOpen} aria-label={ticketOpen ? "Collapse ticket" : "Expand ticket"} onClick={() => setTicketOpen((open) => !open)} className="grid h-8 w-8 place-items-center rounded outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
+              {ticketOpen ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          </div>
+          {ticketOpen ? (
+            <div className="px-3 py-3 text-sm">
+              <h2 className="text-base font-semibold">{project.ticket.title}</h2>
+              <p className="mt-1 text-xs text-[#5f5f5f]">{project.ticket.priority} priority · From {project.ticket.from}</p>
+              <blockquote className="mt-2">{project.ticket.request}</blockquote>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">
+                {project.facts.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">REQUIREMENTS</h3>
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">
+                {project.ticket.requirements.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">TASKS</h3>
+              <ol className="mt-1 space-y-2">
+                {project.tasks.map((task) => {
+                  const taskDone = task.check(state);
+                  const isCurrent = current?.id === task.id;
+                  const isLocked = !taskDone && !isCurrent;
+                  return (
+                    <li key={task.id} aria-current={isCurrent ? "step" : undefined} className={`flex items-start gap-2 rounded px-1.5 py-1 ${isCurrent ? "bg-[#fff4d1] ring-1 ring-[#e0a800]" : ""} ${isLocked ? "text-[#7a7a7a]" : ""}`}>
+                      <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full ${taskDone ? "bg-[#107c10] text-white" : isCurrent ? "border-2 border-[#b07d00]" : "border border-[#9a9a9a]"}`} aria-hidden="true">
+                        {taskDone ? <Check className="h-3 w-3" /> : isLocked ? <Lock className="h-2.5 w-2.5" /> : null}
+                      </span>
+                      <span>
+                        <span className="sr-only">{taskDone ? "Complete. " : isCurrent ? "Current task. " : "Locked until the task before is done. "}</span>
+                        {task.title}
+                        {isCurrent ? <span className="mt-0.5 block text-xs font-semibold text-[#8a5d00]">Start here: {STEP_TEXT[task.id]}</span> : null}
+                        {isLocked ? null : (
+                          <a className="mt-0.5 block text-xs text-[#0067c0] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#0067c0]" href={lessonHref(path, projectSlug, `lesson-${task.lesson}`)} target="_blank" rel="noreferrer">
+                            Review lesson {task.lesson}
+                          </a>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+              <div className="mt-4" role="progressbar" aria-valuemin={0} aria-valuemax={project.tasks.length} aria-valuenow={done} aria-label={`${done} of ${project.tasks.length} tasks`}>
+                <div className="h-1.5 overflow-hidden rounded-full bg-[#e5e5e5]">
+                  <div className="h-full bg-[#107c10]" style={{ width: `${(done / project.tasks.length) * 100}%` }} />
+                </div>
+              </div>
+              <button type="button" disabled={!complete} onClick={() => setSubmitted(true)} className="mt-3 h-8 rounded bg-[#0067c0] px-3 text-sm font-semibold text-white outline-none hover:bg-[#005a9e] focus-visible:ring-2 focus-visible:ring-[#0067c0] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-[#9a9a9a]">
+                Submit project
+              </button>
+              {traced ? (
+                <>
+                  <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">PATH YOUR PING TOOK</h3>
+                  <p className="mt-1 text-xs">{traced.join(" → ")}</p>
+                  <p className="mt-1 text-xs text-[#5f5f5f]">Switches pass frames along inside a LAN without appearing as a hop; each router is one hop.</p>
+                </>
+              ) : null}
+              {complete ? (
+                <div role="status" className="mt-2 flex items-center gap-2 text-sm font-semibold text-[#0b6a0b]">
+                  <Mascot mood="celebrate" size={48} />
+                  <p>{submitted ? "Ticket complete. Nice work." : "Every task is done. Submit the ticket."}</p>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </aside>
         <div className="flex min-h-0 flex-1 flex-col overflow-auto">
           <section aria-label="Network builder" className="shrink-0 border-b border-white/15 p-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -341,85 +421,6 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
             </div>
           </section>
         </div>
-        <aside aria-label="Briefing" className="order-first max-h-[35vh] shrink-0 overflow-auto border-b border-white/15 bg-[#171a21] p-3 text-sm md:order-first md:max-h-none md:w-72 md:border-b-0 md:border-r">
-          <p className="text-[11px] font-semibold tracking-[0.08em] text-[#b4bac6]">{project.ticket.id} · {project.ticket.priority} priority</p>
-          <h2 className="mt-1 text-base font-semibold">{project.ticket.title}</h2>
-          <p className="mt-1 text-xs text-[#b4bac6]">From {project.ticket.from}</p>
-          <blockquote className="mt-2 text-[#e6e6e6]">{project.ticket.request}</blockquote>
-          <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#b4bac6]">THE NETWORK</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[#d0d4dc]">
-            {project.facts.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          {traced ? (
-            <>
-              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#b4bac6]">PATH YOUR PING TOOK</h3>
-              <p className="mt-1 text-xs">{traced.join(" → ")}</p>
-              <p className="mt-1 text-xs text-[#b4bac6]">Switches pass frames along inside a LAN without appearing as a hop; each router is one hop.</p>
-            </>
-          ) : null}
-        </aside>
-        <aside aria-label="Ticket" className="max-h-[45vh] shrink-0 overflow-auto border-t border-white/15 bg-[#fff] text-[#1b1b1b] md:max-h-none md:w-80 md:border-l md:border-t-0">
-          <div className="flex items-center gap-2 border-b border-[#e5e5e5] px-3 py-2">
-            <div className="flex-1">
-              <p className="text-[11px] font-semibold tracking-[0.08em] text-[#5f5f5f]">TICKET</p>
-              <p className="text-sm font-semibold">{project.ticket.id} · {done} of {project.tasks.length} tasks</p>
-            </div>
-            <button type="button" aria-expanded={ticketOpen} aria-label={ticketOpen ? "Collapse ticket" : "Expand ticket"} onClick={() => setTicketOpen((open) => !open)} className="grid h-8 w-8 place-items-center rounded outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]">
-              {ticketOpen ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
-            </button>
-          </div>
-          {ticketOpen ? (
-            <div className="px-3 py-3 text-sm">
-              <h3 className="text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">REQUIREMENTS</h3>
-              <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">
-                {project.ticket.requirements.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">TASKS</h3>
-              <ol className="mt-1 space-y-2">
-                {project.tasks.map((task) => {
-                  const taskDone = task.check(state);
-                  const isCurrent = current?.id === task.id;
-                  const isLocked = !taskDone && !isCurrent;
-                  return (
-                    <li key={task.id} aria-current={isCurrent ? "step" : undefined} className={`flex items-start gap-2 rounded px-1.5 py-1 ${isCurrent ? "bg-[#fff4d1] ring-1 ring-[#e0a800]" : ""} ${isLocked ? "text-[#7a7a7a]" : ""}`}>
-                      <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full ${taskDone ? "bg-[#107c10] text-white" : isCurrent ? "border-2 border-[#b07d00]" : "border border-[#9a9a9a]"}`} aria-hidden="true">
-                        {taskDone ? <Check className="h-3 w-3" /> : isLocked ? <Lock className="h-2.5 w-2.5" /> : null}
-                      </span>
-                      <span>
-                        <span className="sr-only">{taskDone ? "Complete. " : isCurrent ? "Current task. " : "Locked until the task before is done. "}</span>
-                        {task.title}
-                        {isCurrent ? <span className="mt-0.5 block text-xs font-semibold text-[#8a5d00]">Start here: {STEP_TEXT[task.id]}</span> : null}
-                        {isLocked ? null : (
-                          <a className="mt-0.5 block text-xs text-[#0067c0] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#0067c0]" href={lessonHref(path, projectSlug, `lesson-${task.lesson}`)} target="_blank" rel="noreferrer">
-                            Review lesson {task.lesson}
-                          </a>
-                        )}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-              <div className="mt-4" role="progressbar" aria-valuemin={0} aria-valuemax={project.tasks.length} aria-valuenow={done} aria-label={`${done} of ${project.tasks.length} tasks`}>
-                <div className="h-1.5 overflow-hidden rounded-full bg-[#e5e5e5]">
-                  <div className="h-full bg-[#107c10]" style={{ width: `${(done / project.tasks.length) * 100}%` }} />
-                </div>
-              </div>
-              <button type="button" disabled={!complete} onClick={() => setSubmitted(true)} className="mt-3 h-8 rounded bg-[#0067c0] px-3 text-sm font-semibold text-white outline-none hover:bg-[#005a9e] focus-visible:ring-2 focus-visible:ring-[#0067c0] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-[#9a9a9a]">
-                Submit project
-              </button>
-              {complete ? (
-                <div role="status" className="mt-2 flex items-center gap-2 text-sm font-semibold text-[#0b6a0b]">
-                  <Mascot mood="celebrate" size={48} />
-                  <p>{submitted ? "Ticket complete. Nice work." : "Every task is done. Submit the ticket."}</p>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </aside>
       </div>
       {ends ? (
         <div role="dialog" aria-modal="true" aria-label="Choose the ports for this cable" className="absolute inset-0 z-50 grid place-items-center bg-black/60 p-4">
