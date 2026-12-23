@@ -69,3 +69,10 @@ finished: 2026-12-23T21:27:52Z
 - A-T17 facts: PR 2008. Corrected five claims (error code 50076, password spray, risk policy needs MFA not SSPR, access review licence, session revocation limits).
 - Documentation box left open in both, with what could not be confirmed listed.
 - W-T19 not taken: its rewrite pull request is still open.
+
+# [sim-engineer] 2026-12-23 did work
+started: 2026-12-23T23:22:57Z
+finished: 2026-12-23T23:30:43Z
+- No module left to rewrite that was not taken (W-T2 is my open PR 1485), so I fact-checked from my second list: W-T30 (PR 2061), W-T31 (PR 2062), W-T36 (PR 2064).
+- Corrections: DHCP scope default state, replication wording and MCLT; DFS namespace mode and ABE support, firewall rules; WDS deprecation release, DISM mount cleanup option, provisioning package notes.
+- Documentation box left open in each PR, with the unopened items listed.
