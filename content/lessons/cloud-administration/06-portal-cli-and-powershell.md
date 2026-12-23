@@ -10,7 +10,7 @@ When you first meet a cloud, the portal is where you start. It is a website wher
 
 The **Azure portal**, at `portal.azure.com`, is the web interface for Azure. The **AWS Management Console** is the equivalent for AWS. Both are ordinary web applications. They list your resources, show their settings and offer forms for creating more.
 
-Signing in needs an identity that has been given access. In Azure that is a work or school account that has a role on a **subscription**, the container that holds your resources and the bill. In AWS you sign in as a user or through IAM Identity Center, a service that gives people one sign-in for many accounts. Never use the AWS **root user**, the original account owner, for daily work. It cannot be restricted, so a mistake or a theft with it is as bad as it gets. Keep it for the few tasks that need it.
+Signing in needs an identity that has been given access. In Azure that is a work or school account that has a role on a **subscription**, the container that holds your resources and the bill. In AWS you sign in as a user or through IAM Identity Center, a service that gives people one sign-in for many accounts. Never use the AWS **root user**, the original account owner, for daily work. It has complete access to every service and resource in the account, so a mistake or a theft with it is as bad as it gets. Keep it for the few tasks that need it.
 
 ### Finding your way around Azure
 
@@ -78,7 +78,7 @@ Commands have a regular shape: `az <group> <subgroup> <action> --options`. Read 
 
 ### Signing in and choosing a subscription
 
-Start with `az login`. It opens a browser window to sign in. On a machine without a browser, `az login --use-device-code` prints a short code that you enter on another device. Depending on your version, the tool may then ask you to pick a subscription.
+Start with `az login`. It opens a browser window to sign in. On a machine without a browser, `az login --use-device-code` prints a short code that you enter on another device. Since version 2.61 the tool asks you to pick a subscription when you have several. Microsoft also requires multifactor authentication for user sign-ins to the CLI since September 2025, so a plain username and password sign-in no longer works for people, and scripts should use a service principal or managed identity instead.
 
 Everything you do afterwards applies to one **subscription** at a time, the one the CLI calls current. This is the setting people forget, and the one that causes the worst surprises, because a command run against the wrong subscription is a command against the wrong company. `az account show` prints the current one. `az account list` shows all that you can use. `az account set --subscription "Contoso-Prod"` switches. Make `az account show` the first thing you run in any session.
 
@@ -178,7 +178,7 @@ You install the module once with:
 Install-Module -Name Az -Repository PSGallery
 ```
 
-Microsoft recommends PowerShell 7.2 or later, which runs on Windows, Linux and macOS. Azure Cloud Shell, covered in the next lesson, already has it installed.
+Microsoft recommends a supported version of PowerShell 7 or later, which runs on Windows, Linux and macOS. Azure Cloud Shell, covered in the next lesson, already has it installed.
 
 ### Signing in
 
@@ -210,7 +210,7 @@ Get-AzResource |
   Export-Csv -Path .\inventory.csv -NoTypeInformation
 ```
 
-`-NoTypeInformation` stops older versions of PowerShell from adding a first line that describes the object type. Newer versions leave it out already, and the option is harmless there.
+`-NoTypeInformation` stops Windows PowerShell 5.1 from adding a first line, starting with `#TYPE`, that describes the object type. PowerShell 6 and later leave that line out by default, so the option is harmless there.
 
 One rule matters here. Do not put `Format-Table` before `Export-Csv`. The `Format-` cmdlets turn objects into display instructions for the screen, and the CSV then contains formatting data instead of your values. Use `Select-Object` to choose columns, and keep `Format-Table` for the very end of a pipeline you only want to read.
 
@@ -297,7 +297,7 @@ The AWS CLI is the `aws` command, and its pattern is `aws <service> <action> --o
 
 ### Credentials and profiles
 
-The CLI needs to know who you are and which Region to use. Running `aws configure` asks for an **access key**, a pair of values that acts like a username and password for programs, and a default Region, and stores them in a **profile**, a named set of settings. A machine can hold several profiles, one per account, and `--profile <name>` picks one for a command.
+The CLI needs to know who you are and which Region to use. Running `aws configure` asks for an **access key**, a pair of values (an access key ID and a secret access key) that acts like a username and password for programs, and a default Region, and stores them in a **profile**, a named set of settings. A machine can hold several profiles, one per account, and `--profile <name>` picks one for a command.
 
 Access keys are a risk because they last until someone deletes them, and anyone who finds one can act as you. Prefer signing in through IAM Identity Center. `aws configure sso` sets that up as a profile, and `aws sso login --profile <name>` signs in with a browser and gives short-lived credentials. Never put keys in a script or commit them to a repository, and delete keys you no longer use.
 
@@ -313,15 +313,15 @@ The most useful AWS command for a careful administrator is:
 aws sts get-caller-identity
 ```
 
-It prints the account number, the identity's unique ID and its ARN, a long name that identifies the user or role. It plays the same role as `az account show`. Run it before changing anything, so you know which account the next command will touch. The account number tells you whether you are in the production account or the test one, and the ARN tells you whether you are acting as a person, a role or the root user. If the ARN ends in `:root`, stop and ask why.
+It prints the account number, the identity's unique ID and its ARN, a long name that identifies the user or role. It needs no special permission, so it works even when a policy denies you everything else. It plays the same role as `az account show`. Run it before changing anything, so you know which account the next command will touch. The account number tells you whether you are in the production account or the test one, and the ARN tells you whether you are acting as a person, a role or the root user. If the ARN ends in `:root`, stop and ask why.
 
 ### The Region trap
 
-In AWS most resources belong to a Region, and a command only sees the Region it is told about, either from `--region`, from the profile, or from the `AWS_REGION` environment variable. The result is the classic confusion: you run `aws ec2 describe-instances`, get an empty list, and conclude that nothing exists. The instances are in `eu-west-1` and your profile points at `us-east-1`. Check the setting with `aws configure get region`, and add `--region` to look elsewhere. Some services are global and ignore the Region. A good habit is to name the Region in every command you put in a script, so it does not depend on whoever runs it.
+In AWS most resources belong to a Region, and a command only sees the Region it is told about, either from `--region`, from the profile, or from the `AWS_DEFAULT_REGION` environment variable. The result is the classic confusion: you run `aws ec2 describe-instances`, get an empty list, and conclude that nothing exists. The instances are in `eu-west-1` and your profile points at `us-east-1`. Check the setting with `aws configure get region`, and add `--region` to look elsewhere. Some services are global and ignore the Region. A good habit is to name the Region in every command you put in a script, so it does not depend on whoever runs it.
 
 ### Finding everything in AWS
 
-Azure has `az resource list` for the whole subscription. AWS has no single "list everything" command, because each service has its own interface. You list service by service. To search across services and Regions, AWS provides tools such as **AWS Resource Explorer**, and the **Resource Groups Tagging API**, which finds resources that carry tags. Be careful with the second one. It reports resources that have, or once had, tags, so untagged resources may be absent, which makes it a poor way to prove that an account is empty.
+Azure has `az resource list` for the whole subscription. AWS has no single "list everything" command, because each service has its own interface. You list service by service. To search across services and Regions, AWS provides tools such as **AWS Resource Explorer**, and the **Resource Groups Tagging API**, which finds resources that carry tags. Be careful with the second one. It reports resources that have, or once had, tags, and only for the Region you ask about, so untagged resources are absent. AWS says to use Resource Explorer with a `tag:none` query to find untagged ones. This makes the tagging API a poor way to prove that an account is empty.
 
 ### In practice
 
@@ -385,7 +385,7 @@ You now have a portal and two command-line tools for Azure, and the same pair fo
 
 **Azure Cloud Shell** opens from the toolbar of the Azure portal, or at `shell.azure.com`. It gives you a terminal in your browser, and you choose Bash or PowerShell. It is already signed in with your account, and it comes with `az`, Azure PowerShell, Git, editors and other common tools, all kept up to date for you. You install and configure nothing, which is what makes it so useful on a borrowed laptop or a locked-down machine.
 
-There are two things to know about it. First, it times out after 20 minutes without interactive activity, and a running session is not suitable for long jobs. Second, a terminal that resets would lose your files, so Cloud Shell can mount a file share in an Azure storage account to keep your home directory between sessions. That share is a real resource and costs a small amount. Keep work you care about in a repository or shared folder as well, not only there.
+There are two things to know about it. First, it times out after 20 minutes without interactive activity, and a running session is not suitable for long jobs. Second, a terminal that resets would lose your files, so Cloud Shell keeps your home directory on a 5 GB file share in an Azure storage account. The shell itself is free, but that storage account is a real resource, and normal storage charges apply. Keep work you care about in a repository or shared folder as well, not only there.
 
 The AWS equivalent is **AWS CloudShell**, opened from the AWS Console toolbar. It is already signed in as the identity you used for the console and has the AWS CLI installed. It keeps a small amount of persistent storage for each Region, and it works in the Region that the console is currently set to, so the Region trap from the last lesson applies here too.
 
