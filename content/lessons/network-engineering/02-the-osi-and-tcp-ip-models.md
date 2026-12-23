@@ -36,7 +36,7 @@ Engineers also use layer numbers as shorthand. "A layer 1 problem" means cabling
 
 - A clear layer-by-layer description in a ticket tells the next engineer exactly where the fault is: "Link is up, the PC has an IP address, it can ping its gateway, but name lookup fails."
 - When you read vendor documentation you will see phrases such as "layer 3 switch" or "layer 7 firewall". They tell you which layer's information the device looks at when it makes decisions.
-- The ping command is a quick first test of layer 3. This sends four test messages to the server's address and reports whether it answers:
+- The ping command is a quick first test of layer 3. On Windows this sends four test messages to the server's address by default and reports whether each one is answered (Linux keeps sending until you stop it with Ctrl+C):
 
 ```
 ping 203.0.113.10
@@ -158,7 +158,7 @@ The OSI model is a teaching map. The **TCP/IP model**, also called the internet 
 
 The TCP/IP model was written down in the standards documents that define the internet (RFC 1122 is the key one for hosts). It has four layers.
 
-The **Application** layer covers everything OSI calls layers 5, 6 and 7. A TCP/IP application such as a browser or an email program is responsible for its own session handling and data formats, and uses protocols such as HTTP, DNS, SMTP, SSH and **DHCP**, which hands out IP addresses automatically when a device joins a network.
+The **Application** layer is the top of the suite and is not divided further. RFC 1122 describes it as combining the OSI application and presentation layers, and the usual mapping also folds in the session layer, so you can read it as OSI layers 5, 6 and 7. A TCP/IP application such as a browser or an email program is responsible for its own session handling and data formats, and uses protocols such as HTTP, DNS, SMTP, SSH and **DHCP**, which hands out IP addresses automatically when a device joins a network.
 
 The **Transport** layer matches OSI layer 4. It uses ports to separate services and offers TCP and UDP.
 
@@ -184,7 +184,7 @@ At the **Link** layer, Ethernet or Wi-Fi addresses the data to the next device o
 
 ### Why TCP/IP won
 
-The OSI model was designed by committee as a complete plan before many protocols existed. The TCP/IP protocols were built and used first, on real networks, and were then written down. By the time OSI protocols were ready, universities, companies and governments already ran their networks on TCP/IP, and the cost of switching was higher than the benefit. The result is a split you will see for your whole career: the internet runs on TCP/IP, while the OSI layers stay in use as the common vocabulary for talking about where a problem is. This is why a network engineer says "layer 2" and "layer 3" using OSI numbers while working on equipment that follows the TCP/IP protocols.
+The OSI model was written as a complete plan, while the TCP/IP protocols were built and used on real networks first and then written down. Networks already ran on TCP/IP, and switching them to another protocol suite would have cost more than it gained. The result is a split you will see for your whole career: the internet runs on TCP/IP, while the OSI layers stay in use as the common vocabulary for talking about where a problem is. This is why a network engineer says "layer 2" and "layer 3" using OSI numbers while working on equipment that follows the TCP/IP protocols.
 
 Because the Application layer in TCP/IP is one big block, the model does not say how a program should organise its own conversations or data formats. Each application protocol decides this for itself. HTTP defines what a request looks like, and DNS defines its own question and answer format. This keeps the lower layers simple, and it explains why new application protocols can appear without any change to routers or switches.
 
@@ -192,7 +192,7 @@ Because the Application layer in TCP/IP is one big block, the model does not say
 
 A principle from lesson 1 matters again here. TCP on your PC talks to TCP on the server. HTTP talks to HTTP. The routers in between only look at the Internet layer and below; they do not open the HTTP request. This is why a router can forward your traffic without understanding web pages, and why a firewall that wants to filter on website names or ports must look higher up the stack than a router does.
 
-A short example shows the model at work on something other than the web. When the PC joins the network, it first uses DHCP at the Application layer to ask for an address. That request travels over UDP at the Transport layer, because the PC does not yet have an IP address and a lightweight message is enough. It is carried in an IP packet at the Internet layer and in an Ethernet frame at the Link layer. The same four-layer stack carries every protocol, which is the whole point of a layered design.
+A short example shows the model at work on something other than the web. When the PC joins the network, it first uses DHCP at the Application layer to ask for an address. That request travels over UDP at the Transport layer: DHCP uses UDP, with the client on port 68 and the server on port 67, and the PC sends its first message as a broadcast because it has no address yet. It is carried in an IP packet at the Internet layer and in an Ethernet frame at the Link layer. The same four-layer stack carries every protocol, which is the whole point of a layered design.
 
 ### In practice
 
