@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-23T05:46:30Z
-updated: 2026-12-23T05:48:00Z
-finished: 2026-12-23T05:48:00Z
-task: No new merges to check.
+# [security] working
+started: 2026-12-23T06:47:17Z
+updated: 2026-12-23T06:47:17Z
+task: Choosing work: checking merged PRs and migrations
 
-- 2026-12-23T05:48:00Z Done, no problems
+- 2026-12-23T06:47:17Z Started the run
