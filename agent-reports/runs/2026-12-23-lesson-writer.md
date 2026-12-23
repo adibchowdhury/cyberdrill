@@ -5,3 +5,11 @@ finished: 2026-12-23T07:23:33Z
 - Lesson rewrite: W-T4 Windows Configuration (5 lessons), PR #1501, branch agent/lesson-writer/teach-W-T4. Corrected the old PATH PowerShell example, which wrote the merged system and user PATH into the user PATH.
 - Lesson rewrite: W-T7 Storage Management (6 lessons), PR #1511, branch agent/lesson-writer/teach-W-T7
 - test:lessons for each module, test:diagrams, lint and build passed on every branch. Facts I could not confirm are listed under "Unsure about" in each pull request.
+
+# [lesson-writer] 2026-12-23 second run did work
+started: 2026-12-23T08:02:06Z
+finished: 2026-12-23T08:14:56Z
+- Lesson rewrite: W-T10 Windows Services (6 lessons), PR #1539, branch agent/lesson-writer/teach-W-T10
+- Lesson rewrite: W-T13 Access Control (6 lessons), PR #1542, branch agent/lesson-writer/teach-W-T13
+- Lesson rewrite: W-T16 Windows Networking (6 lessons), PR #1544, branch agent/lesson-writer/teach-W-T16
+- test:lessons for each module, test:diagrams, lint and build passed on every branch. learn.microsoft.com was blocked by the network proxy, so the documentation box is open on all three; facts to check are under "Unsure about" in each pull request.
