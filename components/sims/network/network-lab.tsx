@@ -14,6 +14,7 @@ import { findNetworkProject } from "@/lib/sims/network/projects";
 import { findBuilderProject } from "@/lib/sims/network/builder/projects";
 import { FIXED_TOPOLOGIES, layoutFixed } from "./fixed-topology";
 import { NetworkBuilder } from "./network-builder";
+import { StandardNetworkBuilder } from "./standard-builder";
 import { TopologyCanvas } from "./topology-canvas";
 import type { DeviceId, LabId, MachineState } from "@/lib/sims/network/types";
 import { lessonHref } from "@/lib/path/data";
@@ -469,6 +470,6 @@ function FixedNetworkLab({ path, module, project: projectSlug, title, eyebrow, b
 /** The path's lab screen: a network the learner builds, or one of the fixed offices. */
 export function NetworkLab(props: SimulatorProps) {
   const builder = findBuilderProject(props.path, props.module, props.project);
-  if (builder) return <NetworkBuilder {...props} builder={builder} />;
+  if (builder) return builder.standard ? <StandardNetworkBuilder {...props} builder={builder} /> : <NetworkBuilder {...props} builder={builder} />;
   return <FixedNetworkLab {...props} />;
 }
