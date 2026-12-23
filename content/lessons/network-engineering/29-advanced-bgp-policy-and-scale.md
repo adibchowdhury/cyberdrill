@@ -134,7 +134,7 @@ This saves both sides work. Without communities, you would have to email the pro
 
 Providers also tag the routes they send to you, for example by where the route was learned: from a customer, a peer or an upstream provider, or from a certain country. You can match those tags in your own route maps, for example to prefer customer routes.
 
-Take Example Corp (AS 64500) with the provider ISP-A (AS 64496). ISP-A documents that `64496:80` sets local preference 80 on routes it receives from customers, below its default of 100. Example Corp sends that tag on the routes it announces over its backup link, and ISP-A will prefer the main link without any change on ISP-A's side by a person.
+Take Example Corp (AS 64500) with the provider ISP-A (AS 64496). ISP-A documents that `64496:80` sets local preference 80 on routes it receives from customers, below its default of 100. Example Corp sends that tag on the routes it announces over its backup link, and ISP-A then prefers the main link, with nobody at ISP-A changing anything.
 
 ### Large communities
 
@@ -310,11 +310,11 @@ R1# show ip bgp neighbors 203.0.113.1 advertised-routes
 
 ## Lesson 4: Prefix hygiene with max-prefix, bogon filters and RPKI
 
-BGP works because neighbors believe each other. A neighbor that announces your address block, by mistake or on purpose, can pull your traffic toward itself. This lesson shows the limits and filters every session needs, and how RPKI lets a router check whether a network is allowed to originate a prefix. By the end you should be able to describe the standard defences and apply them to a session.
+BGP works because neighbors believe each other. A neighbor that announces your address block, by mistake or on purpose, can pull your traffic toward itself. This lesson shows the limits and filters every session needs, and how RPKI lets a router check whether a network is allowed to originate a prefix. By the end you should be able to describe the standard defenses and apply them to a session.
 
 ### Leaks and hijacks
 
-Two kinds of bad announcement cause most damage. A **route leak** is a route that spreads further than its owner intended. For example, a customer with two providers passes the routes it learned from one provider to the other, and suddenly a large share of internet traffic flows through a small customer link that cannot carry it. A **prefix hijack** is an announcement of someone else's address space, so traffic meant for the real owner goes to the announcer. Both are often accidents, such as a wrong route map or a typo in a prefix, and both can last for hours because the routes spread automatically. The defence is to accept from each neighbor only what that neighbor should be sending. That idea explains every control in the rest of this lesson: a limit on how much, a filter on what, and a check on who.
+Two kinds of bad announcement cause most damage. A **route leak** is a route that spreads further than its owner intended. For example, a customer with two providers passes the routes it learned from one provider to the other, and suddenly a large share of internet traffic flows through a small customer link that cannot carry it. A **prefix hijack** is an announcement of someone else's address space, so traffic meant for the real owner goes to the announcer. Both are often accidents, such as a wrong route map or a typo in a prefix, and both can last for hours because the routes spread automatically. The defense is to accept from each neighbor only what that neighbor should be sending. That idea explains every control in the rest of this lesson: a limit on how much, a filter on what, and a check on who.
 
 ### Limit what a neighbor can send
 
@@ -385,7 +385,7 @@ Review the results with `show ip bgp rpki table` and `show ip bgp rpki servers`.
 - Setting it too tight, so normal growth ends the session.
 - Rejecting a prefix with no ROA. Not found is normal for networks that have not published one.
 - Publishing a ROA with a wrong maximum length or AS number, so your own route becomes invalid.
-- Treating RPKI as a complete defence. It checks the origin, not the whole path.
+- Treating RPKI as a complete defense. It checks the origin, not the whole path.
 
 ### Key ideas
 
