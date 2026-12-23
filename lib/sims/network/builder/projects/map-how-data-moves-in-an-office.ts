@@ -86,6 +86,13 @@ export const mapHowDataMovesInAnOffice: BuilderProject = {
     { id: "mail", title: `Ping the mail service ${MAIL_IP} from the PC (across the WAN)`, lesson: 2, check: (state) => learnerPcs(state).some((pc) => proved(state, pc, MAIL_IP)) },
   ],
   pathTarget: MAIL_IP,
+  standard: {
+    zones: [
+      { label: "Head office", from: 0, to: 44 },
+      { label: "Internet provider", from: 44, to: 100 },
+    ],
+    place: { switch: { x: 26, y: 58 }, pc: { x: 12, y: 84 } },
+  },
 };
 
 
