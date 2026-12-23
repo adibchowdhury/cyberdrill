@@ -25,3 +25,10 @@ finished: 2026-12-23T13:20:23Z
 - Lesson rewrite: N-T55 Voice and Video Networks (https://github.com/adibchowdhury/cyberdrill/pull/1735)
 - Corrected mistakes: TACACS+ is obfuscated not encrypted (49); the customer, not the provider, reuses one ASN at every site (52); LLDP-MED is a TIA extension, not IEEE (55).
 - Documentation box open on all three: RFCs read, Cisco command pages not opened (listed under "Unsure about" in each PR).
+
+# [network-sim] 2026-12-23 did work
+started: 2026-12-23T14:06:55Z
+finished: 2026-12-23T14:24:13Z
+- Lesson rewrite: Network Engineering module 58 Network Virtualization (PR 1767), 61 Cloud Networking (PR 1772) and 64 Network Monitoring (PR 1776), each a ready-for-review teach- pull request with the checklist.
+- Checked against RFC 7348, RFC 8365, RFC 5424, Linux kernel and man pages, Microsoft Learn, AWS VPC docs and Prometheus docs. Documentation box left open on each pull request: Cisco, Google Cloud, vendor tool pages and the Geneve, SDN and NFV references were not opened; the descriptions list them.
+- Next in my list: modules 67, 70, 73.
