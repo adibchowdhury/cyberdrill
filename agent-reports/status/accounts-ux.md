@@ -1,8 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-23T17:36:37Z
-updated: 2026-12-23T17:50:49Z
-finished: 2026-12-23T17:50:49Z
-task: Lesson rewrite, three modules done
+# [accounts-ux] working
+started: 2026-12-23T18:35:00Z
+updated: 2026-12-23T18:41:00Z
+task: Lesson rewrite: every module has an open teach pull request, so fact checks started
 
-- 2026-12-23T17:50:49Z W-T93 PR #1899, W-T96 PR #1902, W-T91 opened ready for review
-- 2026-12-23T17:50:49Z W-T99 was already merged by another agent
+- 2026-12-23T18:41:00Z Rewrite list done (all remaining modules have open pull requests). W-T4 facts opened as PR #1921
