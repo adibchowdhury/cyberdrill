@@ -39,7 +39,7 @@ On a warm cache the whole thing takes a few milliseconds, because most of the st
 
 ### What travels on the wire
 
-DNS questions are tiny, so they normally use **UDP port 53**. UDP sends a single message with no connection set-up, which suits a quick question and a quick answer. Port numbers and the differences between UDP and TCP are covered in module 8. If an answer is too large for one UDP message, the server marks it as truncated and the client repeats the question over **TCP port 53**. Zone transfers, covered in lesson 3, also use TCP. The consequence for a firewall is simple: a rule that allows only UDP 53 will mostly work and then fail on large answers, which is a confusing fault to find later.
+DNS questions are tiny, so they normally use **UDP port 53**. UDP sends a single message with no connection set-up, which suits a quick question and a quick answer. Port numbers and the differences between UDP and TCP are covered in module 8. If an answer is too large for one UDP message, the server marks it as truncated and the client repeats the question over **TCP port 53**. Full zone transfers, covered in lesson 3, also use TCP. The consequence for a firewall is simple: a rule that allows only UDP 53 will mostly work and then fail on large answers, which is a confusing fault to find later.
 
 ### Reading the hierarchy as an administrator
 
@@ -202,7 +202,7 @@ Delegation is done with **NS records**. Inside the `example.com` zone, a pair of
 
 An **authoritative server** holds a zone's records and gives definitive answers for it. A zone is never kept on only one machine, because if that machine failed, every name in the zone would vanish. Normally there is a **primary** server holding the editable master copy, and one or more **secondary** servers holding read-only copies. When administrators change a record, they edit it on the primary. The secondaries then fetch the update through a **zone transfer**.
 
-The **SOA** record makes this work. It contains a **serial number**, which administrators or software increase with every change. Secondaries ask the primary for the SOA at regular intervals, which the SOA itself specifies, and a primary can also notify them immediately after a change. If the primary's serial is higher than the secondary's, the secondary pulls the new data. A full copy is called an AXFR and an incremental update an IXFR, and both use TCP port 53. Because secondaries only ever copy, editing one is pointless: the next transfer overwrites the change.
+The **SOA** record makes this work. It contains a **serial number**, which administrators or software increase with every change. Secondaries ask the primary for the SOA at regular intervals, which the SOA itself specifies, and a primary can also notify them immediately after a change. If the primary's serial is higher than the secondary's, the secondary pulls the new data. A full copy is called an AXFR and an incremental update an IXFR. A full copy always travels over TCP port 53, and an incremental update may start over UDP but falls back to TCP when it does not fit in one packet. Because secondaries only ever copy, editing one is pointless: the next transfer overwrites the change.
 
 ### Forward and reverse zones
 
@@ -319,7 +319,7 @@ Set-DnsServerForwarder -IPAddress 1.1.1.1, 8.8.8.8
 Get-DnsServerForwarder
 ```
 
-`Set-DnsServerForwarder` replaces the current list with the addresses you give, tried in order.
+`Set-DnsServerForwarder` replaces the current list of forwarders with the addresses you give.
 
 - After fixing a record, clear caches from the client outwards:
 
@@ -395,7 +395,7 @@ To check the data, find the authoritative servers with `Resolve-DnsName example.
 
 ### Tracing the whole path with dig
 
-`dig` offers one feature worth knowing especially. Running `dig +trace www.example.com` makes it do what a resolver does: it starts at the root and follows each referral down, printing every step. If the lookup breaks, you can see which level failed: the root, the TLD or the domain's own servers. It is the quickest way to find a broken delegation, such as NS records that point to a server that no longer exists. The output is long, so read it from the top and look for the first step that returns nothing or an error: that is the level where DNS stops working. Because it queries the hierarchy itself, it also ignores your own resolver's cache, which makes it a good way to see the truth when a cached answer is confusing you.
+`dig` offers one feature worth knowing especially. Running `dig +trace www.example.com` makes it do what a resolver does: it starts at the root and follows each referral down, printing every step. If the lookup breaks, you can see which level failed: the root, the TLD or the domain's own servers. It is the quickest way to find a broken delegation, such as NS records that point to a server that no longer exists. The output is long, so read it from the top and look for the first step that returns nothing or an error: that is the level where DNS stops working. Because it follows the referrals itself instead of asking your resolver for the final answer, it does not depend on a cached answer for the name, which makes it a good way to see the truth when a cached answer is confusing you.
 
 ### In practice
 
