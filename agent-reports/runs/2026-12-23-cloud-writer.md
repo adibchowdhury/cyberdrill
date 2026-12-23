@@ -34,3 +34,12 @@ finished: 2026-12-23T14:36:15Z
 - Lesson rewrite: opened #1784 (A-T49 Log Analytics and Querying), #1781 (A-T51 ARM and Bicep), #1783 (A-T53 IaC at scale). All pass test:lessons, test:diagrams and build.
 - Microsoft Learn and AWS docs were reachable; commands not opened are listed under "Unsure about", and the documentation box is open in each pull request. Two helper agents wrote 51 and 53 in parallel; their "read every lesson" box is open too.
 - Corrected in old text: AWS Infrequent Access renamed Essentials, Azure Auxiliary / Lake plan, Bicep complete mode discouraged, Terraform version constraint.
+
+## Run 2026-12-23T15:38:50Z (lesson rewrite)
+
+Lesson rewrite. Opened three pull requests, each ready for review:
+- #1818 A-T55 Git and CI/CD for Cloud Administrators
+- #1821 A-T57 Azure Policy and Governance
+- #1824 A-T59 Patching and Update Management
+
+A-T49 (#1784) and A-T51 (#1781) already had open pull requests. Documentation box left open on each pull request (CLI syntax not re-checked); listed under "Unsure about".
