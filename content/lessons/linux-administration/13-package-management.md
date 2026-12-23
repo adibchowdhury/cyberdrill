@@ -355,7 +355,7 @@ On Ubuntu, a **PPA** (Personal Package Archive) is a repository hosted on Launch
 
 Here a repository is a `.repo` file in `/etc/yum.repos.d/`. Each section in square brackets defines one repository, with a `baseurl` (where packages live), `enabled`, `gpgcheck` and `gpgkey` options. Keep `gpgcheck=1` so dnf verifies each package signature, and point `gpgkey=` at the vendor's key. The first time dnf meets the key it shows the fingerprint and asks you to confirm; compare it with the vendor's documentation. You can also import it ahead of time with `sudo rpm --import <keyfile>`. Some vendors also support `repo_gpgcheck=1`, which checks the signature on the metadata too.
 
-For EPEL, install the `epel-release` package. On Rocky Linux and AlmaLinux that is a single `dnf install epel-release`. On RHEL itself you install the release package from the Fedora project's EPEL download page, and some EPEL packages also need the CodeReady Builder repository (`crb`) enabled, so follow the EPEL instructions for your release.
+For EPEL, install the `epel-release` package. The EPEL project's instructions tell you to enable the CodeReady Builder repository first, because some EPEL packages depend on it (`sudo dnf config-manager --set-enabled crb` on CentOS Stream and compatible rebuilds, and `subscription-manager repos --enable codeready-builder-for-rhel-9-$(arch)-rpms` on RHEL 9), and then to install the release package. On RHEL itself you install it from the URL the EPEL getting-started page gives. Some distributions also carry a copy of the release package in their own repositories, so on Rocky Linux and AlmaLinux `dnf install epel-release` normally works by name. Follow the EPEL page for your release.
 
 ### Living with several repositories
 
@@ -390,9 +390,10 @@ gpgcheck=1
 gpgkey=https://repo.example.com/key.asc
 ```
 
-- Enable EPEL on Rocky Linux or AlmaLinux, then confirm it is listed:
+- Enable EPEL on Rocky Linux or AlmaLinux (CodeReady Builder first, as the EPEL page advises), then confirm it is listed:
 
 ```bash
+sudo dnf config-manager --set-enabled crb
 sudo dnf install epel-release
 dnf repolist
 ```
@@ -607,7 +608,7 @@ After creating the file, run `apt-cache policy nginx`. It shows the candidate ve
 
 ### Pinning with dnf
 
-On the RHEL family the simplest tool is the version lock from lesson 5: `sudo dnf versionlock add nginx` freezes the installed version. To keep a package out of a repository altogether, add an `exclude=` line to that repository's `.repo` file, listing package names. This is useful when a third-party repository also ships a package that the distribution already provides, and you want to keep getting that one from the distribution. Use `dnf versionlock list` regularly to see what you have frozen.
+On the RHEL family the simplest tool is the version lock from lesson 5: `sudo dnf versionlock add nginx` freezes the installed version. To keep a package out of a repository altogether, add an `excludepkgs=` line to that repository's `.repo` file, listing package names or patterns. dnf then ignores those packages from that repository in every operation, unless you pass `--disableexcludes`. This is useful when a third-party repository also ships a package that the distribution already provides, and you want to keep getting that one from the distribution. Use `dnf versionlock list` regularly to see what you have frozen.
 
 Like a hold, a pin is a debt. It silently blocks security updates, so write down why it exists and when it will be reviewed.
 
