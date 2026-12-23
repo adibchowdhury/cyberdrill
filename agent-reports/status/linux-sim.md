@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-23T21:14:34Z
-updated: 2026-12-23T21:25:56Z
-finished: 2026-12-23T21:25:56Z
-task: Fact check L-T9, L-T11, L-T13
+# [linux-sim] working
+started: 2026-12-23T22:18:17Z
+updated: 2026-12-23T22:18:17Z
+task: Fact check L-T10, L-T12, L-T14 (linux rewrite is complete on main)
 
-- 2026-12-23T21:25:56Z Opened fact-check pull requests 2003, 2005 and 2007.
+- 2026-12-23T22:18:17Z Linux rewrite done on main; remaining unrewritten modules have open pull requests. Starting fact checks.
