@@ -201,9 +201,9 @@ Every shell has a **working directory**, the folder it is currently in, and rela
 
 ### How long has it been running, and how busy is it?
 
-`uptime` prints one line with the current time, how long the system has been running since its last boot, how many users are logged in, and three numbers called the **load average**. These are the average number of tasks that were running or waiting to run over the last 1, 5 and 15 minutes. To judge whether a number is high, compare it with the number of processor cores: a load of 4 means a one-core machine has four times as much work as it can do, but is normal on an eight-core machine. `nproc` prints the number of cores. If the three numbers rise from left to right, the load is falling, and if they fall from left to right, it is rising.
+`uptime` prints one line with the current time, how long the system has been running since its last boot, how many users are logged in, and three numbers called the **load average**. These are the average number of processes that were runnable (running or waiting for a processor) or in an uninterruptible state, usually waiting for disk, over the last 1, 5 and 15 minutes. To judge whether a number is high, compare it with the number of processor cores: a load of 4 means a one-core machine has four times as much work as it can do, but is normal on an eight-core machine. `nproc` prints the number of cores. If the three numbers rise from left to right, the load is falling, and if they fall from left to right, it is rising.
 
-A long uptime is not always good news. It can mean the machine has missed several reboots needed to load a new kernel (lesson 1 of module 1). `uptime -p` prints the same information in plain words such as "up 3 weeks, 2 days".
+A long uptime is not always good news. It can mean the machine has missed several reboots needed to load a new kernel. `uptime -p` prints the same information in plain words such as "up 3 weeks, 2 days".
 
 ### Who else is on the machine?
 
@@ -288,7 +288,7 @@ Completion is more than convenience. If a name will not complete, it may not exi
 
 ### History: your earlier commands
 
-Bash keeps a **history** of the commands you type. The Up arrow brings back the previous command and Down moves forward again, so repeating or slightly changing a command is quick. The list is held in memory while the shell runs and is written to the file `~/.bash_history` when the shell exits. The command `history` prints it with a number beside each entry. Because the file is written only when the shell exits, a window that is killed or a connection that drops can lose the commands typed in it, and two windows open at once each write their own list, with the last one to close winning the file.
+Bash keeps a **history** of the commands you type. The Up arrow brings back the previous command and Down moves forward again, so repeating or slightly changing a command is quick. The list is held in memory while the shell runs and is written to the file `~/.bash_history` when the shell exits. The command `history` prints it with a number beside each entry. Because the file is written only when the shell exits, a window that is killed or a connection that drops can lose the commands typed in it. When two windows are open at once, what happens depends on the Bash option `histappend`: if it is off, the last window to close overwrites the file with its own list, and if it is on, each window appends its entries. Many distributions switch it on in the default `~/.bashrc`; check yours with `shopt histappend`.
 
 When the command you want is many entries back, use **reverse search**. Press Ctrl+R and start typing a part of the old command, and Bash shows the most recent match. Press Ctrl+R again to move to older matches, press Enter to run the one displayed, or use the arrow keys to edit it first. This is the shortcut administrators use most.
 
@@ -397,7 +397,7 @@ When the shell sees `$NAME` it replaces it with the value before it splits the l
 
 ### Making a change last
 
-Variables you set at the prompt disappear when the shell closes. To keep one, put the line in a start-up file. Bash reads `~/.bashrc` when an interactive non-login shell starts, and a login shell reads `~/.profile` (or `~/.bash_profile`). On Ubuntu the default `~/.profile` also loads `~/.bashrc`, so a line in `~/.bashrc` is usually enough. After editing the file, the running shell does not know. Either start a new shell or load the file into the current one with `source ~/.bashrc`.
+Variables you set at the prompt disappear when the shell closes. To keep one, put the line in a start-up file. Bash reads `~/.bashrc` when an interactive non-login shell starts, and a login shell reads the first of `~/.bash_profile`, `~/.bash_login` and `~/.profile` that exists. On Ubuntu the default `~/.profile` also loads `~/.bashrc`, so a line in `~/.bashrc` is usually enough. After editing the file, the running shell does not know. Either start a new shell or load the file into the current one with `source ~/.bashrc`.
 
 ### In practice
 
