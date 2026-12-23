@@ -2,19 +2,41 @@
 
 ## Lesson 1: SMB shares on servers
 
-A file server is a server whose main job is to hold shared folders so many people can use them. Module 18 covered sharing a folder. This module builds on that: the **File Server** role, how to lay out shares for departments, and how to manage them across more than one server. Clients reach shared folders over **SMB** (Server Message Block), which uses TCP port 445.
+Almost every office has a folder on a server that everyone uses: the Finance spreadsheets, the Marketing artwork, the shipping labels. A server that exists mainly to hold folders like these is a **file server**, and running one well is a core Windows administrator skill. In this lesson you will learn how users reach a shared folder, how Windows decides who may open it, and how to lay out shares so they stay manageable as the company grows. Module 18 showed you how to share a single folder. Here you will think like the person responsible for all of them. The running example is a company called Harborline, with a domain named `harborline.local` and a file server called `HQ-FS01`.
 
-### Key ideas
-- The **File and Storage Services** role has basic storage services installed by default. The **File Server** role service is what you add to host shares: `FS-FileServer`.
-- Access to a share is decided twice. **Share permissions** are checked first, then **NTFS permissions** on the folder. The user gets the more restrictive result of the two.
-- A common pattern is to set the share permission to a broad group with Change or Full Control, and do the real access control with NTFS permissions on the folders. That keeps one place to manage.
-- Give permissions to **groups**, never to individual users. Use a pattern such as one group for read access and one for modify access per department.
-- Keep shares on a data volume, not the `C:` drive that holds the operating system, so a full data disk cannot stop the server from running.
-- One share per department (for example Finance, Marketing and Shipping) is easier to secure and to give a quota than one huge share with everything inside it.
-- A server can also hold hidden shares. A share name ending in `$` is not listed when browsing, but it is not a security control.
+### How a client reaches a share
+
+When a user opens `\\HQ-FS01\Finance` in Explorer, the computer does not read the server's disk directly. It speaks a network protocol called **SMB**, short for Server Message Block. SMB is a conversation of requests and replies: "list this folder", "open this file for reading", "write these bytes", "close the file". The client sends each request over TCP port 445, and the server's **Server service** answers it after checking that the user is allowed to do what they asked.
+
+The path itself has a fixed shape called a **UNC path** (Universal Naming Convention): two backslashes, the server name, a backslash, and the **share name**. A **share** is a folder the server has published under a name so that it can be reached over the network. The share name does not have to match the folder name. The folder `D:\Shares\Finance` can be published as `Finance`, and the client only ever sees `\\HQ-FS01\Finance`.
+
+The role service that makes a Windows Server good at this is called **File Server**, installed as the feature `FS-FileServer` under the File and Storage Services role. It is the starting point of any file server, and the other file features in this module build on it.
+
+### Two permission checks, not one
+
+Here is the idea that causes the most confusion. A user who connects to a share is checked twice. First the server looks at the **share permissions**, which belong to the share itself and apply only to people arriving over the network. There are three levels: Read, Change and Full Control. Then the server looks at the **NTFS permissions** on the actual folders and files, which you learned in module 13 and which apply no matter how the user reached the data, even if they are sitting at the server's console.
+
+The user gets the more restrictive of the two results. Suppose the Finance share gives the group `Finance-Modify` Change access, but the NTFS permissions on the folder give that same group only Read. The user can read and nothing else, because NTFS is stricter. Now reverse it: the share gives Read and NTFS gives Modify. The user still gets only Read, because this time the share is stricter. The effective access is always the lower of the two.
+
+Having two layers is a nuisance if you manage both carefully, because you then have two places to change and two places to make a mistake. The usual practice is to make the share permission broad and let NTFS do the real work. You grant a group like `Finance-Modify` Change on the share, and then control exactly who can do what with NTFS permissions on the folder tree. After that, almost all changes happen in one place, the folder's Security tab or `icacls`.
+
+### Permissions go to groups
+
+On the NTFS side, never grant access to named individuals. If Priya in Finance needs to edit the budget files, add her to a group. A common pattern is two groups per department: one for read access and one for modify access, for example `Finance-Read` and `Finance-Modify`. The groups hold the people; the folder permissions mention only the groups. When Priya moves to Marketing, you change her group membership and nothing on the server. When an auditor asks who can see Finance data, you read the membership of two groups instead of walking through folder after folder. Groups are the unit of access control everywhere in Windows administration, and files are no exception.
+
+### Laying out shares on the server
+
+Where the shares live matters as much as who can open them. Keep them on a separate data volume, such as `D:`, and never on the `C:` drive that holds Windows. If users fill the system drive, the server can stop working; if they fill a data drive, only the data stops.
+
+Give each department its own share rather than one giant share with a folder per department. Separate shares are easier to secure, easier to give a size limit later in this module, and easier to move to another server on their own. Name each share for its content, `Finance` and not `HQ-FS01-Finance`. A share named after a server breaks every shortcut and mapped drive the day the data moves, and the next two lessons show how to avoid that problem.
+
+### Hidden and administrative shares
+
+A share name that ends in `$`, such as `Payroll$`, is a **hidden share**. It does not appear when a user browses the server, but anyone who types `\\HQ-FS01\Payroll$` and has permission can open it. Hiding is a convenience, not security: the permissions are what protect the data. Windows also creates **administrative shares** automatically, such as `C$` for each drive and `ADMIN$` for the Windows folder. Administrators use these for remote management, which is why you should not delete them and should not hand out administrator rights casually.
 
 ### In practice
-- Install the role service, create the folders and share them:
+
+- Install the role service, create the folder on the data volume and share it, giving the Modify group Change access and the Read group Read access:
 
 ```powershell
 Install-WindowsFeature FS-FileServer
@@ -22,97 +44,165 @@ New-Item -Path D:\Shares\Finance -ItemType Directory
 New-SmbShare -Name Finance -Path D:\Shares\Finance -ChangeAccess "HARBORLINE\Finance-Modify" -ReadAccess "HARBORLINE\Finance-Read"
 ```
 
-- Review what a server is sharing, and who can use each share:
+`New-SmbShare` publishes the folder. `-Name` is the share name clients will see, and `-ChangeAccess` and `-ReadAccess` set the share permissions for the groups named.
+
+- Review what the server shares and who can use each share:
 
 ```powershell
 Get-SmbShare
 Get-SmbShareAccess -Name Finance
 ```
 
-- Set the NTFS permissions with `icacls` or the folder's Security tab, as in module 13, and test by signing in as a member of each group.
-- See who is connected right now with `Get-SmbSession` and which files are open with `Get-SmbOpenFile`.
+The first command lists every share, including the hidden administrative ones. The second shows the share permissions on `Finance`, one line per account.
+
+- Set the NTFS permissions with `icacls` or the Security tab, then test by signing in as a member of each group. Remember the lower of the two results applies.
+- See who is connected right now with `Get-SmbSession`, and which files are open with `Get-SmbOpenFile`. This is how you find out who is holding a file open before you ask them to close it.
 
 ### Common mistakes
-- Granting access to `Everyone` on both the share and the folder, then forgetting about it.
-- Setting restrictive share permissions and restrictive NTFS permissions that do not match, then spending an hour working out which one is blocking a user.
+
+- Granting Full Control to `Everyone` on both the share and the folder, then forgetting it is there.
+- Setting restrictive share permissions that do not match the NTFS permissions, then losing an hour working out which layer is blocking a user. Check both layers, and remember the stricter one wins.
 - Putting shares on the system drive.
-- Naming shares after a server (`HQ-FS01-Finance`). When data moves to another server, every shortcut and mapped drive breaks. The next lessons fix this.
+- Naming shares after the server so that moving the data breaks every path.
+- Treating a hidden `$` share as secure instead of setting proper permissions.
+
+### Key ideas
+
+- Clients reach a share with SMB over TCP port 445, using a UNC path of server name and share name.
+- Access is checked at the share and again at NTFS, and the user gets the stricter result.
+- Keep the share permission broad and control access with NTFS permissions on groups, never on individuals.
+- Put shares on a data volume, one share per department, named for their content and not for the server.
+- A `$` share is hidden from browsing but not protected by being hidden.
 
 ### Key terms
-- **SMB**: the protocol Windows uses for file and printer sharing.
-- **File Server role service**: the part of File and Storage Services that hosts shares.
-- **Share permissions and NTFS permissions**: two separate checks, with the stricter result applying.
-- **Hidden share**: a share whose name ends in `$`.
+
+- **SMB**: Server Message Block, the protocol Windows uses for file and printer sharing, on TCP port 445.
+- **Share**: a folder published on the network under a share name.
+- **UNC path**: a network path of the form `\\server\share`.
+- **File Server role service**: the part of File and Storage Services that hosts shares, `FS-FileServer`.
+- **Share permissions and NTFS permissions**: two separate checks on a network connection, with the stricter result applying.
+- **Hidden share**: a share whose name ends in `$` and is not listed when browsing.
 
 ## Lesson 2: DFS Namespaces
 
-Users should not have to know which server holds their files. **DFS Namespaces** (Distributed File System) gives them one stable path, such as `\\harborline.local\Departments`, and quietly points each folder under it at a real share on a real server. When the data moves, you change where the folder points, and the path users type stays the same.
+Imagine Harborline has five file servers. Finance is on `HQ-FS01`, Marketing is on `HQ-FS02`, and the Shipping documents are on a server at the warehouse. Every user has to remember which server holds which folder, and every drive mapping, shortcut and script contains a server name. Then `HQ-FS01` gets replaced, and everything that mentions it breaks. **DFS Namespaces**, part of the Distributed File System, solves this by giving users one stable path, such as `\\harborline.local\Departments`, and quietly pointing each folder inside it at wherever the data really lives. You will learn how that works, how to choose the type of namespace, and how to build one.
 
 {{visual:dfs-referral}}
 
-### Key ideas
-- A **namespace** is a virtual tree of folders. The tree is just pointers: the files stay on the file servers.
-- A **namespace server** hosts the namespace. The **root** is the top of the tree, and each **folder** below it has one or more **folder targets**, which are real shared folders such as `\\HQ-FS01\Finance`.
-- A **domain-based namespace** starts with the domain name (`\\harborline.local\Departments`). Its settings are stored in Active Directory, and it can be hosted on more than one namespace server for availability. A **standalone namespace** starts with a server name and lives on one server.
-- Use a domain-based namespace for most business shares. The namespace server needs the **DFS Namespaces** role service, `FS-DFS-Namespace`.
-- When a client opens a DFS path, a namespace server gives it a **referral**: a list of targets to try. The client caches the referral for a time set by the folder's **TTL**.
-- A folder with two or more targets can point to several servers. Clients are normally sent to a target in their own Active Directory site first.
-- The namespace gives a path that does not change, but it does not copy data. Copying between targets is DFS Replication, the next lesson.
+### What a namespace is made of
+
+A **namespace** is a virtual folder tree. It holds no files at all. Think of it as a table of contents: each entry says "the folder called Finance is really at `\\HQ-FS01\Finance`". Four pieces make it up.
+
+The **namespace root** is the top of the tree, `Departments` in our example. A **namespace server** hosts the root; it can be a member server or a domain controller. Below the root are **folders**. A folder that only holds other folders just adds structure, like a heading. A folder that has a **folder target** shows real content. The folder target is the UNC path of an actual shared folder, such as `\\HQ-FS01\Finance`. The tree users see is `\\harborline.local\Departments\Finance`, and the data is in the folder target.
+
+### What happens when a user opens a DFS path
+
+Follow what happens when a user types `\\harborline.local\Departments\Finance`. The first part, `harborline.local`, is the domain name, so the client asks a domain controller for the list of namespace servers for `Departments`. It then asks one of those namespace servers about the `Finance` folder, and the server answers with a **referral**: an ordered list of folder targets. The client takes the first target in the list and connects to that share with SMB, exactly as in the previous lesson. From then on the traffic goes straight to the file server. The namespace server is involved only in the lookup.
+
+Follow this in the diagram: the lookup goes to the namespace server, the referral comes back, and the file traffic goes to the real share. The client **caches** the referral, so it does not ask again for every file. How long it keeps it is set per folder by the **TTL** (time to live). When that expires, the client asks again.
+
+The payoff is that the path the user types never mentions a file server. When `HQ-FS01` is replaced, you point the folder at the new share, and every user, drive map and script keeps working unchanged.
+
+### Choosing a namespace type
+
+There are two types. A **standalone namespace** starts with a server name, `\\HQ-FS01\Departments`, and its settings live on that one server. If the server is down, the namespace is down, although a standalone namespace can be put on a failover cluster. A **domain-based namespace** starts with the domain name, `\\harborline.local\Departments`. Its settings are stored in Active Directory, so it can be hosted by several namespace servers at once. If one goes down, clients use another. Because it survives a server failure and does not tie the path to one machine, a domain-based namespace is the right choice for most business shares. Every namespace server for a domain-based namespace must be in that domain and must have an NTFS volume to hold the root.
+
+Domain-based namespaces come in two modes. Use the newer one, called **Windows Server 2008 mode**, which is the default and is created in PowerShell with `-Type DomainV2`. It supports more folders and extra features such as access-based enumeration, which the next lesson covers. The older Windows 2000 mode exists for compatibility only.
+
+### Folders with more than one target
+
+A folder can have two or more targets, for example `\\HQ-FS01\Finance` at headquarters and `\\BR-FS01\Finance` at a branch office. When the namespace server builds the referral, it puts targets in the client's own **Active Directory site** first, so branch users are sent to the branch server and headquarters users to headquarters. Targets outside the site follow, ordered by cost. If the first target is unavailable, the client tries the next one, which gives you basic failover as well as nearness.
+
+There is a catch you must remember: **the namespace only points; it does not copy**. If two targets hold different files, users will see different content depending on which one they reach. Keeping them identical is the job of DFS Replication in the next lesson. Never add a second target to a folder without planning replication.
 
 ### In practice
-- Install the role service and the management tools, then create a domain-based namespace. The root needs a shared folder on the namespace server:
+
+- Install the role service, then create the folder and the share that will hold the root. This is the root's own share; it holds only the folder structure:
 
 ```powershell
 Install-WindowsFeature FS-DFS-Namespace -IncludeManagementTools
 New-Item -Path D:\DFSRoots\Departments -ItemType Directory
-New-SmbShare -Name Departments -Path D:\DFSRoots\Departments -FullAccess "Everyone"
+New-SmbShare -Name Departments -Path D:\DFSRoots\Departments -ReadAccess "Everyone"
 New-DfsnRoot -Path "\\harborline.local\Departments" -TargetPath "\\HQ-FS01\Departments" -Type DomainV2
 ```
 
-- Add a folder that points at a real share:
+`New-DfsnRoot` creates the namespace. `-Path` is the path users will type, `-TargetPath` is the share on the namespace server, and `-Type DomainV2` selects a domain-based namespace in Windows Server 2008 mode.
+
+- Add a folder pointing at the real share:
 
 ```powershell
 New-DfsnFolder -Path "\\harborline.local\Departments\Finance" -TargetPath "\\HQ-FS01\Finance"
 ```
 
-- Use **DFS Management** (`dfsmgmt.msc`) to see the tree, or `Get-DfsnFolderTarget` from PowerShell. Then open the DFS path from a client and confirm the files appear.
-- Map the DFS path with Group Policy rather than the server path, so drive maps survive a server replacement.
+- Check the tree with **DFS Management** (`dfsmgmt.msc`), or list a folder's targets with `Get-DfsnFolderTarget -Path "\\harborline.local\Departments\Finance"`. Then open the DFS path from a client and confirm the files appear.
+- To take a server out of service without breaking anything, mark its target offline with `Set-DfsnFolderTarget -Path "\\harborline.local\Departments\Finance" -TargetPath "\\HQ-FS01\Finance" -State Offline`. Clients stop receiving it in referrals.
+- Use the DFS path in Group Policy drive maps, not the server path, so a server replacement does not touch the policy.
 
 ### Common mistakes
-- Giving users the server path (`\\HQ-FS01\Finance`) in some places and the DFS path in others. Use the DFS path everywhere.
-- Opening the root share to `Everyone` and forgetting that the share on the root only holds the folders. The real permissions live on the folder targets.
-- Adding two targets to a folder without setting up replication. The two copies drift apart and users see different files depending on which target they reach.
-- Building a standalone namespace for something that needs to survive a server failure.
+
+- Giving some users the server path (`\\HQ-FS01\Finance`) and others the DFS path. Use the DFS path everywhere.
+- Treating the namespace root share as the place for security. The real permissions live on the folder targets, so set share and NTFS permissions there.
+- Adding a second target to a folder without setting up replication, so the two copies drift apart.
+- Building a standalone namespace for something that has to survive a server failure.
+- Expecting a change to show up instantly. Clients keep a cached referral until its TTL runs out.
+
+### Key ideas
+
+- A namespace is a virtual tree of pointers; the files stay on the file servers.
+- The client asks a namespace server for a referral, then connects to a folder target directly.
+- Domain-based namespaces live in Active Directory and can use several namespace servers, so they suit most business use.
+- A folder with several targets gives nearness and failover, but only DFS Replication keeps the copies identical.
+- Users should always be given the namespace path, never the server path.
 
 ### Key terms
-- **DFS Namespaces**: a feature that presents shares from many servers as one folder tree.
-- **Namespace root and folder target**: the top of the tree, and the real shared folder a DFS folder points to.
-- **Domain-based and standalone namespace**: stored in Active Directory, or on a single server.
-- **Referral**: the list of targets a namespace server gives a client.
+
+- **DFS Namespaces**: a role service that presents shares from many servers as one folder tree.
+- **Namespace root**: the top of the tree, hosted by one or more namespace servers.
+- **Folder target**: the real shared folder a DFS folder points to.
+- **Domain-based and standalone namespace**: one stored in Active Directory and starting with the domain name, and one stored on a single server.
+- **Referral**: the ordered list of targets a namespace server gives a client, cached for the folder's TTL.
 
 ## Lesson 3: DFS Replication
 
-If a folder has more than one target, the targets must hold the same data. **DFS Replication** (DFSR) copies changes between servers so each has a current copy. It is also how you keep a branch office server in step with headquarters. This lesson is about planning it, because a bad plan can delete data on every server.
+The previous lesson ended with a problem. Harborline now has a Finance folder with two targets, one at headquarters and one at the branch office. The namespace points users to the nearest one, but nothing makes the two folders match. A budget saved at headquarters is invisible at the branch. **DFS Replication**, or **DFSR**, is the service that copies changes between servers so each folder holds the same files. In this lesson you will learn how DFSR is organized, how it decides what to copy, what happens when two people change the same file, and the planning mistakes that can wipe out data on every server.
 
-### Key ideas
-- A **replication group** is the set of servers (**members**) that replicate. A **replicated folder** is a folder inside the group that is kept in sync. Each member has a local path for it.
-- DFSR is **multi-master**: a change on any member is sent to the others. It sends only the changed parts of a file, using **Remote Differential Compression**.
-- A **connection** is a one-way link between two members. A normal group uses two-way connections. The **topology** is the pattern, for example a full mesh, or a hub and spoke with headquarters as the hub.
-- The first sync needs a **primary member**. Its copy of the data wins over the other members for that first sync, so choose the member holding the correct data.
-- If two people change the same file on different members before replication, the last writer wins. The losing version is not lost: DFSR moves it into the **ConflictAndDeleted** folder under the hidden `DfsrPrivate` folder.
-- Each member also has a **staging folder** that holds files while they are prepared for sending. If it is too small, replication slows down.
-- **Replication is not a backup.** A deleted file or an overwritten file replicates too. Keep real backups of at least one member.
-- DFSR suits documents that one person works on at a time. It is a poor fit for files kept open by many users at once, such as databases.
-- The members must be able to reach each other over the network. Slow links can use a **bandwidth** limit and a replication schedule.
+### Replication groups, members and folders
+
+DFSR has its own vocabulary. A **replication group** is a set of servers that replicate with each other. Each server in the group is a **member**. A **replicated folder** is a folder inside the group that is kept in step, and each member decides which local path holds its copy. In our example the group is `Finance-Repl`, the members are `HQ-FS01` and `BR-FS01`, and the replicated folder is `Finance`, stored at `D:\Shares\Finance` on both.
+
+Members are linked by **connections**, and each connection is a one-way path along which changes travel. A normal group has a pair of connections in opposite directions between two members, so changes flow both ways. The pattern of connections is the **topology**. With two servers there is only one sensible choice. With many branch offices, a **hub and spoke** topology, where each branch replicates with headquarters, keeps the number of connections small, while a **full mesh** connects every member to every other.
+
+The members must be joined to the same Active Directory forest because DFSR uses Active Directory to find and authenticate them. They talk to each other over RPC, so the firewalls between sites must allow the RPC endpoint mapper on port 135 and the ports DFSR uses after that. By default those are chosen from a high range, and you can fix the port to make firewall rules simpler.
+
+### How changes travel
+
+DFSR is **multi-master**, meaning there is no single source copy. A change made on any member is sent to the others. When a file changes, DFSR does not resend the whole thing. It uses a technique called **Remote Differential Compression** (RDC) to compare the file with the version the other side already has and send only the blocks that differ. For a large file with a small edit, that makes a big difference on a slow link.
+
+Before sending, a member copies the changed file into a **staging folder**, a hidden working area on that member where the file is compressed and prepared. If the staging folder is too small for the amount of changing data, replication slows down because the member must wait for space, so size it for the biggest files you expect.
+
+### The first sync and the primary member
+
+When you first create a group, the members' folders may differ. DFSR needs a rule for deciding who is right, so you name one member the **primary member**. On the initial sync its copy wins. Files on the other members that are missing from the primary are removed, and files that differ are replaced, with the other member's old versions moved aside into a folder called `PreExisting`. This is where mistakes become expensive. If you choose a member with an empty or outdated folder as primary, DFSR will faithfully make every other server match it. Always check that the primary holds the correct data before you start. The designation matters only for the first sync; afterwards every member is equal.
+
+### Conflicts and deleted files
+
+What if a person at headquarters and a person at the branch both edit `Budget.xlsx` before the changes have replicated? DFSR uses a **last writer wins** rule: the version saved most recently is kept everywhere. The other version is not destroyed. DFSR moves it to the **ConflictAndDeleted** folder inside the hidden `DfsrPrivate` folder on that member, where you can recover it. Files that are deleted on one member go to the same place on the others. That folder has a size limit, and old items are removed as it fills, so it is a safety net and not an archive.
+
+This behavior tells you what DFSR is good for. It suits documents that one person works on at a time, and shares where each office mainly uses its own files. It is a poor fit for files that many people keep open at once, such as a shared database or a mailbox file, because the last-writer rule would keep throwing away someone's work.
+
+### Replication is not a backup
+
+Because every change replicates, so does every mistake. If someone deletes a folder at the branch, DFSR deletes it at headquarters a few minutes later. If a ransomware program encrypts the files on one member, the encrypted copies replicate to the others. You still need real backups, taken from at least one member. Microsoft's guidance adds that if DFSR runs in a virtual machine, you should back up from inside the guest and should not restore a virtual machine snapshot, because the replication database inside it no longer matches the other members, and replication then fails.
 
 ### In practice
+
 - Install the role service on every member:
 
 ```powershell
 Install-WindowsFeature FS-DFS-Replication -IncludeManagementTools
 ```
 
-- Create a group and a replicated folder with two members, then make the first the primary:
+- Create the group and the replicated folder, add the two members and a connection, then name the primary and give each member its local path:
 
 ```powershell
 New-DfsReplicationGroup -GroupName "Finance-Repl"
@@ -123,51 +213,85 @@ Set-DfsrMembership -GroupName "Finance-Repl" -FolderName "Finance" -ContentPath 
 Set-DfsrMembership -GroupName "Finance-Repl" -FolderName "Finance" -ContentPath "D:\Shares\Finance" -ComputerName "BR-FS01" -Force
 ```
 
-- Check how far behind a member is:
+`Add-DfsrConnection` creates a two-way connection by default. The first `Set-DfsrMembership` marks `HQ-FS01` as the primary member, so its files win the first sync.
+
+- Check how far behind the branch is:
 
 ```powershell
 Get-DfsrBacklog -GroupName "Finance-Repl" -FolderName "Finance" -SourceComputerName "HQ-FS01" -DestinationComputerName "BR-FS01"
 ```
 
-- Look in the **DFS Replication** event log (under Applications and Services Logs) when a member stops replicating.
+The result lists files waiting to be sent from `HQ-FS01` to `BR-FS01`. A short list that drains is healthy. A number that keeps growing means the link, the schedule or a member has a problem.
+
+- When a member stops replicating, read the **DFS Replication** log under Applications and Services Logs in Event Viewer. It states why, for example that a member cannot reach another.
 
 ### Common mistakes
-- Treating replication as a backup, then finding a deleted folder gone from every server.
+
+- Treating replication as a backup and then finding a deleted folder gone from every server.
 - Picking the wrong primary member, so an empty or old copy replaces good data.
-- Letting users edit the same files at both ends of a slow link and being surprised by conflicts.
-- Replicating a folder that is also being filled by another tool or backed up by a snapshot that copies files back in.
-- Starting replication on a huge folder without enough free space for the staging folder.
+- Letting users in both offices edit the same files and being surprised by conflicts.
+- Restoring a virtual machine snapshot of a DFSR member instead of restoring from backup.
+- Starting replication on a huge folder with too little free space for the staging folder.
+- Blocking the RPC ports between sites and then wondering why the backlog never shrinks.
+
+### Key ideas
+
+- A replication group holds members; a replicated folder is the folder they keep in sync.
+- DFSR is multi-master and sends only changed blocks with Remote Differential Compression.
+- The primary member's data wins the first sync, so choose it with care.
+- When two members change the same file, the last writer wins and the other version goes to ConflictAndDeleted.
+- Replication copies mistakes as well as work, so keep real backups.
 
 ### Key terms
+
 - **DFS Replication (DFSR)**: the multi-master service that keeps folders in sync between servers.
-- **Replication group and replicated folder**: the set of members, and the folder they keep in sync.
-- **Primary member**: the member whose data wins at the first sync.
+- **Replication group, member and replicated folder**: the set of servers, each server in it, and the folder they keep in sync.
+- **Connection and topology**: a one-way link between two members, and the overall pattern of links.
+- **Primary member**: the member whose data wins the first sync.
+- **Staging folder**: the hidden folder where a member prepares files before sending them.
 - **ConflictAndDeleted folder**: where DFSR keeps files that lost a conflict or were deleted.
 
 ## Lesson 4: FSRM quotas and file screens
 
-A shared folder fills up. **File Server Resource Manager** (FSRM) is a role service that lets you control that: **quotas** limit how much a folder can hold, **file screens** block types of files, and **storage reports** show what is using space.
+A shared folder only ever grows. Someone saves a video of the holiday party in the Finance share, someone else drops in a copy of an installer, and one day the data volume is full and nobody can save anything. **File Server Resource Manager** (FSRM) is a role service that gives you control over this. It can limit how much a folder holds, block certain types of file, and report what is using the space. This lesson teaches quotas and file screens, how templates keep them consistent, and what they cannot do.
 
-### Key ideas
-- Install FSRM with the role service `FS-Resource-Manager`. It is managed from **File Server Resource Manager** (`fsrm.msc`) or the `Fsrm` PowerShell cmdlets.
-- A **quota** limits the size of a folder and everything under it. This is different from an **NTFS disk quota**, which limits what each user may store on a whole volume.
-- A **hard quota** stops writes once the limit is reached. A **soft quota** only reports, which is useful when you want to measure first.
-- A quota can have **thresholds**, such as 85%, that trigger an action: an email, an event log entry, a command or a report.
-- A **quota template** holds the limit and thresholds so you can apply the same rule to many folders. Change the template and the quotas made from it can follow it.
-- An **auto-apply quota** applies a template to every existing and new subfolder of a path, for example one quota per user folder.
-- A **file screen** blocks files by **file group**, which is a list of name patterns such as `*.exe`. FSRM includes groups like Executable Files, Audio and Video Files and Image Files.
-- **Active screening** blocks the save. **Passive screening** only logs it.
-- A **file screen exception** allows a file type in one subfolder when a parent folder blocks it.
-- File screens look at the file name, not its contents. A renamed file can pass a screen, so do not treat them as antivirus.
+### Installing FSRM and where it works
+
+FSRM is installed as the role service `FS-Resource-Manager` and managed either from the **File Server Resource Manager** console (`fsrm.msc`) or from PowerShell cmdlets whose names start with `Fsrm`. One limitation to know before you plan anything: FSRM supports volumes formatted with NTFS only. It does not work on ReFS volumes.
+
+The service also needs somewhere to send its warnings. FSRM can write to the event log without any setup, but sending email needs a mail server (SMTP) address and a sender address entered once in the FSRM settings. Set that up early, so the warnings you design later have a way to reach people. Quotas and screens are enforced by the FSRM service on the server, so they apply to everyone who saves into the folder, whether over the network or at the console.
+
+### Quotas
+
+A **quota** limits the amount of data a folder and everything inside it may hold. If you put a 10 GB quota on `D:\Shares\Finance`, the whole tree under it counts toward the 10 GB, whoever saved the files. This is different from the NTFS **disk quota** you may have met before, which limits how much each individual user may store on an entire volume. An FSRM quota follows the folder, which fits how departments think: "Finance gets 10 GB".
+
+There are two kinds. A **hard quota** refuses to let anything be saved once the limit is reached, and the user sees a "disk full" style error. A **soft quota** lets the data grow past the limit but still triggers its warnings, which makes it a way to measure how big a folder really is before you decide to enforce anything. A sensible approach is to begin with a soft quota, watch the reports for a few weeks, then switch to a hard one with a limit users can live with.
+
+A user who hits a hard limit with no warning is unhappy, so a quota can have **thresholds**. A threshold is a percentage of the limit, such as 85%, together with the action to take when usage crosses it: write an entry to the event log, send an email, run a command, or create a storage report. An email action needs a mail server configured in the FSRM settings first. Warn early, and users can clean up before saves fail.
+
+### Templates and auto-apply quotas
+
+Setting each quota by hand does not scale, and the limits slowly drift apart. A **quota template** stores a limit, whether it is hard or soft, and its thresholds under a name, such as "Department 10 GB". You apply the template to a folder, and the quota takes its settings from it. When you later change the template, you can update every quota created from it in one step, which is the real reason to use templates.
+
+An **auto-apply quota** goes one step further. You point it at a parent folder such as `D:\HomeFolders`, and FSRM applies the template to every existing subfolder and to every new one created later. That gives each user's home folder its own limit without anyone remembering to set it.
+
+### File screens
+
+A **file screen** controls what types of file can be saved in a folder. It works from **file groups**, which are lists of file name patterns. FSRM ships with groups such as Executable Files (`*.exe` and similar), Audio and Video Files, and Image Files, and you can define your own. A screen names which groups to block.
+
+Screens come in two modes. **Active screening** prevents the file from being saved and shows the user an error. **Passive screening** allows the save but records it, which is useful when you want to find out what people store before you start refusing it. A **file screen exception** lets one subfolder allow a type that its parent blocks, for example letting the Marketing folder `Videos` hold video files even though Marketing's main share blocks them.
+
+Understand what a file screen is looking at: only the **file name**, never the contents. Someone who renames `setup.exe` to `setup.txt` gets past a screen on executables. File screens keep a share tidy and enforce policy, but they are not antivirus software and not a security boundary.
 
 ### In practice
-- Install the role service and open the console:
+
+- Install the role service:
 
 ```powershell
 Install-WindowsFeature FS-Resource-Manager -IncludeManagementTools
 ```
 
-- Create a template with a 10 GB hard limit and a warning at 85%, then apply it to a share:
+- Create a template with a 10 GB hard limit and a warning at 85%, then apply it to the Finance folder:
 
 ```powershell
 $warn = New-FsrmAction -Type Event -EventType Warning -Body "Quota 85% used on [Quota Path]"
@@ -176,47 +300,92 @@ New-FsrmQuotaTemplate -Name "Department 10 GB" -Size 10GB -Threshold $t85
 New-FsrmQuota -Path "D:\Shares\Finance" -Template "Department 10 GB"
 ```
 
-- Block executable files on one share:
+The first line defines an action that writes a warning to the event log, and `[Quota Path]` is a placeholder FSRM fills in. The second line says when to run it, at 85% of the limit. Without `-SoftLimit`, the template is a hard quota.
+
+- Give every user folder its own limit from one template:
+
+```powershell
+New-FsrmAutoQuota -Path "D:\HomeFolders" -Template "Department 10 GB"
+```
+
+- Block executable files on one share, actively:
 
 ```powershell
 New-FsrmFileScreen -Path "D:\Shares\Marketing" -IncludeGroup "Executable Files" -Active
 ```
 
-- Review the results with `Get-FsrmQuota` and `Get-FsrmFileScreen`, then test by copying a large file and an `.exe` into the folders as a normal user.
+- Review what you created with `Get-FsrmQuota` and `Get-FsrmFileScreen`. Then test: as an ordinary user, copy a file that pushes a folder past its limit, and copy an `.exe` into the screened folder. Confirm both are refused and that the warning appears in the event log.
 
 ### Common mistakes
-- Setting a hard quota with no warning threshold, so users learn about it only when saves fail.
-- Applying a quota by hand to each folder instead of using a template, so limits drift.
-- Using a passive file screen when the requirement was to block, or the reverse.
-- Setting the quota on the share's parent, so one department can use up another's space.
-- Assuming a file screen blocks malware.
+
+- Creating a hard quota with no warning threshold, so users find out only when saves fail.
+- Applying quotas by hand to every folder instead of using a template, so the limits drift.
+- Using a passive screen when the requirement was to block, or the reverse.
+- Setting one quota on a parent folder, so one department can use all the space of another.
+- Assuming a file screen stops malware, when it checks only file names.
+- Planning FSRM for a ReFS volume.
+
+### Key ideas
+
+- A quota limits the size of a folder tree; a hard quota blocks saves and a soft quota only reports.
+- Thresholds trigger actions at a percentage of the limit, so users get warned before they are blocked.
+- Templates keep limits consistent, and auto-apply quotas cover every subfolder, old and new.
+- A file screen matches file names against file groups, either blocking (active) or logging (passive).
+- FSRM works on NTFS volumes only, and a screen is housekeeping, not protection against malware.
 
 ### Key terms
+
 - **FSRM**: File Server Resource Manager, the role service for quotas, file screens and reports.
 - **Hard and soft quota**: a limit that blocks writes, and a limit that only reports.
-- **Quota template**: a saved limit and set of thresholds.
-- **File screen and file group**: a rule that blocks or logs files matching a list of name patterns.
+- **Threshold**: a percentage of a quota that triggers an action such as an event, email or report.
+- **Quota template**: a saved limit and set of thresholds that can be applied to many folders.
+- **Auto-apply quota**: a quota that applies a template to every subfolder of a path.
+- **File screen and file group**: a rule that blocks or logs files whose names match a list of patterns.
 
 ## Lesson 5: Access-based enumeration
 
-By default, a user who opens a share sees every folder in it, even those they cannot open. That leaks information: the folder name `Layoffs-2027` tells a story on its own. **Access-based enumeration** (ABE) hides from a user any file or folder they have no permission to see.
+Suppose Harborline's `HR` share contains a folder for every manager's team, and a folder called `Layoffs-2027`. Permissions on that folder are correct, so most employees cannot open it. But by default every user who opens the share still sees the folder's name in the list. Nothing was stolen, yet the name told a story. **Access-based enumeration**, or **ABE**, fixes this by listing only the files and folders a user has permission to see. This lesson explains what ABE does, what it does not do, and how to turn it on for a share and for a DFS namespace.
 
-### Key ideas
-- With ABE on, a folder listing shows only items the user has at least **read** access to. Other items are not listed at all.
-- ABE is a **display** feature on the server. It tidies the view and reduces confusion, but it does not replace permissions. A person who types the exact path is stopped only by the NTFS permissions, not by ABE.
-- It is turned on **per share**. It is off by default for shares you create with `New-SmbShare`. The Server Manager new-share wizard offers it as a checkbox.
-- A DFS namespace has its own setting. Turn it on at the namespace so folders a user cannot reach are hidden from the DFS tree too.
-- The permissions that matter are the NTFS permissions. For ABE to work well, each folder must give access only to the groups that should see it.
-- ABE has a cost: the server checks permissions for every item it lists. On a very large folder with many users this can be slow, so avoid huge flat folders.
-- Hiding is not a substitute for planning. Name folders sensibly and give each department its own share.
+### What listing a folder means
+
+When Explorer shows the contents of a share, it asks the server to **enumerate** the folder, meaning to return the list of items inside it. Without ABE, the server returns every item, whether or not the user could open it. The permissions are enforced only when the user tries to open something and gets "Access is denied". That behavior is called unrestricted enumeration, and it is the default.
+
+With ABE, the server checks the user's permissions on each item before it adds the item to the list. Items the user has no right to read are left out, so for that user they appear not to exist. A manager who belongs to `HR-Managers` sees both the team folders and `Layoffs-2027`. An ordinary employee sees only the folders they can open. Nobody sees a locked door they cannot use.
+
+### What ABE does not do
+
+It is easy to over-trust this feature, so be clear about its limits. ABE changes the **list**; it does not change **permissions**. If a user types the exact path to a folder they should not see, the server does not consult the hiding at all; the NTFS permissions alone decide whether the folder opens. That is why the order of work matters: first set correct NTFS permissions with groups, then enable ABE as the tidy-up. Turning on ABE for a share with careless permissions only hides the mess.
+
+A useful way to think about it: permissions answer "may this person open it?" and ABE answers "should this person be shown it?". The second question only makes sense once the first has been answered correctly. If an unexpected name appears in a user's listing, do not look at ABE first. Look at who has read access to that item, because ABE shows the item exactly when the permissions allow the user to read it.
+
+ABE works on the **server side**, so it does not depend on the client. The server never sends the hidden names across the network, which is stronger than a client that is merely asked to hide them.
+
+### Where to turn it on
+
+ABE is a setting of the share, and it is off by default for shares you create with `New-SmbShare`. The new-share wizard in Server Manager offers a checkbox for it. Use the share setting called `FolderEnumerationMode`, which is `Unrestricted` or `AccessBased`.
+
+If you use DFS Namespaces, there is a second setting. The namespace has its own list of folders, and unless you enable ABE on the namespace too, every user still sees every folder name in the DFS tree, even though each target share hides its contents. Enabling it on a namespace needs a domain-based namespace in Windows Server 2008 mode, which is the `DomainV2` type from lesson 2. So there are two places to configure: each share, and the namespace.
+
+### The cost of ABE
+
+Hiding items means the server must check permissions on every item before listing it. For a share with a few hundred folders, you will not notice. For a flat folder with a hundred thousand items and hundreds of users, listing can become slow. The remedy is design: give each department its own share, avoid giant flat folders, and use sensible subfolders so each listing stays short.
+
+The cost also shows up in a second way. Each time a user opens a folder, the server works out the list afresh for that user, because two users may see different lists of the same folder. Plan the folder structure around that fact: put the level where access differs (the department or team folder) near the top of the share, so the server hides whole folders at once, and avoid mixing hundreds of differently secured items in a single folder.
+
+### Testing ABE properly
+
+The classic way to get fooled is to test as an administrator. Administrators can read everything, so nothing is ever hidden from them, and the feature looks broken. Test with real accounts: sign in as a member of only one department's group, open the path, and confirm only that department's folder appears. Then sign in as a member of two groups and check that both appear. Also note that an Explorer window that was already open may show the old listing until the user refreshes it, which is the client showing what it fetched earlier and not a fault in ABE.
 
 ### In practice
-- Turn on ABE for an existing share and check it:
+
+- Turn on ABE for an existing share and confirm it:
 
 ```powershell
 Set-SmbShare -Name Finance -FolderEnumerationMode AccessBased
 Get-SmbShare -Name Finance | Select-Object Name, FolderEnumerationMode
 ```
+
+The first command changes the share. The second prints its name and mode, which should now read `AccessBased`.
 
 - Create new shares with it from the start:
 
@@ -224,80 +393,122 @@ Get-SmbShare -Name Finance | Select-Object Name, FolderEnumerationMode
 New-SmbShare -Name Shipping -Path D:\Shares\Shipping -FolderEnumerationMode AccessBased -ChangeAccess "HARBORLINE\Shipping-Modify"
 ```
 
-- Turn it on for the DFS namespace:
+- Turn it on for the DFS namespace as well:
 
 ```powershell
 Set-DfsnRoot -Path "\\harborline.local\Departments" -EnableAccessBasedEnumeration $true
 ```
 
-- Test it. Sign in as a member of only one department's group, open the DFS path and confirm only that department's folder appears. Sign in as a member of two and confirm both.
+- Test as described above, with two ordinary test users in different groups. If a folder is visible that should not be, the cause is nearly always a permission: check who has Read on it with `icacls` or the Security tab.
 
 ### Common mistakes
-- Believing ABE secures files. Always set NTFS permissions first and treat ABE as the tidy-up.
-- Enabling it on the share but not on the DFS namespace, then wondering why folders still appear in the namespace tree.
-- Testing as an administrator. Administrators can read everything, so nothing is ever hidden from them.
-- Forgetting that removing a user's permission may not show up in their open Explorer window until they refresh it.
+
+- Believing that ABE secures files. Set the NTFS permissions first and treat ABE as the tidy-up.
+- Enabling it on the share but not on the DFS namespace, then wondering why folder names still show in the namespace tree.
+- Testing as an administrator, who sees everything.
+- Leaving a permission such as Read for `Authenticated Users` on the parent folder, which makes every item visible to everybody.
+- Expecting an already-open window to update without a refresh.
+
+### Key ideas
+
+- Enumeration is listing a folder; by default the server lists everything, including items the user cannot open.
+- ABE leaves out the items a user has no permission to read, so they appear not to exist.
+- ABE only changes what is displayed; the NTFS permissions are what actually protect the data.
+- It is turned on per share with `FolderEnumerationMode`, and separately on a DFS namespace.
+- Checking permissions for every item costs time, so avoid very large flat folders.
 
 ### Key terms
-- **Access-based enumeration (ABE)**: hiding items a user cannot read from folder listings.
-- **FolderEnumerationMode**: the share setting that is `AccessBased` when ABE is on, `Unrestricted` when off.
-- **Enumeration**: listing the contents of a folder or share.
+
+- **Access-based enumeration (ABE)**: listing only the items a user has permission to read.
+- **Enumeration**: returning the list of items in a folder or share.
+- **FolderEnumerationMode**: the share setting that is `AccessBased` when ABE is on and `Unrestricted` when off.
 
 ## Lesson 6: Migrating shares with Storage Migration Service
 
-Old file servers eventually have to go. Copying shares by hand with Robocopy works, but the share settings, the permissions, the server name and the users' mapped drives all have to be fixed by hand afterwards. **Storage Migration Service** (SMS) is the built-in tool that moves a file server's data and identity to a newer server, so users keep opening the same `\\server\share` path after the move.
+Every file server is eventually replaced. The hardware gets old, or the operating system goes out of support. Copying the data with a tool such as Robocopy is the easy part. The hard part is everything around the data: recreating the shares with the same settings and permissions, handing over the server's name so that `\\HQ-FS01\Finance` still works, and fixing every drive map and script that mentions the old address. **Storage Migration Service** (SMS) is the built-in Windows Server feature that does all of this. You will learn how its three stages work, what must be ready before you start, and how to avoid the mistakes that cause failed or lossy migrations.
 
-### Key ideas
-- SMS works in three stages: **inventory** the source server, **transfer** the data to the destination, and **cut over** so the destination takes the source's identity.
-- It runs from an **orchestrator**, a Windows Server that runs the Storage Migration Service role. The orchestrator is usually managed from **Windows Admin Center**, which has a Storage Migration Service tool for creating and watching jobs.
-- Inventory reads the source's shares, their settings, the local users and groups, the network configuration and the files, so you can see what will move before anything is copied.
-- Transfer copies the files with their NTFS permissions, and recreates the SMB shares with their settings on the destination. It can be run more than once: later runs copy only what changed.
-- Cutover makes the destination take the **name and IP address** of the source. The source is renamed and given a different address, so it stops answering to the old name. Users, scripts, DFS targets and mapped drives need no change.
-- Plan the cutover for a quiet time. Run a transfer first, then a final transfer just before cutover so little data is left to copy while users are locked out of changes.
-- Both servers must be reachable from the orchestrator with an account that is an administrator on each. Windows Firewall on the source and destination must allow the SMS rules: file and printer sharing (SMB), the Netlogon service and Windows Management Instrumentation (WMI).
-- Check Microsoft Learn for the current list of supported source operating systems and for the supported destinations before you plan a migration. Linux Samba servers and some NAS devices can be sources, with fewer features than a Windows source.
-- A destination can be a physical server, a virtual machine, or a failover cluster. Keep the destination large enough for the data plus growth, and disk space on the destination is the first thing to check when a job fails.
+### The three stages
+
+SMS migrates in three stages, and understanding each one lets you plan a cutover that users barely notice.
+
+The first stage is **inventory**. SMS connects to the source server and reads what is there: its shares and their settings, the files, the local users and groups, and the network configuration. Nothing is copied yet. This is your chance to see what will move, how much data there is, and whether anything is unusual before you commit.
+
+The second stage is **transfer**. SMS copies the files to the destination along with their NTFS permissions, and recreates the SMB shares there with their settings. You can run a transfer more than once, and later runs copy only what has changed since the last one. This is what makes a smooth cutover possible: you do a large first transfer while users carry on working, then smaller ones that catch up.
+
+The third stage, **cutover**, is optional. The destination server takes over the source server's identity: its name and its IP address. The source server is renamed and given a different address, and it enters a maintenance state where its files are still there, because SMS never deletes anything from a source, but it is no longer answering to the old name. Users, scripts, DFS targets and mapped drives need no changes, because the name they use now leads to the new server. Cutover cannot be performed from a domain controller, although SMS can still inventory and transfer files from one.
+
+### What the roles are
+
+Three machines take part. The **source** is the old server, or a failover cluster. The **destination** is the new one, a physical server, a virtual machine or a cluster, running Windows Server 2019 or later (2016 is also supported but harder). The **orchestrator** is a Windows Server that runs the Storage Migration Service and coordinates the job. If you migrate a single server, the destination can act as the orchestrator; for several servers, use a separate one.
+
+You drive it from **Windows Admin Center**, a browser-based management tool, using its Storage Migration Service extension. The sources are not limited to Windows. Microsoft documents support for Linux servers running Samba and NetApp CIFS servers as well, with fewer features, so check the current supported list on Microsoft Learn before you plan.
+
+### What must be ready first
+
+Most failed migrations fail on preparation, not on copying. The checklist is short.
+
+You need a migration account that is an administrator on the source, the destination and the orchestrator. The firewalls need to allow the traffic SMS uses: on the orchestrator, File and Printer Sharing (SMB-In), and on the source and destination, File and Printer Sharing (SMB-In), Netlogon Service (NP-In), and Windows Management Instrumentation (DCOM-In and WMI-In). On a destination, installing the **Storage Migration Service Proxy** opens the needed ports for you and also makes transfers faster. All computers should be in the same Active Directory forest, and the destination should be in the same domain as the source if the cutover is to hand over the full domain name.
+
+Space matters too. The destination needs room for the data plus growth. A job that fails halfway because the destination volume filled is a common and avoidable problem, and the validation step before the transfer checks for it.
+
+### Planning the cutover
+
+The cutover is the moment users can feel, so plan it. Run the first transfer well ahead, review its report, and fix whatever it flagged. Then pick a quiet time, such as an evening, tell users, run a last transfer to catch the day's changes, and cut over straight away so little changes in between. Look for anything that refers to the old server by IP address in a configuration file instead of by name, because the address changes during cutover unless you tell SMS to keep it. Remember that SMS moves files and shares, not applications, scheduled tasks or services living on the old server; those must be rebuilt separately.
+
+After cutover, keep the old server powered on but isolated for a few weeks, in case a file was missed, and then retire it under your change process.
 
 ### In practice
-- Install the role on the orchestrator and the proxy feature on a Windows Server destination (the proxy speeds up transfers):
+
+- On the orchestrator, install the service. On a Windows Server destination, install the proxy:
 
 ```powershell
 Install-WindowsFeature -Name SMS -IncludeManagementTools
 Install-WindowsFeature -Name SMS-Proxy
 ```
 
-- Allow the firewall rules the service needs on the source and destination, for example File and Printer Sharing:
+- If the firewall rules are not yet open, enable the file sharing group on source and destination:
 
 ```powershell
 Enable-NetFirewallRule -DisplayGroup "File and Printer Sharing"
 ```
 
-- In Windows Admin Center, connect to the orchestrator, open **Storage Migration Service**, and create a job:
-  1. Add the source server and sign in with an administrator account.
-  2. Run **Scan** (inventory) and review the shares and settings it found.
-  3. Add the destination server and map each source volume to a destination volume.
-  4. Run **Validate** to check the firewall, credentials and space, then **Start transfer**.
-  5. Review the transfer report: file counts, errors and anything skipped.
-  6. Run the transfer again to catch changes, then run the **cutover** and choose what the destination gets: name, IP address and domain membership.
-- After the cutover, check the result from a client:
+- In Windows Admin Center, connect to the orchestrator, open **Storage Migration Service** and create a job:
+  1. Add the source server and sign in with the migration account.
+  2. Run the scan and review the shares and settings it found.
+  3. Add the destination, and map each source volume to a destination volume.
+  4. Run **Validate** to check firewall, credentials and free space, then start the transfer.
+  5. Read the transfer report: file counts, errors and anything skipped.
+  6. Transfer again to catch changes, then run the cutover and choose what the destination takes: name, IP address and domain membership.
+- Verify from a client afterwards, as an ordinary user:
 
 ```powershell
 Get-SmbShare -CimSession HQ-FS02
 Test-Path \\hq-fs01\Finance
 ```
 
-- Keep the old server powered on but isolated for a few weeks in case a file was missed, then retire it according to your change process.
+The first command lists the shares on the new server, here assumed to be `HQ-FS02` before it took the old name. The second confirms that the old path still resolves.
 
 ### Common mistakes
-- Skipping the validation step and finding out halfway through a transfer that the firewall blocks the connection or the destination is too small.
-- Cutting over without a final transfer, so changes made during the day are left on the old server.
-- Forgetting applications that point at the server's IP address in a config file rather than its name. Check these before cutover.
-- Assuming SMS migrates everything. Applications, scheduled tasks and services on the old server stay behind and have to be rebuilt.
-- Testing only as an administrator. Sign in as an ordinary user and confirm the shares and permissions behave the same.
+
+- Skipping validation and finding out halfway through that the firewall blocks the connection or the destination is too small.
+- Cutting over without a final transfer, leaving the day's changes on the old server.
+- Forgetting applications that use the server's IP address in a config file.
+- Assuming SMS migrates applications, scheduled tasks or services. It migrates data, shares and identity.
+- Testing only as an administrator, when permission problems appear only for ordinary users.
+
+### Key ideas
+
+- SMS works in three stages: inventory, transfer and cutover. Only cutover changes what users see.
+- Transfers can be repeated, and each run copies only what changed.
+- Cutover gives the destination the old server's name and IP address, and leaves the old server's files untouched.
+- Preparation decides success: accounts, firewall rules, free space, and validation.
+- Plan a quiet cutover with a final transfer just before it, and keep the old server isolated for a few weeks.
 
 ### Key terms
+
 - **Storage Migration Service (SMS)**: the Windows Server feature that inventories, copies and cuts over file servers.
-- **Orchestrator**: the server that runs the SMS service and coordinates a job.
+- **Orchestrator**: the server that runs the service and coordinates a migration job.
 - **Inventory**: the first stage, which reads shares, settings and files on the source.
-- **Cutover**: the final stage, which moves the source's name and IP address to the destination.
-- **Proxy**: the SMS component on a destination server that handles the data transfer.
+- **Transfer**: the second stage, which copies files, permissions and shares to the destination.
+- **Cutover**: the final stage, in which the destination takes over the source's name and IP address.
+- **Proxy**: the SMS component on a destination server that handles the data transfer and opens the firewall ports.
