@@ -110,7 +110,7 @@ It is tempting to read the six Functions as a staircase you climb in order, but 
 
 ### Related NIST publications
 
-NIST publishes many documents that sit beneath the CSF, and the CSF points to them. **SP 800-53** is a detailed catalogue of security and privacy controls, used heavily by US government systems. **SP 800-61** covers computer security incident handling, and you will meet it again when you study incident response. **SP 800-63** covers digital identity, including password and authentication guidance. You do not need to read them cover to cover, but you should know they exist and what each is for, because job postings and audits mention them.
+NIST publishes many documents that sit beneath the CSF, and the CSF points to them. **SP 800-53** is a detailed catalogue of security and privacy controls, used heavily by US government systems. **SP 800-61** covers incident response (its current revision, Rev. 3, is written to fit the CSF 2.0 Functions), and you will meet it again when you study incident response. **SP 800-63** covers digital identity, including password and authentication guidance. You do not need to read them cover to cover, but you should know they exist and what each is for, because job postings and audits mention them.
 
 ### In practice
 
