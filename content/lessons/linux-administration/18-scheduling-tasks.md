@@ -20,15 +20,15 @@ Three habits protect you. First, use **absolute paths**, those starting at `/`, 
 
 ### Jobs must be safe to repeat
 
-A scheduler will sometimes run a job twice, or late, or after a gap because the machine was off. Design for that. A job that is **idempotent** gives the same result however many times it runs. Deleting files older than seven days is idempotent: running it twice deletes nothing new the second time. "Add a line to a report file" is not, since a double run duplicates the line. Where you cannot make a job idempotent, make it detect that it already ran, for example by checking for a file it creates on completion.
+A scheduler will sometimes run a job twice, or late, or after a gap because the machine was off. Design for that. A job that is **idempotent** gives the same result however many times it runs. Deleting files that have not changed for a week is idempotent: running it twice deletes nothing new the second time. "Add a line to a report file" is not, since a double run duplicates the line. Where you cannot make a job idempotent, make it detect that it already ran, for example by checking for a file it creates on completion.
 
 ### Be careful what the job is allowed to touch
 
-A scheduled job runs unattended, often as root, so a mistake repeats every night until someone notices. Make the command as narrow as you can. `find /var/tmp -type f -mtime +7 -delete` removes only regular files in one folder that have not changed in seven days. `find / -name "*.log" -delete` removes log files from the whole system, and nobody is watching when it does. Use `-print` first to see what would be affected, and give the job its own account or a restricted path where you can, so that the worst case is a deleted folder and not a damaged system. Review jobs now and then too: a cleanup written for a folder that no longer exists, or for a path that has since been reused, is a quiet danger.
+A scheduled job runs unattended, often as root, so a mistake repeats every night until someone notices. Make the command as narrow as you can. `find /var/tmp -type f -mtime +7 -delete` removes only regular files in one folder that were last modified at least eight days ago. `find / -name "*.log" -delete` removes log files from the whole system, and nobody is watching when it does. Use `-print` first to see what would be affected, and give the job its own account or a restricted path where you can, so that the worst case is a deleted folder and not a damaged system. Review jobs now and then too: a cleanup written for a folder that no longer exists, or for a path that has since been reused, is a quiet danger.
 
 ### Time zones
 
-A job set for 02:30 runs at 02:30 in the time zone the scheduler uses, which is the server's own. Most servers are set to UTC, which is a good habit, but check instead of assuming. If your users are in another zone, "02:30" may be mid-afternoon for them. In zones that observe daylight saving, a job set to a time that does not exist on the day clocks go forward may be skipped, so avoid scheduling important work between 01:00 and 03:00 local time. The same hour can also happen twice on the night clocks go back, which is another reason to schedule in UTC and to keep jobs idempotent.
+A job set for 02:30 runs at 02:30 in the time zone the scheduler uses, which is the server's own. Most servers are set to UTC, which is a good habit, but check instead of assuming. If your users are in another zone, "02:30" may be mid-afternoon for them. In zones that observe daylight saving, the clocks jump forward one night and back another. The cron packages on Debian, Ubuntu and Red Hat family systems handle a change of less than three hours specially: a job with a fixed time that fell in the skipped hour runs soon after the change, and on the night the clocks go back it is not run a second time. Jobs with a wildcard in the hour or minute field, such as `*/10 * * * *`, simply follow the new clock. Other schedulers, and older or upstream cron versions, may skip or repeat a job, so do not rely on this. Scheduling in UTC avoids the question entirely, and keeping jobs idempotent covers the rest.
 
 ### In practice
 
@@ -38,7 +38,7 @@ Test the command before scheduling it, by listing what it would act on:
 find /var/tmp -type f -mtime +7 -print | head
 ```
 
-`-mtime +7` matches files last modified more than seven days ago, and `-print` only lists them. When the list looks right, replace `-print` with `-delete`.
+`-mtime +7` matches files last modified at least eight days ago, because `find` counts whole 24-hour periods and ignores the fraction, and `-print` only lists them. When the list looks right, replace `-print` with `-delete`.
 
 Run the real action and log what happened, as the job will:
 
@@ -115,7 +115,7 @@ Every user has a personal **crontab**, a file of schedule lines, edited with `cr
 
 System-wide jobs go in `/etc/crontab` or in files you create under `/etc/cron.d/`. These lines have an extra sixth field, the user to run as, placed between the schedule and the command. Putting a file in `/etc/cron.d/` is often best for a server job, because the file can be created by a package or a configuration tool without editing anyone's crontab.
 
-The folders `/etc/cron.hourly`, `/etc/cron.daily`, `/etc/cron.weekly` and `/etc/cron.monthly` take plain executable scripts that run at those intervals, started by `run-parts`, with anacron handling machines that are not always on. You do not give them a schedule line. You simply place a script there, without a file extension. The shortcut strings `@reboot`, `@hourly`, `@daily`, `@weekly` and `@monthly` can replace the five fields.
+The folders `/etc/cron.hourly`, `/etc/cron.daily`, `/etc/cron.weekly` and `/etc/cron.monthly` take plain executable scripts that run at those intervals, started by `run-parts`, with anacron handling machines that are not always on (on Debian and Ubuntu, only when the anacron package is installed). You do not give them a schedule line. You simply place a script there, without a file extension. The shortcut strings `@reboot`, `@hourly`, `@daily`, `@weekly`, `@monthly` and `@yearly` can replace the five fields.
 
 ### How cron runs the command
 
@@ -377,7 +377,7 @@ For this you must also confirm the scheduler itself is running: `systemctl statu
 
 ### Step two: if it never started
 
-The usual causes are in the file and the syntax. A crontab edited directly instead of with `crontab -e` may not be noticed. A file in `/etc/cron.d/` is ignored on Debian if its name contains a dot, and any such file must be owned by root and not writable by others, or cron skips it. A wrong field order, a missing field or an unescaped `%` makes cron reject or misread the line. A day-of-month and day-of-week combination may not mean what you thought, as lesson 2 explained. Check the log for a syntax complaint, and read the schedule text field by field.
+The usual causes are in the file and the syntax. Crontabs in the spool directory should be changed only with `crontab -e`, because cron reloads them based on how the `crontab` command updates them, and a file edited directly may not be noticed. A file in `/etc/cron.d/` is ignored on Debian if its name contains a dot, and any such file must be owned by root and not writable by others, or cron skips it. A wrong field order, a missing field or an unescaped `%` makes cron reject or misread the line. A day-of-month and day-of-week combination may not mean what you thought, as lesson 2 explained. Check the log for a syntax complaint, and read the schedule text field by field.
 
 ### Step three: if it started and failed
 
