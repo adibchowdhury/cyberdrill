@@ -254,10 +254,10 @@ Suppose `D:\Finance\Payroll` was created by a payroll clerk whose account has be
 First, take ownership:
 
 ```cmd
-takeown /f D:\Finance\Payroll /r /d y
+takeown /f D:\Finance\Payroll /a /r /d y
 ```
 
-`takeown` is the command-line tool for this. `/f` names the folder, `/r` includes everything inside it, and `/d y` answers Yes automatically when it meets folders the current account cannot list, so it can carry on. It makes the account you are running as the owner. If you are an administrator, it makes the Administrators group the owner.
+`takeown` is the command-line tool for this. `/f` names the folder, `/a` gives ownership to the Administrators group, `/r` includes everything inside it, and `/d y` answers Yes automatically when it meets a folder the current account cannot list. Be aware of what that Yes does: for such a folder, `takeown` replaces its permissions with an entry that gives only your account Full control, so the old entries on that folder are gone. Without `/a`, `takeown` makes the account you are signed in as the owner. On a shared server the group is usually the better owner, because ownership then does not depend on one person's account.
 
 Second, set the owner properly and give the right group access. `icacls` can set the owner to a specific account:
 
