@@ -1,8 +1,6 @@
-# [cyber-writer] finished
-started: 2026-12-23T15:17:00Z
-finished: 2026-12-23T15:32:00Z
-updated: 2026-12-23T15:32:00Z
-task: Lesson rewrite C-T73, C-T76, C-T79
+# [cyber-writer] working
+started: 2026-12-23T16:17:47Z
+updated: 2026-12-23T16:17:47Z
+task: Lesson rewrite C-T85
 
-- 2026-12-23T15:17:00Z Started the run
-- 2026-12-23T15:32:00Z Opened #1812 (C-T73), #1815 (C-T76), #1819 (C-T79); documentation box left open on #1815 and #1819, partly checked on #1812
+- 2026-12-23T16:17:47Z Started the run; modules 73, 76, 79 have open PRs, 82 has one too; taking 85
