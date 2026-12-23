@@ -257,13 +257,13 @@ The classic model draws a boundary and trusts everything inside it: if you are o
 
 ### Never trust, always verify
 
-The idea is summed up as "never trust, always verify". NIST Special Publication 800-207, the zero trust architecture guide from the US standards body, describes it: no user or device is trusted just because of where it sits on the network. Every request to a resource is authenticated and authorised, using signals such as the user's identity, the health of the device, the location and the sensitivity of the resource being asked for, and the check is made as close to the resource as possible.
+The idea is often summed up as "never trust, always verify". That phrase is common shorthand and does not appear in NIST Special Publication 800-207, the zero trust architecture guide from the US standards body, which says the same thing in its own words: no user or device is trusted just because of where it sits on the network. Every request to a resource is authenticated and authorised, using signals such as the user's identity, the health of the device, the location and the sensitivity of the resource being asked for, and the check is made as close to the resource as possible.
 
 Two principles support this. **Least privilege** means each identity gets only the access it needs, for only as long as it needs it. **Assume breach** means designing as though an attacker is already inside, so every control limits damage and produces logs. Segmentation is part of the answer to "assume breach", because it limits what a compromised account can reach.
 
 ### The decision and the enforcement
 
-NIST describes two roles. A **policy decision point** looks at a request and the signals around it and decides yes or no. A **policy enforcement point** sits in the path of the connection and allows or blocks it according to that decision. Together they sit between the user and the resource, so that no one reaches an application except through them. The diagram shows this for a request from a user to an application: follow it from the user to the decision, then to the allowed or blocked connection.
+NIST describes two roles. (Its policy decision point is itself made of a policy engine that decides and a policy administrator that sets up or ends the connection; this lesson treats them as one.) A **policy decision point** looks at a request and the signals around it and decides yes or no. A **policy enforcement point** sits in the path of the connection and allows or blocks it according to that decision. Together they sit between the user and the resource, so that no one reaches an application except through them. The diagram shows this for a request from a user to an application: follow it from the user to the decision, then to the allowed or blocked connection.
 
 {{visual:ztna-access-decision}}
 
