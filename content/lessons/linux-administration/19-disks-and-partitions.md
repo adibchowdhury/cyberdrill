@@ -18,7 +18,7 @@ brw-rw---- 1 root disk 8, 0 Dec 23 08:02 /dev/sda
 brw-rw---- 1 root disk 8, 1 Dec 23 08:02 /dev/sda1
 ```
 
-The two numbers where a file size would be, `8, 0` and `8, 1`, are the major and minor number. The kernel uses them to find the right driver; you rarely need to read them. What matters is that `/dev/sda` and `/dev/sda1` are two separate devices, and only root and members of the `disk` group may touch them.
+The two numbers where a file size would be, `8, 0` and `8, 1`, are the major and minor number. The kernel uses them to find the right driver; you rarely need to read them. What matters is that `/dev/sda` and `/dev/sda1` are two separate devices, and on most distributions only root and members of the `disk` group may touch them.
 
 ### How the names are built
 
@@ -107,7 +107,7 @@ Now that you know how disks are named, you need a way to see them. The rule for 
 
 ### Reading the layout with lsblk
 
-The name stands for "list block devices". It prints a tree: each disk at the left, its partitions indented beneath. It reads information the kernel already holds, so it needs no root rights and it never writes to a disk, which makes it completely safe to run at any time. Here is the output on app01 after the 50 GB disk was attached:
+The name stands for "list block devices". It prints a tree: each disk at the left, its partitions indented beneath. It gathers its information from the kernel's `sysfs` filesystem and from the database of the device manager, `udev`, so it needs no root rights, and it never writes to a disk. That makes it completely safe to run at any time. If you run it a moment after a disk is attached or changed and a column is still empty, run `udevadm settle` first: it waits until `udev` has finished processing the new device. Here is the output on app01 after the 50 GB disk was attached:
 
 ```text
 $ lsblk
