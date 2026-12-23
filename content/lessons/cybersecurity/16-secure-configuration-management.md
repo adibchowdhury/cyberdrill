@@ -16,7 +16,7 @@ The difference matters because of who can fix it. You cannot rewrite the vendor'
 
 Misconfigurations repeat from one organisation to the next, so a short list covers most of what you will find. Default or shared passwords stay in place because nobody changed them after setup. Services and open network ports remain switched on although nothing uses them, and each one is another way in; the total of everything an attacker could reach on a system is called its **attack surface**. Permissions are set too wide, for example a folder that every user can write to. Data travels or sits unencrypted. Error pages reveal software versions and file paths that help an attacker plan. Security features such as the host firewall or audit logging are switched off because they were in the way during troubleshooting.
 
-Cloud services add a famous version of the same problem. A storage bucket or database set to public by mistake can expose millions of records without anyone breaking in at all. The attacker simply asks for the data and the service hands it over.
+Cloud services add a famous version of the same problem. A storage bucket or database set to public by mistake can expose large amounts of data without anyone breaking in at all. The attacker simply asks for the data and the service hands it over.
 
 ### Why defaults are not secure
 
@@ -26,7 +26,7 @@ When you install a product, it arrives with default settings. Vendors choose tho
 
 Even a system built correctly does not stay that way. An administrator makes a quick fix at midnight and forgets to undo it. A software installer changes a setting. A copy of a server is built from memory and differs in small ways from the original. This gradual, unplanned departure from the intended settings is called **configuration drift**. The server that was solid at build can be weak a year later, and nobody decided that on purpose.
 
-Attackers take advantage of how common this is. Automated scanners sweep the internet looking for exposed services and weak settings at huge scale, so a newly exposed service is often found within hours rather than months.
+Attackers take advantage of how common this is. Automated scanners sweep the internet looking for exposed services and weak settings at huge scale, so a newly exposed service can be found quickly.
 
 ### It is a process problem
 
@@ -194,7 +194,7 @@ Automation multiplies whatever you give it, including errors. A wrong line in a 
 
 ### Reading an Ansible example
 
-Ansible reads a **playbook**, a file listing tasks. Each task names a module and the state you want, not the steps to reach it. The playbook below enforces two baseline items on Linux servers:
+Ansible reads a **playbook**, a file listing tasks. Each task names a module and the state you want, not the steps to reach it. The playbook below enforces two baseline items on Debian or Ubuntu servers, where the SSH service is named `ssh` (on Red Hat-family systems it is `sshd`):
 
 ```yaml
 - name: Enforce baseline on web servers
@@ -305,7 +305,7 @@ sudo aideinit
 sudo aide --check
 ```
 
-`aideinit` builds the first database and installs it as the reference; `aide --check` compares the current files with it and lists what was added, removed or changed. On Red Hat-family systems the equivalent is `sudo aide --init`, after which you copy the new database file over the reference one; the database file names differ by distribution, so follow your distribution's AIDE documentation. Run the first database build when you trust the system, since it records whatever is there.
+`aideinit` builds the first database and then asks whether to replace the existing reference database with it; `aide --check` compares the current files with it and lists what was added, removed or changed. On Red Hat-family systems the equivalent is `sudo aide --init`, after which you copy the new database file over the reference one; the database file names differ by distribution, so follow your distribution's AIDE documentation. Run the first database build when you trust the system, since it records whatever is there.
 
 Report scan results as a short table, then work down by risk:
 
