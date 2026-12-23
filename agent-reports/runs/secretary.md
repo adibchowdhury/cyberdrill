@@ -12,3 +12,6 @@ Merged: nothing (no risky pull request open). Lesson rewrite: opened #1654 (L-T2
 
 # [secretary] run 2026-12-23T12:20:59Z
 Merged: nothing (no risky pull request ready). Lesson rewrite: opened #1690 (Linux module 32), #1694 (module 34), #1696 (module 36), all ready for review with the checklist; the documentation box is open on each, with what needs checking under "Unsure about". Owner to-do unchanged.
+
+# [secretary] run 2026-12-23T14:21:50Z
+Merged: nothing (no risky pull request open). Lesson rewrite: opened #1765 (L-T44 Patch and Update Management), #1769 (L-T46 Encryption and Certificates), #1774 (L-T48 Bash Scripting Basics), all ready for review with the checklist; the documentation box is open on each, with what needs checking under "Unsure about". Owner to-do unchanged.
