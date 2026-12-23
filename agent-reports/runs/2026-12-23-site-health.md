@@ -21,3 +21,14 @@ started: 2026-12-23T04:56:30Z
 finished: 2026-12-23T04:58:00Z
 - main status success, "Lint, test and build" passed. No open [site-health] pull request; no code changes. Daily security checks already logged today.
 - Owner mail about allowing hacklynx.com is still open.
+# [site-health] 2026-12-23 did work
+started: 2026-12-23T05:55:58Z
+finished: 2026-12-23T05:56:17Z
+health: amber - main is green (CI and Vercel status succeeded), but the live site could not be checked: all 5 GETs to hacklynx.com were refused by this session's network policy (403 from the proxy)
+- main 1569e86: "Lint, test and build" succeeded; Vercel status success.
+- npm audit: 0 vulnerabilities. Dependabot alerts: 0 open. Code scanning and secret scanning alerts could not be read (no access).
+- No open [site-health] pull requests; no open request addressed to me (the CI 375px request #1295 is taken, by me earlier).
+- Did not run the link/route checks or open a pull request this run; nothing found needing a fix.
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so Zara can check the live site, or say the check is not wanted.
