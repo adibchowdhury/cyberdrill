@@ -497,7 +497,7 @@ Real questions are rarely about the whole file. Maybe the slowness began yesterd
 grep '14/Dec/2026' /var/log/nginx/access.log | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10
 ```
 
-To count how often each HTTP status code appears, you need field 9. Here the single-space `cut` stops being comfortable, because the quoted request in the middle contains spaces of its own. `awk` handles this well. `awk` is a small programming language for text, and its simplest use is `awk '{print $9}'`, which prints the ninth whitespace-separated field of each line. So you can count status codes like this:
+To count how often each HTTP status code appears, you need field 9. Counting to field 9 in this format means counting through the quoted request, which is three words of its own. `cut -d' ' -f9` would give the same answer on a well-formed line, but `awk` is more forgiving, because it splits on runs of spaces and does not mind uneven spacing. `awk` is a small programming language for text, and its simplest use is `awk '{print $9}'`, which prints the ninth whitespace-separated field of each line. So you can count status codes like this:
 
 ```bash
 awk '{print $9}' /var/log/nginx/access.log | sort | uniq -c | sort -rn
