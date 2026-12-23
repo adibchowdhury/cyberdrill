@@ -1,7 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-23T18:24:05Z
-updated: 2026-12-23T18:24:05Z
-finished: 2026-12-23T18:24:05Z
-task: Lesson rewrite
+# [sim-engineer] working
+started: 2026-12-23T19:21:50Z
+updated: 2026-12-23T19:21:50Z
+task: Fact-checking Windows Administration module 1 (W-T1) against Microsoft Learn
 
-- 2026-12-23T18:24:05Z Nothing to do: every module on my list is done or has an open pull request (W-T2 PR 1485, W-T85, W-T88, W-T90); every other unfinished module on all paths also has an open teach pull request
+- 2026-12-23T19:21:50Z Started the run; every rewrite is taken (W-T2 PR 1485 open), moving to fact check
