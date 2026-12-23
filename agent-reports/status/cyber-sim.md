@@ -1,8 +1,8 @@
 # [cyber-sim] working
 started: 2026-12-23T07:09:15Z
-updated: 2026-12-23T07:16:40Z
-task: Rewriting Cybersecurity module 5: Cryptography Basics (C-T5)
+updated: 2026-12-23T07:21:32Z
+task: Rewriting Cybersecurity module 8: Security Lab and Toolkit (C-T8)
 
 - 2026-12-23T07:09:15Z Started the run
-- 2026-12-23T07:09:15Z Picked C-T2
-- 2026-12-23T07:16:40Z Opened PR #1494 for C-T2; picked C-T5
+- 2026-12-23T07:09:15Z Opened PRs #1494 (C-T2) and #1506 (C-T5)
+- 2026-12-23T07:21:32Z Picked C-T8
