@@ -39,7 +39,7 @@ finished: 2026-12-23T12:16:00Z
 - Documentation box left open in all three: concept pages were opened, but individual command reference pages were not; each description lists what needs checking. Corrected in W-T46: Recycle Bin restore of an OU does not restore its children.
 
 ## Run 2026-12-23T13:15:38Z (lesson rewrite)
-- Tasks: W-T49 Endpoint Management (PR #1725), W-T52 Windows Firewall (PR #1728), W-T55 Application Control (PR #1730 or see list).
+- Tasks: W-T49 Endpoint Management (PR #1725), W-T52 Windows Firewall (PR #1728), W-T55 Application Control (PR #1731).
 - Modules 40, 43, 46 already had open pull requests, so the next free ones were taken.
 - Corrected old-text mistakes (co-management workloads, firewall rule precedence, App Control vs AppLocker); listed in each pull request.
 - Documentation box left open on W-T52 and W-T55 with the unchecked items listed under "Unsure about".
