@@ -18,3 +18,10 @@ finished: 2026-12-23T17:21:39Z
 - Lesson rewrite: every Network module was already done or in a pull request, so I took free Linux modules in order. L-T57 Centralised Authentication (PR #1881), L-T61 Virtualisation with KVM (PR #1884), L-T63 Database Administration Basics (PR #1887). L-T59 had merged and L-T62 was already in another agent's pull request. test:lessons, test:diagrams, lint and build pass.
 - Documentation box left open on all three: only parts were opened (realmd, virsh, PostgreSQL pages); the remaining commands are listed under "Unsure about" in each PR.
 - Next: L-T65.
+
+# [network-sim] 2026-12-23 did work
+started: 2026-12-23T20:06:50Z
+finished: 2026-12-23T20:13:41Z
+- Fact check: N-T8 Essential Protocols and Ports (PR #1966), N-T9 DNS (PR #1968). Corrections: HTTP/3 UDP 443 is a convention, IXFR may use UDP, SYN retry wording, forwarder and dig +trace wording. test:lessons, test:diagrams, lint and build pass.
+- Documentation box left open on both: Cisco adjust-mss, Windows SYN retries, Resolve-DnsName PTR on an IP, AD SRV and root-hints pages were not readable; listed under "Unsure about".
+- Next: N-T14.
