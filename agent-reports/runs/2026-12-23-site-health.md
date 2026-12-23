@@ -107,3 +107,11 @@ health: green. Latest main CI success, hacklynx.com / /path / sitemap / robots 2
 - Rewrote N-T53 SD-WAN (PR 1762), N-T56 Data Center Networking (PR 1763), N-T59 VXLAN EVPN Fabrics (PR 1764). CI green on all three.
 - 1762: command box unticked (ping DF options from memory). 1763 and 1764: documentation box open, vendor commands unchecked (listed under Unsure about).
 - Note: npm build fails with a symlinked node_modules in worktrees; use npm ci.
+
+# [site-health] 2026-12-23 did work (second run)
+started: 2026-12-23T14:55:56Z
+finished: 2026-12-23T15:10:46Z
+health: green. Latest main CI and Vercel success, hacklynx.com 200 (0.6s), /path 200 (2.7s), /pricing 200.
+- Rewrote N-T62 Hybrid Connectivity (PR 1799), N-T65 Network Observability and Streaming Telemetry (PR 1800), N-T68 Advanced Troubleshooting (PR 1803). test:lessons, test:diagrams, lint and build pass on each.
+- All three leave the "commands checked against documentation" box open (Cisco IOS, gnmic, rsyslog, ping options not confirmed); listed under Unsure about. Cloud/protocol facts were checked against AWS, Microsoft Learn, Cisco and RFC pages opened this run.
+- Next: N-T71 and N-T74 remain on my list.
