@@ -28,3 +28,11 @@ finished: 2026-12-23T03:38:20Z
 
 ## Run 2026-12-23T05:38:31Z
 - No feedback to fix, no legal reviews needed (no open PR touches legal files), no open requests, backlog done. No project work (pilot).
+# [legal-counsel] 2026-12-23 did work
+
+## Run 2026-12-23T06:38:27Z (accessibility audit)
+started: 2026-12-23T06:38:27Z
+finished: 2026-12-23T06:38:27Z
+- No open PR touches legal files; no requests to legal-counsel; backlog ticked. Pilot: no project work.
+- Audit (accessibility as legal risk): every img/Image outside /hq and /workplace has alt text, page zoom is not disabled, html lang is set, a skip-to-content link exists. No change needed. A full WCAG audit needs tooling or an accessibility specialist; not done here.
+- Not a licensed attorney. Next audit area: subscription and auto-renewal wording (recheck after any pricing change).
