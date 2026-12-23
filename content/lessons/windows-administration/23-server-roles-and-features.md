@@ -215,7 +215,7 @@ The `-ComputerName` parameter runs the install on another server. You need admin
 Install-WindowsFeature -Name Web-Server -IncludeManagementTools -ComputerName HQ-APP01
 ```
 
-Some features are not stored on the server's disk and must come from installation media. For those, `-Source` gives the path, which can be a folder or a Windows image file written as `wim:D:\sources\install.wim:2`, where `2` is the index of the edition inside the file. The wizard's "Specify an alternate source path" option does the same thing.
+Some features are not stored on the server's disk and must come from installation media. For those, `-Source` gives the path, which can be a network path or a Windows image file written with a `wim:` prefix and the image index as a suffix, as in `wim:D:\sources\install.wim:2`, where `2` is the index of the edition inside the file. Windows looks in the server's own component store first and only then at the path you give. When you install on another server with `-ComputerName`, the path must be reachable from that server, and for a network share the target server's computer account needs Read permission on it. The wizard's "Specify an alternate source path" option does the same thing.
 
 The wizard's **Export configuration settings** option from lesson 2 pays off here. The XML file it saves can be handed to the cmdlet with `-ConfigurationFilePath`, so a choice made once in the wizard can be repeated on any number of servers without clicking. This is useful when someone builds the first server by hand to learn what is needed and then wants the rest to match it.
 
@@ -360,7 +360,7 @@ Then prepare a way back. Take a backup or checkpoint of the server, and export a
 
 ### A special case: domain controllers
 
-One role cannot be removed like the others. A server running Active Directory Domain Services is a domain controller, and it holds a copy of the company's user accounts and other directory data. If you simply deleted the role, the directory's other servers would still think this one existed. Windows therefore does not let you do it with a plain uninstall. The server must first be **demoted**, a process that hands its responsibilities to other domain controllers and removes it cleanly from the directory. After demotion, the role can be removed. If you are ever told to "remove the AD role", this is what is meant, and it is covered in the Active Directory modules.
+One role cannot be removed like the others. A server running Active Directory Domain Services is a domain controller, and it holds a copy of the company's user accounts and other directory data. If you simply deleted the role, the directory's other servers would still think this one existed. Windows therefore does not let you do it with a plain uninstall. In Server Manager, unticking the role on a domain controller opens a validation dialog that lets you demote the server, and in PowerShell the removal is blocked with an error. The server must first be **demoted**, a process that hands its responsibilities to other domain controllers and removes it cleanly from the directory. After demotion the server must restart, and only then can the role's files be removed. If you are ever told to "remove the AD role", this is what is meant, and it is covered in the Active Directory modules.
 
 ### Removing with the wizard
 
@@ -382,7 +382,7 @@ A detail worth knowing: just as the install cmdlet does not add management tools
 
 An uninstalled role is turned off, but its files stay in the Windows component store, a folder called `WinSxS` on the system drive. It is a quick job to put it back with `Install-WindowsFeature`, which needs nothing extra. The Install State of an uninstalled item shows as **Available**.
 
-The `-Remove` switch goes further: it deletes the feature's files from the component store as well, which frees disk space. The state becomes **Removed**. That is useful on a server short of space, but it has a cost. To install the role again, Windows must find its files, so you must supply installation media with `-Source`. Using `-Remove` is not wrong, but do it on purpose and make sure you could find the media later. For a role removed because the server will never need it, it is a sound choice. For one that might return, plain uninstall is kinder to your future self.
+The `-Remove` switch goes further: it deletes the feature's files from the component store as well, which frees disk space. The state becomes **Removed**. That is useful on a server short of space, but it has a cost. To install the role again, Windows must find its files somewhere else. It looks at the path you give with `-Source`, then at a repository set by Group Policy, and then at Windows Update, so in practice you should have installation media or a share ready. Using `-Remove` is not wrong, but do it on purpose and make sure you could find the files later. For a role removed because the server will never need it, it is a sound choice. For one that might return, plain uninstall is kinder to your future self.
 
 ### Leftover supporting features
 
@@ -413,14 +413,14 @@ Get-WindowsFeature -Name Print-Services
 Get-WindowsFeature | Where-Object Installed | Select-Object DisplayName, Name
 ```
 
-- If the server is short on disk and the role will not return, add `-Remove` to delete its files. Know where the installation media is first.
+- If the server is short on disk and the role will not return, add `-Remove` to delete its files. Know where the installation media or another source is first.
 
 ### Common mistakes
 
 - Removing a role while a share, site or printer in it is still in use.
 - Trying to remove Active Directory Domain Services with a plain uninstall instead of demoting the domain controller.
 - Removing a role without a backup or a note of what changed.
-- Using `-Remove` to save disk space, then having no files to reinstall the role later.
+- Using `-Remove` to save disk space, then having no source for the files when you reinstall the role later.
 - Forgetting to verify the result and update the ticket.
 
 ### Key ideas
@@ -428,7 +428,7 @@ Get-WindowsFeature | Where-Object Installed | Select-Object DisplayName, Name
 - Check who uses a role, back up or checkpoint the server, and choose a maintenance window before you remove anything.
 - A domain controller must be demoted before its role is removed.
 - `Uninstall-WindowsFeature` removes a role, and `-WhatIf` previews it. Management tools stay unless you add `-IncludeManagementTools`.
-- Uninstalled leaves the files available for a quick reinstall. `-Remove` deletes them to free space, and then you need installation media to come back.
+- Uninstalled leaves the files available for a quick reinstall. `-Remove` deletes them to free space, and then you need a source for the files, such as installation media, to come back.
 - Finish by verifying the state, checking that dependent services still work, and recording the change.
 
 ### Key terms
