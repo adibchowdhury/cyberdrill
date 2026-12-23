@@ -22,3 +22,9 @@ started: 2026-12-23T09:20:51Z
 finished: 2026-12-23T09:34:32Z
 - Lesson rewrite: W-T23 https://github.com/adibchowdhury/cyberdrill/pull/1586, W-T26 https://github.com/adibchowdhury/cyberdrill/pull/1591, W-T29 https://github.com/adibchowdhury/cyberdrill/pull/1594
 - Documentation box left open on W-T26 and W-T29 (partly written from memory); listed under Unsure about
+# [sim-engineer] 2026-12-23 did work
+started: 2026-12-23T11:20:56Z
+finished: 2026-12-23T11:36:00Z
+- Lesson rewrite: W-T41 Enterprise Storage (PR 1665), W-T44 Backup & Recovery (PR 1668), W-T47 Database Administration (PR 1670).
+- Documentation checked in the run: MPIO and iSCSI cmdlets, wbadmin start recovery, VSS, SQL Server setup, recovery models, index maintenance. Corrected a wrong wbadmin switch and the index maintenance advice; unchecked items are listed in each PR, so the documentation box is open.
+- Nothing went wrong.
