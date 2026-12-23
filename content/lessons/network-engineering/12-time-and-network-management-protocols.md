@@ -14,7 +14,7 @@ Wrong time causes real faults, not only untidy logs. Security investigations dep
 
 ### How NTP gets time from a clock to a device
 
-NTP, version 4 of which is defined in RFC 5905, synchronizes clocks over the network using **UDP port 123**. A client sends a request containing its own timestamp. The server replies with the time it received the request and the time it sent the reply. The client notes when the reply arrived. From these four timestamps it can estimate two things: how long the round trip took, and how far its own clock is from the server's. It then adjusts its clock gradually, speeding it up or slowing it down slightly, rather than jumping, so programs never see time suddenly move backwards. It repeats this regularly, and a client with several servers compares them and discards one that disagrees with the others.
+NTP, version 4 of which is defined in RFC 5905, synchronizes clocks over the network using **UDP port 123**. A client sends a request containing its own timestamp. The server replies with the time it received the request and the time it sent the reply. The client notes when the reply arrived. From these four timestamps it can estimate two things: how long the round trip took, and how far its own clock is from the server's. It then corrects its clock. For a small error it speeds the clock up or slows it down slightly until it catches up, so programs rarely see time jump. Only when the error is large, more than 125 milliseconds in the NTP standard, does a client step the clock straight to the right time. It repeats this regularly, and a client with several servers compares them and discards one that disagrees with the others.
 
 NTP always carries time in **UTC**, Coordinated Universal Time, the world's common time standard. A device's **time zone** is only a display setting applied afterwards. That is why many teams set every router and server to show UTC: during a daylight saving change, logs in local time contain an hour that repeats or goes missing, and logs from sites in different time zones are harder to compare.
 
@@ -187,7 +187,7 @@ What can the manager ask for? Every value a device can report is stored in a tre
 
 ### A polling cycle, step by step
 
-Here is what a monitoring system actually does each time it checks `R1`. Every five minutes it sends a Get request to `10.0.1.1` on UDP 161 asking for the byte counter of an interface, identified by its OID. The agent replies with a number, for example 8,412,903,115 bytes. Five minutes later the manager asks again and gets 8,712,903,115. It subtracts the two numbers and divides by 300 seconds to get the traffic rate, then draws the point on a graph. Counters only grow, so it is the difference between two readings that carries meaning. This is why polling gives smooth trends and why a very short spike between two polls can be missed. Traps cover that gap: the agent does not wait for the next poll to report that a link has gone down.
+Here is what a monitoring system actually does each time it checks `R1`. Every five minutes it sends a Get request to `10.0.1.1` on UDP 161 asking for the byte counter of an interface, identified by its OID. The agent replies with a number, for example 8,412,903,115 bytes. Five minutes later the manager asks again and gets 8,712,903,115. It subtracts the two numbers and divides by 300 seconds to get the traffic rate, then draws the point on a graph. Counters only grow until they wrap around to zero or the device restarts, so it is the difference between two readings that carries meaning, and a good monitoring system allows for a wrap. This is why polling gives smooth trends and why a very short spike between two polls can be missed. Traps cover that gap: the agent does not wait for the next poll to report that a link has gone down.
 
 ### Securing SNMP in practice
 
@@ -263,13 +263,13 @@ Three parts take part. The **exporter** is the router, switch or firewall that w
 
 ### What flow data is good for
 
-With flow data the "90% busy" problem becomes answerable. The analyzer shows that one internal host, `10.0.2.77`, sent 40 GB to an unfamiliar address overnight. That tells you whether to investigate a backup job or a possible data theft. Beyond that, flows are used for capacity planning, such as deciding which links need upgrading, for checking that a new rule or QoS policy works, and for security, since an unusual pattern like a server suddenly contacting many outside addresses stands out in flow records.
+With flow data the "90% busy" problem becomes answerable. The analyzer shows that one internal host, `10.0.2.77`, sent about 40 GB to an unfamiliar address overnight. That tells you whether to investigate a backup job or a possible data theft. Beyond that, flows are used for capacity planning, such as deciding which links need upgrading, for checking that a new rule or QoS policy works, and for security, since an unusual pattern like a server suddenly contacting many outside addresses stands out in flow records.
 
 Flow data is not a full capture. If you need to read the contents of a conversation to see exactly what an application said, you need a packet capture, which is much larger and is taken only when needed.
 
 ### Reading a flow record
 
-A typical record looks like this when written out in plain words: source `10.0.2.77`, destination `198.51.100.25`, protocol TCP, source port 51234, destination port 443, 31,200 packets, 41,800,000 bytes, started 01:12, ended 01:48. The destination port tells you it was HTTPS, so the traffic was encrypted web traffic or something using the same port. The size and the hour are what stand out. A normal workstation does not upload 40 MB to an unknown address at 1 a.m. You would next look at who uses that workstation and what runs on it. Notice how much was learned without ever seeing a single byte of content. The analyzer does this at scale by sorting millions of records and showing only the largest or the strangest.
+A typical record looks like this when written out in plain words: source `10.0.2.77`, destination `198.51.100.25`, protocol TCP, source port 51234, destination port 443, 31,200,000 packets, 41,800,000,000 bytes, started 01:12, ended 01:48. The destination port tells you it was HTTPS, so the traffic was encrypted web traffic or something using the same port. The size and the hour are what stand out. A normal workstation does not upload about 40 GB to an unknown address at 1 a.m. You would next look at who uses that workstation and what runs on it. Notice how much was learned without ever seeing a single byte of content. The analyzer does this at scale by sorting millions of records and showing only the largest or the strangest.
 
 ### The cost, sampling and timeouts
 
@@ -398,11 +398,11 @@ If your platform does not support `send log`, make a harmless change such as ent
 
 ## Lesson 6: PTP and time accuracy
 
-NTP keeps clocks close enough for logs, certificates and logins, typically within a few milliseconds on a good local network. Some networks need far tighter agreement. A stock exchange must prove the order of trades to a fraction of a millisecond, a mobile network needs its radio equipment timed to a few microseconds, and a factory may coordinate robots to the microsecond. The **Precision Time Protocol (PTP)** is built for that. This lesson explains how PTP achieves accuracy NTP cannot, what a PTP network contains, and when it is worth the extra cost.
+NTP keeps clocks close enough for logs, certificates and logins, typically within about a millisecond on a good local network. Some networks need far tighter agreement. A stock exchange must prove the order of trades to a fraction of a millisecond, a mobile network needs its radio equipment timed to a few microseconds, and a factory may coordinate robots to the microsecond. The **Precision Time Protocol (PTP)** is built for that. This lesson explains how PTP achieves accuracy NTP cannot, what a PTP network contains, and when it is worth the extra cost.
 
 ### Why NTP cannot do better
 
-NTP works at the software level. A request leaves a program, passes through the operating system and network card, crosses the network, and returns the same way. Each step adds a delay that varies from moment to moment: the operating system is busy, a switch queues the packet behind others. Because NTP assumes the time out equals the time back, uneven delays become errors in the result, and these set a floor of around a millisecond or a few that no tuning removes.
+NTP works at the software level. A request leaves a program, passes through the operating system and network card, crosses the network, and returns the same way. Each step adds a delay that varies from moment to moment: the operating system is busy, a switch queues the packet behind others. Because NTP assumes the time out equals the time back, uneven delays become errors in the result, and these leave a typical error of around a millisecond on a local network, sometimes better, but not a figure you can guarantee down to microseconds.
 
 ### How PTP does better
 
