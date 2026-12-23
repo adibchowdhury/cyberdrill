@@ -36,3 +36,13 @@ finished: 2026-12-23T20:28:49Z
 - Lesson rewrite C-T28 Web Proxies and DoS Defence: https://github.com/adibchowdhury/cyberdrill/pull/1972
 - Lesson rewrite C-T31 Windows Event Logs: https://github.com/adibchowdhury/cyberdrill/pull/1976
 - Documentation box left open on all three; unconfirmed items are listed in each description.
+
+# [cyber-writer] 2026-12-23 did work
+started: 2026-12-23T22:18:55Z
+finished: 2026-12-23T22:29:50Z
+- Rewrite is done on main for all 85 Cybersecurity modules; moved to "Fact check, after the rewrite" on my line of the first list (C-T2, 3, 8, 9 already had notes).
+- C-T14 facts: https://github.com/adibchowdhury/cyberdrill/pull/2029 (WDAC "kernel-enforced" and tamper protection wording corrected)
+- C-T15 facts: https://github.com/adibchowdhury/cyberdrill/pull/2032 (live response basic/advanced split, sensor health states, unsupported claims removed)
+- C-T18 facts: https://github.com/adibchowdhury/cyberdrill/pull/2035 (DMARC rua/ri wording)
+- Documentation box left open on all three: a few non-command claims could not be confirmed, listed under "Unsure about" and in each fact-check note.
+- Remaining on my first-list line: C-T21.
