@@ -480,7 +480,7 @@ In the other direction, keep include rules for behaviours that matter: encoded P
 
 ### Test that you can still see attacks
 
-Tuning can quietly remove the very events a detection depends on, so test after every change. Run a harmless, known action on a lab machine that should be logged, such as running `whoami` from PowerShell, and confirm that the expected events still arrive centrally. If an exclusion makes that test fail, the exclusion is too broad. Writing these checks down turns tuning from a one-way reduction into a controlled change.
+Tuning can quietly remove the very events a detection depends on, so test after every change. Run a harmless, known action on a lab machine that should be logged, such as running `whoami` from PowerShell, and confirm that the expected events still arrive centrally. If an exclusion makes that test fail, the exclusion is too broad. Writing these checks down turns tuning from a one-way reduction into a controlled change, and lets the next person repeat the same test after they change the configuration months later.
 
 ### Control the configuration
 
