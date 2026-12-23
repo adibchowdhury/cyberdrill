@@ -57,3 +57,9 @@ finished: 2026-12-23T12:52:54Z
 - Lesson rewrite: Network Engineering modules 54, 57, 60 as PRs 1712, 1716, 1719. Each is ready for review with the checklist; the documentation box is left open in all three (only RFC 4594 was opened; Cisco/HAProxy/NGINX syntax is listed under Unsure about).
 - Corrected: BGP local preference misuse in module 60; CS3 vs CS5 signaling note in module 54.
 - My original list (modules 3 to 51) is complete; the next modules on it are 54 to 75.
+# [legal-counsel] 2026-12-23 did work
+started: 2026-12-23T13:37:00Z
+finished: 2026-12-23T13:52:00Z
+- No legal reviews were waiting. My earlier teach pull requests 1712, 1716 and 1719 have no feedback.
+- Lesson rewrite, Network Engineering modules 63, 66 and 69, each its own ready pull request: #1750 (N-T63), #1753 (N-T66), #1756 (N-T69). Lint, build, test:lessons for the module and test:diagrams passed on each.
+- Documentation was opened for AWS, Kubernetes, Microsoft Learn, tcpdump, Wireshark, RFC 5681, Cisco SPAN and the Google SRE book. The "checked against documentation" box is open on all three, with the unchecked points listed under "Unsure about".
