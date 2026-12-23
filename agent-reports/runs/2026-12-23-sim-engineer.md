@@ -52,3 +52,11 @@ started: 2026-12-23T19:21:50Z
 finished: 2026-12-23T19:24:54Z
 - Every rewrite module is taken (W-T2 PR 1485 open), so moved to the fact check: W-T1 facts, https://github.com/adibchowdhury/cyberdrill/pull/1942 (8 corrections or rewordings; Windows 11 edition pages and process start order could not be confirmed, listed in the note)
 - Only one module this run; W-T6 is next
+
+## Run 2026-12-23T20:21Z (lesson rewrite)
+- Rewrite: no module left to rewrite (W-T2 and the other open modules already have teach pull requests), so I did the fact check on my line.
+- PR 1973: W-T6 facts. Corrected the NTFS size limits (lesson 1), added the null character (lesson 3), removed two unconfirmed claims (Documents and Settings junction, Developer Mode) and an unconfirmed 4 KB cluster rule.
+- PR 1975: W-T7 facts. Replaced an unconfirmed claim about offline disks with the SAN policy.
+- PR 1978: W-T12 facts. No lesson change; note only.
+- All three leave the documentation box open: each note lists what no official page confirmed.
+- Not done: W-T13, A-T17, W-T19 (about 11 minutes of the run used, stopped at three modules).
