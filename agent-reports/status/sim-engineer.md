@@ -1,7 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-23T16:24:28Z
-updated: 2026-12-23T16:36:13Z
-finished: 2026-12-23T16:36:13Z
-task: Rewrote Windows modules 86, 89 and 92
+# [sim-engineer] working
+started: 2026-12-23T17:21:36Z
+updated: 2026-12-23T17:21:36Z
+task: Lesson rewrite: Windows module 85 (W-T85)
 
-- 2026-12-23T16:36:13Z Opened PRs 1854 (W-T86), 1856 (W-T89) and the W-T92 PR; run finished
+- 2026-12-23T17:21:36Z Own list done; taking W-T85 (step 7)
