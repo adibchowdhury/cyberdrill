@@ -151,11 +151,11 @@ IPsec and TLS VPNs carry decades of options, and every option is something to co
 
 ### One fixed set of cryptography
 
-An IPsec or TLS gateway negotiates which algorithms to use, which gives an attacker a chance to push both sides towards a weak option, called a **downgrade**. WireGuard does not negotiate. It uses one modern set: Curve25519 to agree on keys, ChaCha20-Poly1305 to encrypt and authenticate the data, and BLAKE2s for hashing. If one of these is ever found to be weak, the protocol gets a new version, rather than every deployment carrying a list of old options. The code is also small enough for a security reviewer to read in an afternoon, which is hard to say about most VPN software.
+An IPsec or TLS gateway negotiates which algorithms to use, which gives an attacker a chance to push both sides towards a weak option, called a **downgrade**. WireGuard does not negotiate. It uses one modern set: Curve25519 to agree on keys, ChaCha20-Poly1305 to encrypt and authenticate the data, and BLAKE2s for hashing. If one of these is ever found to be weak, the protocol gets a new version, rather than every deployment carrying a list of old options. The protocol is also deliberately small, which leaves less for a security reviewer to examine than in most VPN software.
 
 ### Keys identify peers
 
-In WireGuard, every device has a **key pair**: a **private key** that never leaves the device, and a **public key** that can be shared freely. A peer is identified by its public key and nothing else. To let Helen's laptop connect, you add the laptop's public key to the gateway's configuration. There are no passwords and no certificate authority involved. WireGuard runs over **UDP** on a port you choose, and 51820 is the usual convention. A gateway stays silent when it receives a packet that does not come from a known key, so an ordinary port scan gets no reply and the service is hard to discover.
+In WireGuard, every device has a **key pair**: a **private key** that never leaves the device, and a **public key** that can be shared freely. A peer is identified by its public key and nothing else. To let Helen's laptop connect, you add the laptop's public key to the gateway's configuration. There are no passwords and no certificate authority involved. WireGuard runs over **UDP** on a port you choose, and WireGuard's own examples use 51820, so this lesson does too. A gateway stays silent when it receives a packet that does not come from a known key, so an ordinary port scan gets no reply and the service is hard to discover.
 
 ### AllowedIPs: routing and filtering in one setting
 
