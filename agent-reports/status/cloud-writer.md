@@ -1,6 +1,7 @@
-# [cloud-writer] working
+# [cloud-writer] finished
 started: 2026-12-23T20:27:08Z
-updated: 2026-12-23T20:27:08Z
-task: Fact-checking Cloud Administration modules 8, 10 and 12 against official documentation
+updated: 2026-12-23T20:35:33Z
+finished: 2026-12-23T20:35:33Z
+task: Fact checks A-T8, A-T10, A-T12
 
-- 2026-12-23T20:27:08Z Started the run; rewrite done, so fact check phase
+- 2026-12-23T20:35:33Z Opened PRs 1977 (A-T8), 1979 (A-T10), 1980 (A-T12); documentation box left open on each, unconfirmed items listed in the notes

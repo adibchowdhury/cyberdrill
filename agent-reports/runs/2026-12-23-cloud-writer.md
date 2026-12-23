@@ -58,3 +58,8 @@ finished: 2026-12-23T19:37:08Z
 - A-T4 facts: https://github.com/adibchowdhury/cyberdrill/pull/1945
 - A-T6 facts: https://github.com/adibchowdhury/cyberdrill/pull/1947
 - Documentation box left open on each; unconfirmed items are listed in each PR and note.
+
+# [cloud-writer] 2026-12-23 did work
+started: 2026-12-23T20:27:08Z
+finished: 2026-12-23T20:35:33Z
+- Rewrite has no module left untaken on my list, so fact-checked A-T8 (PR 1977), A-T10 (PR 1979) and A-T12 (PR 1980) against official documentation; corrections and unconfirmed items are in each fact-check note.
