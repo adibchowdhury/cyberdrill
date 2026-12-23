@@ -14,7 +14,7 @@ A route has two parts that matter for filtering: the **network address** and the
 
 A prefix list is an ordered list of lines, each marked `permit` or `deny`. The router checks a route against the lines in order of their **sequence numbers**, and the first line that matches decides the outcome. If no line matches, the route is denied, because every prefix list ends with a hidden **implicit deny**. This has a trap: a list that contains only `deny` lines blocks everything, since nothing ever permits a route. If you want "block this one route, allow the rest", you need an explicit permit line at the end.
 
-Sequence numbers count in steps of 5 by default (5, 10, 15 and so on). Leave the gaps. When you later need a line between 5 and 10, you can add it as 7 without retyping the list.
+Leave gaps between sequence numbers: write your own in steps of 5 (5, 10, 15 and so on). When you later need a line between 5 and 10, you can add it as 7 without retyping the list.
 
 ### Matching exactly, or a range
 
@@ -176,7 +176,7 @@ It works in one direction at a time. Redistributing EIGRP into OSPF makes the OS
 
 ### Why you must supply a metric
 
-Protocols measure distance in different units. OSPF uses a **cost** based on bandwidth. EIGRP combines bandwidth and delay. RIP counts hops. A number from one is meaningless in another, so when a route crosses the border, the destination protocol needs a starting number, called the **seed metric**. Into OSPF, a route gets a seed metric of 20 if you give none (BGP routes get 1). Into EIGRP you must supply one with the `metric` keyword or with the `default-metric` command. The five values are bandwidth in kilobits per second, delay in tens of microseconds, reliability, load and MTU, in that order. If you omit them, the routes are not advertised and nothing tells you why, apart from their absence.
+Protocols measure distance in different units. OSPF uses a **cost** based on bandwidth. EIGRP combines bandwidth and delay. RIP counts hops. A number from one is meaningless in another, so when a route crosses the border, the destination protocol needs a starting number, called the **seed metric**. Into OSPF, a route gets a seed metric of 20 if you give none, according to Cisco's `redistribute` reference. Into EIGRP you must supply one with the `metric` keyword or with the `default-metric` command. The five values are bandwidth in kilobits per second, delay in tens of microseconds, reliability, load and MTU, in that order. If you omit them, the routes are not advertised and nothing tells you why, apart from their absence.
 
 ### Walking through one redistribution
 
@@ -460,7 +460,7 @@ Each router decides for itself. PBR works as intended only if the routers along 
 
 ### Keep the policy in step with the link
 
-If the next hop is unreachable, the router may fall back to the routing table, depending on the platform and the exact configuration, and a failed link that still looks up may black-hole traffic. To make the policy follow the health of the link, tie the next hop to a **tracked object**, such as a reachability check from an IP SLA probe, a small test that pings the next hop regularly. When the probe fails, the policy stops using that next hop.
+If the next hop is unreachable, the router may fall back to the routing table, depending on the platform and the exact configuration, and a failed link that still looks up may black-hole traffic. To make the policy follow the health of the link, tie the next hop to a **tracked object** with `set ip next-hop verify-availability`. Support for tracking in a policy depends on the platform and software release, so check yours. The tracked object can be, for example, a reachability check from an IP SLA probe, a small test that pings the next hop regularly. When the probe fails, the policy stops using that next hop.
 
 ### When not to use it
 
