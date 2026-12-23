@@ -34,7 +34,7 @@ Some of the customer's duties can be checked with a command, and doing so is a g
 az storage account show --name stdemo001 --resource-group rg-demo --query allowBlobPublicAccess
 ```
 
-The `az storage account show` part reads the storage account called `stdemo001` in the resource group `rg-demo`, and `--query allowBlobPublicAccess` tells the CLI to print only that one field rather than the whole record. The answer is `true`, `false`, or `null` on an account where the setting was never given a value. A `true` means that somebody could, on that account, make a container public. Whether that is acceptable is your decision, not Microsoft's, and that is the model in a single command.
+The `az storage account show` part reads the storage account called `stdemo001` in the resource group `rg-demo`, and `--query allowBlobPublicAccess` tells the CLI to print only that one field rather than the whole record. The answer is `true` or `false`. A `false` means containers on that account can never be made public. A `true` means that somebody with the right permissions could make a container public on that account (a container is still private until someone changes its own access level). New accounts created with the current Azure CLI default to `false`, but older accounts and accounts created with other tools can differ, which is why you check. Whether that is acceptable is your decision, not Microsoft's, and that is the model in a single command.
 
 ### In practice
 
@@ -134,7 +134,7 @@ Whatever service you choose, and however much the provider manages for you, some
 
 ### The three duties that never move
 
-Microsoft's guidance names three things that remain the customer's responsibility in every service model: **information and data**, **devices**, and **accounts and identities**. It helps to look at each as a question.
+Microsoft's shared responsibility page lists the things you always keep, whatever the service model: your **data**, the **endpoints** (devices) that reach the cloud, your **accounts**, and **access management**, meaning the controls that decide who may do what. This lesson treats the last two together as identities. It helps to look at each as a question.
 
 Data first. What do you store, who is allowed to see it, and can you recover it if it is lost? The provider will usually encrypt your data on its disks without being asked. Azure Storage, for example, encrypts everything it stores at rest by default. But encryption protects against someone stealing a disk. It does not stop a person who has permission from reading the data, because the service decrypts it for them. Deciding who gets permission is yours. So is deciding what the data is worth: a list of public product names and a file of customer bank details deserve very different treatment.
 
@@ -170,7 +170,7 @@ This command places a CanNotDelete lock on a resource group:
 az lock create --name lock-rg-data --lock-type CanNotDelete --resource-group rg-data
 ```
 
-The `--name` is a label for the lock, `--lock-type` chooses the kind, and `--resource-group` says what it protects. Resources inside the group inherit the lock. The lock does not hide the data or limit who can read it, so it is protection against accidents and not a replacement for access control. A person with enough rights can remove it, but that takes a deliberate extra step, which is exactly the pause you want before something is destroyed.
+The `--name` is a label for the lock, `--lock-type` chooses the kind, and `--resource-group` says what it protects. Resources inside the group inherit the lock. The lock does not hide the data or limit who can read it, so it is protection against accidents and not a replacement for access control. A person with enough rights can remove it, such as an Owner or a User Access Administrator, but that takes a deliberate extra step, which is exactly the pause you want before something is destroyed. Locks also only cover management operations, the ones sent to Azure Resource Manager. They do not stop someone with data access from deleting or changing the data inside a storage account, so a lock is not a backup either.
 
 ### In practice
 
@@ -242,7 +242,7 @@ Second, an Azure SQL Database holding customer orders. Microsoft patches the dat
 
 Third, Microsoft 365 for staff email. Microsoft runs the mail servers and the application. Contoso controls the user accounts, whether MFA is required, what sharing settings allow people to send files outside, and the information in the mailboxes.
 
-Notice the pattern in the three examples. As you go from virtual machine to database to email, the list of tasks the customer carries gets shorter, but three items appear on every list: data, identities and devices, as the previous lesson taught.
+Notice the pattern in the three examples. As you go from virtual machine to database to email, the list of tasks the customer carries gets shorter, but data and identities appear on every list, as the previous lesson taught. Devices stay with you too. In SaaS Microsoft's responsibility matrix marks them as shared, because Microsoft can offer some device management while you remain responsible for protecting the endpoints.
 
 ### Reading the database firewall
 
@@ -252,7 +252,7 @@ The second example has a duty you can inspect with a command. Azure SQL has a fi
 az sql server firewall-rule list --resource-group rg-demo --server sql-demo-001 --output table
 ```
 
-Each rule has a name and a start and end IP address, the range it allows. A rule from `0.0.0.0` to `255.255.255.255` allows the entire internet, which almost never matches a real need. There is one special rule to know. Azure uses a rule from `0.0.0.0` to `0.0.0.0` to mean "allow Azure services and resources to access this server". That is not the same as the whole internet, but it still lets other Azure customers' resources try to connect, so it deserves a deliberate decision.
+Each rule has a name and a start and end IP address, the range it allows. A rule from `0.0.0.0` to `255.255.255.255` allows the entire internet, which almost never matches a real need. There is one special rule to know. Azure uses a rule from `0.0.0.0` to `0.0.0.0`, named `AllowAllWindowsAzureIps` when the portal creates it, to mean "allow Azure services and resources to access this server". New servers created in the portal have this setting off. It is not the same as the whole internet, but Microsoft warns that it admits any Azure resource, including ones in other customers' subscriptions, so it deserves a deliberate decision. Even then, a client that gets past the firewall still has to sign in with valid credentials.
 
 ### Writing the responsibility line down
 
@@ -295,7 +295,7 @@ az sql server firewall-rule list --resource-group rg-demo --server sql-demo-001 
 - IaaS: the provider secures up to the hypervisor. You secure the guest OS, software, network rules, accounts and data.
 - PaaS: the provider also secures the OS and the platform software. You secure access, network rules and data.
 - SaaS: the provider secures the application. You manage users, sign-in policies, sharing and information.
-- Data, identities and devices stay with you in all models.
+- Data and identities stay with you in all models, and so does protecting the devices people use.
 
 ### Key terms
 
