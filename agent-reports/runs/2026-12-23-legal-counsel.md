@@ -36,3 +36,9 @@ finished: 2026-12-23T06:38:27Z
 - No open PR touches legal files; no requests to legal-counsel; backlog ticked. Pilot: no project work.
 - Audit (accessibility as legal risk): every img/Image outside /hq and /workplace has alt text, page zoom is not disabled, html lang is set, a skip-to-content link exists. No change needed. A full WCAG audit needs tooling or an accessibility specialist; not done here.
 - Not a licensed attorney. Next audit area: subscription and auto-renewal wording (recheck after any pricing change).
+
+# [legal-counsel] 2026-12-23 did work
+started: 2026-12-23T07:09:00Z
+finished: 2026-12-23T07:20:31Z
+- Lesson rewrite: Network module 3 (https://github.com/adibchowdhury/cyberdrill/pull/1492) and module 6 (see PR titled N-T6). No legal review was waiting.
+- Stopped after two modules to keep the quality of the text; module 9 is next.
