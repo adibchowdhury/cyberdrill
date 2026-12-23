@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-23T07:09:09Z
-updated: 2026-12-23T07:22:03Z
-finished: 2026-12-23T07:22:03Z
-task: Rewrote Linux Administration modules 1, 3 and 5 (L-T1, L-T3, L-T5)
+# [linux-sim] working
+started: 2026-12-23T08:14:39Z
+updated: 2026-12-23T08:14:39Z
+task: Rewriting Linux Administration modules 7, 9, 11 (L-T7, L-T9, L-T11)
 
-- 2026-12-23T07:22:03Z PRs 1491, 1500 and 1508 opened ready for review; lessons, diagram, lint and build checks pass.
+- 2026-12-23T08:14:39Z Starting L-T7
