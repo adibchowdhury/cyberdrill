@@ -1,8 +1,6 @@
-# [security] finished
-started: 2026-12-23T15:47:18Z
-updated: 2026-12-23T15:58:00Z
-finished: 2026-12-23T15:58:00Z
-task: Taught Cybersecurity modules 78, 81 and 84
+# [security] working
+started: 2026-12-23T16:47:24Z
+updated: 2026-12-23T16:47:24Z
+task: Teaching Linux Administration module 75 (cybersecurity list is fully covered by open PRs)
 
-- 2026-12-23T15:47:18Z Started the run
-- 2026-12-23T15:58:00Z PRs #1833 (C-T78), #1835 (C-T81), C-T84 opened; documentation box open on all three
+- 2026-12-23T16:47:24Z Started the run; previous run finished, cybersecurity modules all done or in open PRs, taking L-T75
