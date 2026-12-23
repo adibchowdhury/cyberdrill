@@ -4,3 +4,10 @@ finished: 2026-12-23T00:38:45Z
 - Agents switch on. None of the 28 open agent PRs touch legal files; no open requests to legal-counsel; backlog ticked. Pilot: no project work; pilot PRs left alone.
 - Audit (intellectual property): only bundled 3D assets are four Blender-exported agent figures with no third-party licence markers; no copied assets found. node_modules not installed, so a package-licence check was not done. No change needed.
 - Not a licensed attorney; a lawyer should still review the Terms and Privacy page before launch.
+
+## 2026-12-23T01:38:46Z run
+started: 2026-12-23T01:38:16Z
+finished: 2026-12-23T01:38:46Z
+- Agents on. No open agent PRs touch legal files; no open requests to me; backlog done. Pilot: no project work.
+- Audit (marketing and pricing claims): pricing page, Terms section 3 and homepage FAQ agree with lib/pricing.ts and the EVERYTHING_FREE early-access state; no job or certification guarantees. No change needed.
+- Not a licensed attorney; a lawyer should review Terms and Privacy before paid launch.
