@@ -206,7 +206,7 @@ Every number in the bill comes from a few choices you have now met: the size, th
 
 ### Generation 1 and Generation 2
 
-Azure VMs come in two generations of virtual hardware, and an image is built for one of them. Generation 2 uses UEFI firmware and supports newer features such as Secure Boot and larger disks. Choose Generation 2 unless an old workload requires Generation 1, because new features arrive there first. The generation is part of the image SKU you pick, so it is a choice you make when you select the image, and it is awkward to change afterwards. Many Windows Server and Linux SKUs have a Generation 2 variant whose name says `g2`, so look for it in the SKU list.
+Azure VMs come in two generations of virtual hardware, and an image is built for one of them. Generation 2 uses UEFI firmware and supports newer features such as Secure Boot (with trusted launch) and larger disks. Choose Generation 2 unless an old workload requires Generation 1, because new features arrive there first. The generation is part of the image SKU you pick, so it is a choice you make when you select the image, and it is awkward to change afterwards. Many Windows Server and Linux SKUs have a Generation 2 variant whose name says `g2`, so look for it in the SKU list.
 
 ### In practice
 
@@ -282,7 +282,7 @@ Compute is only one part of the bill. Whatever the power state, the **disks keep
 
 ### What changes when it starts again
 
-Deallocating has side effects that surprise people. A deallocated VM may receive a different public IP address when it starts, unless the address was made static. It may also be placed on different physical hardware. And anything on the **temporary disk**, fast local storage on the host that Azure attaches to many sizes, is lost, because that disk belongs to the hardware the VM leaves. Never keep data you need on the temporary disk. Keep it on a data disk.
+Deallocating has side effects that surprise people. A deallocated VM may be placed on different physical hardware when it starts. Public addresses behave differently by type. The old Basic SKU public IP could be dynamic, and a dynamic address was released on deallocation, so the VM could come back with a new one; Microsoft retired the Basic SKU on 30 September 2025. A Standard SKU public IP, the kind you create now, is always static, so the VM keeps its address, and that address keeps billing while the VM is deallocated. And anything on the **temporary disk**, fast local storage on the host that Azure attaches to many sizes, is lost, because that disk belongs to the hardware the VM leaves. Never keep data you need on the temporary disk. Keep it on a data disk.
 
 ### AWS does it differently
 
@@ -290,7 +290,7 @@ AWS uses different words and slightly different rules. A **stopped** EC2 instanc
 
 ### Resize and delete
 
-**Resizing** changes the size of an existing VM. In Azure it restarts the VM, and if the new size is not available on the hardware cluster where the VM is, the VM must be deallocated first and may then change address, so warn users before you do it. **Deleting** is permanent. A frequent leak is that deleting an Azure VM from some tools does not delete its disk, network interface and public IP address, so you must check the resource group afterwards and remove the leftovers, or delete the whole group when everything inside it belongs together.
+**Resizing** changes the size of an existing VM. In Azure it restarts the VM, and if the new size is not available on the hardware cluster where the VM is, the VM must be deallocated first, so warn users before you do it. **Deleting** is permanent. A frequent leak is that deleting an Azure VM from some tools does not delete its disk, network interface and public IP address, so you must check the resource group afterwards and remove the leftovers, or delete the whole group when everything inside it belongs together.
 
 ### Saving money with states
 
@@ -330,7 +330,7 @@ az disk list --query "[?managedBy==null].[name,resourceGroup,diskSizeGb]" --outp
 ### Common mistakes
 
 - Shutting down from inside the operating system and believing the bill stopped.
-- Deallocating a server and being surprised that its public IP address changed.
+- Assuming a deallocated VM costs nothing, when its disks and its static public IP address still bill.
 - Deleting a VM and leaving its disk, public IP and NIC to bill every month.
 - Deallocating a production VM during working hours because it "looked idle".
 - Keeping data on the temporary disk.
@@ -340,7 +340,7 @@ az disk list --query "[?managedBy==null].[name,resourceGroup,diskSizeGb]" --outp
 - An Azure VM has a provisioning state and a power state, and only Stopped (deallocated) stops compute billing.
 - Shutting down from inside the operating system leaves the VM in the Stopped state, which still bills for compute.
 - Disks, reserved addresses and snapshots bill in every state.
-- Deallocation can change the IP address and wipes the temporary disk.
+- Deallocation wipes the temporary disk, and it releases a dynamic public IP address, though a Standard SKU address stays.
 - On AWS a stopped instance stops compute billing but keeps EBS charges, and terminate deletes the instance.
 - Auto-shutdown and schedules cut the cost of development and batch servers.
 
