@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Lock } from "lucide-react";
+import { ArrowRight, Check, Circle } from "lucide-react";
 import { orderedProgress } from "@/lib/sims/cloud/task-order";
 import Link from "next/link";
 import { lessonHref } from "@/lib/path/data";
@@ -30,7 +30,7 @@ export function CloudTicket({ project, state, path }: { project: CloudProject; s
   const showHint = stuck === activity && next?.hint;
 
   return (
-    <aside aria-label="Ticket" className="flex max-h-full w-full flex-col overflow-auto bg-white text-[#1b1b1b]">
+    <aside aria-label="Ticket" className="flex w-full flex-col overflow-hidden rounded-xl bg-white text-[#1b1b1b] shadow-[0_16px_48px_rgba(0,0,0,0.28)]">
       <div className="border-b border-[#e1e1e1] bg-[#f3f6fb] px-4 py-3">
         <p className="text-xs font-semibold text-[#005a9e]">
           {project.ticket.id} · {project.ticket.priority}
@@ -67,9 +67,9 @@ export function CloudTicket({ project, state, path }: { project: CloudProject; s
               const locked = !results[index] && !current;
               return (
                 <li key={task.id} aria-current={current ? "step" : undefined} className={`flex items-start gap-2 rounded px-2 py-1.5 ${current ? "border border-[#0078d4] bg-[#eff6fc]" : locked ? "text-[#8a8886]" : ""}`}>
-                  {results[index] ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#107c10]" aria-hidden="true" /> : current ? <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-[#005a9e]" aria-hidden="true" /> : <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
+                  {results[index] ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#107c10]" aria-hidden="true" /> : current ? <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-[#005a9e]" aria-hidden="true" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-[#8a8886]" aria-hidden="true" />}
                   <span>
-                    <span className="sr-only">{results[index] ? "Done: " : current ? "Current task: " : "Locked until the task before is done: "}</span>
+                    <span className="sr-only">{results[index] ? "Done: " : current ? "Current task: " : "Not started: "}</span>
                     {current && done === 0 && state.history.length === 0 ? <span className="mb-0.5 block text-xs font-semibold text-[#005a9e]">Start here: use the terminal at the bottom of the screen.</span> : null}
                     {task.title}{" "}
                     <Link className="text-xs text-[#005a9e] underline" href={lessonHref(path, project.slug, task.lessonSlug)}>
