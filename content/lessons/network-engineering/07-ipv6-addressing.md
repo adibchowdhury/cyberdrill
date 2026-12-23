@@ -42,7 +42,7 @@ This laptop has both protocols, so it is dual stack. It has a public-style IPv6 
 ### In practice
 
 - Before changing anything, find out what a network already does. A packet capture or the router's IPv6 interface list often shows IPv6 in use on a network that was believed to be IPv4-only.
-- To check a machine, run `ipconfig` on Windows or `ip -6 addr` on Linux and look for an address that does not start with `fe80`. That is the sign of a working global address.
+- To check a machine, run `ipconfig` on Windows or `ip -6 addr` on Linux and look for an address that does not start with `fe80`. An address that starts with 2 or 3 is a global address, which is the sign of working IPv6 beyond the local link; one that starts with `fd` is a private unique local address.
 - When the provider offers IPv6, ask which prefix they will assign and how large it is. A /56 or /48 gives you plenty of room to number every VLAN.
 
 ### Common mistakes
