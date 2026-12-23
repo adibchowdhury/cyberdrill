@@ -12,7 +12,7 @@ Every item you create in Azure, such as a virtual machine, a disk or a database,
 
 A resource group is created inside a **subscription**, which you met in the previous module as the billing and access boundary for your Azure resources. The subscription is the larger boundary, and groups divide it into smaller parts. Groups cannot be nested: a group cannot contain another group, so the structure is only ever subscription, then groups, then resources.
 
-Each group has a **location**, which is the Azure region where Azure stores information about the group, such as the list of its resources and their settings. This surprises many beginners. The location of the group does not decide where its resources run. A group whose location is West Europe can hold a virtual machine in North Europe and a database in East US. If the group's region were ever unavailable, you could still not manage resources through it, so it is sensible to choose a region close to the resources and to your team, but it is not a placement decision.
+Each group has a **location**, which is the Azure region where Azure stores information about the group, such as the list of its resources and their settings. This surprises many beginners. The location of the group does not decide where its resources run. A group whose location is West Europe can hold a virtual machine in North Europe and a database in East US. If the group's region were unavailable, some management operations on its resources might not work until it recovered, so Microsoft advises keeping the group in the same region as its resources where you can. That makes the location a sensible choice, but it is not a placement decision.
 
 ### Deciding what goes in a group
 
@@ -30,7 +30,7 @@ The other side of this is that deleting a group deletes every resource inside it
 
 ### Moving resources and the AWS equivalent
 
-You are not stuck with your first choice. Many resource types can be moved to another group, or even another subscription, after creation. Not all can, and a move can briefly lock the resource while it happens, so check the supported-resources list for the type before you promise a move to anyone. Moving a resource changes its resource ID, the long path that uniquely identifies it, so scripts that have the old ID written into them will break.
+You are not stuck with your first choice. Many resource types can be moved to another group, or even another subscription, after creation. Not all can. While a move runs, both the source and the target group are locked against creating, deleting or updating resources in them, for up to four hours, although the resources being moved keep running. So check the supported-resources list for the type before you promise a move to anyone. Moving a resource changes its resource ID, the long path that uniquely identifies it, so scripts that have the old ID written into them will break.
 
 Amazon Web Services (AWS) works differently. There is no mandatory container for every resource. The AWS account itself is the main boundary, and companies often use several accounts to separate environments. AWS does have a feature called **AWS Resource Groups**, but it is only a view: you define a group by a tag or a CloudFormation stack, and AWS shows you the matching resources so that you can act on them together. Resources do not live inside it. The idea of "things that belong together" is the same, but in AWS you create it with tags, which is why tags get two lessons in this module.
 
@@ -193,13 +193,13 @@ Tags are visible to everyone who can read the resource, and they show up in repo
 
 ### Tags and cost
 
-The tag most worth having is the one that connects spending to a team. Azure Cost analysis can group costs by tag, so with `cost-centre` applied you can show each cost centre's spend. Amazon is slightly different: a tag does not appear in AWS cost reports until you activate it as a **cost allocation tag** in the Billing console, and it only applies to costs from then on. Tagging for cost therefore has to start before you need the report, because you cannot recover earlier months.
+The tag most worth having is the one that connects spending to a team. Azure Cost analysis can group costs by tag, so with `cost-centre` applied you can show each cost centre's spend. AWS is slightly different: a tag does not appear in AWS cost reports until you activate it as a **cost allocation tag** in the Billing console, and activation can take up to 24 hours to show. AWS can apply an activation to earlier months through a backfill, but only for up to the previous 12 months and only for resources that carried the tag at the time, so tagging early is still the safer habit.
 
 ### Tags are not inherited
 
 This catches nearly everyone once. If you tag a resource group `owner=web-team`, the resources inside do **not** receive the tag. Cost analysis grouped by `owner` would show the group's own cost as untagged resources. The tags on a group describe the group, not its contents.
 
-To make tags flow down, you need something to copy them. Azure Policy has a built-in definition, "Inherit a tag from the resource group if missing", that adds the group's tag to resources that lack it. You will see how policy works in lesson 6. A tag-management feature in Cost Management can also reapply tags for cost reports. Until one of these is in place, tag the resources themselves.
+To make tags flow down, you need something to copy them. Azure Policy has a built-in definition, "Inherit a tag from the resource group if missing", that adds the group's tag to resources that lack it. You will see how policy works in lesson 6. Separately, the tag inheritance setting in Microsoft Cost Management copies subscription and resource group tags onto the usage records used for cost reports. It is available only for some billing account types, and it fixes the cost view only: the resources themselves stay untagged. Until the policy is in place, tag the resources themselves.
 
 ### Adding tags without removing the old ones
 
@@ -291,7 +291,7 @@ Do not lock everything. A lock on every dev and test group slows normal work and
 
 ### What AWS does
 
-AWS has no general-purpose lock. Instead, individual services have their own protection. For an EC2 instance, **termination protection** blocks termination through the API until it is switched off. Amazon RDS databases have **deletion protection**. Amazon S3 has Object Lock for the objects in a bucket, and AWS CloudFormation has stack policies and termination protection for stacks. The principle is the same, a deliberate extra step before destruction, but you must remember to switch it on in each service. IAM permissions decide who is allowed to switch it off.
+AWS has no general-purpose lock. Instead, individual services have their own protection. For an EC2 instance, **termination protection** blocks termination through the API until it is switched off. Amazon RDS databases have **deletion protection**. Amazon S3 has Object Lock for the objects in a bucket, and AWS CloudFormation has termination protection for stacks. The principle is the same, a deliberate extra step before destruction, but you must remember to switch it on in each service. IAM permissions decide who is allowed to switch it off.
 
 {{visual:locks-and-tags}}
 
@@ -478,7 +478,7 @@ Think about the scope at each step. A management group covers every subscription
 
 ### The AWS equivalent
 
-AWS reaches the same goals with several tools instead of one. **Tag policies** in AWS Organizations standardise tag keys and allowed values across accounts, for example insisting on `Owner` rather than `owner`, and can report non-compliance. A tag policy does not, on its own, make a tag mandatory. To block the creation of a resource that has no tag, use a **service control policy (SCP)**, a guardrail in AWS Organizations that limits what accounts may do, or an IAM policy with a condition such as `aws:RequestTag`. For reporting on resources that already exist, use the AWS Config `required-tags` rule from the previous lesson.
+AWS reaches the same goals with several tools instead of one. **Tag policies** in AWS Organizations standardise tag keys and allowed values across accounts, for example insisting on `Owner` rather than `owner`, and can report non-compliance. A tag policy can also be set to enforce its rules on tagging requests, but it ignores resources that have no tag at all, so it does not, on its own, make a tag mandatory. To block the creation of a resource that has no tag, use a **service control policy (SCP)**, a guardrail in AWS Organizations that limits what accounts may do, or an IAM policy with a condition such as `aws:RequestTag`. For reporting on resources that already exist, use the AWS Config `required-tags` rule from the previous lesson.
 
 ### In practice
 
