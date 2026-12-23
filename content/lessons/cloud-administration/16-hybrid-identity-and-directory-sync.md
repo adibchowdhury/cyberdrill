@@ -1,24 +1,39 @@
 # Module 16: Hybrid Identity and Directory Sync
 
-Most companies did not start in the cloud. They have an on-premises Active Directory with years of users, groups and passwords, and they cannot throw it away on the day they adopt Microsoft 365 or Azure. Hybrid identity connects the two, so a person has one account that works in both places. This module covers why hybrid identity exists, how Microsoft Entra Connect and Entra Cloud Sync copy accounts to the cloud, the three ways a password can be checked, how seamless sign-in works, and how to troubleshoot a sync that has stopped working. Examples use Microsoft Entra ID, and the same ideas apply wherever a cloud directory is fed from an on-premises one.
+Most companies did not start in the cloud. They have an on-premises Active Directory with years of users, groups and passwords, and they cannot throw it away on the day they adopt Microsoft 365 or Azure. Hybrid identity connects the two, so a person has one account that works in both places. This module covers why hybrid identity exists, how Microsoft Entra Connect and Entra Cloud Sync copy accounts to the cloud, the three ways a password can be checked, how seamless sign-in works, how to troubleshoot a sync that has stopped working, and how modern designs remove the heaviest parts of the old ones. Examples use Microsoft Entra ID, and the same ideas apply wherever a cloud directory is fed from an on-premises one.
 
 ## Lesson 1: Why hybrid identity exists
 
-The cloud needs to know who your users are, and your users already exist in Active Directory. Hybrid identity lets one set of accounts serve both.
+Imagine Contoso, a company with 800 employees. For fifteen years their accounts, groups and passwords have lived in an Active Directory on servers in the office. Now Contoso buys Microsoft 365. Every employee needs a cloud account, and nobody wants to type 800 accounts into a portal, nor to make staff remember two passwords. Hybrid identity is the answer: one set of accounts that serves both worlds. This lesson explains what is being connected, which side is in charge of each account, and how the two sides recognise the same person.
 
-### Key ideas
-- **Active Directory Domain Services (AD DS)** is the on-premises directory that holds users, groups and computers. **Microsoft Entra ID** is the cloud directory behind Microsoft 365 and Azure.
-- Without hybrid identity a person needs two accounts with two passwords. Staff forget one, joiners are created twice, and leavers are disabled in one place and forgotten in the other.
-- **Directory synchronization** copies objects and selected attributes from on-premises AD DS into Entra ID. The two directories stay separate, and a sync tool keeps them matched.
-- For a synced user, the **source of authority** is on-premises. You change the name, department, manager or group membership in Active Directory and the change flows up to the cloud. Most of those attributes are read-only in the cloud for a synced account.
-- Each synced object is matched by a **source anchor**, a value that never changes for the object. It is stored in the cloud as the user's `ImmutableId`. If the anchor changes, the cloud treats the account as a different object.
-- Accounts that exist only in Entra ID are **cloud-only** users. A tenant can hold both kinds at once, for example synced employees and cloud-only break-glass accounts.
-- Sync is mostly **one way**, from on-premises to the cloud. Some features write back, such as password writeback for self-service password reset, but they are separate settings that you turn on deliberately.
-- The user's **user principal name (UPN)** is their sign-in name, such as `chris@contoso.com`. The domain part must be a domain that has been verified in the tenant. A suffix like `contoso.local` cannot be verified.
+### Two directories with one job
+
+**Active Directory Domain Services (AD DS)** is the on-premises directory. It holds the users, groups and computers of a company, and its domain controllers answer the question "who is this, and is the password right?" for Windows machines on the network. **Microsoft Entra ID** is the cloud directory that sits behind Microsoft 365 and Azure and answers the same question for cloud services. They are separate products on separate servers, and neither can see inside the other.
+
+If you did nothing, a person would need two accounts, and the problems would follow a pattern you will recognise from any help desk. People forget one of the two passwords. A new joiner is created in one place and the other is forgotten. Worst of all, when someone leaves, their on-premises account is disabled but the cloud account still works, so a former employee can read company email from a phone. Having one identity that exists in both places, managed in one of them, removes those gaps.
+
+### Directory synchronization
+
+**Directory synchronization** is the mechanism that connects them. A sync tool reads the objects and chosen attributes from AD DS, such as the name, department, manager and group memberships, and creates or updates matching objects in Entra ID. The two directories stay separate, and the tool keeps them matched. You will meet the two Microsoft tools in lesson 2.
+
+The direction matters. For a synced user, the **source of authority** is on-premises. That means the department, the manager and the group memberships are edited in Active Directory and flow up to the cloud, and the cloud copy of those attributes is read-only. If an administrator changes the department in the Entra admin center for a synced user, the change is refused or is overwritten the next time the sync runs. This surprises many new administrators, and it is the first thing to check whenever a cloud edit "does not stick". A few features go the other way and are called **writeback**, for example password writeback, which lets a cloud password reset update Active Directory. Writeback is a separate setting you turn on deliberately.
+
+An account that exists only in Entra ID is a **cloud-only** user. A tenant usually holds both kinds. Contoso's employees are synced, while a pair of emergency "break-glass" administrator accounts are deliberately cloud-only, so that they still work if the sync or the office network is broken.
+
+### How the two sides recognise the same person
+
+When the sync tool sees an object in Active Directory, it must know whether a cloud object for it already exists. A name is not enough, because people are renamed. Instead each synced object carries a **source anchor**, a value that never changes for the life of the object. Usually this is a unique ID that Active Directory assigns when it creates the account. The sync tool stores it in Entra ID on the cloud object as the **ImmutableId**. On every run it matches by that value, so the two objects stay linked even after the person marries, moves department or gets a new email address.
+
+The consequence is important. If the anchor were ever to change, for example because someone deleted and recreated the on-premises account, the cloud would see a brand new person. It would create a second account and eventually delete the first, and the user's mailbox and files would go with it. Lesson 5 comes back to this.
+
+### The sign-in name must be routable
+
+A user signs in with a **user principal name (UPN)**, which looks like an email address, for example `chris@contoso.com`. The part after the `@` must be a domain that your organisation has proven it owns and added to the tenant, called a **verified domain**. Older Active Directory forests often use an internal suffix such as `contoso.local`, which can never be verified because it does not exist on the public internet. If you sync users with such a suffix, Entra ID gives them a fallback name ending in `.onmicrosoft.com`, which is not what anyone expects to type. The usual fix is to add the real public domain as a UPN suffix in Active Directory and change users to it before the first sync.
 
 ### In practice
-- A company with 800 users on-premises buys Microsoft 365. Rather than typing 800 accounts into the cloud, the admin syncs them, and everyone signs in with the account they already have.
-- Check whether a user in the cloud is synced or cloud-only with Microsoft Graph PowerShell:
+
+- Contoso syncs its 800 accounts instead of typing them. Everyone signs in to Microsoft 365 with the account they already have.
+- Check whether a person's cloud account is synced or cloud-only with Microsoft Graph PowerShell:
 
 ```powershell
 Connect-MgGraph -Scopes "User.Read.All"
@@ -27,16 +42,27 @@ Get-MgUser -UserId chris@contoso.com `
     Select-Object DisplayName, Department, OnPremisesSyncEnabled, OnPremisesImmutableId, OnPremisesLastSyncDateTime
 ```
 
-- If `OnPremisesSyncEnabled` is `True`, the account is managed from on-premises. Go to Active Directory to change it, not the Entra admin center.
-- Before the first sync, check that every UPN suffix is a verified domain. The **IdFix** tool from Microsoft finds attribute problems in AD DS, such as duplicates and invalid characters, before they block objects.
+- `Connect-MgGraph` signs you in with only the read permission you ask for. `Get-MgUser` fetches the user, and `-Property` lists the fields to return, because some are not included by default. If `OnPremisesSyncEnabled` is `True`, the account is managed from Active Directory. Make changes there, not in the Entra admin center. `OnPremisesLastSyncDateTime` shows when the cloud copy was last updated.
+- Before the first sync, check that every UPN suffix is a verified domain. The IdFix tool from Microsoft scans Active Directory for attribute problems, such as duplicates and invalid characters, that would block objects from syncing.
+- This lesson's first project step is to check the on-premises account. In practice that means looking at the user in Active Directory first, because the source of authority is there, before you look at the cloud.
 
 ### Common mistakes
+
 - Editing a synced user's department in the cloud and wondering why the change is refused or later overwritten.
 - Syncing with a non-routable UPN suffix such as `.local`, so users get a `.onmicrosoft.com` sign-in name they do not expect.
 - Creating a cloud account by hand for a person who already has an on-premises account, which leads to two identities for one person.
 - Forgetting that a cleanup in Active Directory, such as deleting a user, flows to the cloud on the next sync.
 
+### Key ideas
+
+- AD DS is the on-premises directory and Entra ID is the cloud directory, and hybrid identity connects them so a person has one account.
+- Directory synchronization copies objects and selected attributes, mostly from on-premises to the cloud.
+- For synced users the source of authority is on-premises, so edits are made in Active Directory.
+- The source anchor, stored as ImmutableId, links the two copies of an object and must never change.
+- The UPN suffix must be a verified, routable domain.
+
 ### Key terms
+
 - **Hybrid identity**: one user identity that works for both on-premises and cloud resources.
 - **Directory synchronization**: copying objects and attributes from one directory to another on a schedule.
 - **Source of authority**: the directory where an attribute is edited, and whose value wins.
@@ -45,22 +71,39 @@ Get-MgUser -UserId chris@contoso.com `
 
 ## Lesson 2: Syncing with Entra Connect and Cloud Sync
 
-Two Microsoft tools do the copying. Both read from Active Directory and write to Entra ID, but they are built differently.
+Knowing that accounts should be copied is one thing; something must do the copying, on a timetable, safely, and for only the accounts you chose. Microsoft provides two tools for this. Both read from Active Directory and write to Entra ID, but they are built differently and suit different companies. This lesson explains how each works, what a sync cycle is, how to decide which accounts are copied, and how to start a sync when you cannot wait. Contoso's 800 accounts are the running example.
 
-### Key ideas
-- **Microsoft Entra Connect Sync** (formerly Azure AD Connect) is a full sync engine installed on a Windows Server that you manage. It supports complex setups, including multiple forests, device writeback and custom rules.
-- **Microsoft Entra Cloud Sync** uses a lightweight **provisioning agent** installed on-premises. The agent talks outbound to the cloud, and the sync rules and configuration are managed in the Entra admin center. You can install several agents for resilience and connect disconnected forests.
-- Microsoft recommends Cloud Sync for new deployments where it covers your needs, and keeps Connect Sync for scenarios Cloud Sync does not support yet. Check the current feature comparison on Microsoft Learn before you choose.
-- Connect Sync runs a **delta sync** (only changes) on a schedule, every 30 minutes by default. It can also run a **full sync** (the whole directory) after you change sync rules. Cloud Sync runs a short cycle of about two minutes.
-- You choose **what to sync**. Filtering by **organizational unit (OU)** or by group decides which objects leave Active Directory. An object outside the chosen scope never reaches the cloud.
-- The Connect Sync server should be treated as a **Tier 0** asset. It holds the power to change identities in the cloud, so protect it like a domain controller.
-- A **staging mode** server is a second Connect Sync server that reads and calculates but does not export. It is a warm standby and a safe place to test configuration changes.
-- The sync account in Active Directory and the connector account in Entra ID are created by the installer. Do not reuse or change them by hand.
+### Two tools, two designs
+
+**Microsoft Entra Connect Sync**, formerly called Azure AD Connect, is a full synchronization engine. You install it on a Windows Server that you own and manage. It keeps its own database of what it has read from each directory, applies rules to decide what goes to the cloud, and exports the result. Because it is a complete engine it supports complex setups: several Active Directory forests, device writeback, and customised rules.
+
+**Microsoft Entra Cloud Sync** takes a lighter approach. You install a small **provisioning agent** on a server in the office. The agent makes only outbound connections to Microsoft and does very little itself. The configuration and the sync rules live in the Entra admin center, in the cloud. You can install several agents so that sync survives a server failure, and you can attach Active Directory forests that are not connected to each other.
+
+Microsoft recommends Cloud Sync for new deployments where it covers what you need, and keeps Connect Sync for scenarios Cloud Sync does not support yet. Features change, so check the current comparison on Microsoft Learn before you choose, and do not treat this lesson as the last word on which one supports what.
 
 {{visual:cloud-entra-connect-sync}}
 
+### The sync cycle
+
+Look at the diagram and follow one change: a change in Active Directory is read in, matched to its cloud object, and the difference is exported. Connect Sync does this in repeating **sync cycles**. A **delta sync** processes only what has changed since the last run, and by default Connect Sync starts one every 30 minutes. A **full sync** re-evaluates every object in scope, and is needed after you change the sync rules, because old objects must be checked against the new rules. It is much heavier, so on a large directory you run it deliberately, not by habit. Cloud Sync runs a short cycle of about two minutes, which is why a change often appears sooner with it.
+
+This timetable is the reason for a common help desk situation. A person is changed in Active Directory at 09:05, the cycle ran at 09:00, and the cloud will not show the change until 09:30. Nothing is broken. You can wait, or you can start a cycle by hand.
+
+### Choosing what to sync
+
+Syncing everything is rarely right. Service accounts, test accounts and old users do not need a cloud presence. You choose the scope by **organizational unit (OU)**, which is a folder in Active Directory, or by membership of a group. An object outside the chosen scope never leaves Active Directory.
+
+Scope has a sharp edge. If you move a user from a synced OU to an unsynced one, the tool concludes the user has left the scope, and removes the cloud account on the next cycle. Mailbox and files are deleted too, although deleted users can be restored for a limited time. So moving objects between OUs is a change to the cloud, not just a tidy-up of the directory.
+
+### Protecting and testing the sync server
+
+The Connect Sync server can create, change and delete identities in the cloud, including administrators. Treat it as a **Tier 0** asset, the highest-trust class of system, protected like a domain controller. Do not install it on a shared or poorly secured server. The installer creates the accounts it needs, one in Active Directory and one connector account in Entra ID. Leave them alone, because changing or reusing them by hand breaks sync in ways that are hard to trace.
+
+A **staging mode** server is a second Connect Sync server that reads and calculates but does not export. It serves as a warm standby that can be promoted if the active server fails, and as a safe place to preview the effect of a rule change before it touches the cloud.
+
 ### In practice
-- Manage Connect Sync from PowerShell on the sync server using the `ADSync` module:
+
+- Manage Connect Sync from PowerShell on the sync server with the `ADSync` module:
 
 ```powershell
 # Show the schedule: interval, whether sync is enabled, and the next run
@@ -73,22 +116,35 @@ Start-ADSyncSyncCycle -PolicyType Delta
 Start-ADSyncSyncCycle -PolicyType Initial
 ```
 
-- Only one sync cycle can run at a time. If you start one while another is running, the command reports that a sync is already in progress.
-- For Cloud Sync, open the Entra admin center, then Entra Connect, then Cloud Sync, and check the agent status and the configuration's provisioning logs.
-- To confirm the cloud copy of a user has just updated, compare the time with `OnPremisesLastSyncDateTime` on the user (see lesson 1) or on the tenant:
+- `Get-ADSyncScheduler` shows settings such as `AllowedSyncCycleInterval` and `SyncCycleEnabled`. If `SyncCycleEnabled` is `False`, nothing syncs until it is turned back on, which is a common cause of a stale directory. The `Delta` policy runs only changes, and `Initial` runs a full cycle.
+- Only one cycle can run at a time. If you start one while another is running, the command reports that a sync is already in progress. Wait and try again.
+- For Cloud Sync, open the Entra admin center, go to Entra Connect, then Cloud Sync, and check the agent status and the configuration's provisioning logs.
+- To confirm the cloud copy has just updated, compare the time with `OnPremisesLastSyncDateTime` on the user (see lesson 1) or on the tenant:
 
 ```powershell
 Get-MgOrganization | Select-Object DisplayName, OnPremisesSyncEnabled, OnPremisesLastSyncDateTime
 ```
 
+- This lesson maps to the project step "check the sync status": confirm that sync is enabled and when it last ran before you assume a change was lost.
+
 ### Common mistakes
+
 - Moving a user to an OU that is outside the sync scope, so the cloud account is deleted on the next sync.
 - Installing Connect Sync on a domain controller or a poorly protected server.
 - Waiting for the 30-minute cycle during an urgent change instead of starting a delta sync.
 - Running `Start-ADSyncSyncCycle` on the staging server and expecting it to export.
 - Changing sync rules in the console without testing them in staging mode first.
 
+### Key ideas
+
+- Connect Sync is a full engine on a server you manage, and Cloud Sync is a light agent with the rules held in the cloud.
+- A delta sync copies changes only, every 30 minutes by default for Connect Sync, and a full sync re-checks everything.
+- Scope by OU or group decides which objects are copied, and moving an object out of scope deletes its cloud account.
+- The Connect Sync server is Tier 0 and deserves domain controller protection.
+- A staging mode server previews changes and stands by for failure.
+
 ### Key terms
+
 - **Entra Connect Sync**: the full sync engine that runs on a server you manage.
 - **Entra Cloud Sync**: the agent-based sync, configured from the cloud.
 - **Provisioning agent**: the small on-premises service that Cloud Sync uses.
@@ -98,37 +154,76 @@ Get-MgOrganization | Select-Object DisplayName, OnPremisesSyncEnabled, OnPremise
 
 ## Lesson 3: Password hash sync, pass-through authentication and federation
 
-Syncing the account does not decide where the password is checked. There are three sign-in methods, and each is a trade-off.
+Copying the account to the cloud does not decide where the password is checked. When Chris types a password into a Microsoft 365 sign-in page, something has to say yes or no, and there are three possible answers to where that happens. Each is a trade-off between simplicity, control and what breaks when something fails. This lesson explains how each works, step by step, so that you can recommend one and explain why. Contoso is still the example.
 
-### Key ideas
-- **Password hash synchronization (PHS)**: the sync tool copies a hash of the user's password hash to Entra ID, and the cloud checks the password itself. It is the simplest method, and sign-in keeps working even when the on-premises network is down. Microsoft recommends it as the default choice.
-- With PHS the cloud never holds the plain-text password and never receives the original on-premises hash. It receives a further, salted hash of it. Changes sync within minutes.
-- **Pass-through authentication (PTA)**: the cloud does not hold a password hash. The sign-in request goes to **authentication agents** installed on-premises, which check the password against Active Directory and return the answer. Passwords stay on-premises, so it suits organizations that must apply on-premises logon hours or account state immediately.
-- PTA agents make only **outbound** connections. Install more than one for availability. If every agent is offline, nobody can sign in with a password.
-- **Federation** (usually with **Active Directory Federation Services, AD FS**): the cloud redirects the user to an on-premises federation server that signs them in and issues a token. It supports complex scenarios such as smart cards or third-party MFA, but it is the most work to run: servers, certificates and a public endpoint. If AD FS is down, sign-in fails.
-- Many organizations turn on **PHS as a backup** next to PTA or federation, so they can switch to it during an outage.
-- On Entra Connect Sync you pick the method in the installer. Cloud Sync supports password hash sync.
-- Whichever method is used, **Conditional Access and MFA** are still applied in the cloud (see Module 13). Federation is the exception to plan for, because its MFA may be done by the federation server.
+### Method one: password hash synchronization
+
+A **password hash** is a one-way scramble of a password: you can compute it from the password, but you cannot recover the password from it. With **password hash synchronization (PHS)**, the sync tool reads a hash of each user's password from Active Directory, scrambles it a further time with extra random data, and uploads the result to Entra ID. When Chris signs in, Entra ID hashes what he typed in the same way and compares. The cloud makes the decision itself.
+
+Two facts answer the usual worry. The cloud never holds the plain-text password. And it does not even hold the original on-premises hash, only a further salted hash of it, so a leak of the cloud copy cannot be turned into a working on-premises password. A password change on-premises syncs within minutes.
+
+PHS is the simplest method. It needs no extra servers at sign-in time, and sign-in keeps working even if the office network or the domain controllers are down, because the cloud has what it needs. Microsoft recommends it as the default. Its limit is that the cloud decides, so an on-premises state such as an account's allowed logon hours is not applied the instant it changes.
+
+### Method two: pass-through authentication
+
+With **pass-through authentication (PTA)**, the cloud holds no password hash at all. When Chris signs in, Entra ID puts the request, with the password in encrypted form, in a queue. **Authentication agents** installed on-premises collect it, check the password against Active Directory, and return yes or no. The password is only ever verified by your own domain controllers.
+
+This suits organisations that need on-premises rules to apply immediately, such as logon hours or a disabled account, or that must keep password material inside their own network. The agents make only outbound connections, so you do not open inbound firewall ports. The cost is dependency: if no agent can reach Active Directory, nobody can sign in with a password. Always install more than one agent, on different servers.
+
+### Method three: federation
+
+With **federation**, the cloud does not check the password at all. It redirects the user's browser to a federation server on your side, usually running **Active Directory Federation Services (AD FS)**. That server signs the user in, in whatever way you configure, and sends back a signed token that says who the user is. The cloud trusts the token.
+
+Federation can do things the other two cannot, such as sign-in with smart cards or third-party multi-factor authentication products. But it is the most work to run. You operate several servers, renew their certificates, patch them, and expose a public endpoint to the internet. Every cloud sign-in depends on those servers, so if AD FS is down, nobody signs in.
+
+### Comparing the three
+
+| Method | Who checks the password | If the office is offline | What you run |
+| --- | --- | --- | --- |
+| Password hash sync | Entra ID | Sign-in still works | The sync tool |
+| Pass-through authentication | Your domain controllers, via agents | Sign-in fails | Sync tool and agents |
+| Federation | Your federation server | Sign-in fails | Sync tool, AD FS servers, certificates |
+
+Many organisations turn on PHS as a **backup** alongside PTA or federation. It adds nothing to normal sign-in, but if the agents or AD FS fail, an administrator can switch the domain over to PHS and users can sign in again.
+
+Whichever method you pick, the cloud still applies **Conditional Access** and multi-factor authentication (module 13) to a sign-in. The exception to plan for is federation, where the federation server may perform the multi-factor step. The tool matters too: Connect Sync lets you choose any of the three in its installer, while Cloud Sync supports password hash sync.
+
+### Choosing, with a failure in mind
+
+A useful way to choose is to ask what happens on the worst day. Suppose the office loses power on a Monday while half the staff work from home. With PHS those staff keep signing in, because Entra ID needs nothing from the office. With PTA they are locked out until a domain controller and an agent are back, because the password check has nowhere to go. With federation they are locked out until the AD FS servers are reachable from the internet, which depends on the office network as well. Run the same thought experiment for a compromised domain controller, an expired AD FS certificate and a planned maintenance window, and the cost of the more complex methods becomes visible. Pick the extra complexity only when a real requirement demands it, and write that requirement down, so the next administrator understands why the company runs servers it could have avoided.
 
 ### In practice
-- A small company with no special requirements turns on PHS. Sign-in is cloud-fast, no extra servers run, and an outage of the office network does not stop remote work.
+
+- A small company with no special needs turns on PHS. Sign-in is quick, no extra servers run, and a failure of the office network does not stop remote work.
 - A bank's policy requires that passwords never leave the building. It chooses PTA with three agents on separate servers.
-- A university with smart-card sign-in keeps AD FS, and enables PHS as a fallback.
-- See which method a domain uses with Microsoft Graph PowerShell:
+- A university whose students sign in with smart cards keeps AD FS, and enables PHS as a fallback.
+- See which method each domain uses with Microsoft Graph PowerShell:
 
 ```powershell
 Connect-MgGraph -Scopes "Domain.Read.All"
 Get-MgDomain | Select-Object Id, AuthenticationType, IsDefault
 ```
 
-- `AuthenticationType` is `Managed` for PHS or PTA and `Federated` when the domain is federated.
+- `AuthenticationType` is `Managed` for PHS or PTA and `Federated` when the domain is federated. To tell PHS from PTA, look at the Entra Connect settings in the Entra admin center.
+- In the project, this lesson helps you reason about a sync that has not delivered a change: password methods do not affect whether a department change appears, but they do affect whether a user can sign in at all, so keep the two questions separate.
 
 ### Common mistakes
+
 - Choosing federation because it sounds the most enterprise, then having to run and patch AD FS for years.
 - Running a single PTA agent, so one server reboot blocks all sign-ins.
 - Believing PHS exposes users' passwords. It stores a salted hash of a hash, not the password.
 
+### Key ideas
+
+- Syncing the account and checking the password are separate decisions.
+- PHS lets the cloud validate a salted hash of a hash, is the simplest, and survives an on-premises outage.
+- PTA asks your own domain controllers through outbound-only agents, so you need several agents.
+- Federation hands sign-in to your own servers, which adds capability and also cost and risk.
+- PHS as a backup lets you recover quickly if PTA or federation fails.
+- Conditional Access and multi-factor authentication still apply in the cloud.
+
 ### Key terms
+
 - **Password hash synchronization**: the cloud validates passwords from a synced hash of the hash.
 - **Pass-through authentication**: the cloud asks an on-premises agent to validate the password.
 - **Federation**: sign-in is handled by another identity provider, such as AD FS.
@@ -137,41 +232,65 @@ Get-MgDomain | Select-Object Id, AuthenticationType, IsDefault
 
 ## Lesson 4: Seamless sign-in
 
-Users should not type their password again every time they open an app. Hybrid setups have a few features that make sign-in feel like one login.
+Chris arrives at the office, opens his laptop and a browser, and goes to Outlook on the web. If he is asked for his password again, it feels like a step backwards, because he already signed in to Windows. Hybrid setups have several features that make sign-in feel like one login. This lesson explains each one, what it needs, and where it stops working, because the "it works at the office but not at home" tickets come from the limits.
 
-### Key ideas
-- **Seamless single sign-on (Seamless SSO)** signs in users automatically when they are on a domain-joined device on the corporate network. It works with PHS and PTA, not with federation.
-- Seamless SSO uses **Kerberos**. The sync setup creates a computer account called `AZUREADSSOACC` in Active Directory, and the browser gets a Kerberos ticket for it to prove who the user is. Microsoft advises rolling over this account's decryption key periodically.
-- **Microsoft Entra hybrid join** registers a domain-joined Windows device in Entra ID as well as in AD. The device has both identities, and the user gets single sign-on to cloud apps from it.
-- **Microsoft Entra join** is for devices that belong only to the cloud, for example laptops set up with Intune and no domain. It suits a cloud-first company.
-- A signed-in device holds a **Primary Refresh Token (PRT)**, which is used to obtain tokens for apps without asking for the password again.
-- Hybrid join and Entra join are also how **Conditional Access** can require a compliant or joined device (see Module 13).
-- Seamless SSO helps only on trusted networks. Users on a home network or on a personal device see a normal sign-in prompt, and MFA still applies as policy requires.
-- **Self-service password reset (SSPR)** with **password writeback** lets users reset their password in the cloud and writes the new password back to Active Directory. It needs the right license and the writeback permission turned on.
+### Seamless single sign-on
+
+**Seamless single sign-on (Seamless SSO)** signs users in automatically when they use a domain-joined computer on the corporate network. It works with password hash sync and pass-through authentication, not with federation, which has its own sign-in experience.
+
+It is built on **Kerberos**, the ticket-based protocol Active Directory uses to prove identity. When Seamless SSO is turned on, the setup creates a computer account called `AZUREADSSOACC` in Active Directory. When Chris browses to a Microsoft sign-in page, the page asks the browser for a Kerberos ticket for that account. Chris's computer already holds a ticket-granting ticket from signing in to Windows, so it gets the ticket and sends it. Entra ID can decrypt the ticket with a key it shares with the account, so it knows who Chris is without asking for a password. Microsoft advises rolling that key over periodically, and treating the account as sensitive.
+
+Seamless SSO is a convenience only on the trusted network. A user at home, on a personal device, or in a browser that does not support it simply sees a normal sign-in prompt. The multi-factor authentication your policies require still applies.
+
+### One sign-in, step by step
+
+Follow Chris through a morning at the office to see what each part does. He powers on his laptop and signs in to Windows with his password, and a domain controller gives the laptop a Kerberos ticket-granting ticket. He opens Outlook on the web, and the page sends him to the Microsoft sign-in service, which asks his browser to prove who he is. The browser requests a Kerberos ticket for `AZUREADSSOACC`, which the laptop can get because it holds the ticket-granting ticket. Entra ID decrypts that ticket, recognises Chris, and signs him in with no prompt. Now take the same laptop home. The laptop cannot reach a domain controller, so it cannot get a ticket for `AZUREADSSOACC`, and the sign-in page asks for a password. Nothing is broken; the feature needs the corporate network. This is the first question to ask when a user says "it only asks me for a password at home".
+
+### Devices have identities too
+
+Sign-in is not only about people. A laptop can also be registered in Entra ID, which lets Conditional Access ask questions about the device. There are two ways. **Microsoft Entra hybrid join** registers a Windows computer that is already joined to Active Directory in Entra ID as well, so it has both identities and a person signed in to it gets single sign-on to cloud apps. **Microsoft Entra join** is for computers that belong only to the cloud, for example laptops set up through Intune with no domain at all. It suits a cloud-first company.
+
+A signed-in device holds a **Primary Refresh Token (PRT)**, a long-lived token tied to the device and the user. When an app needs a token, Windows uses the PRT to get one without asking for the password again. That is how single sign-on works from a joined device even away from the office network. Hybrid join and Entra join are also what let Conditional Access (module 13) require a joined or compliant device.
+
+### Resetting passwords from the cloud
+
+Hybrid users still need passwords reset. **Self-service password reset (SSPR)** lets users do it themselves after proving their identity. In a hybrid setup the new password must reach Active Directory, because that is still where the account is authoritative. **Password writeback** does this: the reset happens in the cloud, and the new password is written back to Active Directory. It needs the right licence, the writeback option turned on in the sync tool, and permission for the sync account to reset passwords in Active Directory. The on-premises password policy still applies, so a cloud reset that does not meet it is refused. Without writeback, a synced user cannot reset their own password in the cloud at all, because the cloud has no way to change the account that is authoritative. Tell users about the policy rules before you turn the feature on, so a refused reset is not mistaken for a fault.
 
 ### In practice
-- Check a Windows device's join and SSO state from the device itself:
+
+- Check a Windows device's join and sign-on state from the device itself:
 
 ```cmd
 dsregcmd /status
 ```
 
-- In the output, look at `AzureAdJoined` and `DomainJoined` (both `YES` means hybrid joined) and `AzureAdPrt` (`YES` means the device holds a PRT).
+- The output is long. In the device state section, `AzureAdJoined : YES` with `DomainJoined : YES` means the device is hybrid joined. In the SSO state section, `AzureAdPrt : YES` means the signed-in user holds a PRT. `NO` there is where to start when single sign-on fails.
 - Check that the Seamless SSO computer account exists on a domain controller:
 
 ```powershell
 Get-ADComputer -Identity AZUREADSSOACC
 ```
 
-- Rolling over the key is done with a Microsoft Entra Connect PowerShell command on the sync server. Follow the current Microsoft Learn steps and do it in a maintenance window.
+- Rolling over its key is done with a Microsoft Entra Connect PowerShell command on the sync server. Follow the current Microsoft Learn steps and do it in a maintenance window.
+- When a user says "I keep being asked for my password", ask where they are, what device they use, and whether it is joined, before looking at any setting.
 
 ### Common mistakes
+
 - Expecting Seamless SSO to work from a home network, a browser without Kerberos support or a non-domain device.
 - Deleting or moving `AZUREADSSOACC`, then seeing every user prompted for a password.
 - Mixing up hybrid join and Entra join when a device appears twice in the cloud.
 - Turning on password writeback without telling users, then discovering that on-premises password policy rejects some cloud resets.
 
+### Key ideas
+
+- Seamless SSO uses a Kerberos ticket for the `AZUREADSSOACC` account to sign in domain-joined devices on the corporate network.
+- Hybrid join gives a device an identity in both directories, and Entra join gives a cloud-only device one in Entra ID.
+- A PRT lets a joined device get tokens for apps without a new password prompt.
+- Joined devices are what let Conditional Access require a trusted device.
+- Password writeback carries a cloud reset back to Active Directory and is subject to the on-premises policy.
+
 ### Key terms
+
 - **Seamless SSO**: automatic sign-in for domain-joined devices on the corporate network.
 - **Kerberos**: the ticket-based protocol Active Directory uses to prove identity.
 - **Hybrid join**: a device that is joined to both AD DS and Entra ID.
@@ -181,22 +300,39 @@ Get-ADComputer -Identity AZUREADSSOACC
 
 ## Lesson 5: Troubleshooting sync problems
 
-When a change does not appear in the cloud, work from the source outwards: is it right on-premises, is it in scope, did the sync run, did it export without errors, and did the cloud accept it.
+On Wednesday, Grace in HR moves Chris to the Finance department in Active Directory. On Thursday Chris says he still cannot open the Finance apps in the cloud. This is the shape of most hybrid tickets: a change was made in one place and has not appeared in another. A good technician does not poke at the cloud settings. They follow the change on its journey from the source outwards and find the point where it stopped. This lesson teaches that order, the errors you will meet, and what to avoid.
 
-### Key ideas
-- **Start at the source.** If the attribute is wrong in Active Directory, the cloud will be wrong too. Fix it there.
-- **Check the scope.** A user in an OU or group that is not selected for sync never appears, and a user moved out of scope disappears. Group-based filtering behaves the same way.
-- **Check the timing.** Connect Sync waits for the next 30-minute cycle, and an attribute you changed a few minutes ago may simply not have been picked up yet. Start a delta sync to find out.
-- **Check the health.** Microsoft Entra Connect Health, in the Entra admin center, reports sync errors, stale syncs and agent problems. If the last sync is hours old, the scheduler or the service has stopped.
-- **Read the errors.** The **Synchronization Service Manager** on the Connect server (Operations tab) shows each run's result per connector, and **Event Viewer** holds the detail. Cloud Sync shows its own provisioning logs.
-- Common export errors are **duplicate attribute** (two objects with the same UPN or proxy address), **invalid characters or format** in an attribute, and an **attribute value that is too long**. Entra ID's duplicate attribute resiliency quarantines the duplicate and continues syncing others rather than failing the batch.
-- **Soft match and hard match** are how an existing cloud account is linked to an on-premises one. Soft match uses the primary SMTP address or UPN. Hard match sets the cloud account's `ImmutableId` to the on-premises source anchor. A bad match is why one person ends up with two accounts.
-- **Never delete and recreate** a synced account to fix a problem. A new object has a new anchor, and the user loses their mailbox, files and app access in the cloud.
-- Synced users keep their old **group memberships** until the group sync catches up. A user may therefore sign in fine but still miss an app, because the security group that grants access has not updated.
-- After a fix, **tell the user** what you changed and how long to wait, and note the cause for the team.
+### Follow the change from the source
+
+The journey has five stops, and the first wrong one is your answer. First, is the change right in Active Directory? Second, is the object inside the sync scope? Third, did a sync cycle run since the change? Fourth, did that cycle export without errors? Fifth, did the cloud accept it, and does the thing the user needs, such as a group membership that grants app access, reflect it?
+
+Start at the source because everything flows from there. If the department is wrong in Active Directory, it will be wrong in the cloud, and no cloud setting will fix it. Check also what the user needs in practice. Chris may need membership of a Finance group, and the group may not have changed even though his department has. Access to an app is usually granted by group, so a department update alone may not open any door.
+
+### Scope and timing
+
+Scope explains the disappearing and never-appearing objects. A user whose OU or group is not selected for sync never appears in the cloud, and a user moved out of scope vanishes (lesson 2). Look at the user's `DistinguishedName`, which shows the OU they sit in, and compare it with the sync filter.
+
+Timing explains many tickets that turn out to be nothing. Connect Sync waits for its 30-minute cycle, so an attribute changed ten minutes ago may simply not have been picked up. Before you investigate anything deeper, check when the last cycle ran, and start a delta sync. If the change then appears, the cause was timing, and the note you write should say so.
+
+### Health and error messages
+
+If the last sync was hours ago, sync itself is unhealthy. **Microsoft Entra Connect Health** in the Entra admin center reports sync errors, stale syncs and agent problems, and can email alerts. On the Connect server, the **Synchronization Service Manager** shows each run on the Operations tab, with the result for each connector, and **Event Viewer** holds the details. Cloud Sync has its own provisioning logs in the Entra admin center.
+
+Three kinds of export errors are common. A **duplicate attribute** means two objects have the same value in an attribute that must be unique, such as a UPN or an email address. **Invalid characters or format** means an attribute contains something the cloud does not allow, such as a space in a UPN. And a value can be **too long**. Entra ID has a feature called duplicate attribute resiliency: when two objects conflict, it quarantines the conflicting value and carries on syncing everyone else, instead of failing the whole batch. The error is reported against the object, so one bad record does not stop the company's sync.
+
+### Matching and when never to delete
+
+When an object is first synced, the tool must decide whether a cloud account already exists for it. **Soft match** links them by the primary SMTP address or UPN. **Hard match** sets the cloud account's `ImmutableId` to the on-premises source anchor, which forces the link. A wrong or missing match is the reason a person ends up with two accounts, or why a sync error names an object that "already exists".
+
+The other lesson is what never to do. Never delete and recreate a synced account to make a problem go away. A new on-premises object has a new anchor, so the cloud treats it as a new person, creates a new account, and the old account with the user's mailbox, files and app access is removed. A technician who "tries deleting the user to resync them" has often done the most damage in the whole ticket. Find the real cause instead.
+
+### Closing the ticket properly
+
+After the fix, tell the user what you changed and how long to wait. Then confirm it from the user's side, by checking that they can sign in and open the app, not only that an attribute updated. Write a short note on the cause, so the next technician does not repeat the investigation. A good note states what was wrong, where it stopped, what you did and when it took effect, in a few plain lines. If the cause was something that could happen again, such as a move into an unsynced OU, say so, and suggest a fix to the process, for example asking HR to tell IT before moving people between departments. A ticket closed with only "fixed" teaches nobody anything, and the same ticket comes back next month.
 
 ### In practice
-- Ticket: Chris moved to Finance yesterday and cannot reach the Finance apps. A sensible order of checks:
+
+- The ticket is Chris, moved to Finance, who cannot reach the Finance apps. A sensible order of checks:
 
 ```powershell
 # 1. On-premises: is the department and group membership right?
@@ -217,18 +353,30 @@ Get-MgUser -UserId chris@contoso.com -Property Department,OnPremisesLastSyncDate
     Select-Object Department,OnPremisesLastSyncDateTime
 ```
 
+- Step 1 reads the source and shows the department, the OU in the `DistinguishedName`, and the groups. Step 2 shows whether sync is enabled and when it is next due. Step 3 starts a cycle. Step 4 shows the cloud copy and the time of its last update. Compare the two sides to find where the change stopped.
 - If the department is still old after a delta sync, open the Synchronization Service Manager and check the last export for errors, then Entra Connect Health for the same account.
-- If the user's DistinguishedName shows an OU outside the sync scope, add that OU to the filter, or move the user back to a synced OU, and run a delta sync again.
-- Write the resolution note: cause (moved to an unsynced OU, or sync waiting for its cycle), the fix, the time it took effect, and the confirmation that Chris can now open the Finance apps.
+- If the `DistinguishedName` shows an OU outside the sync scope, add that OU to the filter, or move the user back to a synced OU, and run a delta sync again.
+- Write the resolution note: cause (for example, the user was moved to an unsynced OU, or sync was waiting for its cycle), the fix, the time it took effect, and the confirmation that Chris can now open the Finance apps.
 
 ### Common mistakes
+
 - Fixing the symptom in the cloud for a synced user, and then having the next sync overwrite it.
 - Forcing a full sync when a delta sync would do, on a large directory in business hours.
 - Ignoring Entra Connect Health warnings until the sync has been stale for days.
 - Deleting the user "to resync them", and losing their mailbox and data.
 - Closing the ticket before checking that the user can actually sign in and open the app.
 
+### Key ideas
+
+- Follow the change from Active Directory, through scope, timing, export and the cloud result.
+- Check scope and timing first, since they explain most tickets.
+- Entra Connect Health, the Synchronization Service Manager and Event Viewer show where a sync fails.
+- Duplicate, invalid and over-long attributes are the usual export errors, and one bad object does not stop the others.
+- Soft and hard match link an existing cloud account to an on-premises one.
+- Never delete and recreate a synced account, and confirm from the user's side before closing.
+
 ### Key terms
+
 - **Sync scope**: the set of OUs, groups or attributes selected for sync.
 - **Entra Connect Health**: the monitoring service for sync, agents and AD FS.
 - **Synchronization Service Manager**: the Connect Sync console that shows each run's results.
@@ -237,19 +385,35 @@ Get-MgUser -UserId chris@contoso.com -Property Department,OnPremisesLastSyncDate
 
 ## Lesson 6: Cloud Kerberos trust and moving off AD FS
 
-Two things keep old hybrid designs heavy: federation servers that must stay up for every sign-in, and passwordless sign-in that needed its own certificate infrastructure. Modern designs remove both.
+Two things keep older hybrid designs heavy. The first is federation, where every cloud sign-in depends on your own AD FS servers staying up, patched and reachable. The second is passwordless sign-in with Windows Hello for Business, which in older models needed its own certificate infrastructure on top of Active Directory. Modern designs remove both burdens. This lesson explains how, and how to plan the move without breaking sign-in for the company.
 
-### Key ideas
-- **Cloud Kerberos trust** is a way to deploy Windows Hello for Business in a hybrid environment. Entra ID acts as a Kerberos source for the on-premises domain, so a user who signs in to a hybrid-joined or Entra-joined PC with Hello can still reach file shares and apps that need Kerberos.
-- It needs no public key infrastructure of its own. The older key trust and certificate trust models need domain controller certificates or a certificate registration setup. Cloud Kerberos trust does not.
-- It works through an **Entra Kerberos server object** in Active Directory. This is a read-only domain controller object that holds no user passwords. It lets Entra ID issue a partial Kerberos ticket-granting ticket that a real domain controller can exchange for a full one.
-- It requires a supported Windows 10 or Windows 11 version with current updates, and domain controllers running a supported Windows Server version with recent updates. Check the current requirements page before a rollout.
-- **AD FS** (federation) sends every cloud sign-in to your own servers. If they are down or unpatched, nobody signs in. Many organisations now move to password hash sync or pass-through authentication (Lesson 3), because they have fewer parts to run and patch.
-- Moving off AD FS is a project, not a switch. List every **relying party** (each app that trusts AD FS), check which have an Entra equivalent, and move them first. Then change the domain from federated to managed, using **staged rollout** to test with a pilot group before the whole company.
-- Keep a way back. Do not decommission AD FS until the sign-in logs show no traffic from it.
+### The problem with passwordless in a hybrid world
+
+**Windows Hello for Business** lets a person sign in to Windows with a PIN or a face or fingerprint instead of a password, and the credential is tied to the device. In a cloud-only company that is simple. In a hybrid company there is a catch: when Chris signs in with Hello, he has no password to type, but a file server in the office still wants Kerberos, which is the ticket system from lesson 4, and a Kerberos ticket normally comes from a domain controller in exchange for a password. Older deployment models solved this with extra infrastructure, namely domain controller certificates or a certificate registration authority, which meant a public key infrastructure (PKI) to build and maintain.
+
+### How cloud Kerberos trust solves it
+
+**Cloud Kerberos trust** is a Hello for Business deployment model that needs none of that. Entra ID acts as a Kerberos source for the on-premises domain. When a user signs in with Hello on a hybrid-joined or Entra-joined PC, Entra ID issues a partial Kerberos ticket-granting ticket. The PC takes it to a real domain controller, which exchanges it for a full ticket, and from then on file shares and apps that need Kerberos work with no password typed.
+
+This works through an **Entra Kerberos server object** in Active Directory. It looks like a read-only domain controller object, but it holds no user passwords and is not a real domain controller. It simply holds the key Entra ID uses to sign those partial tickets. Because the setup is a few commands and a policy, not a PKI project, Microsoft's recommendation for new Hello deployments in hybrid environments is cloud Kerberos trust where it is supported. It requires a supported Windows 10 or Windows 11 version with current updates and domain controllers running a supported Windows Server version with recent updates, so check the current requirements page before a rollout.
+
+### Retiring AD FS
+
+Lesson 3 showed that federation means every sign-in goes through servers you run. Many organisations now move off it, for two reasons. There are fewer parts to run and secure, and the largest outage risk, AD FS going down, disappears. Their usual destination is password hash sync or pass-through authentication, with the sign-in rules (multi-factor authentication, device checks) handled by Conditional Access in the cloud.
+
+This is a project and not a switch, and the order matters. First, list every **relying party**, meaning each application that trusts AD FS for sign-in, and find out which have an Entra ID equivalent. Move those applications to Entra ID first, since they would stop working the moment AD FS is gone. Then change the domain from federated to managed. Use **staged rollout** for this step: it moves a chosen group of users, such as the IT team, to cloud authentication while everyone else stays on AD FS, so that problems appear with ten people and not a thousand. When the pilot is healthy, widen the group, and finally convert the domain.
+
+Keep a way back at every stage. Do not switch off or delete the AD FS servers until the sign-in logs show no traffic going through them for a sustained period, because a forgotten application can come back weeks later. Plan the date, write the rollback step down, and tell the help desk when each group moves.
+
+### Why the order is cautious
+
+Both topics in this lesson affect sign-in for everyone, and failures are noisy. A deleted Kerberos server object or a missing relying party does not give a polite error. Staff cannot open file shares or an app on a Monday morning. Careful sequencing, a pilot and a rollback plan are what make these changes boring.
+
+A rollback plan is not a vague intention. For staged rollout, it means knowing which group you moved, and that moving the group back restores the previous behaviour within a short time. For the Kerberos object, it means keeping a note of its key version before you change anything, and knowing who can recreate it. Schedule the work outside peak hours, tell the help desk what to expect, and agree beforehand what result counts as success, such as the pilot group opening a file share and a cloud app without a password prompt. If the result is not met, you stop and roll back, because a calm retry next week costs less than a long outage.
 
 ### In practice
-- Create the Entra Kerberos server object on a domain-joined management server (Windows PowerShell, with an account that can sign in to Entra ID and create objects in the domain):
+
+- Create the Entra Kerberos server object on a domain-joined management server, in Windows PowerShell, with an account that can sign in to Entra ID and create objects in the domain:
 
 ```powershell
 Install-Module -Name AzureADHybridAuthenticationManagement -Scope CurrentUser
@@ -257,13 +421,14 @@ $cred = Get-Credential   # a domain admin account
 Set-AzureADKerberosServer -Domain "contoso.com" -UserPrincipalName "admin@contoso.com" -DomainCredential $cred
 ```
 
+- `Install-Module` fetches Microsoft's module. `Get-Credential` prompts for the domain admin account. `Set-AzureADKerberosServer` creates the object in Active Directory and publishes its key to Entra ID.
 - Check that it exists, and note its key version and last-updated date:
 
 ```powershell
 Get-AzureADKerberosServer -Domain "contoso.com" -UserPrincipalName "admin@contoso.com" -DomainCredential $cred
 ```
 
-- On a pilot PC, turn on the Windows Hello for Business cloud Kerberos trust policy through Intune or Group Policy, sign in with Hello, and run `klist cloud_debug` to see whether the PC holds a cloud TGT.
+- On a pilot PC, turn on the Windows Hello for Business cloud Kerberos trust policy through Intune or Group Policy, sign in with Hello, and run `klist cloud_debug` to see whether the PC holds a cloud ticket-granting ticket.
 - Check which domains are still federated:
 
 ```powershell
@@ -274,13 +439,23 @@ Get-MgDomain | Select-Object Id, AuthenticationType
 - Plan the AD FS exit in a change ticket: the list of relying parties and their new home, the pilot group for staged rollout, the date AD FS stops being needed, and the rollback step.
 
 ### Common mistakes
+
 - Treating the Entra Kerberos server object as an ordinary domain controller and deleting it as clutter.
 - Leaving it out of domain monitoring so its keys are never reviewed.
 - Moving the domain to managed sign-in before finding the apps that still trust AD FS, so they stop working.
 - Skipping the pilot group and discovering the problems with all users.
 - Switching AD FS off the same day as the cutover, leaving no way back.
 
+### Key ideas
+
+- Cloud Kerberos trust lets Windows Hello for Business sign-ins reach on-premises Kerberos resources with no PKI.
+- The Entra Kerberos server object is a read-only domain controller object that holds no user passwords and enables partial tickets.
+- Moving off AD FS reduces servers to run and a single point of failure.
+- List relying parties first, move them, then use staged rollout to convert users and the domain.
+- Keep AD FS available until logs show it is unused.
+
 ### Key terms
+
 - **Cloud Kerberos trust**: the hybrid Windows Hello for Business model where Entra ID helps issue Kerberos tickets.
 - **Entra Kerberos server object**: the read-only domain controller object in AD that makes this work.
 - **Relying party**: an application that trusts AD FS for sign-in.
