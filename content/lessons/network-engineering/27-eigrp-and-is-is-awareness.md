@@ -4,155 +4,246 @@ OSPF and BGP carry most of the networks you will build, but two other routing pr
 
 ## Lesson 1: EIGRP DUAL, successors and feasibility
 
-**EIGRP** (Enhanced Interior Gateway Routing Protocol) is an advanced distance vector protocol. Its routers share routes with their neighbors, like a distance vector protocol, but they also keep a table of every neighbor's offer and use an algorithm called **DUAL** (Diffusing Update Algorithm) to choose paths that cannot loop.
+Imagine you take over the network of a company with a head office and several branches, and the previous engineer left no notes. You log in to a router and find that it is not running OSPF. It is running EIGRP, a protocol you have not studied yet. By the end of this lesson you will be able to read an EIGRP topology table, explain why one route is the best and another is a safe backup, and understand why some failures are repaired instantly while others make the router stop and ask its neighbors for help.
 
-### Key ideas
-- Routers become **neighbors** by exchanging Hello packets on multicast address `224.0.0.10`. EIGRP runs directly over IP as protocol number **88**, not over TCP or UDP. Neighbors must use the same **autonomous system number** and compatible K values to form an adjacency.
-- After the first full exchange, EIGRP sends **partial, triggered updates** only when something changes. It does not flood the whole table on a timer.
-- Three tables matter. The **neighbor table** lists adjacent routers. The **topology table** holds every route each neighbor has offered. The **routing table** holds only the best routes.
-- Each path has two distances. The **reported distance** (also called advertised distance) is the metric the neighbor says it has to the destination. The **feasible distance** is the total metric from this router, which is the reported distance plus the cost of the link to that neighbor.
-- The **successor** is the neighbor with the lowest feasible distance. It goes in the routing table.
-- A **feasible successor** is a backup neighbor that passes the **feasibility condition**: its reported distance must be **lower than the feasible distance of the current successor**. That rule guarantees that the backup path does not run back through this router, so it is loop free.
-- When the successor fails and a feasible successor exists, the router switches to it at once, with no query and no recalculation. This is why EIGRP can converge quickly.
-- When the successor fails and **no** feasible successor exists, the route goes **active**. The router sends a **query** to its neighbors and waits for replies. If replies never arrive, the route can become **stuck in active**, and the neighbor relationship can be reset.
-- The classic metric uses **bandwidth** (the lowest on the path) and **delay** (the sum along the path) by default. Load and reliability are off by default. Newer "wide" metrics, used in named mode, handle faster links better.
-- EIGRP has three administrative distances: **90** for internal routes, **170** for external routes redistributed into it and **5** for summary routes it generates.
-- EIGRP can balance traffic across paths of equal cost, and with the `variance` setting across unequal-cost paths that are feasible successors. EIGRP was originally Cisco proprietary. Cisco published the base protocol as an informational RFC (RFC 7868), so other vendors can read how it works.
+### What kind of protocol EIGRP is
+
+**EIGRP** (Enhanced Interior Gateway Routing Protocol) was created by Cisco, and the base protocol was later published as an informational document, RFC 7868, so other vendors can read how it works. You met two families of routing protocol earlier in this path. A distance vector protocol makes each router tell its neighbors "I can reach this network at this cost", and nobody sees the whole map. A link-state protocol such as OSPF floods a description of every link, so every router builds the same map and computes paths itself. EIGRP sits between the two. Routers still learn routes from neighbors, as in a distance vector protocol, but each router also keeps every neighbor's offer in a table and runs an algorithm called **DUAL** (Diffusing Update Algorithm) that guarantees the paths it picks cannot form loops.
+
+Throughout this lesson, follow one example. Router R1 sits in a branch office and needs to reach the head office network 10.20.0.0/16. R1 has two neighbors that can reach it: R2 at 10.10.1.2 over a Gigabit Ethernet link, and R3 at 10.10.2.2 over a slower 100 Mbps link.
+
+### How routers become neighbors and keep their tables fresh
+
+Before routes can be shared, two routers must become **neighbors**. Each router sends small Hello packets out of the interfaces where EIGRP is enabled, to the multicast address 224.0.0.10. EIGRP does not use TCP or UDP. It travels directly inside IP packets, as IP protocol number 88. Two routers form a neighbor relationship (an adjacency) only if they agree on the **autonomous system number** (a number you choose, such as 100, that marks which routers belong to the same EIGRP network), they are on the same subnet, and their metric weights, called **K values**, match.
+
+After neighbors exchange their full routes once, they stay quiet. EIGRP sends **partial updates**, which mention only what changed, and only when something changes. Hellos keep flowing so each router can tell that a neighbor is still alive. This is the opposite of old protocols such as RIP, which resend the whole table on a timer, and it is one reason EIGRP uses little bandwidth.
+
+A router keeps three tables. The **neighbor table** lists the adjacent routers. The **topology table** holds every route that every neighbor has offered, including the ones that lose. The **routing table** holds only the single best route per destination (or several, when they tie). The topology table is the part that makes EIGRP special, because it lets the router prepare backups before anything fails.
+
+### How EIGRP measures a path
+
+Every path needs a number to compare with others, called the **metric**. By default EIGRP's classic metric uses two things: the **lowest bandwidth** on the path and the **total delay** along it. Delay is the sum of the configured delay values of every outgoing interface. The router converts both into one number. The bandwidth term is 10,000,000 divided by the lowest bandwidth in kilobits per second, and the delay term is the total delay in tens of microseconds. The two are added and multiplied by 256. Load and reliability could be included through the K values, but the defaults turn them off, and Cisco advises against changing them because that can cause loops.
+
+Work out the example. A Gigabit link has a bandwidth of 1,000,000 kbps, so its bandwidth term is 10, and a delay of 10 microseconds, which is 1 in tens of microseconds. R2's own link to the head office network is a Gigabit link, so R2 calculates 256 × (10 + 1) = 2816. The other path, through R3, is slower. R3 reaches the head office over Gigabit too, so R3 also reports 2816, but R1's link to R3 is 100 Mbps. Its bandwidth is 100,000 kbps, so the bandwidth term is 100, and its delay is 100 microseconds, which is 10, giving a total delay of 11 along that path. The metric is 256 × (100 + 11) = 28,416.
+
+Two names matter here. The **reported distance** (also called advertised distance) is the metric a neighbor says it has to the destination, measured from the neighbor's side. The **feasible distance** is the total metric from this router, which is the reported distance plus the cost of the link to that neighbor. In the example, R2 reports 2816, and R1 adds its own Gigabit link, so the feasible distance via R2 is 256 × (10 + 2) = 3072. Via R3 the reported distance is also 2816, and the feasible distance is 28,416.
+
+### Successors and feasible successors
+
+The neighbor offering the lowest feasible distance is the **successor**, and its route goes into the routing table. Here that is R2, with 3072. R3 is not the successor, but should R1 treat it as a backup? Not automatically. A backup is only safe if it cannot send traffic back through R1 itself, because that would create a loop. DUAL tests this with the **feasibility condition**: a neighbor qualifies as a **feasible successor** only if its **reported distance is lower than the feasible distance of the current successor**. R3 reports 2816, which is lower than 3072, so the condition holds. The reasoning is that R3 is already closer to the destination than R1 is, so its path to the destination cannot run through R1. Now suppose a third neighbor reported 4000. That is higher than 3072, so it fails the test, even though its route might actually be fine. DUAL ignores it as a backup, because it cannot prove the path is loop free.
+
+This is why EIGRP can converge so fast. If the link to R2 fails, R1 already holds a proven loop-free alternative in its topology table. It switches to R3 immediately, with no questions asked and no recalculation. Users notice nothing, or at most a short pause.
+
+### When no safe backup exists
+
+If the successor fails and there is no feasible successor, R1 cannot trust any remaining path. The route goes **active**, which means R1 sends a **query** to all its neighbors: "I lost my route to 10.20.0.0/16; do you have one?" Each neighbor either answers or asks its own neighbors in turn. The route is back to **passive**, the normal calm state, once every neighbor has replied. While the route is active, traffic to that destination may be dropped.
+
+Waiting for replies can take long in a big network. Cisco implements an active timer of three minutes. If a neighbor still has not answered, the route is called **stuck in active** and the router resets the neighbor relationship, which disrupts traffic through that neighbor. Lesson 2 shows how to stop queries travelling so far.
+
+### Administrative distance and load sharing
+
+When the same destination comes from different routing sources, the router prefers the one with the lowest **administrative distance**. EIGRP uses **90** for internal routes, **170** for external routes that were redistributed into EIGRP from another source, and **5** for the summary routes a router creates for itself. EIGRP also shares traffic over paths with equal metric. With the `variance` command it can share over unequal paths too, but only over feasible successors, so loop freedom is kept.
+
+Named mode, a newer configuration style, uses "wide" 64-bit metrics that treat very fast links more accurately. The ideas in this lesson are the same, and only the numbers are larger.
 
 ### In practice
-- A basic EIGRP configuration on IOS in named mode:
+
+A basic classic-mode configuration on R1, with user-facing interfaces kept quiet:
 
 ```
-router eigrp CORP
- address-family ipv4 unicast autonomous-system 100
-  network 10.10.0.0 0.0.255.255
-  af-interface default
-   passive-interface
-  exit-af-interface
-  af-interface GigabitEthernet0/0
-   no passive-interface
-  exit-af-interface
+router eigrp 100
+ network 10.10.0.0 0.0.255.255
+ passive-interface default
+ no passive-interface GigabitEthernet0/0
+ no passive-interface GigabitEthernet0/1
 ```
 
-- Check the neighbors:
+The `network` command takes a **wildcard mask** (the inverse of a subnet mask), so `0.0.255.255` means "any interface whose address starts with 10.10". `passive-interface default` stops Hellos everywhere, and the `no passive-interface` lines turn them back on only for the router-facing links.
+
+Check the neighbors first:
 
 ```
 R1# show ip eigrp neighbors
 H   Address        Interface   Hold  Uptime    SRTT  RTO   Q   Seq
 0   10.10.1.2      Gi0/0       13    02:14:07  1     100   0   45
+1   10.10.2.2      Gi0/1       12    02:14:05  2     100   0   31
 ```
 
-- Read the topology table. Each entry shows the feasible distance (`FD`) and, for each path, its cost through that neighbor and the reported distance:
+If a neighbor is missing, the problem is almost always the autonomous system number, the subnet, K values or a passive interface. Then read the topology table:
 
 ```
 R1# show ip eigrp topology
 P 10.20.0.0/16, 1 successors, FD is 3072
         via 10.10.1.2 (3072/2816), GigabitEthernet0/0
-        via 10.10.2.2 (5120/2816), GigabitEthernet0/1
+        via 10.10.2.2 (28416/2816), GigabitEthernet0/1
 ```
 
-  In this example, both neighbors report 2816. The first has the lowest total, 3072, so it is the successor. The second is a feasible successor because its reported distance, 2816, is lower than 3072.
-- Look at the whole picture, including the routes that are stuck:
-
-```
-R1# show ip eigrp topology all-links
-R1# show ip eigrp topology active
-```
+`P` means passive. Each `via` line shows the feasible distance first and the reported distance after the slash. The first neighbor has the lowest total, so it is the successor. The second has a reported distance of 2816, lower than 3072, so it is a feasible successor. To see every path including those that fail the condition, use `show ip eigrp topology all-links`. To see routes currently in trouble, use `show ip eigrp topology active`; a route that stays there for long is the sign of stuck in active.
 
 ### Common mistakes
-- Using the wrong autonomous system number on one router, so no adjacency forms and nothing in the logs explains why.
+
+- Using a different autonomous system number on one router, so no adjacency forms and the logs say little.
 - Forgetting that a `network` statement uses a wildcard mask, and enabling EIGRP on interfaces you did not mean to.
-- Leaving interfaces that face users as active rather than passive, so they send Hellos where there are no routers.
-- Assuming every backup path is a feasible successor. A path that fails the feasibility condition is not used until DUAL recalculates.
-- Mixing different K values on the two ends of a link, which prevents the neighbors from forming.
+- Leaving user-facing interfaces active instead of passive, so they send Hellos where there are no routers.
+- Assuming every backup is a feasible successor. A path that fails the condition is not used until DUAL recalculates.
+- Mixing K values on the two ends of a link, which stops the neighbors forming.
+
+### Key ideas
+
+- EIGRP is an advanced distance vector protocol: neighbors share routes, and DUAL picks loop-free paths.
+- Neighbors use Hellos to 224.0.0.10 over IP protocol 88, and need the same autonomous system number and K values.
+- After the first exchange, only changes are sent.
+- The metric combines the lowest bandwidth and total delay by default.
+- The successor has the lowest feasible distance. A feasible successor has a reported distance lower than that feasible distance, so it is a safe, ready backup.
+- With no feasible successor the route goes active and queries neighbors, and can become stuck in active.
+- Administrative distances are 90, 170 and 5.
 
 ### Key terms
+
 - **DUAL**: the algorithm EIGRP uses to choose loop-free paths and find backups.
-- **Successor**: the neighbor with the best path to a destination, installed in the routing table.
-- **Feasible successor**: a backup neighbor whose reported distance is lower than the feasible distance of the successor.
+- **Neighbor table, topology table, routing table**: the neighbors, every offered route, and the best routes.
 - **Reported distance**: the metric a neighbor advertises to a destination.
 - **Feasible distance**: the lowest total metric from this router to a destination.
+- **Successor**: the neighbor with the best path, installed in the routing table.
+- **Feasible successor**: a backup neighbor whose reported distance is lower than the successor's feasible distance.
+- **Active, passive**: a route being recalculated, and a route that is stable.
 - **Stuck in active**: a route whose queries went unanswered for too long.
 
 ## Lesson 2: EIGRP stub and summarization
 
-In a large EIGRP network, the cost of a failure is not the failure itself. It is how far the queries travel. Two tools keep that cost small: **stub** routers and **summarization**.
+In a large EIGRP network, the cost of a failure is not the failure itself but how far the questions travel. This lesson shows the two tools that keep that cost small: **stub** routers and **summarization**. You will be able to decide where each belongs and recognise what each looks like on a router.
 
-### Key ideas
-- When a route goes active, the router queries all its neighbors. Each neighbor queries its own neighbors and so on. In a big network with many branch routers, that can touch thousands of devices and take a long time.
-- A **stub** router tells its neighbors: "do not send me queries, because I am not a transit path." A hub that knows its branch is a stub does not query it. The query stops there.
-- `eigrp stub connected summary` is the usual setting for a branch. The router advertises its directly connected networks and summaries. Other options are `static`, `redistributed` and `receive-only`. Configure the stub **on the branch router**, not the hub.
-- A stub branch should never carry traffic between two other sites. If it is a transit path, it is not a stub.
-- **Summarization** replaces many specific routes with one. A summary hides the details behind it, so a failure of one subnet inside the summary does not cause updates or queries outside it.
-- A summary route is configured **on an interface**, and it is advertised out of that interface. EIGRP can summarize at any point, unlike OSPF, which summarizes only at area borders or boundary routers.
-- When a router makes a summary, it also creates a **discard route** to `Null0` for that range with administrative distance 5. This stops packets for a missing subnet inside the summary from looping to a default route. Its small AD means it wins over most other routes for that range.
-- Summarize on boundaries in the hierarchy: toward the core from each distribution block, or toward the data center. Choose summaries that match real address blocks. Summaries that do not line up with the addressing plan cause black holes.
-- **Classic autosummary** was on by default in very old releases and summarized at classful boundaries. Modern releases have it off. Check, because an unexpected autosummary breaks discontiguous networks.
+### Why queries cause trouble
+
+Recall from lesson 1 that when a route has no feasible successor, the router sends a query to every neighbor. A neighbor that does not know another way asks its own neighbors, and so on. The queries spread outward until each router has answered. Picture a company with a head office, two regional hubs and 300 branches, each branch connected by two links. One flapping link at the head office can send queries to a large part of the network, and a single slow or dead branch can hold up the answer, leaving the route stuck in active.
+
+Most of that effort is wasted. A branch router has no useful answer to give the head office about a head office network, because it is a dead end and reaches everything through the hub anyway. Two tools remove the waste, and they work in different ways: one stops queries being sent to places that cannot help, and the other hides detail so that fewer problems become visible in the first place.
+
+### Stub routers
+
+A **stub** router tells its neighbors, "do not send me queries, because I am not a path to anywhere else." The hub that learns this simply leaves the branch out when it asks questions. The query stops at the hub, so the branch's links and slowness cannot hold up a repair elsewhere. You configure the stub on the **branch** router, never on the hub:
+
+```
+router eigrp 100
+ eigrp stub connected summary
+```
+
+`connected summary` is the default if you type only `eigrp stub`. It means the branch advertises its directly connected networks and any summaries it has created. Other options are `static` (advertise static routes), `redistributed` (advertise routes redistributed in) and `receive-only` (advertise nothing, only listen). You can combine them.
+
+There is one condition: a stub must never be a transit path. If branch B also has a link to branch C, and traffic between the hub and C is meant to cross B, then B is not a stub. Marking it as one makes the hub ignore B as a path, and the traffic has nowhere to go. A stub is a dead end by design.
+
+### Summarization
+
+**Summarization** replaces many specific routes with one broader route. A distribution router that knows 10.20.0.0/24, 10.20.1.0/24 and so on up to 10.20.255.0/24 can tell the core simply "10.20.0.0/16 is through me." The core stores one entry, and, importantly, when one subnet inside the block goes up and down, the core hears nothing, because the summary stays valid as long as at least one more specific route remains behind it. Updates and queries stop at the summarizing router.
+
+EIGRP summarizes **on an interface**, and the summary is advertised out of that interface. You can do it at almost any point, which is more flexible than OSPF, where summaries are made only at area borders or boundary routers. In classic mode the command is:
+
+```
+interface GigabitEthernet0/2
+ ip summary-address eigrp 100 10.20.0.0 255.255.0.0
+```
+
+The summarizing router also adds a **discard route** for the summary to the null interface `Null0`, with administrative distance 5. It exists to prevent loops. Suppose a packet arrives for 10.20.99.9, a subnet that is currently down. Without the discard route, the router might send the packet toward a default route, back toward the core, which sends it back again. With the discard route, the router drops it right away. Its very low distance means it wins over any other route for that exact range.
+
+Choose summaries that match real address blocks in your design, and place them where the hierarchy changes: from each distribution block toward the core, or from a data center toward the campus. A summary that covers addresses behind a different router attracts their traffic and drops it into `Null0`. That is a black hole, and it is why the address plan has to be tidy before summarization.
+
+### Automatic summarization
+
+Very old releases summarized automatically at classful boundaries (a **classful** boundary is the old class A, B or C network edge). That breaks networks where subnets of the same major network sit in different places. Modern releases have it off by default, and best practice is to configure `no auto-summary` explicitly on older code. Check with `show ip protocols` rather than assuming. The symptom of an unexpected autosummary is that a remote site can reach some subnets of a major network but not others, because each router advertises one big classful route and the traffic goes to the wrong place.
 
 ### In practice
-- A branch router limits queries by acting as a stub:
+
+A branch limits queries by acting as a stub, and the hub confirms it:
 
 ```
-router eigrp CORP
- address-family ipv4 unicast autonomous-system 100
-  eigrp stub connected summary
+R1# show ip eigrp neighbors detail
+...
+  Stub Peer Advertising (CONNECTED SUMMARY) Routes
+  Suppressing queries
 ```
 
-- A distribution router sends a single summary to the core out of its uplink:
+`Suppressing queries` is the line you are looking for: it tells you the hub will not query that branch.
 
-```
-router eigrp CORP
- address-family ipv4 unicast autonomous-system 100
-  af-interface GigabitEthernet0/2
-   summary-address 10.20.0.0 255.255.0.0
-  exit-af-interface
-```
-
-- On the router that creates the summary, the routing table shows the discard route:
+On the router that creates the summary, the routing table shows both the summary and its discard route:
 
 ```
 R2# show ip route 10.20.0.0 255.255.0.0
 D   10.20.0.0/16 is a summary, 00:12:41, Null0
 ```
 
-- Confirm the stub is seen by the hub:
-
-```
-R1# show ip eigrp neighbors detail
-  Stub Peer Advertising (CONNECTED SUMMARY) Routes
-```
+Read it as "this router originates the summary, and anything inside it without a more specific route is dropped here". If users report a black hole after a change, look first for a summary that covers more than it should.
 
 ### Common mistakes
-- Making a branch a stub when it also connects a second WAN link, so it becomes a transit path and is cut off from traffic it should carry.
+
+- Making a branch a stub when it also connects a second path between other sites.
 - Configuring `eigrp stub` on the hub instead of the branch.
-- Summarizing a range that includes addresses behind a different router, which attracts traffic that then falls into `Null0`.
+- Summarizing a range that includes addresses behind another router.
 - Not summarizing at all, so every flapping subnet at a branch triggers work in the core.
-- Forgetting that autosummary behavior depends on the release.
+- Relying on automatic summarization behavior without checking the release.
+
+### Key ideas
+
+- Queries spread through the network and can leave routes stuck in active.
+- A stub branch tells the hub not to query it; configure it on the branch, and only when the branch is not a transit path.
+- Summarization hides detail, so failures inside the block stay local.
+- EIGRP summarizes on an interface and can do it anywhere.
+- A summary creates a `Null0` discard route with distance 5, which prevents loops and creates a black hole if the summary is too wide.
 
 ### Key terms
+
 - **Stub router**: an EIGRP router that tells neighbors not to query it.
 - **Query scope**: how far queries travel when a route goes active.
 - **Summary route**: one route that represents a range of more specific routes.
-- **Discard route**: the `Null0` route a router adds for its own summary, with administrative distance 5.
+- **Discard route**: the `Null0` route a router adds for its own summary, with distance 5.
 - **Autosummary**: summarizing at classful boundaries, off by default in modern releases.
 
 ## Lesson 3: IS-IS levels, NETs and TLVs
 
-**IS-IS** (Intermediate System to Intermediate System) is a link-state protocol like OSPF. It was designed for the OSI network protocols, but it was extended to carry IP routes, and it is now used only for IP in most networks. If you know OSPF, you already know the main idea: routers flood a description of their links, each router builds the same map and each runs the shortest path first algorithm.
+If you know OSPF, learning **IS-IS** (Intermediate System to Intermediate System) is mostly a matter of meeting a familiar idea in unfamiliar clothing. It is a link-state protocol: routers flood a description of their links, each builds the same map and each runs the shortest path first algorithm. Its names and addressing look strange at first, because it began as a protocol for the OSI network suite. By the end of this lesson you will be able to read an IS-IS address, say what level a router is in, and explain how IS-IS differs from OSPF.
 
-### Key ideas
-- IS-IS does not run over IP. It runs **directly over layer 2**, using its own protocol, CLNS (Connectionless Network Service). It still carries IPv4 and IPv6 routes. That makes it harder to attack with ordinary IP packets, and it means IS-IS keeps working if IP addressing is wrong on a link.
-- A router is identified by a **NET** (Network Entity Title), a hexadecimal address such as `49.0001.0100.0000.0001.00`. It has three parts. The **area ID** is everything at the front (`49.0001`). The **system ID** is a fixed six bytes (`0100.0000.0001`) and must be unique in the domain. The last byte is the **NSEL**, always `00` for a router.
-- The `49` prefix is a private range for address format, like RFC 1918 for IP. Many engineers encode the router's loopback address into the system ID so the NET is easy to read.
-- IS-IS has **two levels**. **Level 1** routers know the topology of their own area only and use a default route toward the nearest Level 2 router. **Level 2** routers form the backbone between areas. A **Level 1/2** router sits on the boundary and joins both.
-- Compare this with OSPF. In OSPF, area borders are **on the router**, which belongs to several areas through different interfaces. In IS-IS, an **area border is on the link** between routers, and the router itself belongs to only one area. The backbone is a continuous chain of Level 2 capable routers, and it does not have to be a single area.
-- On broadcast networks IS-IS elects a **Designated Intermediate System** (DIS). It has no backup DIS, and a new one can take over at any time if a better priority appears.
-- Information is carried in **TLVs** (type, length, value). A TLV is a block of data in a flooded packet, each with a code, a length and the payload. Because new information is added as new TLVs, IS-IS is easy to extend without changing the protocol. This is how IPv6 and traffic engineering information were added later.
-- The original IS-IS metric was a 6-bit **narrow** metric, with a maximum of 63 per link. The **wide** metric uses 24 bits per link and is needed in any larger network. Most modern networks use wide metrics only.
-- IS-IS Hello packets, link-state packets (**LSPs**) and sequence number packets (**CSNP** and **PSNP**) keep the databases synchronized.
+### A protocol that does not run over IP
+
+OSPF messages are carried inside IP packets. IS-IS messages are not. They are carried directly in layer 2 frames, using the OSI way of packaging, and the integrated version of IS-IS (RFC 1195) was extended to advertise IP routes inside those messages. It still carries IPv4 and IPv6 routes today. The practical effects are that IS-IS neighbors form even if the IP addresses on a link are wrong, and that you cannot reach IS-IS with an ordinary IP packet. This does not remove the need to authenticate it, because anyone attached to the same link can speak layer 2.
+
+### Naming a router: the NET
+
+Because of its OSI origin, every IS-IS router has an OSI-style address called a **NET** (Network Entity Title). It is written in hexadecimal, such as `49.0001.0100.0000.0001.00`, and has three parts that you read left to right and from the right:
+
+| Part | Example | Meaning |
+| --- | --- | --- |
+| Area ID | `49.0001` | Everything at the front. Routers in one area share it. |
+| System ID | `0100.0000.0001` | Six bytes that identify this router. Must be unique in the whole domain. |
+| NSEL | `00` | The last byte. Always `00` for a router. |
+
+The prefix `49` marks a private address format, like the private ranges in IP. Many engineers write the router's loopback address into the system ID, so 10.0.0.1 becomes `0100.0000.0001`, which makes a NET easy to recognise. Whatever scheme you choose, write it down and use it everywhere, because the system ID is the only thing that tells two routers apart in the database, and a duplicate is hard to spot by eye.
+
+### Two levels instead of areas around a backbone
+
+IS-IS divides a network into **levels**. A **Level 1** router knows the full topology of its own area only. For anything outside, it follows a default route toward the nearest router that is also in Level 2. A **Level 2** router forms the backbone that links areas and knows the routes between them. A **Level 1/2** router sits on the border and does both, which is the default type on Cisco routers, so you often set the type explicitly.
+
+Here is the main difference from OSPF. In OSPF the router is the border: it can have some interfaces in area 0 and others in another area. In IS-IS the **border is the link**. A router belongs to only one area, and a link between two routers in different areas is the area border. The backbone is not a special area number but a continuous chain of Level 2 capable routers.
+
+### Sharing the map
+
+IS-IS routers say hello, form adjacencies and flood **link-state packets** (**LSPs**), each describing one router and its links. To keep databases identical, they also exchange summaries of what they hold, called **CSNPs** (complete sequence number packets) and **PSNPs** (partial ones used to request or acknowledge). On a shared Ethernet segment, routers elect a **DIS** (Designated Intermediate System) that represents the segment. Unlike the OSPF designated router, there is no backup, and a router with higher priority that appears later takes over immediately. That is another reason to configure point-to-point links as point-to-point and avoid the election.
+
+### TLVs: why IS-IS is easy to extend
+
+All information inside an LSP is packed in **TLVs**: blocks with a type, a length and a value. A router that does not understand a type can skip it using the length. When engineers needed IPv6 routes, or traffic engineering data, they added new TLV types without changing the protocol, and old routers kept working. That extensibility is a major reason providers favor IS-IS. For you, a TLV matters mainly when you read the database: the `detail` output lists each TLV a router advertises, such as its IP prefixes, its neighbors and its hostname, so you can see exactly what a given router is claiming about the network.
+
+### Metrics
+
+The original metric was **narrow**: 6 bits per link, so a link can cost at most 63. That is too small for large networks. The **wide** metric uses 24 bits per link and is needed for any serious design, and modern networks use wide only. On Cisco IOS the default is narrow, so you set wide yourself. Set the same style on every router in the domain, because a router using narrow metrics cannot fully read wide ones, and mixing them leads to missing or wrong routes. The path cost is simply the sum of the link costs, as in OSPF, and the default cost of an interface is 10 unless you change it.
+
+### Putting it together on a small network
+
+Take three routers. R1 and R2 are in area 49.0001 and are both Level 1/2. R3 is in area 49.0002 and is Level 1/2 too. The link between R2 and R3 crosses from one area to another, so it is the area border, and R2 and R3 form a Level 2 adjacency over it. R1 and R2, in the same area, form both Level 1 and Level 2 adjacencies. If you made R1 `level-1-only`, it would learn only the routes of area 49.0001 and would use R2 as its way out, much like a branch router using a default route. This is how IS-IS scales: most routers know only their own area, and only the backbone routers know the whole network.
+
+When something does not work, the checks are short. Is the NET correct and unique? Do the two ends of the link agree on a level? Is the interface enabled for IS-IS? Is the metric style the same? Those four questions solve most missing adjacencies and missing routes.
 
 ### In practice
-- A single-area, Level 2 only configuration in IOS XE:
+
+A router in a single-area, Level 2 only network:
 
 ```
 router isis CORE
@@ -165,8 +256,9 @@ interface GigabitEthernet0/0
  isis network point-to-point
 ```
 
-- Point-to-point links should use `isis network point-to-point`. That skips the DIS election and speeds up adjacency.
-- Check neighbors and the database:
+The `net` line gives the router its identity. `ip router isis CORE` enables IS-IS on an interface, as `network` does for other protocols. `isis network point-to-point` skips the DIS election and brings the adjacency up faster.
+
+Check the neighbors and the database:
 
 ```
 R1# show isis neighbors
@@ -174,45 +266,69 @@ Tag CORE:
 System Id      Type Interface  IP Address   State Holdtime Circuit Id
 R2             L2   Gi0/0      10.0.0.2     UP    24       00
 R1# show isis database
-```
-
-- Look at a single router's TLVs in detail:
-
-```
 R1# show isis database R2.00-00 detail
 ```
 
+`Type` shows which level formed the adjacency. The `detail` form prints the TLVs inside one router's LSP, which tells you what that router is advertising.
+
 ### Common mistakes
+
 - Giving two routers the same system ID, which causes confusing database flapping.
-- Using different levels on two ends of a link so they never form an adjacency (for example `level-1-only` against `level-2-only`).
-- Leaving the default narrow metric, then finding that a long path with many links cannot be expressed.
-- Treating IS-IS area borders as if they were OSPF area borders and expecting a router to be in two areas.
-- Leaving a broadcast type on a point-to-point link, which adds a needless DIS.
+- Using incompatible levels on the two ends of a link, such as `level-1-only` against `level-2-only`, so no adjacency forms.
+- Leaving the default narrow metric, then finding it cannot describe a long or fast path.
+- Expecting a router to be in two areas, as in OSPF.
+- Leaving a point-to-point link as a broadcast network, which adds a needless DIS.
+
+### Key ideas
+
+- IS-IS is link-state, like OSPF, but runs at layer 2 rather than inside IP.
+- A NET has an area ID, a six-byte system ID and an NSEL of `00`.
+- Level 1 is inside an area, Level 2 is the backbone, and Level 1/2 joins them. The border is on a link.
+- The DIS has no backup. Use point-to-point links to avoid it.
+- TLVs make IS-IS easy to extend. Use wide metrics.
 
 ### Key terms
+
 - **NET**: the area and system address of an IS-IS router.
 - **System ID**: the unique six-byte identifier inside a NET.
-- **Level 1, Level 2**: intra-area routing and the backbone between areas.
+- **Level 1, Level 2**: routing inside an area, and the backbone between areas.
 - **DIS**: the router that represents a broadcast segment, with no backup.
 - **TLV**: a type, length, value block that carries information in IS-IS packets.
 - **LSP**: the link-state packet IS-IS floods to describe a router and its links.
 
 ## Lesson 4: Where IS-IS shows up
 
-You may never configure IS-IS in an office network, but you are likely to meet it in provider and data center environments. Knowing why it is chosen helps you read those designs.
+You may never configure IS-IS in an office network, yet you are likely to meet it in provider and data center settings. Knowing why it is chosen helps you read those designs without panic. After this lesson you will know where to expect it, what job it does there and how to start looking at it on an unfamiliar device.
 
-### Key ideas
-- **Service providers.** Many large ISP backbones use IS-IS as the internal routing protocol. It scales to large single-domain networks, it is stable and it is easy to extend. Providers run it as the **underlay** that carries the loopback addresses used by MPLS and BGP.
-- **Why providers like it.** It runs without IP, so the routing plane does not depend on IP addressing. TLVs let it carry traffic engineering and segment routing information without major changes. It has a long history on large networks.
-- **Segment routing.** IS-IS can advertise segment identifiers, which lets a router steer traffic along a chosen path using labels or IPv6 addresses. IS-IS and OSPF both support segment routing, and providers choose either.
-- **Data center fabrics.** Some leaf-and-spine fabrics use IS-IS as the underlay, either on its own or in protocol designs built on it. Other fabrics use BGP in the underlay instead. In both cases the underlay only needs to carry loopback and link addresses, and an overlay such as VXLAN EVPN carries the tenant traffic.
-- **Layer 2 technologies built on IS-IS.** Shortest Path Bridging (IEEE 802.1aq), TRILL and Cisco FabricPath each used IS-IS to share layer 2 topology. Most new designs use VXLAN with an IP underlay instead, so you will mostly see these in older networks.
-- **Enterprise.** IS-IS is rare in enterprise networks. Staff are familiar with OSPF, support is widely available and tools expect it. A company that has IS-IS usually inherited it from a provider or a specific platform.
-- **Operational view.** The skills transfer. Neighbors, link-state databases and SPF behave like OSPF. The main differences are the NET addressing, the two levels and TLV-based extension.
-- **Awareness is the goal.** You do not need to memorize every command. You need to recognize an IS-IS network, find the neighbors and the database, and know whom to ask.
+### Why service providers use it
+
+A provider backbone has a few hundred or thousand routers and needs a protocol that scales in one large domain, stays stable and can be extended. IS-IS fits. Because it does not depend on IP to carry its own messages, the routing system does not depend on the very addresses it is distributing. Because new information is added as TLVs, features arrive without redesigning the protocol. Many providers therefore run it as the **underlay**: the routed network that carries the loopback and link addresses on which everything else depends.
+
+On top of that underlay, the provider runs services. Typically each router has a loopback address, IS-IS carries those loopbacks everywhere, and BGP sessions run between the loopbacks to carry customer routes. The first rule of troubleshooting follows directly: if a BGP session between two loopbacks is down, check whether IS-IS still has a route to the other loopback.
+
+### Segment routing and traffic engineering
+
+IS-IS can also advertise **segment identifiers**, which let the first router choose a path and encode it as a list of labels or addresses. This is called **segment routing**. OSPF supports it too, so providers pick one or the other, but the TLV design makes IS-IS a natural carrier for it. In older MPLS networks, a path was built by a separate signalling protocol that every router along the way had to take part in. With segment routing the first router writes the path into the packet as a short list of segments, such as "go to router D, then to router F", and every router along the way just follows the list. That removes state from the middle of the network, which is attractive for large providers, and the routing protocol only needs to tell everyone which segment identifier belongs to which router.
+
+### Data center fabrics
+
+Many data centers use a **leaf-and-spine** layout: every leaf switch connects to every spine switch, and servers attach to leaves. These fabrics need a simple routed underlay that carries loopbacks and link addresses. Some designs use eBGP for it, and some use IS-IS, for example in some vendor fabrics such as Cisco ACI, where it runs inside the fabric. On top of the underlay, an **overlay** such as VXLAN EVPN carries tenant traffic. A failure in the underlay breaks the overlay, but the fix lives in the underlay. Consider a fabric with four leaf switches and two spines. Each leaf has a loopback address that the overlay uses as its tunnel endpoint. If the link between leaf 3 and spine 1 fails, IS-IS notices within moments and every router recomputes its paths, so traffic to leaf 3 uses spine 2. If leaf 3 loses both uplinks, its loopback disappears from the database, and tenants behind it lose connectivity. Reading the IS-IS neighbor list therefore tells you quickly which leaf is cut off.
+
+### Older layer 2 technologies built on IS-IS
+
+Shortest Path Bridging (IEEE 802.1aq), TRILL and Cisco FabricPath each used IS-IS to share layer 2 topology so switches could use many paths without spanning tree blocking links. Most new designs prefer VXLAN with an IP underlay. You will mostly meet these three in older data centers. The idea behind them is worth knowing because it explains why IS-IS was chosen. Classic Ethernet bridging cannot carry loops, so spanning tree blocks redundant links and wastes capacity. A link-state protocol already knows every path and can compute loop-free shortest paths for every pair of switches. If switches run IS-IS among themselves and add a header with a hop count, they can use all links at once. Newer designs reach the same goal differently, by routing at layer 3 down to the leaf and tunnelling layer 2 across it with VXLAN, which is why these older technologies have faded.
+
+### In office networks
+
+IS-IS is rare in enterprises. Staff know OSPF, tools expect it, and support is easy to find. When a company does run IS-IS, it usually came with a provider relationship or a platform. The skills still transfer: neighbors, a link-state database and SPF behave as in OSPF. The differences are NET addressing, levels and TLVs.
+
+A useful rule is to match the protocol to the people who will run it. A company with a small team and mixed equipment does best with OSPF, because documentation, training and tooling are everywhere. A provider with its own engineering group and a long-lived design can gain from IS-IS. Knowing this keeps you from proposing a change of protocol for its own sake when you inherit one.
+
+Awareness is the goal. You do not need every IS-IS command. You need to recognise an IS-IS network, find its neighbors and database, and know when to escalate.
 
 ### In practice
-- When you open an unfamiliar device, find out which protocols it runs:
+
+When you open an unfamiliar device, find out which protocols it runs:
 
 ```
 R1# show ip protocols
@@ -221,44 +337,73 @@ R1# show isis database
 R1# show isis topology
 ```
 
-- In a provider design, expect loopbacks carried in IS-IS and BGP running between them. If a BGP session between loopbacks is down, the first check is whether the IS-IS route to the remote loopback exists:
+`show ip protocols` lists the running IP routing protocols. The three `show isis` commands list neighbors, the stored LSPs and the paths the router has computed.
+
+In a provider design, if a BGP session between loopbacks is down, check the loopback route first:
 
 ```
 R1# show ip route 192.0.2.2 255.255.255.255
 ```
 
-- In a fabric, expect only point-to-point links with IS-IS or BGP on every one of them. A drained or broken spine shows up as a missing adjacency.
-- Capture which protocol each part of a network uses in a diagram, so the next engineer does not have to rediscover it.
+If the route is missing, the problem is in IS-IS, not BGP. In a fabric, every link normally has an adjacency, so a broken spine shows as missing neighbors. Record in a diagram which protocol each part of the network uses, so the next engineer does not rediscover it.
 
 ### Common mistakes
+
 - Assuming a provider network uses OSPF because it is the usual enterprise choice.
-- Looking for IS-IS routes with IP tools only, and missing that adjacencies form at layer 2.
-- Treating a fabric underlay and overlay as one thing. A failed underlay adjacency breaks the overlay, but the fix is in the underlay.
-- Spending days learning every IS-IS feature when the job needs only basic troubleshooting.
+- Looking for IS-IS with IP tools only, such as ping, and missing that adjacencies form at layer 2.
+- Treating a fabric's underlay and overlay as one thing.
+- Spending days on every IS-IS feature when the job needs only basic checks.
+
+### Key ideas
+
+- IS-IS is common in provider backbones and some data center fabrics, rare in offices.
+- It often serves as the underlay that carries loopbacks, with BGP or an overlay on top.
+- TLVs let it carry segment routing and other extensions.
+- Skills from OSPF transfer; the differences are NETs, levels and TLVs.
 
 ### Key terms
-- **Underlay**: the routed network that carries the loopbacks and links a fabric or provider overlay depends on.
-- **Segment routing**: steering traffic along a path chosen at the source using segment identifiers.
+
+- **Underlay**: the routed network that carries the loopbacks and links an overlay depends on.
 - **Overlay**: the virtual network, such as VXLAN, that runs on top of the underlay.
+- **Segment routing**: steering traffic along a path chosen at the source using segment identifiers.
+- **Leaf and spine**: a data center design where each leaf switch connects to every spine switch.
 - **SPB, TRILL, FabricPath**: older layer 2 technologies that used IS-IS to share topology.
 
 ## Lesson 5: Migrating off EIGRP
 
-Many organizations are moving from EIGRP to OSPF. The reasons are usually practical: a mixed-vendor network, a merger with a company that already runs OSPF, or a wish to use a protocol every vendor supports. A migration is a controlled change, not a weekend of retyping configuration.
+Many organizations are moving from EIGRP to OSPF. The reasons are usually practical: a mixed-vendor network, a merger with a company that already runs OSPF, or a wish to use a protocol every vendor supports. A migration is a controlled change, not a weekend of retyping configuration. This lesson teaches a method that lets you switch protocols while the network keeps working, and lets you go back if something is wrong.
 
-### Key ideas
-- **Decide why.** Write down the goal. Common reasons are multi-vendor support, a standard that new engineers already know, and a move to design patterns such as segment routing or an SD-WAN overlay. "It is old" is not a plan.
-- **Map before you change.** Document every router, link, summary, stub setting, redistribution point and route map. Use `show ip eigrp topology` and the configuration files to build the map. A network nobody has documented is the usual starting point, so expect surprises.
-- **Design the target first.** Choose OSPF areas, summarization points and addressing before you configure anything. EIGRP summarizes anywhere, but OSPF summarizes only at area borders, so the design may need changes.
-- **Run both protocols side by side.** Enable OSPF on the same links while EIGRP stays in place. A route learned from EIGRP has administrative distance 90 and an OSPF route has 110, so EIGRP still wins and nothing changes for users. This is the safest way to build and check the OSPF database.
-- **Verify OSPF before you switch.** Check that every router has the same neighbors, areas and routes as in EIGRP. Compare the routing tables prefix by prefix. Fix differences while EIGRP still carries the traffic.
-- **Switch by preference, not by deletion.** Lower the OSPF administrative distance below 90, or raise EIGRP's above 110, one router or site at a time. Traffic moves to OSPF. If something breaks, set the distance back. Removing EIGRP is the last step, not the first.
-- **Handle redistribution carefully.** If some parts of the network stay on EIGRP for a while, redistribute between the two protocols at as few boundary routers as possible. Use route tags and filters, as in the loop-avoidance module, so routes cannot return.
-- **Migrate in phases.** Choose the least critical site first, then run a clear check list: neighbors up, routes present, applications working, monitoring quiet. Schedule changes in a maintenance window and keep a rollback plan.
-- **Clean up.** After a stable period, remove the EIGRP configuration, the redistribution, the tags and any special static routes. Update documentation and monitoring. Leave no unused protocol running, because it is a hidden dependency and a security risk.
+### Why the order matters
+
+Think of changing the language everyone in a building speaks. You would not silence everybody and then teach a new language. You would teach it while the old one is still in use, check that people understand, and only then stop using the old one. A routing migration works the same way. The risk is not in the new protocol but in what the old protocol did that nobody wrote down. A summary that hides a flapping subnet, a stub setting that kept queries away from a weak branch link, a route filter added years ago to fix an incident: each of these is a behavior the network quietly relies on, and OSPF will not reproduce it unless you design it in.
+
+### Decide why, then map what exists
+
+Begin by writing down the goal. Good reasons are multi-vendor support, staff who already know OSPF, or a design that needs something EIGRP lacks. "It is old" is not a plan. Then document the current network: every router, link, summary, stub setting, redistribution point and route map. Use `show ip eigrp topology`, `show run | section eigrp` and the saved configurations. A network that nobody documented is the usual starting point, so expect surprises. Also list what depends on routing from outside the routers: monitoring that polls specific addresses, firewall rules that name subnets, and VPN or WAN providers who peer with you using EIGRP. Those people and systems must be told about the date and the plan.
+
+### Design the target first
+
+Choose OSPF areas, summary points and addressing before you configure anything. This step is where EIGRP habits cause trouble. EIGRP summarizes on any interface, but OSPF summarizes only at area borders (ABRs) or at routers that redistribute. A design with summaries in odd places may need areas redrawn. EIGRP stub branches have no direct OSPF equivalent either, so decide whether a branch becomes a totally stubby area or something else. A totally stubby area receives only a default route from the border router, which gives a branch the same small routing table and the same limited reach of updates that an EIGRP stub provided. Also compare metrics: EIGRP uses bandwidth and delay, OSPF uses interface cost based on bandwidth, so the paths that win may change unless you set OSPF costs to reproduce the paths you want.
+
+### Run both side by side
+
+Enable OSPF on the same links while EIGRP stays configured. An internal EIGRP route has administrative distance 90 and an OSPF route has 110, so EIGRP still wins and users notice nothing. This lets you build the OSPF database and compare. One caution: **external** EIGRP routes have distance 170, higher than OSPF's 110, so any destination that reaches the router as an external EIGRP route will switch to OSPF as soon as OSPF learns it. Check redistributed destinations first.
+
+Compare prefix by prefix. Every router should have the same neighbors, and every destination should appear in both tables. Fix differences now, while EIGRP still carries the traffic.
+
+### Switch by preference, not by deletion
+
+The cutover is a change of preference. Lower the OSPF administrative distance below 90 on one router, or one site, at a time. That router starts using OSPF routes. If something breaks, set the distance back and traffic returns to EIGRP at once. Removing EIGRP is the last step, never the first.
+
+If parts of the network stay on EIGRP for a while, redistribute between the two at as few boundary routers as possible and mark routes with **tags** so a route cannot return to the protocol it came from. Without tags, two redistribution points create a loop.
+
+### Work in phases, then clean up
+
+Start with the least critical site. For each phase, run the same checks: neighbors up, routes present, applications working, monitoring quiet. Use a maintenance window and keep a rollback plan, written before you start, with the exact commands that undo each step and a named person who decides when to use them. Agree in advance what counts as failure, such as a critical application unreachable for more than a few minutes, so nobody debates it at night. After each phase, wait long enough to catch problems that appear only at busy times, such as a backup job or the start of the working day, before you move on. After a stable period, remove the EIGRP configuration, redistribution, tags and special static routes, and update diagrams and monitoring. A forgotten protocol is a hidden dependency and a security risk: it keeps sending Hellos on interfaces where nobody expects them, and someone who connects a device there could join the routing domain.
 
 ### In practice
-- Enable OSPF alongside EIGRP on a branch router. Nothing changes yet, because EIGRP still has the lower distance:
+
+Enable OSPF next to EIGRP on a branch router. Nothing changes yet:
 
 ```
 router ospf 1
@@ -270,7 +415,7 @@ interface GigabitEthernet0/0
  ip ospf 1 area 0
 ```
 
-- Compare what each protocol knows:
+Compare what each protocol knows:
 
 ```
 R1# show ip route eigrp
@@ -278,14 +423,14 @@ R1# show ip route ospf
 R1# show ip ospf neighbor
 ```
 
-- When ready, make OSPF win on this router by lowering its distance for internal routes below EIGRP's 90:
+When the comparison is clean, make OSPF win on this router by lowering its distance below EIGRP's 90:
 
 ```
 router ospf 1
  distance 80
 ```
 
-- Check that routes now come from OSPF, and test the application path:
+`distance 80` sets the distance for OSPF routes on this router, which also affects every other OSPF route there, so be sure that is what you want. Then check the result and test an application path:
 
 ```
 R1# show ip route 10.20.0.0
@@ -293,18 +438,27 @@ Routing entry for 10.20.0.0/16
   Known via "ospf 1", distance 80, metric 20
 ```
 
-- To roll back, remove the `distance 80` line. EIGRP is still configured and still holds the routes.
+To roll back, remove the `distance 80` line. EIGRP is still configured and still holds the routes.
 
 ### Common mistakes
-- Removing EIGRP first and finding out what depended on it only when users call.
-- Skipping the comparison step, so a missing summary or a missing stub behavior causes a surprise after the switch.
-- Redistributing in both directions at several routers with no tags, which creates loops.
-- Changing the distance on every router at once instead of one site at a time.
-- Forgetting the leftover EIGRP configuration, so a future mistake can bring the old protocol back.
+
+- Removing EIGRP first and finding what depended on it when users call.
+- Skipping the comparison, so a missing summary or stub behavior causes a surprise.
+- Redistributing in both directions at several routers with no tags.
+- Changing the distance on every router at once.
+- Leaving old EIGRP configuration behind.
+
+### Key ideas
+
+- Decide why, map what exists and design the OSPF target first.
+- Run OSPF beside EIGRP; EIGRP wins at distance 90 until you change preference, except external routes at 170.
+- Move one site at a time by changing distance, and remove EIGRP last.
+- Use tags and few boundary routers if both must coexist, then clean up.
 
 ### Key terms
+
 - **Administrative distance**: the preference between sources of routes. Lower wins.
-- **Parallel run**: running both protocols on the same links while only the preferred one carries traffic.
+- **Parallel run**: running both protocols on the same links while only one carries traffic.
 - **Route tag**: a number that marks where a redistributed route came from.
 - **Rollback plan**: the steps to return to the previous working state.
 - **Cutover**: the moment traffic moves from the old protocol to the new one.
