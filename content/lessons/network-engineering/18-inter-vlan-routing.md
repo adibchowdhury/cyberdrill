@@ -359,7 +359,7 @@ The method is simple: test the nearest thing first, and only move on when it wor
 
 **Step 4: the path between the VLANs.** The trunk to a router must allow every VLAN (Module 17). With a Layer 3 switch, check that the destination VLAN has an active port, otherwise its SVI is down. The routing table needs a route to the destination subnet.
 
-**Step 5: the destination.** A packet that reaches the server still needs a reply to get back. Does the server have a default gateway that points back to the right subnet, `10.10.30.1`? Does the server's own firewall block ICMP or the port you are testing from other subnets? Windows Firewall, for example, drops incoming ping by default until the echo rule is enabled. A reply that cannot return looks exactly like a request that never arrived.
+**Step 5: the destination.** A packet that reaches the server still needs a reply to get back. Does the server have a default gateway that points back to the right subnet, `10.10.30.1`? Does the server's own firewall block ICMP or the port you are testing from other subnets? Windows Defender Firewall, for example, often blocks incoming ping until its ICMP echo rule is enabled for the network profile in use. A reply that cannot return looks exactly like a request that never arrived.
 
 **Step 6: policy.** Finally check for an ACL on the SVI or subinterface, or a firewall between the VLANs. These block traffic on purpose, so before you remove one, find out whether the block is a mistake or a rule someone wanted.
 
