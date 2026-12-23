@@ -40,7 +40,7 @@ When a parent ends, its children are not automatically ended. A child can keep r
 
 ### Seeing all of this on a real machine
 
-Task Manager's Details tab lists processes with their PID, status and user name. To add the thread and handle counts, right-click any column header, choose Select columns and tick **Threads** and **Handles**. In PowerShell the same information comes from `Get-Process`, which returns one object per running process. The default table already includes a Handles column, an Id column that is the PID, and the process name, so a single command shows you the same facts as the Details tab and lets you sort and filter them. The lessons that follow use both tools, and you will find the graphical one quicker for a quick look and the command quicker when you want to compare many processes or save the result.
+Task Manager's Details tab lists processes with their PID, status and user name. To add the thread and handle counts, right-click any column header, choose Select columns and tick **Threads** and **Handles**. In PowerShell the same information comes from `Get-Process`, which returns one object per running process. The default table includes an Id column that is the PID, the process name and the CPU time. Windows PowerShell 5.1 also shows a Handles column there, while PowerShell 7 leaves it out of the default table. Either way the Handles property exists on every process object, so a single command can show you the same facts as the Details tab and lets you sort and filter them. The lessons that follow use both tools, and you will find the graphical one quicker for a quick look and the command quicker when you want to compare many processes or save the result.
 
 ### In practice
 
@@ -335,7 +335,7 @@ If you want PowerShell to ask politely, call the process's `CloseMainWindow()` m
 
 It returns `True` if the request was sent. The program may still refuse, for example by showing a "Save changes?" box, which is exactly the point.
 
-The older Command Prompt tool is `taskkill`. By itself, `taskkill /IM app.exe` sends a close request to the processes with that image name, and it does not use force. Adding **/F** forces the end, and **/T** also ends the child processes. `/PID` selects by process ID instead of name. Together, `taskkill /PID 4312 /F /T` forcefully ends process 4312 and everything it started.
+The older Command Prompt tool is `taskkill`. By itself, `taskkill /IM app.exe` sends a close request to the processes with that image name, and it does not use force. Adding **/F** forces the end, and **/T** also ends the child processes. `/PID` selects by process ID instead of name. Together, `taskkill /PID 4312 /F /T` forcefully ends process 4312 and everything it started. When you aim `taskkill` at another computer with `/S`, Windows always ends the process forcefully and ignores the absence of `/F`, so check the target twice.
 
 ### Processes you must not end
 
