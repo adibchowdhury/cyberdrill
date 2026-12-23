@@ -16,3 +16,12 @@ started: 2026-12-23T10:07:08Z
 finished: 2026-12-23T10:20:59Z
 - Lesson rewrite: N-T28 BGP Fundamentals (PR 1618), N-T31 VRFs and Path Isolation (PR 1621), N-T34 IP Multicast (PR 1623).
 - Documentation checked only in part (RFCs and some Cisco pages); the checklist box is open on each and each description lists what to check.
+
+# [network-sim] 2026-12-23 did work
+started: 2026-12-23T13:06:50Z
+finished: 2026-12-23T13:20:23Z
+- Lesson rewrite: N-T49 Secure Network Device Management (https://github.com/adibchowdhury/cyberdrill/pull/1729)
+- Lesson rewrite: N-T52 MPLS and Provider Networks (https://github.com/adibchowdhury/cyberdrill/pull/1732)
+- Lesson rewrite: N-T55 Voice and Video Networks (https://github.com/adibchowdhury/cyberdrill/pull/1735)
+- Corrected mistakes: TACACS+ is obfuscated not encrypted (49); the customer, not the provider, reuses one ASN at every site (52); LLDP-MED is a TIA extension, not IEEE (55).
+- Documentation box open on all three: RFCs read, Cisco command pages not opened (listed under "Unsure about" in each PR).
