@@ -232,9 +232,9 @@ When you delete a file or quick-format a drive, the operating system usually mar
 
 ### The three levels of sanitisation
 
-NIST SP 800-88, *Guidelines for Media Sanitization*, is the standard reference, and it describes three levels.
+NIST SP 800-88, *Guidelines for Media Sanitization* (Revision 2, published in September 2025), is the standard reference, and it describes three levels.
 
-**Clear** uses standard tools to overwrite the data, which protects against simple recovery attempts, such as someone using ordinary software. **Purge** uses stronger methods that protect against recovery in a laboratory, for example **cryptographic erase** or a firmware-based secure erase command. **Destroy** is physical destruction of the media, by shredding, disintegrating or similar methods, so it cannot be used again.
+**Clear** uses the device's normal read and write commands, for example by overwriting every user-addressable location or resetting it to the factory state, which protects against simple, non-invasive recovery attempts, such as someone using ordinary software. **Purge** uses stronger methods that protect against recovery in a laboratory, for example **cryptographic erase** or a firmware-based secure erase command. **Destroy** is physical destruction of the media, by shredding, disintegrating or similar methods, so it cannot be used again.
 
 Choose the level by the sensitivity of the data and by whether the media will be reused. Laptops going to a school after holding only low-sensitivity data may suit Clear or Purge. A failed drive that held client financial records, or any drive you cannot wipe, is normally Destroyed.
 
