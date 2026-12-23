@@ -25,8 +25,8 @@
   flex-direction: column;
   border-color: #4f86ff;
   background:
-    radial-gradient(ellipse 60% 90% at 74% 70%, #2f7bff, transparent 75%),
-    linear-gradient(100deg, #061c80, #0a3ad6 60%, #0a34c4);
+    radial-gradient(ellipse 46% 95% at 70% 55%, #0b2f9a, transparent 78%),
+    linear-gradient(100deg, #081849, #050b22 80%);
   padding-bottom: 0;
 }
 
@@ -319,47 +319,22 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lynx :is([data-eye], [data-ear], [data-float], [data-twinkle], [data-type]) {
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-
   .lynx [data-eye] {
-    animation: blink 5.5s ease-in-out infinite;
-  }
-
-  .lynx [data-ear] {
+    transform-box: fill-box;
     transform-origin: 50% 100%;
+    animation: blink 6.5s ease-in-out infinite;
   }
 
-  .lynx [data-ear="right"] {
-    animation: twitch 7s ease-in-out infinite;
+  .lynx [data-glow] {
+    animation: glow 5s ease-in-out infinite;
   }
 
-  .lynx [data-head] {
-    animation: breathe 4.5s ease-in-out infinite;
+  .lynx [data-lurk] {
+    animation: lurk 7s ease-in-out infinite;
   }
 
-  .lynx [data-float] {
-    animation: float 5s ease-in-out infinite;
-  }
-
-  .lynx [data-twinkle] {
-    animation: twinkle 3.2s ease-in-out infinite;
-  }
-
-  .lynx [data-type="a"] {
-    animation: tap 1.4s ease-in-out infinite;
-  }
-
-  .lynx [data-type="b"] {
-    animation: tap 1.4s ease-in-out -0.7s infinite;
-  }
-
-  .lynx [data-arm="wave"] {
-    transform-box: view-box;
-    transform-origin: 484px 336px;
-    animation: wave 3.6s ease-in-out infinite;
+  .lynx [data-drift] {
+    animation: drift 11s ease-in-out infinite;
   }
 
   .hand {
@@ -396,36 +371,19 @@
   96% { transform: scaleY(0.08); }
 }
 
-@keyframes twitch {
-  0%, 86%, 100% { transform: rotate(0); }
-  89% { transform: rotate(9deg); }
-  92% { transform: rotate(-3deg); }
+@keyframes glow {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.45; }
 }
 
-@keyframes breathe {
+@keyframes lurk {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(3px); }
+  50% { transform: translateY(5px); }
 }
 
-@keyframes float {
-  0%, 100% { transform: translateY(-4px); }
-  50% { transform: translateY(6px); }
-}
-
-@keyframes twinkle {
-  0%, 100% { opacity: 0.9; transform: scale(1); }
-  50% { opacity: 0.25; transform: scale(0.7); }
-}
-
-@keyframes tap {
-  0%, 40%, 100% { transform: translateY(0); }
-  20% { transform: translateY(-4px); }
-}
-
-@keyframes wave {
-  0%, 60%, 100% { transform: rotate(0); }
-  15%, 45% { transform: rotate(7deg); }
-  30% { transform: rotate(-5deg); }
+@keyframes drift {
+  0%, 100% { transform: translateX(-8px); }
+  50% { transform: translateX(8px); }
 }
 
 @keyframes hand {
