@@ -4,19 +4,30 @@
 
 ## Lesson 1: A wireless troubleshooting method
 
-Wireless faults are slow to solve when you guess. A short, repeatable method keeps you from changing three things at once and not knowing which one helped.
+A user tells you the Wi-Fi is slow. You could reboot the AP, change a channel, update a driver or blame the internet link, and any of those might seem to help for a day. Guessing is slow in wireless because the radio changes from minute to minute, so a fix that coincided with a quiet afternoon looks like a cure. A short, repeatable method replaces guessing. By the end of this lesson you should be able to turn a vague complaint into a defined problem, decide from its scope where to look, and find the exact stage of the connection that fails.
 
-### Key ideas
-- **Define the problem precisely first.** Ask who is affected (one user, one device type, one area, everyone), what they see (cannot connect, connects with no internet, slow, drops), and when it started or happens. "Only on the second floor, only since Monday, only for laptops" already removes most of the network.
-- **Scope decides where to look.** One client points at the client. Many clients in one place point at an AP, its channel or its coverage. Many clients everywhere point at shared services: DHCP, DNS, RADIUS (the authentication server) or the wired uplink.
-- **Follow the connection in order.** A wireless client must (1) find the network (scan), (2) associate with an AP, (3) authenticate (a passphrase or 802.1X), (4) get an IP address, then (5) reach services. Find the first stage that fails. Failing at association is a radio or settings problem; failing at authentication is a credential, certificate or RADIUS problem; failing at the IP address is DHCP or a VLAN problem.
-- **Separate wireless from wired.** If a wired laptop on the same VLAN also has the problem, the radio is not the cause. If the AP's uplink port shows errors or the wrong VLAN, fix that first.
-- **Check both sides.** The client reports what it sees (signal, rate, channel, which AP). The controller or AP reports what it sees (the client's signal, retries, state, and why it was disconnected). Differences between the two are clues.
-- **Change one thing at a time**, and write down what you changed. Revert changes that did not help.
-- **Compare with a known good.** Try a second device, the same device in another room, and another SSID or band. The comparison that behaves differently shows where the fault is.
-- **Use reason codes.** Most controllers record why a client was disconnected or failed (for example an authentication failure, a timeout or a deauthentication). The reason narrows the cause faster than watching signal bars.
+### Define the problem before touching anything
+
+Start by asking three questions. Who is affected: one user, one kind of device, one area of the building, or everybody? What do they see: the network will not connect, it connects but nothing loads, it is slow, or it drops? And when does it happen: since a certain date, at a certain time of day, or only in one place? A report that says "only on the second floor, only since Monday, only for laptops" has already ruled out most of the network.
+
+The answers give the **scope**, and scope tells you where to look. One client with a problem points at the client: its driver, its saved settings or its radio. Many clients in one place point at the AP serving that place, its channel or its coverage. Many clients everywhere point at something they all share: the DHCP server that hands out addresses, DNS that resolves names, the RADIUS server that checks sign-ins on enterprise networks, or the wired uplink out of the building. Deciding the scope first stops you from spending an hour on an AP when the DHCP scope ran out of addresses.
+
+Throughout this lesson a running example is a ticket from meeting room 2: video calls freeze, four people have the problem, all in the same room, and every other room is fine. Four people in one place with different devices already suggests the AP or the radio environment in that room, not the four laptops.
+
+### Follow the connection in order
+
+A wireless client has to pass through a fixed series of stages before it can use the network. It scans to find the network. It **associates**, which means joining the AP's network at Layer 2. It authenticates, using either a shared passphrase or an individual sign-in checked by a RADIUS server. It then obtains an IP address, usually from DHCP, and finally it reaches services such as DNS and the internet. Each stage depends on the one before, so the fault lies at the first stage that does not work.
+
+This turns a blur into a short list of questions. If the client never sees the network, look at the radio, the band or whether the SSID is hidden. If it sees the network but association fails, look at security settings and AP capacity. If association works and authentication fails, the cause is a wrong password, a certificate problem or the RADIUS server. If it authenticates but ends up with no address, DHCP or the VLAN is at fault. If it has an address but cannot reach anything, check the gateway, DNS and the wired path. The same idea tells you to separate wireless from wired: if a laptop plugged into the same VLAN has the same fault, the radio is innocent, and if the AP's own switch port shows errors or the wrong VLAN, fix that first.
+
+### Look from both sides and compare
+
+The client and the network each see part of the truth. The client reports what it sees: the AP it joined, its signal and its data rate. The controller or AP reports the client's signal as received, how many frames had to be repeated, the state the client is in, and often the **reason code** for a disconnect, a number or message saying why the client was refused or removed. A difference between the two views is a clue. If the laptop reports a strong signal but the AP hears it weakly, the laptop's transmitter is the weak side, which is common for phones.
+
+Comparisons find the rest. Try a second device in the same place, the same device in another room, and another SSID or band. Whichever comparison behaves differently shows you where the fault is. Throughout, change one thing at a time and write it down. If you change the channel, the power and the driver in one go and the fault disappears, you do not know which change helped, and you cannot be sure it will not come back.
 
 ### In practice
+
 Start on the client. On Windows, this shows the AP the laptop is connected to, its signal, channel and rates:
 
 ```powershell
@@ -43,7 +54,7 @@ show wireless client mac-address aaaa.bbbb.cccc detail
 
 The detail output shows the client's state, the AP and radio it uses, its signal and SNR, and often the reason for any recent disconnect. Controllers from other vendors have equivalents.
 
-A simple record of one case:
+A simple record of the meeting room ticket:
 
 ```text
 Ticket: video calls freeze in meeting room 2
@@ -53,13 +64,23 @@ Next: check AP in room 2 for channel and utilization (lesson 4)
 ```
 
 ### Common mistakes
+
 - Starting with a fix (reboot the AP, change the channel) before you know the scope.
 - Trusting the signal-bar icon. Bars say nothing about noise, retries or data rate.
 - Testing only from the engineer's own laptop, which is often newer and stronger than the devices that are failing.
 - Changing several settings at once, so a recovery cannot be explained and the fault returns.
 - Blaming Wi-Fi when the AP's wired port, VLAN or DHCP scope is the real problem.
 
+### Key ideas
+
+- Define who, what and when first; the scope (one client, one area, everyone) tells you where to look.
+- A client passes scan, association, authentication, addressing and service access in order; the first stage that fails is the fault.
+- Rule wireless in or out by testing a wired device on the same VLAN.
+- Compare the client's view with the controller's view, and use reason codes.
+- Change one thing at a time, and compare against a known good device or place.
+
 ### Key terms
+
 - **BSSID**: the MAC address of one AP radio for one SSID, which identifies exactly which AP a client is using.
 - **Association**: the step where a client joins an AP's network at layer 2.
 - **Reason code**: a number or text, sent in a disconnect or logged by a controller, that says why a client was removed or refused.
@@ -68,25 +89,34 @@ Next: check AP in room 2 for channel and utilization (lesson 4)
 
 ## Lesson 2: Roaming problems
 
-Roaming is what a client does when it moves from one AP to another within the same network. When it fails, the symptom is a call that drops or freezes as someone walks, which is why this module's project is about it.
+Picture a nurse walking down a hospital corridor on a voice call. The handset must leave the first AP and join the next without the call breaking. That hand-over is **roaming**, and when it fails the symptom is a call that freezes or drops at the same spot every time. This lesson explains who decides when to roam, why some devices hold on to a poor AP, how the fast-roaming standards shorten the hand-over, and how to test a roam properly.
 
 {{visual:wifi-roaming-80211r}}
 
-### Key ideas
-- **The client decides when to roam, not the network.** The AP and controller can help, but the device chooses to leave an AP and which one to join. Different devices and drivers use different thresholds, so one model of phone roams well and another does not on the same network.
-- **Sticky clients** hold on to a distant AP with a weak signal long after a much better AP is available. The usual cause is a client that only roams when the signal is very low, combined with APs set to high power so the old one still sounds fine to the client.
-- **A roam is a short sequence.** The client sends a reassociation request to the new AP, then must re-establish its security keys. With plain WPA2-Personal that is quick. With WPA2 or WPA3-Enterprise (802.1X), a full re-authentication against a RADIUS server can take long enough to drop a voice call.
-- **Fast-roaming standards shorten the gap:**
-  - **802.11k** lets the AP give the client a list of nearby APs (a neighbor report), so it does not need to scan every channel.
-  - **802.11v** lets the network suggest that a client move to a better AP (BSS transition management).
-  - **802.11r** (Fast BSS Transition) lets the client set up its keys with the next AP before it moves, so the handover takes milliseconds. Related methods, such as key caching, give a smaller improvement without 802.11r.
-- **Support is uneven.** Some older clients mishandle 802.11r and fail to connect when it is enabled. Many controllers offer an "adaptive" or "mixed" mode that serves both; check what your vendor recommends and test with your real devices.
-- **Layer 3 matters.** If the new AP puts the client in a different VLAN or subnet, the client's IP address stops being valid and sessions break. The same SSID should map to the same VLAN everywhere a user can roam, or the controller must tunnel the client back to its original network (often called a mobility or anchor design).
-- **Coverage gaps and too little overlap** cause the same symptom: the client loses AP 1 before it can hear AP 2. A design needs enough overlap between neighbouring cells, and the client needs a usable signal from the next AP at the point it decides to move.
-- **Power mismatch** makes things worse. If an AP transmits much louder than the clients can answer, the client hears a strong AP and sticks to it, while the AP cannot hear the client's replies.
-- **Different SSIDs or security settings** between APs stop roaming entirely: the client treats them as separate networks.
+### Who decides to roam
+
+The most important fact is that the client decides, not the network. APs and controllers can give advice, but the device chooses when to leave an AP and which AP to join. Every device and driver has its own thresholds, so one phone model roams neatly while another, on the same network, clings to the old AP. That is why a test with the engineer's laptop proves little about the handsets that fail.
+
+A client that holds on to a distant AP with a weak signal, long after a much better one is available, is called a **sticky client**. It usually comes from two things together: a client that only starts looking for a new AP when its signal is very low, and APs set to high power, so the old AP still sounds acceptable to the client. A power mismatch makes it worse: if the AP shouts much louder than the handset can answer, the handset hears a strong AP and sees no reason to leave, while the AP can barely hear the handset's replies. This is why turning power up to "improve roaming" backfires: bigger cells make clients stick for longer.
+
+### What happens during a roam
+
+A roam is a short sequence. The client picks a new AP and sends it a reassociation request, then has to set up its security keys again so that it can encrypt traffic with the new AP. On a home-style network with a shared passphrase, that takes little time. On an enterprise network using 802.1X, which checks each user individually against a RADIUS server, a full new sign-in during the roam can take long enough to drop a voice call, and the speed of the RADIUS server becomes part of the roaming time.
+
+Three standards exist to shorten the gap. **802.11k** lets the AP give the client a list of nearby APs, a neighbour report, so the client does not need to scan every channel to find the next one. **802.11v** lets the network suggest that a client move to a better AP, which helps with sticky clients, although the client may still ignore the suggestion. **802.11r**, Fast BSS Transition, lets the client set up its keys with the next AP before it moves, so the hand-over takes milliseconds. Watch the diagram for that last point: with 802.11r the key set-up is done in advance rather than after the move. Related methods such as key caching give a smaller improvement without 802.11r.
+
+Support is uneven. Some older clients mishandle 802.11r and fail to connect at all when it is switched on. Many controllers have a mixed or adaptive mode that serves both kinds of client, and the sensible approach is to follow your vendor's advice and test with the devices you really have.
+
+### Problems that are not about the radio
+
+Roaming can fail at Layer 3 even if the radio hand-over is perfect. If the new AP puts the client in a different VLAN or subnet, the client's IP address is no longer valid and its sessions break. The same SSID should therefore map to the same VLAN everywhere a user can walk, or the controller must tunnel the client back to its original network, which is often called a mobility or anchor design. Two other causes produce the same symptom. Coverage gaps and too little overlap between cells mean the client loses the first AP before it can hear the second. And if the APs differ in SSID or security settings, the client treats them as separate networks and will not roam between them at all.
+
+### How to test a roam properly
+
+A roam is hard to judge from a desk, so test it the way the user lives it. Pick a real device, preferably the model that complains, and start something that shows interruptions, such as a call or a continuous ping to the gateway. Walk the real route at walking pace, and note where the client changes AP and how many seconds the call freezes. Then repeat after each change. A roam that takes a second to break a ping might be harmless for web browsing and still be unusable for a voice call, so judge it with the application that matters. If the same spot fails every time, look at the overlap and power of the two APs there. If it fails at random spots, look at the client's thresholds and at the security method.
 
 ### In practice
+
 Watch a roam from the client side. On Windows, run this repeatedly while walking, or log it, and see when the `BSSID` changes and what the signal was:
 
 ```powershell
@@ -123,16 +153,26 @@ Always test a change by walking the real route with the real device while a call
 ping -t 192.168.20.1
 ```
 
-Count the lost replies at each roam. A well-tuned network typically loses few or none.
+The `-t` option keeps pinging until you stop it. Count the lost replies at each roam. A well-tuned network typically loses few or none.
 
 ### Common mistakes
+
 - Turning AP power up to improve roaming. Bigger cells make clients stick longer.
 - Enabling 802.11r network-wide without testing, then finding that some older devices cannot connect.
 - Mapping the same SSID to different VLANs on different floors.
 - Testing roaming with a laptop when the problem is a handset or scanner with a different roaming algorithm.
 - Forgetting that 802.1X re-authentication time depends on the RADIUS server, which can be the slow part of a roam.
 
+### Key ideas
+
+- The client decides when and where to roam; the network can only help.
+- Sticky clients, caused by low client thresholds and over-powered APs, stay on a weak AP.
+- A roam needs reassociation and new keys; 802.1X without fast roaming can be slow enough to break calls.
+- 802.11k, 802.11v and 802.11r give a neighbour list, a suggested move and fast key set-up, and need testing with real devices.
+- The same SSID needs the same VLAN everywhere, or a mobility design, and cells need enough overlap.
+
 ### Key terms
+
 - **Roaming**: a client moving from one AP to another without changing network.
 - **Sticky client**: a client that stays on a poor AP when a better one is in range.
 - **802.11k / 802.11v / 802.11r**: standards for neighbor lists, network-suggested moves and fast key setup during a roam.
@@ -141,20 +181,36 @@ Count the lost replies at each roam. A well-tuned network typically loses few or
 
 ## Lesson 3: Client and driver issues
 
-A lot of wireless tickets are one device, and the cause is on that device. Because the client's radio is usually weaker and less configurable than an AP, it is worth checking before you change the network.
+Many wireless tickets are about one device, and the cause is on that device. A laptop's Wi-Fi adapter is usually weaker and less configurable than an AP, and it runs software, a driver, written by its maker. Checking the client first can save you from changing a network that was never at fault. This lesson covers the common client-side causes, how to prove that a problem belongs to one device, and the commands that show what the adapter is doing.
 
-### Key ideas
-- **Drivers and firmware cause many problems.** A buggy or outdated Wi-Fi driver can cause dropped connections, failed roams, slow speeds or a device that will not see 5 GHz networks. Updating (or sometimes rolling back) the driver is a normal step.
-- **Power saving can interrupt connections.** Operating systems may let the Wi-Fi adapter sleep to save battery. Aggressive settings can cause delays, missed packets or drops, especially on laptops and phones.
-- **Capability limits.** A client may support only 2.4 GHz, only one spatial stream, an older standard, or not WPA3. The AP will treat it according to what it supports, so a legacy device can connect but slowly, and a network that requires WPA3 or 5 GHz only will not let it join.
-- **Security mismatches** stop a client at authentication: a wrong passphrase, an expired or untrusted certificate on an 802.1X network, a wrong username, or a changed account password saved in the profile.
-- **Stale profiles** can hold old settings. Forgetting the network and reconnecting often clears them.
-- **Wrong time or date** can break certificate-based authentication, because a certificate looks expired or not yet valid.
-- **No IP address** means the problem is after association: DHCP is not answering, the scope is full, the VLAN is wrong, or the client has a static address from another network.
-- **Airplane mode, the hardware switch and disabled adapters** are simple causes that are still common. Linux can also soft- or hard-block a radio.
-- **Reproduce on another device.** If a second device in the same spot works, the original device or its configuration is at fault. If both fail, look at the network.
+### Proving that it is one device
+
+The quickest test is to try a second device in the same spot. If a second device connects and works normally, the first device or its settings are at fault. If both fail, look at the network. This single comparison, from Lesson 1, saves a great deal of effort, so make it your first step for a ticket from one person.
+
+When the fault is on the device, there are three families of cause: the software that drives the adapter, what the adapter is able to do, and what the device has saved about the network.
+
+### Drivers, power saving and hardware limits
+
+The **driver** is the software that lets the operating system control the Wi-Fi adapter. A buggy or outdated one can cause dropped connections, failed roams, poor speeds, or a device that will not see 5 GHz networks. Updating the driver, or sometimes rolling back a recent update, is a normal step. Get drivers from the device maker or the operating system vendor, not from a download site that merely looks helpful.
+
+**Power saving** is another cause. To save battery, an operating system lets the adapter sleep between transmissions, and aggressive settings can cause delays, missed packets or drops, especially on laptops and phones. If a problem appears only on battery, look here.
+
+The adapter also has fixed limits. It may support only 2.4 GHz, only one **spatial stream** (one of the parallel data paths between antennas, where more streams mean higher speed), an older standard, or not WPA3. The AP deals with it according to what it supports, so a legacy device may connect but slowly, and a network that demands 5 GHz or WPA3 will simply not let it join. Simple things matter too: airplane mode, a hardware Wi-Fi switch or a disabled adapter are still common causes, and Linux can block a radio in software or hardware.
+
+### What the device has saved
+
+A device keeps a **profile**, the saved settings for each network. Profiles go stale. A wrong passphrase saved after the password changed makes the device retry again and again, and on an 802.1X network a changed account password in the profile can repeatedly fail and even lock the account in the directory. Forgetting the network and reconnecting often clears the problem.
+
+Certificates add another trap. On an 802.1X network the client checks the server's certificate and the server may check the client's, and both depend on dates. A client with the wrong date or time sees a perfectly good certificate as expired or not yet valid, and authentication fails for a reason that has nothing to do with Wi-Fi. Finally, if the device associates but has no IP address, the problem lies after association: DHCP is not answering, the scope is full, the VLAN is wrong, or the device has a static address from another network.
+
+### Working out whether it is the device or the network
+
+Put the clues together in order. Suppose a sales laptop drops off Wi-Fi every few minutes, but colleagues sitting beside it are fine. The comparison says the laptop is at fault, so look at it. Does it drop only on battery? That suggests power saving. Does it drop after waking from sleep? That suggests a driver that does not resume cleanly. Does it drop only when it roams? Compare its driver date with the other laptops, because a model with an old driver often misbehaves in just this way. If an update fixes it for that model, the same update is likely to help every machine of that type, which is why it is worth recording the driver version in your notes.
+
+A device that cannot join at all gives different clues. If the adapter does not list the band or security mode the network requires, no setting will help, and the network or the device has to change. If the network is listed but authentication fails, check the saved password, the date and time, and the certificate, in that order, before you suspect the RADIUS server. If it joins but gets no address, the same device on another SSID will tell you whether the fault is the device or the VLAN.
 
 ### In practice
+
 On Windows, view the adapter and driver details:
 
 ```powershell
@@ -162,7 +218,7 @@ netsh wlan show drivers
 Get-NetAdapter -Name "Wi-Fi" | Format-List Name, Status, DriverVersion, DriverDate
 ```
 
-`netsh wlan show drivers` lists the supported radio types and security modes, which explains why a device cannot use a certain band or standard. Remove a stale profile and reconnect:
+`netsh wlan show drivers` lists the supported radio types and security modes, which explains why a device cannot use a certain band or standard. `Get-NetAdapter` shows whether the adapter is up and which driver version and date it uses. Remove a stale profile and reconnect:
 
 ```powershell
 netsh wlan show profiles
@@ -177,6 +233,8 @@ ipconfig /renew
 ipconfig /flushdns
 ```
 
+`/release` gives up the current address, `/renew` asks DHCP for a new one and `/flushdns` clears the cached name lookups.
+
 On Linux, check whether the radio is blocked, then the link and nearby networks:
 
 ```bash
@@ -185,7 +243,7 @@ nmcli device wifi list
 iw dev wlan0 link
 ```
 
-`rfkill list` shows whether Wi-Fi is soft-blocked (a software setting) or hard-blocked (a physical switch). `nmcli device wifi list` shows nearby networks with their channel, rate and signal.
+`rfkill list` shows whether Wi-Fi is soft-blocked (a software setting) or hard-blocked (a physical switch). `nmcli device wifi list` shows nearby networks with their channel, rate and signal, and `iw dev wlan0 link` shows the AP the adapter is connected to and its signal.
 
 A sample triage for a laptop that connects to Wi-Fi but only on 2.4 GHz:
 
@@ -196,13 +254,23 @@ Fix:   replace the adapter, or use a USB dual-band adapter; document it
 ```
 
 ### Common mistakes
+
 - Rebooting the AP for a problem that belongs to one laptop.
 - Updating a driver from an unofficial site instead of the device maker or the operating system vendor.
 - Ignoring the date and time on a client that fails 802.1X authentication.
 - Leaving old profiles with a wrong saved password, so the client keeps retrying and may lock a directory account.
 - Assuming every device supports the newest security mode or the 5 GHz band.
 
+### Key ideas
+
+- Try a second device in the same place first; if it works, the first device is at fault.
+- Drivers, power saving and hardware limits explain drops, missing bands and slow links.
+- Stale profiles, wrong saved passwords and wrong clocks stop authentication.
+- No address after association points to DHCP, the VLAN or a static address.
+- Airplane mode, hardware switches and radio blocks are simple but common.
+
 ### Key terms
+
 - **Driver**: the software that lets the operating system control the Wi-Fi adapter.
 - **Profile**: the saved settings for one wireless network on a client.
 - **Soft block / hard block**: a radio disabled by software or by a physical switch.
@@ -211,22 +279,36 @@ Fix:   replace the adapter, or use a USB dual-band adapter; document it
 
 ## Lesson 4: Interference and co-channel contention
 
-Wi-Fi shares unlicensed radio spectrum, so other transmitters can degrade it. Two different things get called interference, and they need different fixes.
+Wi-Fi shares radio spectrum that anyone may use without a licence. That is why it is cheap and everywhere, and also why other transmitters can spoil it. When the meeting room 2 calls freeze, the cause may be the room's own APs, a neighbouring office's network, or a microwave oven. These are different problems with different fixes, and this lesson teaches you to tell them apart. You will need the idea of channels from Module 35: a channel is a slice of the band that an AP and its clients use, and every device on a channel shares it.
 
 {{visual:co-channel-airtime}}
 
-### Key ideas
-- **Co-channel contention** is not noise. It is several APs and clients on the same channel, all able to hear each other, taking turns. Wi-Fi is polite: each device waits until the channel is quiet before it sends. Nothing is corrupted, but everyone's share of airtime shrinks. Too many APs on the same channel make a network slow even though each signal looks strong.
-- **Adjacent-channel interference** happens when nearby channels partly overlap. On 2.4 GHz, only channels **1, 6 and 11** (in the 20 MHz width, in most regions) do not overlap. Using channels such as 3 or 8 overlaps neighbours and corrupts frames, which is worse than sharing a channel because devices cannot take turns.
-- **Non-Wi-Fi interference** comes from other devices in the same band: microwave ovens, Bluetooth devices, cordless phones, baby monitors, wireless cameras, and faulty electrical equipment. These do not follow Wi-Fi's polite rules, so they raise the noise floor and corrupt frames. The 2.4 GHz band is the most affected.
-- **Symptoms:** high channel utilization, a high retry rate (the same frames sent again), low data rates, slow speeds that vary by time of day, and problems that come and go with a nearby device.
-- **Channel width trades speed for room.** Wider channels (40, 80 or 160 MHz) give a higher peak speed but leave fewer non-overlapping channels, so more APs share the same ones. In dense sites, 20 MHz or 40 MHz is often better.
-- **DFS channels.** Part of the 5 GHz band is shared with radar and requires **dynamic frequency selection (DFS)**. When an AP detects radar it must leave the channel, so clients briefly lose service. Frequent unexplained channel changes on DFS channels can be a sign of radar or false detection nearby.
-- **Radio resource management (RRM).** Many controllers set channels and power automatically. It usually works well, but it can pick poor settings in odd layouts, and it can change channels at busy times. Know whether your network uses it and what it decided.
-- **2.4 GHz is crowded and 5 GHz and 6 GHz have more room.** Moving capable clients to 5 GHz or 6 GHz, and turning off low data rates and unneeded SSIDs, frees airtime. Each SSID broadcasts its own management frames, so many SSIDs on one AP waste airtime even with no users.
-- **A spectrum analyzer** shows raw energy in the band, and can identify non-Wi-Fi sources that normal Wi-Fi tools cannot see. A normal Wi-Fi scan only shows Wi-Fi networks.
+### Contention: a crowded channel, not a noisy one
+
+Wi-Fi is polite. Before a device transmits, it listens, and if the channel is busy it waits its turn. When several APs and their clients are on the same channel and can hear each other, they all take turns in this way. This is **co-channel contention**. Nothing is corrupted, but each device's share of airtime shrinks as more devices join the queue. The result is a slow network where every signal looks strong, which confuses people who expect strong signal to mean good performance. Look at the diagram to see how adding APs on the same channel divides the same time between more users.
+
+The fix is to use different channels for APs that can hear each other, to have fewer APs where there are too many, or to lower power so the cells are smaller and fewer neighbours hear each other. Removing unused SSIDs also helps, because each SSID on an AP sends its own regular management frames, and many SSIDs waste airtime even when nobody is using them.
+
+### Overlapping channels: corruption, not politeness
+
+On the 2.4 GHz band, channels are only 5 MHz apart but a 20 MHz-wide channel is four times that wide, so most channels overlap their neighbours. Only channels 1, 6 and 11 (at 20 MHz, in most regions) do not overlap. If one AP uses channel 3 and another uses channel 6, they cannot hear each other clearly enough to take turns, and their transmissions damage each other. That is **adjacent-channel interference**, and it is worse than sharing a channel, because devices that cannot take turns corrupt each other's frames. Hence the rule to use only 1, 6 and 11 on 2.4 GHz.
+
+Channel width adds a trade-off. A wider channel (40, 80 or 160 MHz) gives a higher peak speed but leaves fewer separate channels, so more APs end up sharing them. In a dense site, 20 or 40 MHz is often better than the largest width. Moving capable devices to 5 GHz or 6 GHz, which have more room, relieves a crowded 2.4 GHz band.
+
+### Noise from things that are not Wi-Fi
+
+Other equipment uses the same radio band: microwave ovens, Bluetooth devices, cordless phones, baby monitors, wireless cameras and faulty electrical equipment. These do not follow Wi-Fi's polite rules. They raise the **noise floor**, the background radio energy that a signal must stand above, and they corrupt frames. The 2.4 GHz band is the most affected.
+
+Part of the 5 GHz band is shared with weather and aviation radar. A rule called **dynamic frequency selection (DFS)** makes an AP leave a channel as soon as it detects radar, so clients lose service for a moment. Frequent unexplained channel changes on DFS channels can mean radar, or a false detection, nearby. Many controllers also use **radio resource management (RRM)** to pick channels and power automatically. It usually works well, but it can choose poorly in awkward layouts and can change a channel at a busy time, so check what it decided.
+
+One further setting is worth knowing about: the **data rate** set. Management frames and the slowest permitted rates take far longer on the air than fast ones, because the same frame is sent more slowly. If an AP allows very low rates, a distant client can join and then consume a large share of airtime for little data, slowing everyone nearby. Disabling the lowest rates makes distant clients roam to a closer AP instead, and frees airtime for the rest.
+
+### Telling them apart
+
+The symptoms overlap, so look at numbers. High **channel utilization**, the share of time the channel is busy, with a high **retry rate**, the share of frames that had to be sent again, and low data rates, points to contention or noise. Slowness that comes and goes with the time of day, or with someone using a nearby device, points to non-Wi-Fi interference. A normal Wi-Fi scan only shows Wi-Fi networks, so to find non-Wi-Fi sources you need a spectrum analyzer, a tool that shows raw radio energy across the band.
 
 ### In practice
+
 List the APs a client can hear, with channel and signal. On Linux:
 
 ```bash
@@ -259,35 +341,61 @@ Look for APs on the same channel close together, high channel utilization, and a
 A worked case: staff report that Wi-Fi in a kitchen is slow at lunchtime only. The 2.4 GHz channel shows high noise between 12:00 and 13:00, matching the microwave. Moving the affected clients to 5 GHz solves it, and the AP near the kitchen is moved away from the microwave.
 
 ### Common mistakes
+
 - Treating all slowness as "interference" when it is contention between your own APs.
 - Using a custom 2.4 GHz channel plan instead of 1, 6 and 11.
 - Setting 80 MHz channels everywhere in a dense building because the speed rating is higher.
 - Trying to find a non-Wi-Fi source with a tool that only sees Wi-Fi networks.
 - Letting automatic channel and power settings run without ever checking what they picked.
 
+### Key ideas
+
+- Contention is devices on one channel taking turns; it cuts airtime but does not corrupt frames.
+- Overlapping channels do corrupt frames, so use 1, 6 and 11 on 2.4 GHz.
+- Wider channels give speed but fewer separate channels, so use narrower ones in dense sites.
+- Non-Wi-Fi sources raise the noise floor and need a spectrum analyzer to find.
+- DFS can move an AP off a channel when it detects radar, and automatic settings should be checked.
+
 ### Key terms
+
 - **Co-channel contention**: APs and clients on the same channel sharing its airtime.
 - **Adjacent-channel interference**: damage caused by partly overlapping channels.
 - **Noise floor**: the background radio energy level, in dBm, that a signal must stand above.
 - **Retry rate**: the share of frames that had to be sent again.
 - **DFS**: a 5 GHz rule that makes an AP leave a channel when it detects radar.
 - **Channel utilization**: the share of time a channel is busy.
+- **Spectrum analyzer**: a tool that shows radio energy across a band, including sources that are not Wi-Fi.
 
 ## Lesson 5: Measure wireless performance
 
-"Slow Wi-Fi" is a feeling until you measure it. Good measurements tell you whether the problem is the wireless link, the wired network or the service, and give you numbers to compare after a fix.
+"Slow Wi-Fi" is a feeling until someone measures it. A measurement tells you whether the fault is the wireless link, the wired network or the service, and it gives you numbers to compare after a fix. This lesson explains which numbers matter, why link speed is not real speed, and how to run a controlled test with ordinary tools. Keep meeting room 2 in mind: calls freeze while other rooms are fine, so you want to measure that room against a healthy one.
 
-### Key ideas
-- **Measure the right things.** The useful numbers are signal strength (dBm), SNR, the negotiated data rate, channel utilization, retry rate, **throughput** (data actually moved per second), **latency** (round-trip time), **jitter** (variation in latency) and **packet loss**.
-- **Data rate is not throughput.** The "link speed" a client shows is the best possible rate on the radio. Real throughput is usually well below it, because of protocol overhead, shared airtime and retries. Do not promise users the link speed.
-- **Voice and video care about different numbers than downloads.** A download needs throughput. A call needs low latency, low jitter and almost no loss. A network can pass a speed test and still make calls choppy.
-- **Test from several places and devices**, including the weakest device type, at the busy times that users complain about. A single test at a quiet time proves little.
-- **Isolate the segment.** Test wireless client to a server on the same wired network, then the same test from a wired client. If the wired test is also slow, the wireless link is not the main cause.
-- **Use a controlled test tool.** `iperf3` measures raw throughput between two hosts and does not depend on the internet or a website. One host runs a server, the other a client.
-- **Watch the retries and rate during the test.** A fast test with a high retry rate will not hold up when more users arrive.
-- **Record a baseline.** Keep results from when the network is healthy, so a later problem can be compared against known good numbers.
+### Which numbers matter
+
+Several figures describe a wireless connection. Signal strength in dBm and the signal-to-noise ratio (SNR) describe the radio link. The negotiated data rate is the speed the radio has agreed to use. Channel utilization and retry rate show how crowded and unreliable the air is. And four numbers describe what the user gets: **throughput**, the amount of data actually moved per second, **latency**, the round-trip time of a packet, **jitter**, how much that latency varies from one packet to the next, and **packet loss**, the share of packets that never arrive.
+
+The link speed shown by a client is the best rate the radio could achieve, not what you will get. Real throughput is far lower, because of protocol overhead, shared airtime and repeated frames. Never quote the link speed to a user as the speed of their connection.
+
+Different work cares about different numbers. A download needs throughput. A voice or video call needs low latency, low jitter and almost no loss. A network can pass a speed test and still make calls choppy, which is exactly the meeting room complaint, so the test must match the problem.
+
+### Isolating the wireless part
+
+A good test removes everything except what you want to measure. A speed test on a website measures the wireless link, the building's wired network, the internet link and the test server together, so it tells you little about Wi-Fi. A better approach is to test from a wireless client to a server on the same wired network, and then repeat the same test from a wired client. If the wired test is also slow, the wireless link is not the main cause.
+
+The tool for this is **iperf3**, which measures raw throughput between two hosts. One host runs it as a server and the other as a client, so the result depends on nothing but the path between them. Run the test from several places and from the weakest type of device, at the time of day users complain about. A single test at a quiet time with the engineer's own laptop proves very little. Watch the retry rate and the data rate during the test too: a fast result with a high retry rate will not hold up when more people arrive.
+
+### Reading the results
+
+Interpret the numbers together rather than one at a time. Suppose the iperf3 download is low, the signal is a healthy -58 dBm and the retry rate is high. A strong signal with many retries points to interference or contention, not distance, and Lesson 4 tells you where to look next. If instead the signal is -80 dBm and the data rate is low, the client is too far away, and the answer is coverage. If throughput is low while the signal, rate and retries all look fine, the radio is probably not the problem, and the wired test from the same server tells you whether the bottleneck is in the network behind the AP.
+
+Ping gives a second view. A long ping that shows a steady 3 ms with no loss describes a healthy link. A ping whose minimum is 3 ms but whose maximum swings to 400 ms, with occasional lost replies, describes a link where frames are being retried or the client is scanning or roaming. That variation is the jitter that makes calls stutter even when a download looks fine. Run the ping for a long enough time, a hundred replies or more, to catch a problem that happens only now and then.
+
+### Keep a baseline
+
+Measurements are only useful next to something else. A **baseline** is a set of results taken when the network is healthy: signal, rate, throughput and latency at known places. When a problem appears, you repeat the same tests and the difference shows where to look. After a fix, you repeat them again, which proves that the fix worked, in numbers rather than opinions. Without a baseline, "it feels faster" is all you have. Store the figures with the date, the place and the device used, so that the next engineer can repeat the test exactly.
 
 ### In practice
+
 Run a throughput test between a wireless client and a wired server. On the server (here `192.168.10.50`):
 
 ```bash
@@ -334,13 +442,23 @@ After fix     Handset   -62 dBm  144 Mbps  70 Mbps  64 Mbps 0%
 The figures above are invented, but the shape is typical: the weakest device in the worst spot is the one to fix, and the same test is repeated afterwards.
 
 ### Common mistakes
+
 - Using an internet speed test to judge the local wireless link. It also measures the internet connection and the test server.
 - Quoting the link rate as the speed.
 - Testing once, in a quiet moment, with the engineer's own laptop.
 - Not recording a baseline, so no one can say whether a fix helped.
 - Running `iperf3` through a firewall that blocks port 5201 and concluding the network is down.
 
+### Key ideas
+
+- Measure signal and SNR, data rate, utilization and retries, plus throughput, latency, jitter and loss.
+- Link speed is a ceiling, not the real speed.
+- Calls need low latency, jitter and loss; downloads need throughput.
+- Test wireless against wired, from several places and devices, at the busy times.
+- Keep a baseline so a fix can be proven.
+
 ### Key terms
+
 - **Throughput**: the amount of data that actually moves per second.
 - **Latency**: the time for a packet to travel to a destination and back.
 - **Jitter**: the variation in latency from one packet to the next.
@@ -350,19 +468,35 @@ The figures above are invented, but the shape is typical: the weakest device in 
 
 ## Lesson 6: Read a wireless packet capture
 
-When signal readings and controller logs do not explain a problem, a packet capture shows what the client and the access point (AP) actually said to each other. A wireless capture records 802.11 frames from the air, not just the IP packets a wired capture shows.
+Sometimes signal readings and controller logs cannot explain a fault. A user's handset drops its call in a corridor, the signal looks fine, and the controller says only that the client left. A **packet capture** shows what the client and the AP actually said to each other. A wireless capture records 802.11 frames out of the air, not just the IP packets a wired capture shows, which means it can show the connection steps themselves. This lesson teaches what to capture with, what to look for, and how to read the answer.
 
-### Key ideas
-- **A wireless capture needs a monitor-mode adapter.** A normal Wi-Fi adapter hands the operating system only the data it is associated to receive. A card in monitor mode listens to every frame on one channel. Some laptops and operating systems cannot do this, and many engineers use a dedicated USB adapter or an AP set to sniffer mode.
-- **You capture one channel at a time.** Set the adapter to the channel (and width) your client and AP use. A capture on channel 36 shows nothing of a client on channel 149. If a client roams to another channel, the capture goes quiet.
-- **Management frames show the connection steps.** Beacons advertise the network. Probe requests and responses are used for discovery. Authentication, association, reassociation and deauthentication or disassociation frames show a client joining, moving or being removed.
-- **Frames carry reason and status codes.** A deauthentication frame includes a reason code and an association response includes a status code. The IEEE 802.11 standard defines them. For example, status code 0 means success, and a nonzero status means the AP refused the request.
-- **Retry bits and data rates show trouble.** Each frame header has a Retry flag. A high share of retried frames means the receiver did not acknowledge them, which points to interference, weak signal or contention. The radiotap header added by the capture software records the signal strength and data rate of each frame.
-- **Encrypted data frames cannot be read.** On WPA2-Personal and WPA3 networks the payload is encrypted. You can still read the management frames and the timing. To read the data, you need the right keys, and WPA3 and per-session keys make this harder on purpose. For most troubleshooting the connection sequence and the retries are enough.
-- **Use a display filter to find the story.** Wireshark filters the capture to the frames you care about.
+### What you need to capture
+
+An ordinary Wi-Fi adapter gives the operating system only the frames addressed to it. To see the conversation between other devices you need an adapter in **monitor mode**, which listens to every frame on a channel, whoever it is for. Some laptops and operating systems cannot do this, so engineers often use a dedicated USB adapter, or an AP set to sniffer mode, which Module 36 introduced.
+
+Two practical limits follow. A capture covers one channel at a time, so you must set the adapter to the channel and width your client and AP use. A capture on channel 36 shows nothing of a client on channel 149, and if the client roams to another channel, your capture goes quiet. And the capture records what the sniffer heard, not what the AP heard, so place the sniffer near the client or AP you are studying.
+
+### The frames that tell the story
+
+Wi-Fi has three kinds of frame. **Management frames** run the network: they discover, join, move and leave it. Control frames manage access to the air. Data frames carry the user's traffic. For connection problems the management frames matter most. A **beacon** is the frame an AP sends regularly to announce its network. Probe requests and responses are used for discovery. Authentication, association, reassociation, disassociation and deauthentication frames show a client joining, moving or being removed.
+
+Those frames carry codes. A response to an association or reassociation request includes a **status code**, defined by the IEEE 802.11 standard: 0 means success and any other number means the AP refused the request. A deauthentication or disassociation frame carries a reason code explaining why the sender ended the connection. Reading these codes against the standard's tables is often the quickest way to find the cause of a failed join or roam.
+
+The capture also holds clues about the quality of the link. Every frame header has a **retry flag**, set when the frame is a repeat because the first copy was not acknowledged. A high share of retries means interference, a weak signal or contention. The **radiotap** header, which the capture software adds to each frame, records the signal strength and data rate it was received at.
+
+### What you cannot read
+
+On a network with encryption, such as WPA2-Personal or WPA3, the contents of data frames are encrypted, so you cannot read the web pages or files. You can still read the management frames, which are not encrypted on most networks, and the timing and retries. WPA3 and its per-session keys make decrypting the data harder deliberately. For most troubleshooting the sequence of connection steps and the retries are all you need, and you should not try to read other people's data. Treat captures as sensitive, because they can contain user details, and share them only with approval.
+
+### Putting it together
+
+Take the corridor case. You set a monitor-mode adapter to the channel in use and capture while a colleague walks the route with the handset. You filter for the handset's frames and then for the connection steps. You see the handset send a reassociation request to the second AP, but the response carries a nonzero status code, and the handset then sends a deauthentication frame. The roam failed at the new AP, and the reason is not the radio at all: the AP refused the move, so you now check that AP's security settings and whether the roaming method, such as 802.11r, is configured the same on both. Without the capture, the symptom was only "the call drops in the corridor".
+
+A different capture shows a different story. If the handset sends many frames with the retry flag set, and the radiotap signal reads about -80 dBm, the handset is simply too far from any AP, and the fix is better coverage, not a roaming change.
 
 ### In practice
-A handset drops its call when its user walks into the corridor. You set a monitor-mode adapter to the channel in use and capture while a colleague walks the same route. In Wireshark you filter on the handset's MAC address, shown here as an invented value:
+
+You set a monitor-mode adapter to the channel in use and capture while a colleague walks the same route. In Wireshark you filter on the handset's MAC address, shown here as an invented value:
 
 ```text
 wlan.addr == aa:bb:cc:dd:ee:ff
@@ -380,11 +514,10 @@ To look at retries, use:
 wlan.fc.retry == 1
 ```
 
-You see the handset send a reassociation request to a new AP, but the response carries a nonzero status code and the handset then sends a deauthentication frame. The roam attempt failed at the new AP. The reason is not in the radio signal: the capture shows the AP refused the move, so you now look at the AP's security settings and at whether the roaming method (such as 802.11r) is configured the same on both APs. Without the capture, the only symptom was "the call drops in the corridor".
-
-A second pattern is a long gap. If the handset sends frames, many of them with the Retry flag set, and the signal strength in the radiotap header reads very low, such as -80 dBm, the handset is simply too far from any AP. This calls for a signal fix, not a roaming change.
+Compare the share of retried frames with a capture from a healthy moment. Some retries are normal, so the baseline from Lesson 5 is the guide.
 
 ### Common mistakes
+
 - Capturing with a normal adapter and concluding that no management frames exist.
 - Capturing on the wrong channel and finding nothing.
 - Capturing from a laptop far from the client. The capture shows what the sniffer heard, not what the AP heard. Place it close to the client or the AP in question.
@@ -392,11 +525,20 @@ A second pattern is a long gap. If the handset sends frames, many of them with t
 - Treating every retry as an error. Some retries are normal. Compare the share against a healthy baseline.
 - Saving a capture that contains user data and sharing it without approval.
 
+### Key ideas
+
+- A wireless capture needs monitor mode and is tied to one channel at a time.
+- Management frames show scanning, joining, moving and leaving; status and reason codes say why a step failed.
+- The retry flag and radiotap signal and rate show link quality.
+- Data payloads are encrypted, but connection steps and timing are still readable.
+- Compare against a healthy capture, and handle captures as sensitive data.
+
 ### Key terms
+
 - **Monitor mode**: an adapter mode that captures all frames on a channel, not only those addressed to the device.
 - **Management frame**: an 802.11 frame used to discover, join, move or leave a network.
 - **Beacon**: a management frame an AP sends regularly to announce its network.
-- **Reassociation**: the request a client sends to join a new AP while moving.
+- **Reassociation**: the request a client sends to a new AP while moving.
 - **Status code**: a number in a management response that says whether a request succeeded.
 - **Retry flag**: a bit in the frame header showing a frame is a retransmission.
 - **Radiotap**: a header added by capture software that records radio details such as signal and data rate.
