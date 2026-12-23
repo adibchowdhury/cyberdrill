@@ -32,3 +32,10 @@ health: amber - main is green (CI and Vercel status succeeded), but the live sit
 
 ## For the owner
 - Allow hacklynx.com in this environment's network policy so Zara can check the live site, or say the check is not wanted.
+
+# [site-health] 2026-12-23 did work (fifth run)
+health: amber - main is green, but the live site still cannot be checked (hacklynx.com refused by the proxy, 403)
+started: 2026-12-23T06:56:08Z
+finished: 2026-12-23T06:56:19Z
+- main cbf5968: Vercel status success, "Lint, test and build" succeeded. No open [site-health] pull request; no open request waiting for me. Daily security checks already logged today. No code changes.
+- Owner mail about allowing hacklynx.com is still open (agent-reports/mail/2026-12-22-site-health-allow-live-site.md).
