@@ -140,10 +140,10 @@ az vm create --resource-group rg-demo --name vm-demo --image Ubuntu2204 --admin-
 
 ```bash
 az appservice plan create --resource-group rg-demo --name plan-demo --sku B1 --is-linux
-az webapp create --resource-group rg-demo --plan plan-demo --name my-unique-app-name --runtime "NODE:20-lts"
+az webapp create --resource-group rg-demo --plan plan-demo --name my-unique-app-name --runtime "NODE:24"
 ```
 
-- Image and runtime names change over time. List the current values with `az vm image list --output table` and `az webapp list-runtimes` before you copy an example.
+- Image and runtime names change over time. List the current values with `az vm image list --output table` and `az webapp list-runtimes --os linux` before you copy an example. A runtime is written as the framework, a colon and a version, such as `NODE:24`.
 
 ### Common mistakes
 
