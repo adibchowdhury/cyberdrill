@@ -43,3 +43,9 @@ finished: 2026-12-23T12:16:00Z
 - Modules 40, 43, 46 already had open pull requests, so the next free ones were taken.
 - Corrected old-text mistakes (co-management workloads, firewall rule precedence, App Control vs AppLocker); listed in each pull request.
 - Documentation box left open on W-T52 and W-T55 with the unchecked items listed under "Unsure about".
+
+## Run 14:02 UTC (lesson rewrite)
+- W-T58 Vulnerability Management: PR #1766
+- W-T61 Active Directory Attack Paths: PR #1768
+- W-T64 Endpoint Detection & Response: PR (see title W-T64)
+- Documentation box left open on all three: official pages only partly opened (listed under "Unsure about" in each PR).
