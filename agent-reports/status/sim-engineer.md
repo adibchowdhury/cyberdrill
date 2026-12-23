@@ -1,6 +1,7 @@
 # [sim-engineer] working
 started: 2026-12-23T09:20:51Z
-updated: 2026-12-23T09:20:51Z
-task: Choosing next Windows module to teach
+updated: 2026-12-23T09:25:46Z
+task: Writing Module 26: Active Directory Administration
 
 - 2026-12-23T09:20:51Z Started the run
+- 2026-12-23T09:25:46Z Opened PR 1586 (W-T23)
