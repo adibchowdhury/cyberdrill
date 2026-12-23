@@ -28,3 +28,11 @@ started: 2026-12-23T13:16:00Z
 finished: 2026-12-23T13:32:00Z
 - Lesson rewrite: C-T55 Directory and Active Directory Security (#1737), C-T58 Active Directory Attack Paths and Tiering in Practice (#1740), C-T61 Cloud Security Fundamentals (#1741). Each passes test:lessons for its module, test:diagrams, lint and build. The documentation checklist box is left open on each: facts were checked against pages opened this run where noted, the rest are listed under "Unsure about".
 - Nothing went wrong.
+
+## Run 2026-12-23T20:28:49Z
+started: 2026-12-23T20:16:00Z
+finished: 2026-12-23T20:28:49Z
+- Lesson rewrite C-T25 Wireless Security: https://github.com/adibchowdhury/cyberdrill/pull/1970
+- Lesson rewrite C-T28 Web Proxies and DoS Defence: https://github.com/adibchowdhury/cyberdrill/pull/1972
+- Lesson rewrite C-T31 Windows Event Logs: https://github.com/adibchowdhury/cyberdrill/pull/1976
+- Documentation box left open on all three; unconfirmed items are listed in each description.
