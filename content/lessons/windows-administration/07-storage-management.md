@@ -16,7 +16,7 @@ Think of an empty warehouse. The disk is the building. A partition is a fenced a
 
 Open Disk Management by running `diskmgmt.msc`, or by right-clicking the Start button and choosing Disk Management. The window has two panes. The top lists volumes with their layout, file system, status, capacity and free space. The bottom draws each disk as a horizontal bar made of segments: Disk 0, Disk 1 and so on, with the type and size at the left and a colored block for each partition. A black block marked **Unallocated** is space that belongs to no partition yet.
 
-Each disk shows a state. **Online** means Windows can read and write it. **Offline** means Windows can see the disk but is not using it. On Windows Server, newly attached disks can arrive offline by default as a safety rule, and Windows also keeps a disk offline when it looks like a copy of another disk it already knows. **Not Initialized** means the disk has no partition table at all, so Windows does not know how it is divided. Each volume also shows a health status, such as Healthy, and anything else, for example Failed or Failed Redundancy, deserves attention.
+Each disk shows a state. **Online** means Windows can read and write it. **Offline** means Windows can see the disk but is not using it. Whether a newly attached disk arrives online or offline is decided by the **SAN policy**: with the `offlineAll` setting, every newly discovered disk except the startup disk stays offline, and `onlineAll` brings them online. **Not Initialized** means the disk has no partition table at all, so Windows does not know how it is divided. Each volume also shows a health status, such as Healthy, and anything else, for example Failed or Failed Redundancy, deserves attention.
 
 ### Putting a new disk into service
 
