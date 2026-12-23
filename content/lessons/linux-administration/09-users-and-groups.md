@@ -95,7 +95,7 @@ The `x` in the second field means "the password is not here, look in `/etc/shado
 
 A line in `/etc/shadow` has nine fields: the name, the password hash, the date of the last password change, the minimum and maximum password age, the warning period, the inactivity period, the account expiry date and a reserved field. Dates are counted in days since 1 January 1970, so `20810` means a particular day in 2026 rather than a calendar date. The `chage -l` command, which you will use in lesson 3, translates them into readable dates.
 
-The hash is a one-way scramble of the password. The system stores it instead of the password itself, and when you log in it scrambles what you typed and compares the results. The start of the hash names the algorithm: `$6$` means SHA-512, and `$y$` means yescrypt, the default on recent Debian and Ubuntu releases. If the field begins with `!` or `*`, no password can match, so password login is disabled. That is how locking works, and lesson 5 uses it.
+The hash is a one-way scramble of the password. The system stores it instead of the password itself, and when you log in it scrambles what you typed and compares the results. The start of the hash names the algorithm: `$6$` means SHA-512, and `$y$` means yescrypt, a newer algorithm that the `crypt(5)` manual recommends for new hashes. If the field begins with `!` or `*`, no password can match, so password login is disabled. That is how locking works, and lesson 5 uses it.
 
 Only root can read `/etc/shadow` (on some systems, also the `shadow` group). If it were world-readable, any user could copy the hashes and crack them offline at leisure.
 
@@ -173,7 +173,7 @@ The most important difference is the home directory. On Red Hat family systems, 
 
 ### The options you will use
 
-A realistic command for Sam is `sudo useradd -m -s /bin/bash -c "Sam Lee" -G support sam`. Read it option by option. `-m` creates the home directory, `/home/sam`. `-s /bin/bash` sets the login shell, the program that starts when Sam logs in. `-c "Sam Lee"` stores a comment, normally the full name, which `ls` and other tools show. `-G support` makes Sam a member of the supplementary group `support`. The final word, `sam`, is the login name.
+A realistic command for Sam is `sudo useradd -m -s /bin/bash -c "Sam Lee" -G support sam`. Read it option by option. `-m` creates the home directory, `/home/sam`. `-s /bin/bash` sets the login shell, the program that starts when Sam logs in. `-c "Sam Lee"` stores a comment, normally the full name, which tools such as `getent passwd` show. `-G support` makes Sam a member of the supplementary group `support`. The final word, `sam`, is the login name.
 
 Other options include `-g` to set a different primary group, `-u` to choose a specific UID (useful for matching IDs across servers) and `-d` to set a home path other than the default.
 
@@ -193,7 +193,7 @@ The most dangerous option is `-G` on `usermod`, which replaces the whole list of
 
 ### adduser on Debian and Ubuntu
 
-Debian and Ubuntu also provide `adduser`, a friendlier command that asks questions, creates the home directory and sets the password in one go. It is good for typing by hand, but it is not available on Red Hat family systems and behaves differently from `useradd`. Use `useradd` in scripts and instructions you share, since it is the same everywhere. A runbook that says `adduser` will fail on a Red Hat server, and one that says bare `useradd` will leave Debian users without a home, so write the full command with `-m` in every procedure your team follows.
+Debian and Ubuntu also provide `adduser`, a friendlier command that asks questions, creates the home directory and sets the password in one go. It is good for typing by hand, but it is a Debian-family tool with its own behaviour and prompts, so do not assume it works the same on a Red Hat family server. Use `useradd` in scripts and instructions you share, since it is the same everywhere. A runbook that relies on `adduser` may behave differently or fail on a Red Hat server, and one that says bare `useradd` will leave Debian users without a home, so write the full command with `-m` in every procedure your team follows.
 
 ### In practice
 - Create a user with a home directory, a Bash shell, a full name and membership of the `support` group:
@@ -333,7 +333,7 @@ But the lock only stops the password. Linux has other ways in. If Sam has an SSH
 
 ### Expiring the account closes the other doors
 
-To block logins that go through the normal account checks, set an expiry date in the past: `sudo chage -E 0 sam`, or equivalently `usermod -e 1 sam`. The account is then expired, and SSH honours that even when the user presents a key. Combine the two steps, lock plus expiry, for a departing user. You can also remove the key lines from `authorized_keys` as an extra measure. To bring the account back, `usermod -U sam` and `chage -E -1 sam` (which means "never expires") undo both.
+To block logins that go through the normal account checks, set an expiry date in the past: `sudo chage -E 0 sam`, or equivalently `usermod -e 1 sam`. The account is then expired, and SSH honours that even when the user presents a key, as long as `sshd` has PAM enabled (`UsePAM yes`, which the default configuration on Ubuntu sets), because PAM performs the account checks for every kind of login. Combine the two steps, lock plus expiry, for a departing user. You can also remove the key lines from `authorized_keys` as an extra measure. To bring the account back, `usermod -U sam` and `chage -E -1 sam` (which means "never expires") undo both.
 
 Another option is the login shell. Setting it to `nologin` (found at `/usr/sbin/nologin` on Debian and Ubuntu, and `/sbin/nologin` on Red Hat family systems) means interactive logins are refused with a polite message. That is what service accounts use. It stops a login but, unlike expiry, it does not stop other uses of the account.
 
