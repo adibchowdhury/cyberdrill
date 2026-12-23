@@ -1,7 +1,7 @@
 # [sim-engineer] finished
-started: 2026-12-23T17:21:36Z
-updated: 2026-12-23T17:35:51Z
-finished: 2026-12-23T17:35:51Z
-task: Lesson rewrite: Windows modules 85, 88 and 90
+started: 2026-12-23T18:24:05Z
+updated: 2026-12-23T18:24:05Z
+finished: 2026-12-23T18:24:05Z
+task: Lesson rewrite
 
-- 2026-12-23T17:35:51Z Opened PRs 1892 (W-T85), 1894 (W-T88) and 1896 (W-T90); run finished
+- 2026-12-23T18:24:05Z Nothing to do: every module on my list is done or has an open pull request (W-T2 PR 1485, W-T85, W-T88, W-T90); every other unfinished module on all paths also has an open teach pull request
