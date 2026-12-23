@@ -49,3 +49,11 @@ finished: 2026-12-23T09:52:17Z
 - Rewrote Network Engineering modules 27, 30 and 33: PRs 1599, 1603, 1607
 - Documentation pages partly unreachable (Cisco prefix-list/PBR pages 404); documentation box left open and listed in each PR
 - No legal reviews were waiting
+
+# [legal-counsel] 2026-12-23 did work
+started: 2026-12-23T12:38:00Z
+finished: 2026-12-23T12:52:54Z
+- No legal reviews were waiting.
+- Lesson rewrite: Network Engineering modules 54, 57, 60 as PRs 1712, 1716, 1719. Each is ready for review with the checklist; the documentation box is left open in all three (only RFC 4594 was opened; Cisco/HAProxy/NGINX syntax is listed under Unsure about).
+- Corrected: BGP local preference misuse in module 60; CS3 vs CS5 signaling note in module 54.
+- My original list (modules 3 to 51) is complete; the next modules on it are 54 to 75.
