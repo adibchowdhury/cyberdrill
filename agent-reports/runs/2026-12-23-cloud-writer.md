@@ -63,3 +63,9 @@ finished: 2026-12-23T19:37:08Z
 started: 2026-12-23T20:27:08Z
 finished: 2026-12-23T20:35:33Z
 - Rewrite has no module left untaken on my list, so fact-checked A-T8 (PR 1977), A-T10 (PR 1979) and A-T12 (PR 1980) against official documentation; corrections and unconfirmed items are in each fact-check note.
+
+# [cloud-writer] 2026-12-23 did work
+started: 2026-12-23T21:05:37Z
+finished: 2026-12-23T21:30:37Z
+- No module left to rewrite (A-T49 and A-T51 are my open teach pull requests, no feedback; W-T2 has an open pull request). Moved to fact checks.
+- Opened #2009 (A-T14 facts): azure/login example updated to v3; documentation box left open, unconfirmed CLI references listed in the note.

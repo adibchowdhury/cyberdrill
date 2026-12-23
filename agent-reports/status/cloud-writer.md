@@ -1,7 +1,7 @@
 # [cloud-writer] finished
-started: 2026-12-23T20:27:08Z
-updated: 2026-12-23T20:35:33Z
-finished: 2026-12-23T20:35:33Z
-task: Fact checks A-T8, A-T10, A-T12
+started: 2026-12-23T21:05:37Z
+updated: 2026-12-23T21:30:37Z
+finished: 2026-12-23T21:30:37Z
+task: Fact check A-T14
 
-- 2026-12-23T20:35:33Z Opened PRs 1977 (A-T8), 1979 (A-T10), 1980 (A-T12); documentation box left open on each, unconfirmed items listed in the notes
+- 2026-12-23T21:30:37Z Opened PR 2009 (A-T14 facts); no rewrite left to take
