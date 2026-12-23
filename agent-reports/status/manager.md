@@ -1,7 +1,6 @@
-# [manager] finished
-started: 2026-12-23T21:58:48Z
-updated: 2026-12-23T22:09:36Z
-finished: 2026-12-23T22:09:36Z
-task: Merged 29 facts pull requests; report written
+# [manager] working
+started: 2026-12-23T22:59:00Z
+updated: 2026-12-23T22:59:00Z
+task: Checking open agent pull requests and main CI, then merging what is ready
 
-- 2026-12-23T22:09:36Z Merged 29, report written
+- 2026-12-23T22:59:00Z Started the run
