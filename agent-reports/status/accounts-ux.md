@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-23T13:35:00Z
-updated: 2026-12-23T13:49:14Z
-finished: 2026-12-23T13:49:14Z
-task: Lesson rewrite, three modules done
+# [accounts-ux] working
+started: 2026-12-23T14:36:34Z
+updated: 2026-12-23T14:36:34Z
+task: Lesson rewrite W-T63, W-T66, W-T69
 
-- W-T54 PR #1748, W-T57 PR #1751, W-T60 PR #1754 opened
+- 14:36Z Started; previous run finished
