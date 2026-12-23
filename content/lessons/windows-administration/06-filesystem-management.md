@@ -16,7 +16,7 @@ Our example runs through the whole module. A company has a file server called HQ
 
 **NTFS** (New Technology File System) is the file system Windows installs itself on and the one you will use for almost every internal drive. Its strength is that it records much more in its catalog than the older designs do.
 
-NTFS stores a permission list, called an **access control list**, for every file and folder. That is what lets you say that only the Finance group may read `D:\Finance`. NTFS also supports encryption of individual files (the Encrypting File System, or EFS), compression, and disk quotas, which cap how much space a user may fill. Another feature is **journaling**. Before NTFS changes its catalog, it writes down what it is about to do. If the power fails halfway through, Windows reads that log at the next start and either completes or undoes the change, so the volume is not left half-updated and corrupt. Finally, NTFS handles very large files and volumes. The official comparison lists 256 TB as the maximum for both.
+NTFS stores a permission list, called an **access control list**, for every file and folder. That is what lets you say that only the Finance group may read `D:\Finance`. NTFS also supports encryption of individual files (the Encrypting File System, or EFS), compression, and disk quotas, which cap how much space a user may fill. Another feature is **journaling**. Before NTFS changes its catalog, it writes down what it is about to do. If the power fails halfway through, Windows reads that log at the next start and either completes or undoes the change, so the volume is not left half-updated and corrupt. Finally, NTFS handles very large files and volumes. How large depends on the cluster size you format with: with the default 4 KB clusters the largest volume or file is 16 TB, with 64 KB clusters it is 256 TB, and on Windows Server 2019 and later the largest cluster size allows up to 8 PB.
 
 Windows itself is installed on an NTFS volume, and the official ReFS comparison lists booting as unavailable on ReFS. The `D:` drive on HQ-FS01 needs permissions and quotas as well, so NTFS is the right choice there.
 
@@ -38,10 +38,10 @@ ReFS gives some things up. Microsoft's comparison lists these as unavailable on 
 
 | File system | Permissions | Largest file | Typical use |
 | --- | --- | --- | --- |
-| NTFS | Yes | Very large (volume limit 256 TB) | System drives, file servers, almost every internal drive |
+| NTFS | Yes | Very large (16 TB with the default 4 KB clusters, up to 8 PB with the largest clusters) | System drives, file servers, almost every internal drive |
 | FAT32 | No | 4 GB | EFI System Partition, devices that require it |
 | exFAT | No | Very large | USB sticks and SD cards used across computers |
-| ReFS | Yes | Extremely large | Data volumes on Storage Spaces: virtual machines, backups |
+| ReFS | Yes | Extremely large (35 PB) | Data volumes on Storage Spaces: virtual machines, backups |
 
 When in doubt, choose NTFS. Move to ReFS only when you have a storage design that benefits from it, and to exFAT or FAT32 only for portable drives. The wrong choice has a real penalty, and it is easy to miss until a drive is already in use. Changing a file system later means copying the data off, reformatting and copying it back. Files on FAT32 or exFAT lose their NTFS permissions the moment you copy them there, so a confidential folder copied to a USB stick becomes readable by anyone who plugs the stick in.
 
@@ -226,7 +226,7 @@ Windows refuses some names outright. The following characters are reserved becau
 \  /  :  *  ?  "  <  >  |
 ```
 
-The backslash and colon divide a path, the asterisk and question mark are wildcards, and the others redirect command output. Control characters with codes 1 to 31 are also banned in ordinary names. An email attachment called `Q3: results?.xlsx` or a file copied from another system may therefore fail to save, copy or sync until you rename it.
+The backslash and colon divide a path, the asterisk and question mark are wildcards, and the others redirect command output. Control characters with codes 1 to 31 are also banned in ordinary names, and so is the null character. An email attachment called `Q3: results?.xlsx` or a file copied from another system may therefore fail to save, copy or sync until you rename it.
 
 Windows also reserves a short list of **device names** that date from MS-DOS days, when `CON` was the console and `PRN` the printer: `CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9` and `LPT1` to `LPT9`. You cannot give a file one of these names, and adding an extension does not help, because `NUL.txt` is treated exactly like `NUL`. A folder of exported data named `CON` or `AUX` is a classic cause of baffling copy errors.
 
@@ -293,7 +293,7 @@ Sometimes software expects data in one place while you want it stored in another
 
 ### The idea: a name that points elsewhere
 
-Normally a name in a folder leads straight to data. A **link** is a name whose job is to lead somewhere else. When a program opens the link, Windows follows it to the target, and the program usually cannot tell the difference. Windows itself uses links: a hidden junction named `C:\Documents and Settings` has long pointed to `C:\Users`, so programs written for older Windows versions still find user profiles.
+Normally a name in a folder leads straight to data. A **link** is a name whose job is to lead somewhere else. When a program opens the link, Windows follows it to the target, and the program usually cannot tell the difference. Windows itself relies on links so that programs written for older Windows versions can still find folders in their old locations.
 
 NTFS has three kinds of link, and the diagram shows how each differs from a plain copy. Follow where each arrow ends and what happens to the data if you delete the link.
 
@@ -305,7 +305,7 @@ A **junction** (also called a directory junction) makes one folder appear inside
 
 ### Symbolic links
 
-A **symbolic link**, or symlink, is more flexible. It can point to a file or a folder, to a local path or to a network path, and the path can be absolute or relative. Windows treats a symlink to a folder as a **directory symbolic link** and a symlink to a file as a **file symbolic link**, and you must pick the correct kind. Creating symbolic links normally requires an elevated (administrator) session. On Windows 10 and 11, turning on Developer Mode lets ordinary users create them. Server editions usually need administrator rights.
+A **symbolic link**, or symlink, is more flexible. It can point to a file or a folder, to a local path or to a network path, and the path can be absolute or relative. Windows treats a symlink to a folder as a **directory symbolic link** and a symlink to a file as a **file symbolic link**, and you must pick the correct kind. Creating symbolic links is controlled by a user right called Create symbolic links, which administrators hold, so you normally create them from an elevated (administrator) session.
 
 If the target is deleted or moved, a symbolic link or junction is left pointing at nothing. This is a **broken link**, and opening it gives an error. This is the usual state of the "broken shortcut folder" in the project at the end of this module.
 
@@ -404,7 +404,7 @@ Recall from the first lesson that a volume hands out space in clusters. On an NT
 
 Compression works well on data with repeated patterns: text files, logs, CSV exports, uncompressed documents. It barely helps files that are already compressed, such as JPEG photos, MP4 video, ZIP archives and most Office documents in the newer formats, so those mostly cost CPU time for no gain.
 
-Compression works on one unit of data at a time, so reading a few bytes from the middle of a large compressed file means Windows decompresses the surrounding block first. That is why it feels invisible for documents and logs but hurts a database that jumps around inside one big file. The cost is CPU work on every read and write, and extra disk activity when a file that changes often is rewritten. A few more restrictions come with it. NTFS compression works only on NTFS volumes whose clusters are 4 KB or smaller, and a file cannot be both compressed and encrypted with EFS. FAT32 and exFAT have no compression at all, and the `compact` tool states that it cannot compress FAT or FAT32 partitions.
+Compression works on one unit of data at a time, so reading a few bytes from the middle of a large compressed file means Windows decompresses the surrounding block first. That is why it feels invisible for documents and logs but hurts a database that jumps around inside one big file. The cost is CPU work on every read and write, and extra disk activity when a file that changes often is rewritten. A few more restrictions come with it. NTFS compression works only on NTFS volumes, and a file cannot be both compressed and encrypted with EFS. FAT32 and exFAT have no compression at all, and the `compact` tool states that it cannot compress FAT or FAT32 partitions.
 
 ### When to compress and when not to
 
@@ -448,14 +448,14 @@ The first command compresses. The second reports the state of each file and ends
 - Compressing JPEG, video or ZIP files and expecting space savings. They are already compressed.
 - Compressing Windows system folders by hand.
 - Comparing Size and Size on disk and assuming the file is damaged when they differ. The gap comes from cluster rounding and compression.
-- Trying to compress a folder that has encrypted files, or a volume formatted with large clusters.
+- Trying to compress files that are encrypted with EFS. A file is either compressed or encrypted, never both.
 
 ### Key ideas
 
 - A volume gives out space in whole clusters, so a file's size on disk is rounded up and can differ from its size.
 - NTFS compression is transparent: programs and users read the file normally while Windows stores it smaller.
 - It suits old, rarely changed, compressible data such as logs and archives, and it does not suit busy databases, virtual disks or already compressed files.
-- It needs NTFS with clusters of 4 KB or smaller, and it cannot be combined with EFS encryption on the same file.
+- It needs an NTFS volume, and it cannot be combined with EFS encryption on the same file.
 - `compact /c /s:<folder>` compresses a folder tree, and plain `compact` reports the result. Properties shows size, size on disk and the dates.
 
 ### Key terms
