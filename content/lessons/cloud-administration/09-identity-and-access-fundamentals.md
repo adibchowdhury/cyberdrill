@@ -97,7 +97,7 @@ A role by itself is not enough, because you also decide where it applies. That p
 
 ### Time: access that expires
 
-The third part of least privilege is duration. Some people need powerful access only occasionally. A database administrator may need elevated rights twice a month. **Just-in-time access** gives a high role only when it is requested, for a limited time, and removes it afterwards. In Azure this is done with Privileged Identity Management, which needs a Microsoft Entra ID P2 licence. Between those two times, an attacker who steals the account finds an account with ordinary rights. The person asks for the role, states a reason, and the role switches itself off after a few hours, so a forgotten elevation cannot linger for months.
+The third part of least privilege is duration. Some people need powerful access only occasionally. A database administrator may need elevated rights twice a month. **Just-in-time access** gives a high role only when it is requested, for a limited time, and removes it afterwards. In Azure this is done with Privileged Identity Management, which needs a Microsoft Entra ID P2 or Microsoft Entra ID Governance licence. Between those two times, an attacker who steals the account finds an account with ordinary rights. The person asks for the role, states a reason, and the role switches itself off after a few hours, so a forgotten elevation cannot linger for months.
 
 ### Separation of duties
 
@@ -117,10 +117,11 @@ az role assignment list --scope /subscriptions/<subscription-id>/resourceGroups/
 
 The table lists each principal, the role they hold and the scope, so you can see who already has access before adding anyone.
 
-- Give her the narrow role on that one resource group. `--assignee` is her sign-in name, `--role` is the role's name and `--resource-group` sets the scope:
+- Give her the narrow role on that one resource group. `--assignee` is her sign-in name, `--role` is the role's name and `--scope` is the resource ID of the place where the role applies, here the resource group:
 
 ```bash
-az role assignment create --assignee priya@example.com --role "Virtual Machine Contributor" --resource-group rg-shop-dev
+az role assignment create --assignee priya@example.com --role "Virtual Machine Contributor" \
+  --scope /subscriptions/<subscription-id>/resourceGroups/rg-shop-dev
 ```
 
 - Separation of duties example: one team writes the code and another approves the release to production. Neither team's accounts can ship changes alone.
@@ -139,7 +140,7 @@ az role assignment create --assignee priya@example.com --role "Virtual Machine C
 - Least privilege means the narrowest role, at the smallest scope, for the shortest time.
 - Roles bundle permissions. Azure has Reader, Contributor, Owner and many narrow built-in roles, and AWS uses IAM policies.
 - The same role is more powerful at a larger scope, because it applies to everything below.
-- Just-in-time access gives high roles temporarily, which in Azure needs an Entra ID P2 licence.
+- Just-in-time access gives high roles temporarily, which in Azure needs an Entra ID P2 or Entra ID Governance licence.
 - Separation of duties makes sure no one person can finish a sensitive task alone.
 - Permissions accumulate, so access reviews are part of the job.
 
@@ -257,7 +258,7 @@ Many tokens are **JSON Web Tokens (JWTs)**. A JWT has three parts, separated by 
 
 ### Lifetime and refresh
 
-Because a stolen token works like a stolen ticket, tokens are given a short life. Access tokens in Entra ID usually last about an hour. That would be annoying if you had to sign in again every hour, so the identity provider also issues a longer-lived **refresh token**, which the app can swap for a new access token without bothering the user. If a refresh token is revoked, for example after a password reset or an account being disabled, the app can no longer renew and the user is asked to sign in again.
+Because a stolen token works like a stolen ticket, tokens are given a short life. Access tokens in Entra ID by default last a random time between 60 and 90 minutes, 75 on average. That would be annoying if you had to sign in again every hour, so the identity provider also issues a longer-lived **refresh token**, which the app can swap for a new access token without bothering the user. If a refresh token is revoked, for example after a password reset or an account being disabled, the app can no longer renew and the user is asked to sign in again.
 
 ### Reading token-related errors
 
@@ -272,7 +273,7 @@ These ideas turn error messages into clues. An **invalid audience** error means 
 az account get-access-token --resource https://management.azure.com --query expiresOn
 ```
 
-`--resource` names the API the token is for, which becomes the audience. The `--query expiresOn` part prints only the expiry time. Printing the whole token would expose a working credential.
+`--resource` names the API the token is for, which becomes the audience. The `--query expiresOn` part prints only the expiry time, as a local date and time. The Azure CLI documents that a token it hands out is valid for at least 5 minutes and at most 60. Printing the whole token would expose a working credential.
 
 - A developer shows you an error saying the audience is invalid. Ask which API the app called and which resource it requested the token for. They almost always differ.
 - A user must sign in again every day on one app only. Check whether that app is receiving refresh tokens. Expiry times and Conditional Access policies decide how often it happens.
@@ -289,7 +290,7 @@ az account get-access-token --resource https://management.azure.com --query expi
 - A token is a signed piece of data issued after sign-in. Services check the signature and never need the password.
 - OAuth 2.0 handles authorization and produces access tokens with scopes or roles. OpenID Connect adds authentication with an ID token. SAML is the older XML alternative.
 - A JWT has a header, a payload of claims and a signature. Claims include the user, the audience, the issuer and the expiry time.
-- Access tokens are short lived, usually about an hour in Entra ID. Refresh tokens get new ones.
+- Access tokens are short lived, by default 60 to 90 minutes in Entra ID. Refresh tokens get new ones.
 - Anyone holding a valid token can use it, so tokens are secrets and travel over HTTPS only.
 
 ### Key terms
@@ -323,7 +324,7 @@ This explains why attackers focus on identities. Stealing a valid password is ch
 
 ### Zero Trust
 
-Microsoft and others describe this approach as **Zero Trust**. It rests on three ideas. **Verify explicitly** means every request is checked using all available information, including who the user is, what device they use and where the request comes from, instead of being trusted for being inside the network. **Use least privilege** repeats lesson 2: limit access to what is needed. **Assume breach** means designing as though an attacker is already inside, so that damage is contained and unusual activity is noticed quickly. The word "zero" refers to having no automatic trust, not to having no security.
+Microsoft and others describe this approach as **Zero Trust**. It rests on three ideas. **Verify explicitly** means every request is checked using all available information, including who the user is, what device they use and where the request comes from, instead of being trusted for being inside the network. **Use least privilege** repeats lesson 2: limit access to what is needed. **Assume compromise** (Microsoft's older name for this was assume breach) means designing as though an attacker is already inside, so that damage is contained and unusual activity is noticed quickly. The word "zero" refers to having no automatic trust, not to having no security.
 
 ### Conditional Access
 
@@ -333,7 +334,7 @@ The result is that the same correct password can lead to different outcomes. Pri
 
 ### Administrators need the strictest rules
 
-An administrator account that is stolen gives an attacker the keys to the environment, so these accounts get stricter treatment than ordinary ones: MFA every time, no exceptions for senior staff, a separate account for administration apart from the daily email account, and as few of them as possible. There is a trap on the other side. A badly written policy can block every administrator at once, including the one who needs to fix it. Microsoft therefore recommends keeping at least two emergency **break-glass accounts**. They are administrator accounts that are excluded from normal Conditional Access policies, protected with very long, unique credentials, stored securely and monitored, so that an alert fires whenever one is used. They exist for the day a policy mistake locks everyone out, and they must not be used for daily work.
+An administrator account that is stolen gives an attacker the keys to the environment, so these accounts get stricter treatment than ordinary ones: MFA every time, no exceptions for senior staff, a separate account for administration apart from the daily email account, and as few of them as possible. There is a trap on the other side. A badly written policy can block every administrator at once, including the one who needs to fix it. Microsoft therefore recommends keeping at least two emergency access accounts, often called **break-glass accounts**. They are cloud-only administrator accounts that are excluded from the Conditional Access policies that block or restrict sign-in, so that a policy mistake cannot lock them out. To make up for that, they are protected with a phishing-resistant method such as a passkey (FIDO2 security key), their credentials are stored securely, and every sign-in is monitored so that an alert fires whenever one is used. They exist for the day a policy mistake locks everyone out, and they must not be used for daily work.
 
 ### The network still matters
 
@@ -359,7 +360,7 @@ None of this means firewalls and private networks are obsolete. They remain a us
 
 - The old perimeter was the company network. Cloud apps, remote work and personal devices made network location a poor proof of trust.
 - Identity is now the main control point, so attackers go after credentials with phishing and password reuse.
-- Zero Trust means verify explicitly, use least privilege and assume breach.
+- Zero Trust means verify explicitly, use least privilege and assume compromise, which Microsoft used to call assume breach.
 - Conditional Access uses signals such as user, device, location and risk to allow, challenge or block a sign-in. It needs Entra ID P1 or higher.
 - Administrator accounts get the strictest rules, plus at least two monitored break-glass accounts.
 - Firewalls and private networks are still a useful layer, but not the only one.
@@ -367,7 +368,7 @@ None of this means firewalls and private networks are obsolete. They remain a us
 ### Key terms
 
 - **Perimeter**: the boundary between trusted and untrusted parts of a network.
-- **Zero Trust**: a model that verifies every request and assumes breach.
+- **Zero Trust**: a model that verifies every request and assumes compromise.
 - **Conditional Access**: Entra ID policies that decide access using signals at sign-in.
 - **Signal**: a piece of information, such as location or device, that a policy uses to decide.
 - **Phishing**: a fake message or page that tricks someone into giving away a password or approving a sign-in.
