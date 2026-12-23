@@ -199,7 +199,7 @@ Each technique has an ID that starts with **T** and a number, such as T1566. A d
 
 ### The fifteen tactics
 
-The Enterprise matrix, which covers Windows, macOS, Linux, cloud and similar environments, lists its tactics roughly in the order an attack tends to use them. At the time of writing, the current version, v20, has fifteen. Older books and courses mention fourteen: until recently, one tactic called Defense Evasion covered both hiding and tampering with defences, and MITRE has since split it into two.
+The Enterprise matrix, which covers Windows, macOS, Linux, cloud and similar environments, lists its tactics roughly in the order an attack tends to use them. At the time of writing, the current version, v20, has fifteen. Older books and courses mention fourteen: until version 19 (2026), one tactic called Defense Evasion covered both hiding and tampering with defences, and MITRE has since replaced it with two, Stealth and Defense Impairment.
 
 | Tactic | The attacker's goal |
 | --- | --- |
