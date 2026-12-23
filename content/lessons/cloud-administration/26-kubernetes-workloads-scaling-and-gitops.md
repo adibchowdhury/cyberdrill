@@ -34,7 +34,7 @@ For web traffic, giving every site its own load balancer gets expensive. An **In
 
 The shop needs a log level in testing different from production, and a database password. If you bake those into the image, you need a separate image per environment, and the password sits in the image for anyone who can pull it. Kubernetes keeps settings in separate objects. A **ConfigMap** holds ordinary settings, and a **Secret** holds sensitive values. Both can be given to a pod as environment variables or as files mounted into the container, so one image can run unchanged in test and in production.
 
-Be clear about what a Secret is. Its values are stored encoded with base64, which is a way of writing bytes as text, not encryption. Anyone who can read the Secret object can decode it in one command. The protections are around it: Kubernetes RBAC controls who can read Secrets, and AKS encrypts cluster data in its etcd store at rest. For real credentials, many teams keep them in Azure Key Vault and mount them into pods with the Secrets Store CSI driver and its Azure Key Vault provider, using a workload identity (module 14) so that the pod proves who it is without any password in the cluster.
+Be clear about what a Secret is. Its values are stored encoded with base64, which is a way of writing bytes as text, not encryption. Anyone who can read the Secret object can decode it in one command. The protections are around it: Kubernetes RBAC controls who can read Secrets, and AKS can encrypt Secrets at rest in its etcd store using keys that you manage. For real credentials, many teams keep them in Azure Key Vault and mount them into pods with the Secrets Store CSI driver and its Azure Key Vault provider, using a workload identity (module 14) so that the pod proves who it is without any password in the cluster.
 
 Last, **namespaces** divide one cluster into named areas. Putting the shop in a `shop` namespace, rather than `default`, lets you give it its own RBAC rules and quotas and keeps its objects apart from other teams'.
 
@@ -254,7 +254,7 @@ Helm 3 has no server component in the cluster. It stores each release's history 
 
 Before changing a running system, look at what you are about to send. `helm lint` checks a chart for mistakes, and `helm template` renders the final YAML on your machine without installing anything. Reading that output, ideally in a code review, catches problems such as a wrong image tag before the cluster ever sees them.
 
-To change a release you use `helm upgrade`. In a pipeline you usually write `helm upgrade --install`, which installs the release if it does not exist and upgrades it if it does, so one command works the first time and every time after. Adding `--atomic` makes Helm roll the release back automatically if the upgrade does not become healthy, so a bad version does not stay half-applied. Helm waits for readiness the same way a Deployment does, so the rolling update and readiness probe from lesson 1 still protect you.
+To change a release you use `helm upgrade`. In a pipeline you usually write `helm upgrade --install`, which installs the release if it does not exist and upgrades it if it does, so one command works the first time and every time after. Adding `--atomic` makes Helm roll the release back automatically if the upgrade does not become healthy (Helm 4 renames the option `--rollback-on-failure` and keeps `--atomic` as a deprecated name), so a bad version does not stay half-applied. Helm waits for readiness the same way a Deployment does, so the rolling update and readiness probe from lesson 1 still protect you.
 
 When you need to step back by hand, `helm history` lists the revisions and `helm rollback web 1` returns the release to revision 1. A rollback creates a new revision rather than erasing the failed one, which keeps the record honest.
 
@@ -270,12 +270,10 @@ Templates are not the only way to handle environment differences. **Kustomize**,
 
 ### In practice
 
-- Install a chart from a repository, with a pinned version and a values file. The version below is an example; look up current ones with `helm search repo bitnami/redis --versions`:
+- Install a chart from an OCI registry, with a pinned version and a values file. Bitnami's own README now installs its charts this way. The version below is an example; look up the current one on the chart's page before you use it. (For a classic chart repository you would run `helm repo add` and `helm repo update` first, then install by `repo/chart` name):
 
 ```bash
-helm repo add bitnami https://charts.bitnami.com/bitnami
-helm repo update
-helm install cache bitnami/redis --version 20.0.0 \
+helm install cache oci://registry-1.docker.io/bitnamicharts/redis --version 20.0.0 \
   --namespace shop --create-namespace -f values-test.yaml
 helm list --namespace shop
 ```
@@ -329,13 +327,13 @@ Suppose three engineers on the shop team each run `kubectl apply` from their own
 
 In **GitOps** you store the desired state of the cluster in Git as YAML, Helm values or Kustomize files. A change is a pull request: someone proposes it, a colleague reviews it, and merging it is the approval. Git already records the author, the date and the reason for every commit, and undoing a bad change is a revert. A deployment stops being a command someone typed and becomes a reviewed, recorded change.
 
-A controller running inside the cluster does the applying. It **pulls**: every minute or so it fetches the repository, compares it with what is in the cluster, and fixes any difference. Repeating that comparison is called **reconciliation**. This differs from the older approach in which a pipeline **pushes** changes using credentials for the cluster. With pull, the cluster's credentials never leave the cluster, and the controller also notices **drift**, which is any difference between the cluster and Git. If someone edits a Deployment by hand, the next reconciliation can put it back, called **self-heal**.
+A controller running inside the cluster does the applying. It **pulls**: at an interval you set (the Flux documentation's own example uses five minutes, and the Azure command has an `--interval` option) it fetches the repository, compares it with what is in the cluster, and fixes any difference. Repeating that comparison is called **reconciliation**. This differs from the older approach in which a pipeline **pushes** changes using credentials for the cluster. With pull, the cluster's credentials never leave the cluster, and the controller also notices **drift**, which is any difference between the cluster and Git. If someone edits a Deployment by hand, the next reconciliation can put it back, called **self-heal**.
 
 ### Flux and Argo CD
 
 The two main tools are both open-source projects of the CNCF, the foundation behind Kubernetes. **Flux** is a set of small controllers, each driven by its own object type. A `GitRepository` says where to fetch from, a `Kustomization` says which path to apply, and a `HelmRelease` installs a chart. **Argo CD** is built around one object, the `Application`, which names a repository path and a destination, and it comes with a web interface that shows whether each application is in sync and healthy. Teams pick on taste: Flux is lean and composable, Argo CD is easier to see.
 
-Follow one change through either tool. An engineer edits `apps/web/deployment.yaml` in the shop's configuration repository to raise the replica count from three to five, and opens a pull request. A colleague reads the one-line difference and approves, and the merge lands on `main`. Within about a minute the controller fetches the new commit, sees that the cluster has three replicas where Git says five, and applies the difference. Nobody needed cluster credentials on their laptop, and the pull request is the record of who asked for the change and who agreed to it. If the extra pods cause trouble, reverting the commit puts the cluster back the same way.
+Follow one change through either tool. An engineer edits `apps/web/deployment.yaml` in the shop's configuration repository to raise the replica count from three to five, and opens a pull request. A colleague reads the one-line difference and approves, and the merge lands on `main`. Within one interval the controller fetches the new commit, sees that the cluster has three replicas where Git says five, and applies the difference. Nobody needed cluster credentials on their laptop, and the pull request is the record of who asked for the change and who agreed to it. If the extra pods cause trouble, reverting the commit puts the cluster back the same way.
 
 AKS includes a GitOps extension based on Flux v2. You create a configuration with `az k8s-configuration flux create`, naming the cluster, the repository and branch, and one or more kustomizations, each with a path. Creating the first configuration installs the `microsoft.flux` extension on the cluster. Azure Arc-enabled Kubernetes clusters (module 72) use the same commands, so one approach covers clusters in more than one place. The first time in a subscription you may need to register the resource providers and add the two CLI extensions, as shown below.
 
