@@ -24,7 +24,7 @@ This turns troubleshooting into a decision. Any status code at all, even `404` o
 
 A request cannot be sent until two things have happened. First the browser must turn the name into an address, using DNS, which Module 9 covered. Second it must open a **TCP** connection to that address, which Module 8 described. HTTP uses TCP port **80** and HTTPS uses TCP port **443**. Only then does the client send the request. If DNS fails, the user sees a "server not found" message. If the TCP connection fails, they see a timeout or a refusal. Both look like "the site is down" to a user, even though the web server was never reached.
 
-The protocol has changed over the years. HTTP/1.1 (RFC 9112) sends requests over a TCP connection one after another. HTTP/2 (RFC 9113) lets many requests share one connection at the same time, which is faster for pages built from many files. HTTP/3 (RFC 9114) runs over QUIC, which uses **UDP port 443**. All of them keep the same methods and status codes, so what you learn here applies to each.
+The protocol has changed over the years. HTTP/1.1 (RFC 9112) sends requests over a TCP connection one after another. HTTP/2 (RFC 9113) lets many requests share one connection at the same time, which is faster for pages built from many files. HTTP/3 (RFC 9114) runs over QUIC, which normally uses **UDP port 443**. All of them keep the same methods and status codes, so what you learn here applies to each.
 
 ### Why HTTPS exists
 
@@ -99,7 +99,7 @@ A useful extra is **SNI**, Server Name Indication. The client puts the hostname 
 
 A **certificate** is an X.509 document that binds a **name** to a **public key** and says how long that is valid. Anyone could write such a document, so it is **signed** by a **certificate authority (CA)**, an organisation that checks who is asking before it signs. Your operating system and browser come with a list of root CAs that they trust. A server does not usually use a certificate signed directly by a root. Instead the root signs an **intermediate** certificate, and the intermediate signs the server's certificate. The server sends its own certificate and the intermediates, and the client follows the signatures up to a root it already trusts. This list is the **chain**. If any link is missing, expired or not trusted, validation fails.
 
-Two further checks happen. The name the client asked for must appear in the certificate's **Subject Alternative Name (SAN)** list. Older software read the Common Name instead, but modern clients use the SAN list only. And the current date must fall inside the certificate's validity period. Certificates expire on purpose, so that a stolen key does not stay useful forever. Public CAs have been shortening the lifetime: Let's Encrypt, a free CA, has issued 90-day certificates, so renewal is normally automated rather than done by hand.
+Two further checks happen. The name the client asked for must appear in the certificate's **Subject Alternative Name (SAN)** list. Older software read the Common Name instead, but modern clients use the SAN list only. And the current date must fall inside the certificate's validity period. Certificates expire on purpose, so that a stolen key does not stay useful forever. Public CAs have been shortening the lifetime: Let's Encrypt, a free CA, issues 90-day certificates by default, so renewal is normally automated rather than done by hand.
 
 Larkfield's intranet might use a certificate from its own internal CA, which every company laptop is configured to trust. Outside visitors would see a warning for it, because their devices do not trust that CA. That is correct behaviour, not a fault.
 
@@ -170,7 +170,7 @@ A mail server answers each command with a numeric code, and the first digit tell
 
 ### Finding the recipient's server: MX records
 
-When Larkfield's server has a message for `someone@partner.example`, it needs to know which machine accepts mail for `partner.example`. It asks DNS for the **MX record** of that domain (Module 9). The MX record lists one or more mail servers with priorities. The sender tries the lowest number first and falls back to the others if it fails. A missing or wrong MX record is a common reason mail disappears: nothing is rejected, because the sender simply has nowhere to send it.
+When Larkfield's server has a message for `someone@partner.example`, it needs to know which machine accepts mail for `partner.example`. It asks DNS for the **MX record** of that domain (Module 9). The MX record lists one or more mail servers with priorities. The sender tries the lowest number first and falls back to the others if it fails. A wrong MX record is a common reason mail goes missing: it points senders at a server that does not accept the domain's mail, so messages are delayed, bounce after several days, or reach a server nobody reads. If a domain has no MX record at all, a sender falls back to the domain's own address record, which is rarely what the domain owner intended.
 
 ### Reading: IMAP and POP3
 
@@ -180,7 +180,7 @@ Putting it together, a message from a Larkfield designer travels like this. The 
 
 ### Proving who sent a message
 
-SMTP has no built-in way to check that a message really comes from the address it claims, so anyone can forge the sender. Three DNS records help receiving servers check. **SPF** lists which servers may send mail for a domain. **DKIM** adds a cryptographic signature to each message, which the receiver verifies with a public key published in DNS. **DMARC** tells receivers what to do when SPF and DKIM fail, such as reject the message, and where to send reports. A company that sends mail without these often finds its messages in recipients' spam folders. All three are stored as text records, which is why `dig TXT` is the tool for inspecting them.
+SMTP has no built-in way to check that a message really comes from the address it claims, so anyone can forge the sender. Three DNS records help receiving servers check. **SPF** lists which servers may send mail for a domain. **DKIM** adds a cryptographic signature to each message, which the receiver verifies with a public key published in DNS. **DMARC** tells receivers what to do when SPF and DKIM fail, such as reject the message, and where to send reports. A company that sends mail without these often finds its messages in recipients' spam folders. All three are stored as DNS text records, which is why `dig TXT` is the tool for inspecting them: SPF sits at the domain itself, DMARC at the name `_dmarc` in front of the domain, and DKIM under `<selector>._domainkey` in front of the domain, where the selector is a label the sending service chooses.
 
 ### In practice
 
@@ -191,7 +191,7 @@ dig MX corp.example.com +short
 dig TXT corp.example.com +short
 ```
 
-The first prints priority and server pairs. Test whether the mail server accepts a TLS-protected submission connection:
+The first prints priority and server pairs, and the second prints the domain's text records, where the SPF record starts with `v=spf1`. Test whether the mail server accepts a TLS-protected submission connection:
 
 ```bash
 openssl s_client -connect mail.corp.example.com:587 -starttls smtp
