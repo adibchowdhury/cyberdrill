@@ -180,7 +180,7 @@ This is where the danger lies. The receiving switch does not learn the native VL
 
 Suppose SW1 has native VLAN 1 on its trunk port and SW2 has native VLAN 999. A host in VLAN 1 on SW1 sends a frame. SW1 sends it across the trunk untagged, because VLAN 1 is its native VLAN. SW2 receives an untagged frame and assumes it belongs to its own native VLAN, 999. The frame has just moved from VLAN 1 to VLAN 999, and the two VLANs are now joined at that point, even though they should be separate.
 
-This is a **native VLAN mismatch**. It breaks the separation you built with VLANs, and it can be abused by an attacker who wants to reach a VLAN they should not. Cisco switches notice it by exchanging CDP, the Cisco Discovery Protocol, with their neighbour. They write a message such as `%CDP-4-NATIVE_VLAN_MISMATCH` to the log, and spanning tree (Module 19) may also report an inconsistency. Treat such a message as a fault to fix and not as a harmless warning.
+This is a **native VLAN mismatch**. It breaks the separation you built with VLANs, and it can be abused by an attacker who wants to reach a VLAN they should not. Cisco switches notice it by exchanging CDP, the Cisco Discovery Protocol, with their neighbour. They write a native VLAN mismatch warning to the log, and Cisco notes that a mismatch can cause spanning-tree loops (Module 19). Treat such a message as a fault to fix and not as a harmless warning.
 
 ### Choosing a safe native VLAN
 
@@ -209,10 +209,10 @@ SW1(config-if)# switchport trunk native vlan 999
 ```
 
 - Check it with `show interfaces trunk`. The `Native vlan` column should read 999 on both ends.
-- A mismatch message looks like this (the text varies slightly by version). It names the port, the native VLAN it has (1) and the one the neighbour reports (999):
+- A mismatch warning looks something like this. The wording here is illustrative and differs by platform and version, but it names the port, the native VLAN it has (1) and the one the neighbour reports (999):
 
 ```
-%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet1/0/48 (1), with SW2 GigabitEthernet1/0/48 (999).
+Native VLAN mismatch discovered on GigabitEthernet1/0/48 (1), with SW2 GigabitEthernet1/0/48 (999).
 ```
 
 ### Common mistakes
