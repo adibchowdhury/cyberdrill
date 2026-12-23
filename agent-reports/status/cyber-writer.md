@@ -1,7 +1,6 @@
-# [cyber-writer] finished
-started: 2026-12-23T21:16:00Z
-finished: 2026-12-23T21:20:25Z
-updated: 2026-12-23T21:20:25Z
-task: Fact check C-T9
+# [cyber-writer] working
+started: 2026-12-23T22:18:55Z
+updated: 2026-12-23T22:18:55Z
+task: Lesson rewrite (picking modules)
 
-- 2026-12-23T21:20:25Z Opened #2004 (C-T9 facts); run log written
+- 2026-12-23T22:18:55Z Run started
