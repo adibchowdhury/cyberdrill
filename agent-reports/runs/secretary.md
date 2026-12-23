@@ -9,3 +9,6 @@ Merged: nothing (no risky pull request open). Lesson rewrite: opened #1615 (L-T2
 
 # [secretary] run 2026-12-23T11:25:00Z
 Merged: nothing (no risky pull request open). Lesson rewrite: opened #1654 (L-T26 Kernel Crash and Boot Debugging), #1657 (L-T28 Storage Monitoring and Capacity), #1660 (L-T30 Name Resolution and Hostnames); documentation box open on each (docs not opened this run), facts to check listed in the PRs. Owner to-do unchanged.
+
+# [secretary] run 2026-12-23T12:20:59Z
+Merged: nothing (no risky pull request ready). Lesson rewrite: opened #1690 (Linux module 32), #1694 (module 34), #1696 (module 36), all ready for review with the checklist; the documentation box is open on each, with what needs checking under "Unsure about". Owner to-do unchanged.
