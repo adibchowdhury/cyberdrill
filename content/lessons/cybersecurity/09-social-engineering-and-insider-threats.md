@@ -351,7 +351,7 @@ When an incident is real, the person who reported it becomes a key source of fac
 
 ### In practice
 
-A good report answers who, how, when, what and what you did. Who contacted you, by which channel (email, phone, SMS), at what time, what they asked for, and what action you took. Keep the original message, and for email, forward it as an attachment so the headers stay intact, because forwarding it normally rewrites them. Here is a model incident note for the call Sam took:
+A good report answers who, how, when, what and what you did. Who contacted you, by which channel (email, phone, SMS), at what time, what they asked for, and what action you took. Keep the original message, and for email, forward it as an attachment or use your organisation's report button, so the headers stay intact; a normal forward can change or drop them. Here is a model incident note for the call Sam took:
 
 ```text
 INC note
@@ -372,7 +372,7 @@ The note is short and uses facts. It records the technique (a pretext by phone),
 - Naming and shaming people who failed a simulation, so nobody reports next time.
 - Not following up, so staff conclude nothing happens and stop reporting.
 - Measuring only click rate and never asking whether staff report.
-- Forwarding a suspicious email normally instead of as an attachment, which destroys the headers.
+- Forwarding a suspicious email normally instead of as an attachment or with the report button, which can lose the headers.
 
 ### Key ideas
 
