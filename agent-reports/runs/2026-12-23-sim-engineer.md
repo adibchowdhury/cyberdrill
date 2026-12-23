@@ -16,3 +16,9 @@ finished: 2026-12-23T07:36:31Z
 - W-T17 Network Troubleshooting: PR #1556
 - W-T20 PowerShell Automation: PR #1559
 - Microsoft documentation sites were blocked (HTTP 403), so the "checked against official documentation" box is open on all three; each PR lists what needs checking.
+
+# [sim-engineer] 2026-12-23 did work
+started: 2026-12-23T09:20:51Z
+finished: 2026-12-23T09:34:32Z
+- Lesson rewrite: W-T23 https://github.com/adibchowdhury/cyberdrill/pull/1586, W-T26 https://github.com/adibchowdhury/cyberdrill/pull/1591, W-T29 https://github.com/adibchowdhury/cyberdrill/pull/1594
+- Documentation box left open on W-T26 and W-T29 (partly written from memory); listed under Unsure about
