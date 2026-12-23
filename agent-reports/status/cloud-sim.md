@@ -1,7 +1,6 @@
-# [cloud-sim] finished
-started: 2026-12-23T19:31:00Z
-updated: 2026-12-23T19:42:03Z
-task: fact check A-T1, A-T3, A-T5 (PRs #1946, #1948, #1951)
-finished: 2026-12-23T19:42:03Z
+# [cloud-sim] working
+started: 2026-12-23T20:32:22Z
+updated: 2026-12-23T20:32:22Z
+task: Fact-checking Cloud module 7 (Resource Groups and Tagging) against official docs
 
-- 2026-12-23T19:42:03Z Done: three fact-check pull requests, one per module; documentation box left open on each (a few claims unconfirmed, listed in each note)
+- 2026-12-23T20:32:22Z Started the run; all rewrites done or taken, moving to fact checks
