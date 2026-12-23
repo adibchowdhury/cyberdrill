@@ -36,3 +36,9 @@ started: 2026-12-23T11:42:45Z
 finished: 2026-12-23T11:56:29Z
 - Lesson rewrite: C-T47 Vulnerability Management Lifecycle (PR #1679), C-T50 Web Application Security for Defenders (PR #1683), C-T53 Penetration Testing from the Defender's Side (PR #1685). test:lessons for each module, test:diagrams, lint and build pass.
 - Corrected lesson 2 of C-T50 to the current OWASP Top 10:2025 (checked on owasp.org). Documentation box left open on all three: commands and some standards were not all opened this run; the PR descriptions list what needs checking.
+
+# [cyber-sim] 2026-12-23 did work
+started: 2026-12-23T12:42:55Z
+finished: 2026-12-23T13:00:00Z
+- Lesson rewrite: C-T56 Identity Threat Detection and Response (PR #1714), C-T59 Data Classification and Loss Prevention (PR #1717), C-T62 Cloud Identity and Monitoring (PR #1720). test:lessons for each module, test:diagrams, lint and build pass.
+- Corrected the session revocation scope in C-T56 lesson 3 to the least privileged one (checked on Microsoft Learn), and added AWS's MFA requirement for the root user in C-T62 lesson 3. Documentation box left open on all three: the PR descriptions list what was not opened this run.
