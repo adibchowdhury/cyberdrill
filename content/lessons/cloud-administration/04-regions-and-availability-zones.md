@@ -8,7 +8,7 @@ Suppose Contoso, a retailer in London, is about to create its first virtual netw
 
 ### From data centre to region
 
-A single data centre is a building, and any building can lose power, flood or burn. Providers therefore do not think in single buildings. A **region** is a geographic area in which the provider runs data centres, grouped and connected so they behave like one location. Microsoft describes an Azure region as a set of data centres deployed within a latency-defined area and joined by a dedicated, low-latency regional network. "Latency-defined" means the buildings are close enough together that data travels between them very quickly.
+A single data centre is a building, and any building can lose power, flood or burn. Providers therefore do not think in single buildings. A **region** is a geographic area in which the provider runs data centres, grouped and connected so they behave like one location. Microsoft describes an Azure region as one or more data centres, usually in a large metropolitan area, joined by a high-capacity, fault-tolerant, low-latency network. In other words, the buildings are close enough together that data travels between them very quickly.
 
 You do not buy "a data centre". You choose a region, and the provider decides which machines in it will run your resource. Contoso, serving London customers, would pick `uksouth`, the Azure region in the south of the United Kingdom. A sister company serving Dublin might pick `northeurope`, which is in Ireland. AWS uses the same idea with its own names: `eu-west-2` is London and `eu-west-1` is Ireland.
 
@@ -20,13 +20,13 @@ Every Azure region has a friendly **display name**, such as "UK South", and a sh
 
 Regions are built to be separate from each other. They have their own buildings, power and network connections, so a fault in one should not spread to another. That independence is useful for resilience, which the next lessons use. It is also the reason that regional resources stay where you put them. A virtual machine, a disk, a virtual network or a storage account is created in one region, and it stays there. If you want it somewhere else, you create a new one and copy the data.
 
-A few services are **global**, which means they are not tied to the region you pick. Microsoft Entra ID, the sign-in directory, and AWS IAM, the matching service for AWS, work across the whole account. When you create a user, you do not choose a region for it. The rest of your resources, though, usually have a region, and the region is part of their identity. You will see it in the portal, in command output and in the bill.
+A few services are **global**, which means they are not tied to the region you pick. Microsoft Entra ID, the sign-in directory, and AWS IAM, the matching service for AWS, work across the whole account. Microsoft calls such services nonregional: it runs them across two or more regions itself. When you create a user, you do not choose a region for it, although Entra ID does let you pick a broad geographic area, such as Europe, for where its data is stored. The rest of your resources, though, usually have a region, and the region is part of their identity. You will see it in the portal, in command output and in the bill.
 
 ### Why regions differ
 
 It would be convenient if every region offered everything at the same price, but they do not. Prices for the same virtual machine differ between regions, because power, land and demand differ. Newer services and larger or newer VM sizes often appear in some regions first. Each subscription also has **quotas**, which are limits on how many of a resource you may create per region. So the region you choose has to offer the services you need, and you check that before you design, not after.
 
-A final category is the separate clouds. Azure Government in the United States and Azure operated by 21Vianet in China are **sovereign clouds**, meaning completely separate environments with their own sign-in and rules. AWS GovCloud (US) is the AWS equivalent. A normal commercial subscription cannot create resources in them.
+A final category is the separate clouds. Azure Government in the United States and Azure operated by 21Vianet in China are **sovereign clouds**, which are for customers in specific areas with strict data residency rules. Their regions often offer fewer services and features than the main Azure regions. AWS GovCloud (US) is the AWS equivalent. A normal commercial subscription does not simply gain access to them, so check the provider's documentation before planning to use one.
 
 ### Finding where things live
 
@@ -84,9 +84,9 @@ A region is made of more than one building, and that detail is the key to stayin
 
 ### What a zone is
 
-An **availability zone** is a physically separate location inside a region. Each zone has its own power, cooling and network connections, so a fault in one is unlikely to hit the others. The zones in one region are still close, joined by fast links, which means data can be copied between them almost instantly. Microsoft's regions that support zones have at least three of them, numbered 1, 2 and 3. Not every Azure region has zones, so you check. AWS Regions have several Availability Zones too, named after the region with a letter on the end, such as `eu-west-2a`.
+An **availability zone** is a physically separate location inside a region. Each zone has its own power, cooling and network connections, so a fault in one is unlikely to hit the others. The zones in one region are still close, joined by fast links, which means data can be copied between them almost instantly. Azure regions that support zones have at least three of them, numbered 1, 2 and 3. Not every Azure region has zones, so you check. AWS Regions have several Availability Zones too, named after the region with a letter on the end, such as `eu-west-2a`.
 
-A small point that surprises people: zone numbers are labels per subscription. Your "zone 1" may be a different physical building from another subscription's "zone 1", because the provider spreads customers across zones. AWS does the same for names like `eu-west-2a`, and it also offers zone IDs when two accounts need to agree on a physical zone. Inside one subscription the labels are consistent, which is all you need to spread your own resources.
+A small point that surprises people: zone numbers are labels per subscription. Your "zone 1" may be a different physical zone from another subscription's "zone 1", because each subscription gets its own mapping from numbers to physical zones when it is created. Older AWS accounts work the same way for names like `eu-west-2a`, and every AWS zone also has a zone ID, such as `euw2-az1`, that names the same physical location in every account. (AWS says that accounts created from November 2025 get the same mapping everywhere.) Inside one subscription the labels are consistent, which is all you need to spread your own resources.
 
 ### The failure the zones protect against
 
@@ -158,7 +158,7 @@ Imagine Contoso's shop and database are in `uksouth`, across zones. A regional f
 
 ### Region pairs
 
-Azure organises many regions into **region pairs**. Two regions in the same geography are linked, for example UK South with UK West, or North Europe with West Europe. Where practical, the pair is at least 300 miles apart, far enough that one disaster is unlikely to hit both. Microsoft documents some benefits of pairing. Geo-redundant storage copies your data to the pair automatically. Microsoft applies planned updates to one region of a pair at a time. And if a broad outage hits several regions, one region in each pair is recovered first. Not every region has a pair, and Microsoft's newer regions generally do not, so check the documentation for yours.
+Azure organises many regions into **region pairs**. Two regions in the same geography are linked, for example UK South with UK West, or North Europe with West Europe. Microsoft's storage documentation describes the secondary region as hundreds of miles from the primary, far enough that one disaster is unlikely to hit both. Microsoft documents some benefits of pairing. Geo-redundant storage copies your data to the pair automatically. Microsoft aims to stagger planned updates across the two regions of a pair. And if a broad outage hits a whole geography, one region in each pair is recovered first. Not every region has a pair, and Microsoft's newer regions generally do not, so check the documentation for yours.
 
 The pair is a convenience and not a recovery plan. Azure does not move your application to the paired region for you. You still decide what to copy and set it up.
 
@@ -172,14 +172,14 @@ The two numbers are independent. A system can have a long RTO but a short RPO: i
 
 ### Four strategies, from cheap to expensive
 
-You can meet different RTO and RPO targets in different ways. AWS describes four common strategies, and they apply to any cloud:
+You can meet different RTO and RPO targets in different ways. AWS describes four common strategies (backup and restore, pilot light, warm standby and multi-site active/active), and they apply to any cloud:
 
-| Strategy | What is running in the second region | Recovery speed | Cost |
+| Strategy | What is running in the second region | Recovery speed (relative) | Cost |
 | --- | --- | --- | --- |
-| Backup and restore | Nothing, only copies of the backups | Hours or more | Lowest |
-| Pilot light | Data copy and a minimal core, with the rest switched off | Tens of minutes to hours | Low |
-| Warm standby | A smaller, working version of the whole system | Minutes | Medium |
-| Active-active | A full copy that already serves customers | Seconds or none | Highest |
+| Backup and restore | Nothing, only copies of the backups | Slowest | Lowest |
+| Pilot light | Data copy and a minimal core, with the rest switched off | Slow to medium | Low |
+| Warm standby | A smaller, working version of the whole system | Fast | Medium |
+| Active-active | A full copy that already serves customers | Fastest, close to none | Highest |
 
 Contoso's shop might choose warm standby: its database is replicated to a second region, and a small copy of the web tier is already running there. In a failure it grows that copy and switches traffic. The cost is the small standby running all the time. A company that can accept a day of downtime would pick the cheaper pilot light or backup strategy, and one that loses money every minute offline would pay for active-active. The strategy is chosen by working back from the RTO and RPO.
 
@@ -191,7 +191,7 @@ For storage, the **redundancy** setting decides where copies go. Locally redunda
 az storage account show --name stwebdata01 --resource-group rg-web --query sku.name --output tsv
 ```
 
-The output is a name such as `Standard_GRS`. `Standard_LRS` would mean a regional failure could lose the data completely, which matters a great deal when you read it.
+The output is a name such as `Standard_GRS`. `Standard_LRS` would mean all copies sit in one data centre, so a fire or flood there could destroy every one of them, which matters a great deal when you read it.
 
 ### Practise the failover
 
@@ -213,7 +213,7 @@ A plan that nobody has tried is a guess. Standby systems fail for dull reasons: 
 ### Key ideas
 
 - Disaster recovery keeps a way to run your workload from a second region.
-- Azure region pairs link regions at least 300 miles apart where practical, but you still configure recovery. AWS has no pairs.
+- Azure region pairs link two regions in one geography, usually hundreds of miles apart, but you still configure recovery. AWS has no pairs.
 - RTO is acceptable downtime and RPO is acceptable data loss, both set by the business.
 - Strategies run from backup and restore (cheap and slow) to active-active (expensive and fast).
 - A failover you have never tested cannot be trusted.
@@ -247,7 +247,7 @@ Next, check that the region offers everything you need. New services and some VM
 az vm list-skus --location uksouth --size Standard_D2s --output table
 ```
 
-`az vm list-skus` lists the sizes and other products offered in a location, and `--size` keeps only names that start with the text given. The table also shows restrictions, such as a size that your subscription is not allowed to use there.
+`az vm list-skus` lists the sizes and other products offered in a location, and `--size` keeps only sizes whose name matches the partial text given. Adding `--zone` lists only the sizes that support availability zones. The table also shows restrictions, such as a size that your subscription is not allowed to use there.
 
 ### The law: data residency
 
@@ -333,7 +333,13 @@ After changing a file you can ask CloudFront to drop its cached copies. An inval
 aws cloudfront create-invalidation --distribution-id E1ABCDEXAMPLE --paths "/images/*"
 ```
 
-On Azure Front Door, the matching action is a purge on an endpoint, for example `az afd endpoint purge` with the profile, endpoint and paths. Check the current options in the Azure CLI reference before using it. Whichever provider you use, an invalidation can take a few minutes to reach every edge, and providers may charge for large numbers of requests, so purging a few paths is better than purging everything on each release.
+On Azure Front Door, the matching action is a purge on an endpoint:
+
+```bash
+az afd endpoint purge --resource-group rg-web --profile-name fd-shop --endpoint-name shop-images --content-paths "/images/*"
+```
+
+`--content-paths` names the file or wildcard path to drop. The command comes from the Azure CLI `cdn` extension, which installs itself the first time you use it. Whichever provider you use, an invalidation is not instant, and providers may charge for large numbers of requests, so purging a few paths is better than purging everything on each release. AWS recommends versioned file names as the main approach when files change often, because it is cheaper and also beats copies cached in browsers.
 
 ### In practice
 
