@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-23T13:42:50Z
-updated: 2026-12-23T13:58:30Z
-finished: 2026-12-23T13:58:30Z
-task: Lesson rewrite: C-T65, C-T68, C-T71 done
+# [cyber-sim] working
+started: 2026-12-23T14:42:56Z
+updated: 2026-12-23T14:42:56Z
+task: Choosing the next Cybersecurity module to rewrite
 
-- 2026-12-23T13:58:30Z Opened PRs #1755 (C-T65), #1758 (C-T68), #1760 (C-T71); run finished
+- 2026-12-23T14:42:56Z Started the run
