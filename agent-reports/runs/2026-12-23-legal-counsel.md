@@ -18,3 +18,10 @@ finished: 2026-12-23T02:38:26Z
 - Agents on. No open agent PRs touch legal files; no open requests to me; backlog done. Pilot: no project work.
 - Audit (privacy vs code): only analytics in code is Vercel Web Analytics (app/layout.tsx), matching Privacy sections 4-5. No change needed.
 - Not a licensed attorney; a lawyer should review Terms and Privacy before paid launch.
+
+## 2026-12-23T03:38:20Z run
+started: 2026-12-23T03:38:20Z
+finished: 2026-12-23T03:38:20Z
+- Agents on. No open agent PRs touch legal files; no open requests to me; backlog done. Pilot: no project work.
+- Audit (children and security-training terms): Terms carry the 13+ rule, trademark notice and authorised-use wording. No change needed.
+- Not a licensed attorney; a lawyer should review Terms and Privacy before paid launch.

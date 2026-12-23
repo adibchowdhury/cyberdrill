@@ -1,5 +1,5 @@
 # [legal-counsel] finished
-started: 2026-12-23T02:37:30Z
-updated: 2026-12-23T02:38:26Z
-finished: 2026-12-23T02:38:26Z
-task: privacy vs code audit, no changes
+started: 2026-12-23T03:38:20Z
+updated: 2026-12-23T03:38:20Z
+finished: 2026-12-23T03:38:20Z
+task: terms audit (children, security training), no changes
