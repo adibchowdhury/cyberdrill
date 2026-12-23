@@ -44,7 +44,7 @@ At any moment a process is in one state, and `ps` and `top` show it as a letter:
 
 On a healthy server almost everything is `S`, because most programs spend most of their time waiting. A sleeping process is not broken. Only a handful are `R` at any moment.
 
-Two states deserve extra respect. A **zombie** has already finished. It uses no CPU and no memory, only a line in the process table holding its exit status, which the parent has not yet read with a call named `wait`. A few for a short time are normal. Many that stay mean the parent program has a bug. You cannot kill a zombie because it is already dead; you fix or restart its parent. A `D` process is stuck waiting for the kernel to finish something, so it ignores every signal, even the strongest, until the wait ends. A pile of them usually points at a failing disk or an unreachable network share. Lesson 6 covers both in depth.
+Two states deserve extra respect. A **zombie** has already finished. It uses no CPU and no memory, only a line in the process table holding its exit status, which the parent has not yet read with a call named `wait`. A few for a short time are normal. Many that stay mean the parent program has a bug. You cannot kill a zombie because it is already dead; you fix or restart its parent. A `D` process is stuck waiting for the kernel to finish something, so signals, even the strongest, have no visible effect until the wait ends. A pile of them usually points at a failing disk or an unreachable network share. Lesson 6 covers both in depth.
 
 ### Where the kernel shows all this
 
@@ -440,7 +440,7 @@ You can then confirm it with `ps -o pid,ni,cmd -p 2210`, where `NI` is the nice 
 
 ### Disk priority is separate
 
-Nice affects only the CPU. A backup can also saturate the disk, and the web server may wait for its files. `ionice` sets the I/O class of a command. `ionice -c 3 command` puts it in the idle class, so it uses the disk only when nothing else wants it. One caution: I/O priorities are only honoured by some I/O schedulers, so test the effect and do not assume it. Neither nice nor `ionice` limits how much memory a process uses, and neither sets a hard cap on CPU. For firm limits per service, `systemd` and control groups are the tool, which later modules cover.
+Nice affects only the CPU. A backup can also saturate the disk, and the web server may wait for its files. `ionice` sets the I/O class of a command. `ionice -c 3 command` puts it in the idle class, so it uses the disk only when nothing else wants it. One caution: whether I/O priorities have any effect depends on the I/O scheduler in use (the manual page ties them to the CFQ scheduler), so test the effect and do not assume it. Neither nice nor `ionice` limits how much memory a process uses, and neither sets a hard cap on CPU. For firm limits per service, `systemd` and control groups are the tool, which later modules cover.
 
 ### When to use it
 
@@ -494,7 +494,7 @@ The next morning `web01` is slow again, but this time the CPUs are idle. `top` s
 
 ### D: uninterruptible sleep
 
-A process in `D` state is waiting inside the kernel, almost always for input or output to finish: a read from a failing disk, a write to a network share such as NFS, or a response from a device. While it waits it cannot be interrupted, so it ignores signals, including `SIGKILL`. That is why `kill -9` seems to do nothing. The signal is delivered, but the process cannot act on it until the wait ends. The design is deliberate: the kernel must not abandon an operation halfway through, or it could corrupt data.
+A process in `D` state is waiting inside the kernel, almost always for input or output to finish: a read from a failing disk, a write to a network share such as NFS, or a response from a device. While it waits it normally cannot be interrupted, so signals, including `SIGKILL`, have no visible effect. That is why `kill -9` seems to do nothing: the process cannot act on the signal until the wait ends. The design is deliberate: the kernel must not abandon an operation halfway through, or it could corrupt data.
 
 A single process in `D` for a moment is normal. Every disk read puts a process there briefly. The warning signs are the same PIDs staying in `D` for minutes, or many piling up at once. Because Linux counts `D` processes in the load average, a pile of them explains the puzzle on `web01`: a high load with idle CPUs. The cause is below the processes, in storage or the network, and the fix is to restore what they wait for, not to send more signals.
 
@@ -508,7 +508,7 @@ Since a zombie is already dead, no signal can kill it. Work on the parent. Find 
 
 Lesson 1 said the kernel shows each process under `/proc/<pid>/`. The most useful file is `status`, a readable summary. Its main fields are `Name`, `State` (shown as `D (disk sleep)` or `Z (zombie)`), `Pid`, `PPid`, `Uid`, `Threads`, `VmRSS` (memory held in RAM) and counters of context switches.
 
-Other files tell you what a process is doing. `cmdline` holds the full command. `fd/` is a folder of links to every file the process has open, which shows which mount it may be stuck on. `wchan` names the kernel function where a sleeping process waits. `stack` shows the kernel call stack and is readable only by root, and it may not exist on every system. On a `D` process, these often point at NFS or a block device.
+Other files tell you what a process is doing. `cmdline` holds the full command. `fd/` is a folder of links to every file the process has open, which shows which mount it may be stuck on. `wchan` names the kernel function where a sleeping process waits. `stack` shows the kernel call stack. It exists only if the kernel was built with `CONFIG_STACKTRACE`, and reading it needs a ptrace-level permission check, which in practice means root for another user's process. On a `D` process, these often point at NFS or a block device.
 
 ### Reading the STAT column
 
@@ -565,7 +565,7 @@ ps -eo stat | grep -c '^Z'
 
 ### Key ideas
 
-- `D` is uninterruptible sleep: the process waits in the kernel, usually on storage, and ignores all signals until it finishes.
+- `D` is uninterruptible sleep: the process waits in the kernel, usually on storage, and signals have no visible effect until the wait ends.
 - Many `D` processes raise the load average with idle CPUs. Fix the storage or network, not the processes.
 - `Z` is a zombie: finished, but the parent has not collected its exit status. Fix or restart the parent.
 - `/proc/<pid>/status` summarises one process; `wchan`, `fd/` and `stack` show what it waits on.
