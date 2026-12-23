@@ -50,3 +50,14 @@ health: amber. Live site could not be checked (network policy returned 403 for h
 - Modules 5 and 8 not started.
 ## For the owner
 - Open a PR from agent/site-health/teach-N-T2 to main, or allow the run to.
+
+# [site-health] 2026-12-23 did work (lesson rewrite)
+started: 2026-12-23T07:56:15Z
+finished: 2026-12-23T08:10:13Z
+health: amber - main status success and CI "Lint, test and build" in progress at check time; the live site could not be checked (hacklynx.com refused by the network policy, 403). Mail to the owner about this is still open.
+- Opened the pull request for N-T2 (rebased the earlier branch onto main): https://github.com/adibchowdhury/cyberdrill/pull/1536
+- Rewrote and opened N-T5 IPv4 Addressing: https://github.com/adibchowdhury/cyberdrill/pull/1538
+- Rewrote and opened N-T8 Essential Protocols and Ports: https://github.com/adibchowdhury/cyberdrill/pull/1541
+- test:lessons for each module, test:diagrams, lint and build pass. Official documentation sites are also blocked by the network policy, so the "checked against documentation" box is open on all three, with the facts to verify listed in each description.
+## For the owner
+- Allow hacklynx.com and the documentation sites (rfc-editor.org, learn.microsoft.com, cisco.com) in this routine's network policy so the live site and the lesson facts can be checked.
