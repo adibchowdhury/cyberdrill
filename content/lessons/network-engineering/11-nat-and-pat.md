@@ -170,7 +170,7 @@ At any one moment the mapping is still one to one, so a pool of ten addresses su
 
 Remember from Module 8 that a connection is identified by more than an address. A TCP or UDP conversation has a source port and a destination port as well, so the laptop at `192.168.10.25` sending to a web server uses a source port such as 50000 and the destination port 443. **Port Address Translation (PAT)**, also called **NAT overload**, uses those port numbers to let many inside hosts share one public address. The router rewrites the source port as well as the source address.
 
-Walk through it with two laptops. Laptop A (`192.168.10.25`) and laptop B (`192.168.10.26`) both happen to choose source port 50000 for their connections to web servers. The router, whose public address is `203.0.113.2`, translates A's packet to `203.0.113.2:1024` and B's packet to `203.0.113.2:1025`, and writes both lines in its table. When a reply comes back to `203.0.113.2:1025`, the router looks up that port, finds that it belongs to B, rewrites the destination to `192.168.10.26:50000` and delivers it. Without the port number in the table, the router could not tell whose reply it was.
+Walk through it with two laptops. Laptop A (`192.168.10.25`) and laptop B (`192.168.10.26`) both happen to choose source port 50000 for their connections to web servers. The router, whose public address is `203.0.113.2`, tries to keep each source port as it is. A's packet goes out as `203.0.113.2:50000`. Port 50000 on the public address is now taken, so the router gives B's packet the first free port it finds, for example `203.0.113.2:1024`, and writes both lines in its table. When a reply comes back to `203.0.113.2:1024`, the router looks up that port, finds that it belongs to B, rewrites the destination to `192.168.10.26:50000` and delivers it. Without the port number in the table, the router could not tell whose reply it was.
 
 Follow the translation in the diagram: watch how the source address and source port change on the way out, and how the table is used to restore them on the way back.
 
@@ -182,7 +182,7 @@ A single public address has roughly 64,000 usable ports, so one address can carr
 
 The translation table is built when an inside host sends a packet. A packet arriving from the internet that matches no line is dropped, because the router has no idea which inside host it is meant for. So hosts behind PAT cannot be reached from the internet unless you make a rule for them, which is the subject of lesson 4. The protection is a side effect of how the table works, not a security design, and a router that treats unmatched packets differently would lose it.
 
-Entries also expire. A translation is removed after a period without traffic, and the period depends on the protocol. On Cisco IOS the defaults are short for UDP and DNS (minutes or less) and long for established TCP connections (hours), and the values can be changed. A connection that is idle longer than its timeout stops working, because the router has forgotten it. Protocols that keep long-idle connections open usually send small keepalive messages for this reason.
+Entries also expire. A translation is removed after a period without traffic, and the period depends on the protocol. On Cisco IOS the defaults are short for UDP and DNS (minutes or less) and long for established TCP connections (24 hours). A TCP entry whose handshake never finished, or that saw a FIN or RST, is kept only 60 seconds. All of these values can be changed. A connection that is idle longer than its timeout stops working, because the router has forgotten it. Protocols that keep long-idle connections open usually send small keepalive messages for this reason.
 
 ### Configuring PAT and dynamic NAT
 
@@ -206,7 +206,7 @@ Add `overload` to the end of that second command to run PAT with the addresses i
 
 ### In practice
 
-- Users in a new office cannot reach the internet, but the router is working. Run `show ip nat translations` while one of them browses. You should see lines such as `203.0.113.2:1024` paired with `192.168.10.25:50000`. If the table is empty, check the ACL and the inside and outside markers.
+- Users in a new office cannot reach the internet, but the router is working. Run `show ip nat translations` while one of them browses. You should see lines such as `203.0.113.2:50000` paired with `192.168.10.25:50000`. If the table is empty, check the ACL and the inside and outside markers.
 - Only one user can browse at a time. This is the classic symptom of a rule without `overload`: one address, one host.
 - After a change, you can empty the table, but be careful:
 
