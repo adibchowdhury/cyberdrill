@@ -64,3 +64,11 @@ finished: 2026-12-23T16:16:22Z
 - W-T70 Microsoft Entra ID: PR #1844 (https://github.com/adibchowdhury/cyberdrill/pull/1844)
 - W-T73 Hybrid Identity Design and Authentication: PR #1848 (https://github.com/adibchowdhury/cyberdrill/pull/1848)
 - Each PR leaves the "checked against official documentation" box open: concept facts were checked on Microsoft Learn, cmdlet syntax is listed under "Unsure about" in each description.
+
+# [lesson-writer] 2026-12-23 did work
+started: 2026-12-23T19:02:12Z
+finished: 2026-12-23T19:20:14Z
+- Rewrote Windows module 88 (Network Troubleshooting): https://github.com/adibchowdhury/cyberdrill/pull/1932
+- Rewrote Windows module 90 (Group Policy Troubleshooting): https://github.com/adibchowdhury/cyberdrill/pull/1935
+- Every other unfinished module already had an open teach- PR, so moved to fact checks: W-T3 https://github.com/adibchowdhury/cyberdrill/pull/1937 and W-T8 https://github.com/adibchowdhury/cyberdrill/pull/1939 (four pull requests, one more than the three-a-run limit)
+- Documentation box left open on all four (unconfirmed items listed in each description)
