@@ -296,7 +296,7 @@ Linux commands take **options**, which change what they do, written after a dash
 
 PowerShell is Microsoft's shell, and it differs from Linux shells in one fundamental way. Its commands, called **cmdlets**, are named **Verb-Noun**, such as `Get-Service` or `Get-ChildItem`, so they can be guessed, and they pass **objects** and not plain text through the pipeline, which is the `|` that sends the output of one command to the next. An object has named properties, so you can filter and select with `Where-Object` and `Select-Object` without cutting up text.
 
-The same jobs look like this: `Get-Service` lists services, `Get-NetTCPConnection -State Listen` lists listening ports, and `Get-EventLog` reads classic logs. Two helpers teach you the rest: `Get-Command` finds commands by name, and `Get-Help` explains one. PowerShell 7 also runs on Linux and macOS, so the same skills work on any machine.
+The same jobs look like this: `Get-Service` lists services, `Get-NetTCPConnection -State Listen` lists listening ports, and `Get-WinEvent` reads the Windows event logs. Two helpers teach you the rest: `Get-Command` finds commands by name, and `Get-Help` explains one. PowerShell 7 also runs on Linux and macOS, so the same skills work on any machine.
 
 The Azure CLI and AWS CLI work in a Linux shell, in PowerShell and in the browser-based Cloud Shell that both providers offer. Spend time on these basics and every cloud command becomes easier to read.
 
@@ -325,10 +325,10 @@ sudo grep "Failed password" /var/log/auth.log
 ```powershell
 Get-Service -Name W3SVC
 Get-NetTCPConnection -State Listen | Select-Object LocalAddress, LocalPort
-Get-EventLog -LogName System -Newest 20
+Get-WinEvent -LogName System -MaxEvents 20
 ```
 
-The first checks the IIS web service, the second keeps only two properties of each listening connection, and the third shows the 20 most recent system events.
+The first checks the IIS web service, the second keeps only two properties of each listening connection, and the third shows the 20 most recent system events. (Older guides use `Get-EventLog` for this, but Microsoft now marks it as deprecated and points to `Get-WinEvent`.)
 
 ### Common mistakes
 
@@ -402,7 +402,7 @@ When you write or edit a file by hand, check it before you use it. Most editors 
 
 ### Where you meet them
 
-The Azure CLI and AWS CLI print results in JSON by default. Azure Resource Manager (ARM) templates are JSON files, and AWS CloudFormation templates can be JSON or YAML. Bicep, the template language Azure recommends, is a third format that is neither. Pipelines for GitHub Actions and files for Kubernetes are YAML. Knowing both formats means you can read nearly any cloud configuration.
+The Azure CLI and AWS CLI print results in JSON by default. Azure Resource Manager (ARM) templates are JSON files, and AWS CloudFormation templates can be JSON or YAML. Bicep, Azure's own template language, is a third format that is neither. Pipelines for GitHub Actions and files for Kubernetes are YAML. Knowing both formats means you can read nearly any cloud configuration.
 
 Never put a secret, such as a password or an access key, into a template file, because the file is usually saved in a shared repository where many people can read it.
 
