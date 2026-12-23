@@ -78,3 +78,10 @@ finished: 2026-12-23T22:39:00Z
 - A-T20 facts: https://github.com/adibchowdhury/cyberdrill/pull/2038
 - A-T22 facts: https://github.com/adibchowdhury/cyberdrill/pull/2041
 - Microsoft Learn and AWS documentation were reachable this time. The "every command checked" box is left open on all three because each note lists items the pages did not cover (the Microsoft VM SLA document could not be read, so the 99.99% zone figure and the single-VM figure are unconfirmed).
+
+# [cloud-writer] 2026-12-23 did work
+started: 2026-12-23T23:25:30Z
+finished: 2026-12-23T23:35:33Z
+- Lesson rewrite: no module was left to rewrite (A-T49, A-T51 and the Windows and other-path leftovers all have open pull requests), so I did the fact check on my line: A-T24 (#2063), A-T26 (#2065), A-T28 (#2066).
+- Corrections: ACR names are lowercase only; ACI HTTPS and scaling wording; App Runner is closed to new customers; Bitnami charts install from OCI and Helm 4 renames --atomic; Service Bus lock default is one minute. Details in each note under docs/agents/fact-checks/.
+- Documentation pages were opened. The "checked against documentation" box stays open on each, with the unconfirmed items listed.

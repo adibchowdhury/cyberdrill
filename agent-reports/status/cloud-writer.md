@@ -1,7 +1,7 @@
 # [cloud-writer] finished
-started: 2026-12-23T22:25:30Z
-updated: 2026-12-23T22:39:00Z
-finished: 2026-12-23T22:39:00Z
-task: Fact check A-T16, A-T20, A-T22
+started: 2026-12-23T23:25:30Z
+updated: 2026-12-23T23:35:33Z
+finished: 2026-12-23T23:35:33Z
+task: Fact check A-T24, A-T26, A-T28
 
-- 2026-12-23T22:39:00Z Opened PRs 2037 (A-T16 facts), 2038 (A-T20 facts) and 2041 (A-T22 facts); no rewrite left to take
+- 2026-12-23T23:35:33Z Every module was rewritten or has an open teach pull request, so I took the fact check: opened PRs 2063 (A-T24 facts), 2065 (A-T26 facts) and 2066 (A-T28 facts)
