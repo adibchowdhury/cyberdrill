@@ -46,7 +46,7 @@ awk -F: '$3 == 0 {print $1}' /etc/passwd
 ```
 
 The output should be a single word, `root`. A second name is a serious finding and should be treated as a break-in until proven otherwise.
-- Check whether the root password is locked. In the output, `L` or `LK` means locked and `P` means a password is set:
+- Check whether the root password is locked. In the second field of the output, `L` means a locked password, `NP` means no password and `P` means a usable password:
 
 ```bash
 sudo passwd -S root
@@ -84,7 +84,7 @@ Now that you know why working as root is risky, the practical question is how an
 
 `sudo` stands for "superuser do". You type `sudo` in front of a command, and if the policy allows it, that one command runs as root. When you run `sudo systemctl restart nginx`, the system asks for **your own** password, not root's. This is the key design idea: you prove who you are, and a policy file decides what you may do. Root's password is never shared, and root may not even have one.
 
-After a successful check, `sudo` remembers it for a few minutes and does not ask again, which saves typing during a run of commands. The length of that window is the `timestamp_timeout` setting. It is 5 minutes in upstream sudo and on Red Hat family systems and 15 minutes on Debian and Ubuntu. `sudo -V` shows the value on your machine, and `sudo -k` makes sudo forget your authentication at once, which is a good habit before you walk away from an unlocked terminal.
+After a successful check, `sudo` remembers it for a few minutes and does not ask again, which saves typing during a run of commands. The length of that window is the `timestamp_timeout` setting. The sudoers manual gives the default as 5 minutes, and a distribution can build sudo with a different value, so check the policy on your own machine (look for `timestamp_timeout` in the sudoers files, and treat a missing line as the default). `sudo -k` makes sudo forget your authentication at once, which is a good habit before you walk away from an unlocked terminal.
 
 By default `sudo` runs the command as root, but `-u` names someone else. `sudo -u www-data whoami` runs the command as the `www-data` account and prints `www-data`, which is useful for testing whether a service account can read a file. When a command is refused, the first thing to check is what you are allowed to run:
 
@@ -185,7 +185,7 @@ The **who** is a user name, or a group when it starts with a percent sign: `%whe
 
 ### Tags, aliases and the last-match rule
 
-A tag in front of the commands changes how the rule behaves. `NOPASSWD:` means no password is asked. `NOEXEC:` stops the allowed program from starting other programs. A rule using a tag looks like `bob ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx`.
+A tag in front of the commands changes how the rule behaves. `NOPASSWD:` means no password is asked. `NOEXEC:` stops an allowed dynamically linked program from starting other programs, on systems where sudo supports it, so do not treat it as a complete defence. A rule using a tag looks like `bob ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx`.
 
 Long rules become unreadable, so sudoers has **aliases**, names for lists. `User_Alias`, `Host_Alias`, `Runas_Alias` and `Cmnd_Alias` name lists of users, hosts, target users and commands. A rule written with a `Cmnd_Alias` is far easier to review than one with six commands on a line.
 
@@ -206,7 +206,7 @@ When a person who has no rule at all runs `sudo`, they are asked for a password,
 
 ### Why visudo exists
 
-If `/etc/sudoers` contains a syntax error, `sudo` stops working for everyone, and if root has no password, nobody may be able to repair it without rebooting into recovery mode. The tool `visudo` prevents this. It opens the file in an editor, locks it so two administrators cannot edit at once, checks the syntax when you save and refuses to install a broken file. The editor it uses follows the `EDITOR` variable, and on Debian-family systems it may offer a choice.
+If `/etc/sudoers` contains a syntax error, `sudo` stops working for everyone, and if root has no password, nobody may be able to repair it without rebooting into recovery mode. The tool `visudo` prevents this. It opens the file in an editor, locks it so two administrators cannot edit at once, checks the syntax when you save and refuses to install a broken file. The editor it uses comes from the `SUDO_EDITOR`, `VISUAL` or `EDITOR` variable, checked in that order.
 
 You will see the main file begin with comments and `Defaults` lines, then a rule for the administrative group, such as `%sudo ALL=(ALL:ALL) ALL`, and an include line near the end that pulls in the `sudoers.d` directory.
 
@@ -449,7 +449,7 @@ The naming rules from Lesson 3 matter more at scale. sudo ignores any file whose
 
 ### Hardening with Defaults
 
-`Defaults` lines change how sudo behaves for everyone. A few are worth knowing. `Defaults use_pty` runs commands in their own pseudo-terminal, which makes some terminal-hijacking tricks harder. Newer sudo versions turn it on by default, so check with `sudo -V`. `Defaults logfile=/var/log/sudo.log` keeps a dedicated log. `Defaults timestamp_timeout=5` sets how many minutes sudo remembers a password, and `Defaults passwd_tries=3` limits tries. Keep `env_reset` and `secure_path`, two defaults that stop a user's own environment variables and `PATH` from changing what a command does. Put your hardening lines in their own early file, for example `/etc/sudoers.d/00-defaults`.
+`Defaults` lines change how sudo behaves for everyone. A few are worth knowing. `Defaults use_pty` runs commands in their own pseudo-terminal, which makes some terminal-hijacking tricks harder. It is on by default from sudo 1.9.14, so check your version with `sudo -V`. `Defaults logfile=/var/log/sudo.log` keeps a dedicated log. `Defaults timestamp_timeout=5` sets how many minutes sudo remembers a password, and `Defaults passwd_tries=3` limits tries. Keep `env_reset` and `secure_path`, two defaults that stop a user's own environment variables and `PATH` from changing what a command does. Put your hardening lines in their own early file, for example `/etc/sudoers.d/00-defaults`.
 
 Prefer `sudoedit` to granting an editor. A rule such as `%support ALL=(root) sudoedit /etc/nginx/nginx.conf` lets a user edit exactly that file in their own editor, with the result written back as root. The editor never runs with root rights, which avoids the shell-escape problem from Lesson 4.
 
