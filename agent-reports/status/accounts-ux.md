@@ -1,8 +1,6 @@
-# [accounts-ux] finished
-started: 
-updated: 2026-12-23T20:39:36Z
-finished: 2026-12-23T20:39:36Z
-task: Lesson rewrite: fact check W-T20
+# [accounts-ux] working
+started: 2026-12-23T21:36:20Z
+updated: 2026-12-23T21:36:20Z
+task: Lesson rewrite: fact check W-T23
 
-- Switch on; rewrite done bar open teach PRs (W-T2, A-T49, A-T51); taking fact check W-T20
-- 2026-12-23T20:39:36Z W-T20 facts PR #1982 opened ready for review; documentation box left open (pages not opened listed under Unsure about). My first-list modules are now all checked or in review.
+- 2026-12-23T21:36:20Z Switch on; rewrite done bar open teach PRs; my first list is checked or in review; taking fact check W-T23
