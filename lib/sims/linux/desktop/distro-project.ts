@@ -5,11 +5,9 @@
  */
 import type { MachineState } from "../types";
 import type { LabState, VmId } from "./lab";
-import { VM_LABELS } from "./lab";
 import { rpmInstalled } from "./rocky";
-import { reportHtml } from "./report-html";
 
-export type LabTask = { id: string; title: string; lesson: number; check: (lab: LabState) => boolean; hint: string; note?: (lab: LabState) => string | null };
+export type LabTask = { id: string; title: string; lesson: number; apps: ("terminal" | "browser" | "editor")[]; where: string; check: (lab: LabState) => boolean; hint: string; note?: (lab: LabState) => string | null };
 
 export type DesktopProject = {
   path: "linux-administration";
@@ -17,9 +15,6 @@ export type DesktopProject = {
   slug: string;
   ticket: { id: string; title: string; priority: string; from: string; request: string; requirements: string[] };
   tasks: LabTask[];
-  report: (lab: LabState) => string;
-  /** A formatted one-page report (HTML) built from the same state. */
-  reportHtml: (lab: LabState) => string;
 };
 
 const READERS = new Set(["cat", "less", "more", "head", "tail", "grep", "awk", "sed"]);
@@ -62,6 +57,8 @@ export const distroProject: DesktopProject = {
   tasks: [
     {
       id: "inspect",
+      apps: ["terminal"],
+      where: "The terminal is already open on ubuntu-lab. Click in it, type a command at the $ prompt and press Enter. You need two commands from lesson 1: uname with the option that prints the kernel release, and the systemd tool that detects whether this machine is virtual.",
       title: "On ubuntu-lab, check the kernel version and whether it is a virtual machine",
       lesson: 1,
       hint: "Open the Terminal on ubuntu-lab. One command prints the kernel release, and another reports the virtualization type.",
@@ -69,6 +66,8 @@ export const distroProject: DesktopProject = {
     },
     {
       id: "family",
+      apps: ["terminal"],
+      where: "Print the file /etc/os-release with a command that shows a file's contents (cat, for example). Do it on ubuntu-lab, then click the rocky-lab tab at the top of the terminal and do it there. Read the ID and ID_LIKE lines.",
       title: "On both machines, read /etc/os-release to find each one's distribution and family",
       lesson: 3,
       hint: "Each machine has its own tab in the terminal. Look at the ID and ID_LIKE lines in /etc/os-release on both.",
@@ -76,6 +75,8 @@ export const distroProject: DesktopProject = {
     },
     {
       id: "ubuntu-web",
+      apps: ["terminal"],
+      where: "On the ubuntu-lab tab, use apt with sudo (installing needs root): first refresh the package lists, then install the Apache web server package.",
       title: "Install the web server on ubuntu-lab with apt",
       lesson: 3,
       hint: "On Debian-family systems the package manager is apt, and it needs root. Refresh the package lists first, then install the Apache package.",
@@ -91,6 +92,8 @@ export const distroProject: DesktopProject = {
     },
     {
       id: "rocky-web",
+      apps: ["terminal"],
+      where: "Click the rocky-lab tab and install Apache there with dnf, also with sudo. The Red Hat family names the Apache package differently from Debian.",
       title: "Install the web server on rocky-lab with dnf",
       lesson: 3,
       hint: "Switch to the rocky-lab tab. This family uses dnf, and the Apache package has a different name there.",
@@ -105,6 +108,8 @@ export const distroProject: DesktopProject = {
     },
     {
       id: "support",
+      apps: ["browser"],
+      where: "In the Web Browser, open each vendor's life cycle page from the bookmarks bar: Ubuntu, Rocky Linux and Fedora Server. Note when each release's free support ends.",
       title: "Open the Ubuntu, Rocky Linux and Fedora life cycle pages in the browser and read their support dates",
       lesson: 5,
       hint: "The browser has a bookmark for each vendor's life cycle page. A release's support end date matters more than its version number.",
@@ -112,6 +117,8 @@ export const distroProject: DesktopProject = {
     },
     {
       id: "recommend",
+      apps: ["browser", "editor"],
+      where: "recommendation.txt is open in the Text Editor. Write one line that starts with \"I recommend\": the release that is still supported in December 2031 for free, its package manager and its support end date. Then press Save (or Ctrl+S). The Web Browser beside it still has the dates; the buttons under the desktop switch between the two.",
       title: "Save a recommendation in recommendation.txt: the release that is supported for five years, with its package manager and end date",
       lesson: 5,
       hint: "Which of the three is still supported in December 2031 without a paid subscription? Write one line that starts with \"I recommend\", with the package manager and the date, and save the file.",
@@ -129,29 +136,4 @@ export const distroProject: DesktopProject = {
       },
     },
   ],
-  reportHtml: (lab) => reportHtml(lab, { id: "REQ-3001", title: "Pick a Distribution for a Small Office Server", from: "Priya Nair, Operations Lead" }, ubuntuHasWebServer(lab.machines.ubuntu)),
-  report: (lab) => {
-    const lines: string[] = [];
-    const add = (text = "") => lines.push(text);
-    add("HACKLYNX SIMULATION REPORT");
-    add("REQ-3001 Pick a Distribution for a Small Office Server");
-    add("Requested by Priya Nair, Operations Lead");
-    add("");
-    add("What was done on each machine (from the simulation)");
-    for (const vm of ["ubuntu", "rocky"] as VmId[]) {
-      add(`  ${VM_LABELS[vm]}:`);
-      const commands = typed(lab.machines[vm]).filter((entry) => entry.code === 0).map((entry) => `    $ ${entry.line}`);
-      add(commands.length ? commands.join("\n") : "    (no commands run)");
-    }
-    add("");
-    add("Before and after");
-    add("  ubuntu-lab web server (apache2): not installed -> " + (ubuntuHasWebServer(lab.machines.ubuntu) ? "installed with apt" : "not installed"));
-    add("  rocky-lab web server (httpd):    not installed -> " + (rpmInstalled(lab.machines.rocky, "httpd") ? "installed with dnf" : "not installed"));
-    add("");
-    add("Vendor pages read: " + (lab.visited.length ? lab.visited.join(", ") : "none"));
-    add("");
-    add("Recommendation (recommendation.txt)");
-    add(recommendation(lab).trim() || "  (empty)");
-    return lines.join("\n") + "\n";
-  },
 };
