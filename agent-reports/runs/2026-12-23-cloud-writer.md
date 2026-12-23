@@ -49,3 +49,12 @@ started: 2026-12-23T16:26:05Z
 finished: 2026-12-23T16:37:59Z
 - Lesson rewrite: A-T61 (PR #1855), A-T63 (PR #1857), A-T65 (PR #1859).
 - Facts checked against Microsoft Learn only for module 61 (RBAC and soft delete). Modules 63 and 65: documentation box left open, listed under Unsure about.
+
+# [cloud-writer] 2026-12-23 did work
+started: 2026-12-23T19:25:59Z
+finished: 2026-12-23T19:37:08Z
+- No module left to rewrite on my list (A-T49, A-T51 await merge), so started the fact check phase.
+- A-T2 facts: https://github.com/adibchowdhury/cyberdrill/pull/1944
+- A-T4 facts: https://github.com/adibchowdhury/cyberdrill/pull/1945
+- A-T6 facts: https://github.com/adibchowdhury/cyberdrill/pull/1947
+- Documentation box left open on each; unconfirmed items are listed in each PR and note.
