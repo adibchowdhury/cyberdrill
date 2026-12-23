@@ -31,7 +31,7 @@ Second, the classic tools have short file names ending in `.cpl`, for Control Pa
 | `timedate.cpl` | Date and Time |
 | `intl.cpl` | Region settings |
 
-Third, the modern Settings pages have their own addresses that start with `ms-settings:`. Typing `ms-settings:windowsupdate` into the Run box opens Windows Update, and `ms-settings:network` opens the network page. These addresses are useful in scripts and documentation because they land on the right page every time.
+Third, the modern Settings pages have their own addresses that start with `ms-settings:`. Typing `ms-settings:windowsupdate` into the Run box opens Windows Update, and `ms-settings:network-status` opens the network status page. These addresses are useful in scripts and documentation because they land on the right page every time.
 
 ### A worked example: changing an IP setting
 
@@ -300,7 +300,7 @@ Replace `'Machine'` with `'User'` for your own PATH. The first line reads only t
 
 ### Common mistakes
 
-- Using `setx PATH "%PATH%;C:\Tools"`. Because `%PATH%` expands to the system and user values together, this writes both into the user PATH and duplicates entries. Some versions of `setx` also cut values longer than 1,024 characters.
+- Using `setx PATH "%PATH%;C:\Tools"`. Because `%PATH%` expands to the system and user values together, this writes both into the user PATH and duplicates entries. `setx` also cuts any value longer than 1,024 characters, so a long PATH can be silently truncated.
 - Expecting an already-open window to see a change made elsewhere.
 - Adding a folder that standard users can write to, which lets them place a program that runs in place of a real one.
 - Mistyping the semicolon separators, which silently breaks the entries after the mistake.
@@ -361,10 +361,10 @@ Under Startup and Recovery, choose Settings. The top section chooses the default
 | Option | What it saves |
 | --- | --- |
 | None | Nothing |
-| Small memory dump (256 KB) | The stop code, a list of loaded drivers and a little more; stored in `C:\Windows\Minidump` |
+| Small memory dump (256 KB) | The stop code and its parameters, the list of loaded drivers and the context of the processor, process and thread that stopped; a new file for each crash in `C:\Windows\Minidump`. The size in the dialog's label is only a guide: Microsoft's documentation describes this type as the smallest set of useful information, quoting 64 KB |
 | Kernel memory dump | Only kernel memory, which is usually enough for diagnosis |
-| Complete memory dump | All physical memory, which needs a very large page file |
-| Automatic memory dump | The default; saves a kernel dump and lets Windows size the page file |
+| Complete memory dump | All physical memory, which needs a page file on a local volume of at least the size of the physical memory plus 257 MB |
+| Automatic memory dump | The default (Windows 8 and later); saves a kernel memory dump and lets Windows size the page file, written to `C:\Windows\Memory.dmp` |
 
 A small dump is quick to write and easy to send to a vendor, which is why a standard may ask for it. A kernel dump holds more detail for a specialist to analyze. Choose by how much evidence you need and how much disk you can spare.
 
