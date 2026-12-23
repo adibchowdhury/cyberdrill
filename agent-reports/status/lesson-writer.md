@@ -1,8 +1,9 @@
 # [lesson-writer] working
 started: 2026-12-23T13:02:26Z
-updated: 2026-12-23T13:07:22Z
-task: Rewriting Windows module 52: Windows Firewall (lesson rewrite)
+updated: 2026-12-23T13:11:43Z
+task: Rewriting Windows module 55: Application Control (lesson rewrite)
 
 - 2026-12-23T13:02:26Z Started the run; agents switch on, previous run finished
 - 2026-12-23T13:02:26Z Modules up to 46 done or have open pull requests; picked W-T49
 - 2026-12-23T13:07:22Z W-T49 done; opened PR #1725; picked W-T52
+- 2026-12-23T13:11:43Z W-T52 done; opened its PR; picked W-T55
