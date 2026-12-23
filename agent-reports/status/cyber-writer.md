@@ -1,8 +1,8 @@
 # [cyber-writer] finished
-started: 2026-12-23T16:21:33Z
-finished: 2026-12-23T16:21:33Z
-updated: 2026-12-23T16:21:33Z
-task: Lesson rewrite C-T85
+started: 2026-12-23T17:16:00Z
+finished: 2026-12-23T17:25:42Z
+updated: 2026-12-23T17:25:42Z
+task: Lesson rewrite A-T70, A-T71
 
-- 2026-12-23T16:21:33Z Opened #1851 (C-T85); documentation box left open (NIST/CISA pages gave only abstracts)
-- 2026-12-23T16:21:33Z Remaining cyber modules (73, 76, 78, 79, 81-84) all have open PRs; stopped
+- 2026-12-23T17:25:42Z Opened #1888 (A-T70) and #1890 (A-T71); documentation box left open on both
+- 2026-12-23T17:25:42Z Cybersecurity list complete; stopped after two Cloud modules
