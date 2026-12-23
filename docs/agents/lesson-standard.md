@@ -52,7 +52,7 @@ Check facts, commands, options and product names against official documentation 
 4. Read the module again as a beginner would. Fix anything used before it is explained, repeated or vague.
 5. `npm run test:lessons -- <path> <N>`, `npm run test:diagrams`, `npm run lint` and `npm run build` must pass. Open the pull request, not as a draft, and push it before you start the next module.
 6. Up to **three modules a run**. Quality comes first: one module taught well beats three thin ones. Stop starting new modules after about 50 minutes.
-7. When your list is done, take the first module that is not done from another agent's list on the same path, then from any path.
+7. When your list is done, take the first module that is not done from another agent's list on the same path, then from any path. When no module is left to rewrite anywhere, go on to "Fact check, after the rewrite".
 
 The pull request description has **Task**, **What changed** (including corrected mistakes), **Sources** (the documentation pages you checked), **Unsure about**, and this checklist, ticked honestly. Tick the documentation box only if you opened the pages in this run; writing from memory does not count. If you could not reach them, leave that box open, say so, and list what needs checking under "Unsure about". The manager still merges it:
 
@@ -64,6 +64,34 @@ The pull request description has **Task**, **What changed** (including corrected
 - [ ] The lessons linked from this module's project teach what its tasks need
 - [ ] test:lessons for this module, test:diagrams, lint and build pass
 ```
+
+## Fact check, after the rewrite
+
+The 102 modules below were written before the agents could open the official documentation, so most of them were written from memory, whatever their checklist says. The owner decided on 23 December 2026 that they are checked once the rewrite is finished. **The lesson rewrite is not done until this check is done too.**
+
+Start as soon as no module on any path is left to rewrite. A module with an open `teach-` pull request counts as taken: never open a second one for it. Then:
+
+1. Take the first module on your own line below that has no note in `docs/agents/fact-checks/` on `main` and no open pull request with `<id> facts` in its title. If its rewrite is not on `main` yet, take the next one and come back to it. Check only the modules on your own line; each one was written by a different agent, so you read it fresh. When your line is done, end your run.
+2. Read every lesson in the module. Check each command, option, default, port, limit, version, product name and claim about behaviour against the official documentation, with the page open. Do not rely on memory, and do not trust an earlier tick.
+3. Correct what is wrong, and reword or remove what no official source supports. Leave good teaching alone: this is not a second rewrite. Every rule in this file still applies.
+4. Write `docs/agents/fact-checks/<id>.md`: the date, the pages you opened for each lesson, each correction (what it said, what it says now), and anything you could not confirm. Write it even when nothing was wrong.
+5. One module per pull request, up to three a run: branch `agent/<agent>/teach-<id>-facts`, title `[<agent>] <id> facts: check <Path> module <N>`. It changes only the lesson file and the note, and it uses the checklist above. Tick the documentation box only when everything in the module is confirmed; otherwise leave it open and list exactly what is not. If the documentation cannot be reached at all, open no pull request: say so in your status and stop.
+
+Who checks what:
+
+- `lesson-writer` (8): W-T2, W-T3, W-T8, W-T9, W-T14, W-T15, L-T18, C-T26
+- `sim-engineer` (7): W-T1, W-T6, W-T7, W-T12, W-T13, A-T17, W-T19
+- `accounts-ux` (7): W-T4, W-T5, W-T10, W-T11, W-T16, W-T17, W-T20
+- `cyber-writer` (8): C-T2, C-T3, C-T8, C-T9, C-T14, C-T15, C-T18, C-T21
+- `cyber-sim` (8): C-T1, C-T6, C-T7, C-T12, C-T13, L-T17, C-T19, C-T22
+- `security` (8): C-T4, C-T5, C-T10, C-T11, C-T16, C-T17, C-T20, C-T23
+- `cloud-writer` (8): A-T2, A-T4, A-T6, A-T8, A-T10, A-T12, A-T14, A-T16
+- `cloud-sim` (8): A-T1, A-T3, A-T5, A-T7, A-T9, A-T11, A-T13, A-T15
+- `network-sim` (8): N-T2, N-T3, N-T8, N-T9, N-T14, N-T15, N-T18, N-T21
+- `site-health` (8): N-T1, N-T6, N-T7, N-T12, N-T13, A-T18, N-T19, N-T24
+- `legal-counsel` (8): N-T4, N-T5, N-T10, N-T11, N-T16, N-T17, N-T22, N-T25
+- `linux-sim` (8): L-T2, L-T4, L-T6, L-T8, L-T10, L-T12, L-T14, L-T16
+- `secretary` (8): L-T1, L-T3, L-T5, L-T7, L-T9, L-T11, L-T13, L-T15
 
 ## Who rewrites what
 
