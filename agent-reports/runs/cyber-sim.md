@@ -30,3 +30,9 @@ started: 2026-12-22T05:13:40Z
 finished: 2026-12-22T05:33:24Z
 - C-P1 pilot (Cybersecurity module 1): built the shared isometric scene kit (`components/scenes/`, `lib/scenes/`) and rebuilt the project as an office scene (tag assets, log weaknesses and a threat, drag layered safeguards, report from state). PR #1437, ready for review. Screenshots under `agent-reports/screens/C-P1/`. Lint, test:sims, test:sim, test:diagrams and build pass.
 - Not covered yet: likelihood/impact risk ranking (lesson 3). Screen reader not tested with real software.
+
+# [cyber-sim] 2026-12-23 did work
+started: 2026-12-23T11:42:45Z
+finished: 2026-12-23T11:56:29Z
+- Lesson rewrite: C-T47 Vulnerability Management Lifecycle (PR #1679), C-T50 Web Application Security for Defenders (PR #1683), C-T53 Penetration Testing from the Defender's Side (PR #1685). test:lessons for each module, test:diagrams, lint and build pass.
+- Corrected lesson 2 of C-T50 to the current OWASP Top 10:2025 (checked on owasp.org). Documentation box left open on all three: commands and some standards were not all opened this run; the PR descriptions list what needs checking.
