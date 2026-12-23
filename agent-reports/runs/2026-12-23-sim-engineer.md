@@ -60,3 +60,12 @@ finished: 2026-12-23T19:24:54Z
 - PR 1978: W-T12 facts. No lesson change; note only.
 - All three leave the documentation box open: each note lists what no official page confirmed.
 - Not done: W-T13, A-T17, W-T19 (about 11 minutes of the run used, stopped at three modules).
+
+# [sim-engineer] 2026-12-23 did work
+started: 2026-12-23T21:21:29Z
+finished: 2026-12-23T21:27:52Z
+- No module left to rewrite (three open rewrite pull requests cover the rest), so I moved to the fact check.
+- W-T13 facts: PR 2006. Corrected takeown ownership behaviour and the /d y effect; icacls inheritance switch name left as is (Microsoft page says /inheritancelevel, the tool uses /inheritance), listed as unconfirmed.
+- A-T17 facts: PR 2008. Corrected five claims (error code 50076, password spray, risk policy needs MFA not SSPR, access review licence, session revocation limits).
+- Documentation box left open in both, with what could not be confirmed listed.
+- W-T19 not taken: its rewrite pull request is still open.
