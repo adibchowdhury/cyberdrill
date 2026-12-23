@@ -76,3 +76,22 @@ test("a lesson shows its animated diagram, not the placeholder", async ({ page }
   await expect(page.locator("article figure svg").first()).toBeVisible();
   await expect(page.getByText("{{visual:", { exact: false })).toHaveCount(0);
 });
+
+// Next keeps the page you left mounted but hidden, so an open modal dialog there would block every click here.
+test("a path opened from its rack can be clicked without a reload", async ({ page }) => {
+  await page.goto("/path");
+  await page.getByRole("button", { name: /Windows Administration/ }).first().click();
+  await page.getByRole("dialog").locator(`a[href="${PATH_URL}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`${PATH_URL}$`));
+  await page.locator(`#main a[href="${MODULE_URL}"]`).filter({ visible: true }).first().click({ timeout: 10_000 });
+  await expect(page).toHaveURL(new RegExp(`${MODULE_URL}$`));
+
+  // Going back to the server room shows the racks, ready to select again.
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`${PATH_URL}$`));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/path$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: /Linux Administration/ }).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
