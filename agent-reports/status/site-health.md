@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-23T05:55:58Z
-updated: 2026-12-23T05:56:17Z
-finished: 2026-12-23T05:56:17Z
-task: Site health check finished
+# [site-health] working
+started: 2026-12-23T06:56:08Z
+updated: 2026-12-23T06:56:08Z
+task: Checking main CI, live site and site routes
 
-- 2026-12-23T05:56:17Z Finished: amber, live site blocked (403)
+- 2026-12-23T06:56:08Z Started the run
