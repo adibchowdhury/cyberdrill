@@ -150,7 +150,7 @@ function Ticket({ definition, state, dispatch }: { definition: ByodProject; stat
               <span className="sr-only">{results[index] ? "Done: " : "Not done: "}</span>
               {task.title}
               <a className="block text-xs text-accent underline-offset-2 hover:underline" href={lessonHref(definition.path, definition.slug, task.lessonSlug)} target="_blank" rel="noreferrer">
-                Lesson {task.lesson}
+                Review lesson {task.lesson}
               </a>
             </span>
           </li>

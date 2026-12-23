@@ -73,7 +73,7 @@ export function CloudTicket({ project, state, path }: { project: CloudProject; s
                     {current && done === 0 && state.history.length === 0 ? <span className="mb-0.5 block text-xs font-semibold text-[#005a9e]">Start here: use the terminal at the bottom of the screen.</span> : null}
                     {task.title}{" "}
                     <Link className="text-xs text-[#005a9e] underline" href={lessonHref(path, project.slug, task.lessonSlug)}>
-                      Review lesson
+                      Review lesson {task.lessonSlug.replace("lesson-", "")}
                     </Link>
                     {notes[index] ? <span role="note" className="mt-1 block rounded bg-[#fff4ce] px-2 py-1 text-xs text-[#5c3b00]">{notes[index]}</span> : null}
                   </span>

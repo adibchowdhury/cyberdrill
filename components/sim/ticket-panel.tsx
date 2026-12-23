@@ -84,7 +84,7 @@ export function TicketPanel({ project, backHref }: { project: SimProject; backHr
                       <span className="sr-only">{complete ? "Complete. " : "Not complete. "}</span>
                       {task.title}
                       <a className="mt-0.5 block text-xs text-[#0067c0] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#0067c0]" href={lessonHref(project.path, project.slug, task.lessonSlug)} target="_blank" rel="noreferrer">
-                        Review lesson
+                        Review lesson {task.lessonSlug.replace("lesson-", "")}
                       </a>
                     </span>
                   </li>
