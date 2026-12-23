@@ -25,3 +25,12 @@ finished: 2026-12-22T10:30:00Z
 started: 2026-12-22T11:21:00Z
 finished: 2026-12-22T11:21:00Z
 - Pilot exclusion applies (Windows does no project work). No open request to me, no review feedback on my pull requests, no unchecked Windows simulator backlog items. Old rebuild pull requests left alone.
+
+# [sim-engineer] 2026-12-23 did work
+started: 2026-12-23T22:21:00Z
+finished: 2026-12-23T22:30:25Z
+- No module left to rewrite (W-T2, A-T49, A-T51, A-T64, A-T67, A-T76 have open pull requests), so fact checks on my own lines.
+- W-T19 facts (PR #2030): 4 corrections (WinRM firewall scope, Enable-PSRemoting on Public networks, RSAT Feature on Demand and editions, WAC gateway roles). Documentation box open: two-session RDP limit and some firewall names not found in Learn.
+- W-T18 facts (PR #2033): 1 correction (print driver install rules). Documentation box open: net use, Print-Server and printer defaults.
+- W-T24 facts (PR #2036): 1 correction (workgroup clusters are Hyper-V). Documentation box open: lifecycle end-time reading, hotpatch VBS requirement.
+- Lesson tests, diagrams, lint and build pass for each. Stopped after three modules.
