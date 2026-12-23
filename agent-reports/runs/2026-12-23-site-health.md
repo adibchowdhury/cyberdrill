@@ -61,3 +61,10 @@ health: amber - main status success and CI "Lint, test and build" in progress at
 - test:lessons for each module, test:diagrams, lint and build pass. Official documentation sites are also blocked by the network policy, so the "checked against documentation" box is open on all three, with the facts to verify listed in each description.
 ## For the owner
 - Allow hacklynx.com and the documentation sites (rfc-editor.org, learn.microsoft.com, cisco.com) in this routine's network policy so the live site and the lesson facts can be checked.
+
+# [site-health] 2026-12-23 did work
+health: amber. main CI is green; the live site could not be checked because this session's network policy refuses hacklynx.com (403 from the proxy).
+started: 2026-12-23T08:56:27Z
+finished: 2026-12-23T09:08:20Z
+- Lesson rewrite, Network Engineering: module 11 NAT and PAT (PR #1574), module 14 Network Device Fundamentals (PR #1575), module 17 Trunking (PR #1577). test:lessons, test:diagrams, lint and build pass for each.
+- The Cisco and RFC documentation sites were also blocked, so the "checked against official documentation" box is open on all three; each PR lists what needs checking.
