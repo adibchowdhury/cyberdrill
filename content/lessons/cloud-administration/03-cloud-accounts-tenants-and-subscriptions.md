@@ -185,7 +185,7 @@ There is an important exception: SCPs do not affect the management account. Beca
 
 ### Helpers for building a multi-account setup
 
-Two services build on Organizations. **AWS Control Tower** sets up a recommended multi-account environment for you, with a baseline of accounts and a set of **guardrails**, which are predefined rules built from SCPs and detection checks. **IAM Identity Center** gives staff one place to sign in and then choose among the accounts and roles they have been given, so nobody needs a separate password for every account. You do not need either one to understand Organizations, but you will meet both in real environments.
+Two services build on Organizations. **AWS Control Tower** sets up a recommended multi-account environment for you, with a baseline of accounts and a set of **controls**, which are predefined governance rules that are either preventive, built on SCPs, or detective, built on checks that report a problem. Earlier AWS material calls them guardrails. **IAM Identity Center** gives staff one place to sign in and then choose among the accounts and roles they have been given, so nobody needs a separate password for every account. You do not need either one to understand Organizations, but you will meet both in real environments.
 
 ### In practice
 
@@ -227,7 +227,7 @@ The command returns a request ID at once and the account is created in the backg
 - **Management account**: the account that owns the organization and pays the bill.
 - **Member account**: any other account in the organization.
 - **Organizational unit (OU)**: a group of accounts in the hierarchy.
-- **Service control policy (SCP)**: a guardrail that limits permissions in member accounts.
+- **Service control policy (SCP)**: a policy that sets the maximum permissions in member accounts.
 - **Consolidated billing**: one bill for all accounts, paid by the management account.
 - **IAM Identity Center**: the AWS service for one sign-in to many accounts.
 
@@ -313,7 +313,7 @@ The first account of a cloud environment holds the most power, and attackers kno
 
 ### What makes the first identity dangerous
 
-When you create an AWS account you sign in with the email address and password you registered. This identity is the **root user**, and it can do everything in the account. Unlike ordinary IAM users, normal permission policies cannot restrict it. A stolen root password therefore gives an attacker the entire account, and a few tasks, such as closing the account, can only be done by the root user. That combination is why AWS advice is to use the root user as little as possible.
+When you create an AWS account you sign in with the email address and password you registered. This identity is the **root user**, and it can do everything in the account. Unlike ordinary IAM users, IAM permission policies cannot restrict it. (In an organization, an SCP can restrict the root user of a member account.) A stolen root password therefore gives an attacker the entire account, and a few tasks, such as closing the account, can only be done by the root user. That combination is why AWS advice is to use the root user as little as possible.
 
 Azure has the same problem in a different shape. The person who creates a new tenant becomes a **Global Administrator** in Microsoft Entra ID, the highest-privilege role in the directory. It can manage every user, every setting and, once elevated, every subscription. The number of people holding it should be small, for the simple reason that each of them is a target.
 
@@ -387,7 +387,7 @@ Every Azure subscription and AWS account has limits on how much of each service 
 
 A **quota**, also called a service limit, is a cap on how many of a resource a subscription or account may create. Typical examples are virtual CPU cores, public IP addresses and storage accounts. They exist for two reasons. They protect you, because a script that goes wrong or an attacker who steals a credential cannot create ten thousand servers before anyone notices. They also protect the provider, whose data centres have finite capacity and cannot give every new customer unlimited machines at once.
 
-A new subscription or account usually starts with low defaults, and quotas grow as your usage and payment history do. That explains a common surprise: a company that just opened a fresh subscription tries to deploy a large cluster and fails, although the same template worked in an older subscription.
+A new subscription or account starts with default quota values, and the provider may adjust them over time based on how you use the service. That explains a common surprise: a company that just opened a fresh subscription tries to deploy a large cluster and fails, although the same template worked in an older subscription.
 
 ### Limits belong to a region
 
