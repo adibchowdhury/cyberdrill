@@ -110,22 +110,22 @@ Walk through an example. You open a spreadsheet saved on a drive in the machine.
 
 ### Why drivers cause blue screens
 
-A driver runs in kernel mode, in the same shared address space as the rest of the kernel. That gives it the speed it needs to talk to hardware, but also means no wall protects Windows from its mistakes. If a driver writes to memory it does not own, or waits forever for a device that stopped responding, Windows cannot continue safely and issues a stop error.
+Most drivers run in kernel mode, in the same shared address space as the rest of the kernel. (Some drivers are written to run in user mode, and those cannot take the system down.) Running in kernel mode gives a driver the speed it needs to talk to hardware, but also means no wall protects Windows from its mistakes. If a driver writes to memory it does not own, or waits forever for a device that stopped responding, Windows cannot continue safely and issues a stop error.
 
-Drivers are also the part of the kernel written by the widest range of authors: every maker of a graphics card, printer, antivirus product or virtual network adapter. Microsoft reduces the risk in several ways. Drivers must be digitally **signed**, which proves who published the file and that nobody has altered it, and Windows can refuse to load a driver that is unsigned. Microsoft also tests and distributes many drivers through Windows Update.
+Drivers are also the part of the kernel written by the widest range of authors: every maker of a graphics card, printer, antivirus product or virtual network adapter. Microsoft reduces the risk in several ways. Drivers are digitally **signed**, which proves who published the file and that nobody has altered it, and 64-bit Windows will not load a kernel-mode driver that is not signed. Microsoft also tests and distributes many drivers through Windows Update.
 
 When a blue screen names a file, the file is often the driver that was running when things went wrong. A name like `nvlddmkm.sys` or `tcpip.sys` tells you where to look. Be careful, though: the named file is where the crash was noticed, which is usually, but not always, where the fault is.
 
 ### In practice
 
-- You want to know what drivers a server has loaded. Run `driverquery` in Command Prompt for a table of driver names, types and link dates. In PowerShell, use this to see names, state and file path:
+- You want to know what drivers a server has loaded. Run `driverquery` in Command Prompt for a table of the installed drivers and their properties. In PowerShell, use this to see names, state and file path:
 
 ```powershell
 Get-CimInstance Win32_SystemDriver | Select-Object Name, State, PathName
 ```
 
 - A `State` of `Running` means the driver is loaded now. `PathName` shows the file location, such as `C:\Windows\System32\drivers\tcpip.sys`.
-- To see whether the loaded drivers are signed, run `driverquery /si`. Any driver reported as unsigned deserves a closer look.
+- To see whether the loaded drivers are signed, run `driverquery /si`. Any driver the command does not report as signed deserves a closer look.
 - After a blue screen, check the stop code and file name in the on-screen message or in Event Viewer under Windows Logs, System. If it names a driver, update that driver from the hardware vendor, or roll it back in Device Manager (right-click the device, Properties, Driver, Roll Back Driver) if the crashes started after an update.
 
 ### Common mistakes
@@ -139,7 +139,7 @@ Get-CimInstance Win32_SystemDriver | Select-Object Name, State, PathName
 - The kernel schedules threads and handles interrupts; the executive manages memory, processes, I/O, objects and security. Both live in `ntoskrnl.exe`.
 - The HAL hides hardware differences so one Windows build runs on many machines.
 - A driver translates general operating system requests into instructions a specific device understands.
-- Drivers run in kernel mode, so a faulty driver can stop the whole system. Signing and testing reduce that risk.
+- Most drivers run in kernel mode, so a faulty driver can stop the whole system. Signing and testing reduce that risk.
 
 ### Key terms
 
@@ -147,7 +147,7 @@ Get-CimInstance Win32_SystemDriver | Select-Object Name, State, PathName
 - **Executive**: the group of kernel-mode services that manage memory, processes, I/O, objects and security.
 - **Interrupt**: a signal from hardware asking for the processor's attention.
 - **HAL (hardware abstraction layer)**: the layer, in hal.dll, that hides hardware differences from the kernel.
-- **Device driver**: kernel-mode software that lets Windows control a specific device.
+- **Device driver**: software, usually running in kernel mode, that lets Windows control a specific device.
 - **Driver signing**: a digital signature proving who published a driver and that it was not changed.
 
 ## Lesson 3: Key system processes
@@ -250,7 +250,7 @@ Microsoft sells Windows to people with very different needs. A student needs a s
 
 ### The server editions
 
-Servers are a separate product. **Windows Server 2025 Standard** includes most of the roles a typical company needs, such as file serving, DNS, DHCP and Active Directory. Its license lets you run up to two virtual machines on a licensed host, so it suits physical servers and lightly virtualized ones. **Windows Server 2025 Datacenter** allows an unlimited number of virtual machines on the licensed host and includes extra features such as Storage Spaces Direct and Software-Defined Networking. It costs more, so it makes sense for a host that will run many virtual machines.
+Servers are a separate product. **Windows Server 2025 Standard** includes most of the roles a typical company needs, such as file serving, DNS, DHCP and Active Directory. Its license lets you run up to two virtual machines on a licensed host, so it suits physical servers and lightly virtualized ones. **Windows Server 2025 Datacenter** allows an unlimited number of virtual machines on the licensed host and includes extra features such as Storage Spaces Direct and the Network Controller used for Software-Defined Networking. It costs more, so it makes sense for a host that will run many virtual machines.
 
 Both server editions can be installed in two ways. **Desktop Experience** gives you the familiar graphical desktop. **Server Core** has no desktop, only a command prompt and PowerShell, which means a smaller install, fewer updates and less attack surface. You manage Server Core remotely or from the command line.
 
@@ -262,7 +262,7 @@ For servers, count virtual machines. A small office with one physical file serve
 
 ### Changing edition later
 
-An edition is not permanent. Windows 11 Home can be upgraded to Pro in place, by entering a Pro product key or buying the upgrade in Settings, without reinstalling or losing files. Moving between Pro and Enterprise works in a similar way, usually through a license assigned to the user or the organization. This matters when a purchase goes wrong: a batch of Home laptops is an inconvenience rather than a disaster, though the upgrade still costs money and time for every machine. Servers are different. You normally decide the edition when you install, and the licensing is tied to the physical cores of the host, so it is worth getting that decision right at the start.
+An edition is not permanent. Windows 11 Home can be upgraded to Pro in place, by entering a Pro product key or buying the upgrade in Settings, without reinstalling or losing files. Moving between Pro and Enterprise works in a similar way, usually through a license assigned to the user or the organization. This matters when a purchase goes wrong: a batch of Home laptops is an inconvenience rather than a disaster, though the upgrade still costs money and time for every machine. Servers are different. You normally decide the edition when you install, and the licence decides how many virtual machines the host may run, so it is worth getting that decision right at the start.
 
 ### In practice
 
