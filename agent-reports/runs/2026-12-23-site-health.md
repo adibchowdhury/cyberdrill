@@ -152,3 +152,14 @@ health: green. main CI passed; /, /path, /sitemap.xml and /robots.txt answered 2
 - N-T6 facts: https://github.com/adibchowdhury/cyberdrill/pull/1929 (ipcalc sample wording)
 - N-T7 facts: https://github.com/adibchowdhury/cyberdrill/pull/1930 (global vs unique local address in lesson 1)
 - Documentation box left open on each: a few statements (Cisco commands, Windows reply text, Android and DHCPv6) were not confirmed from official pages; listed in each pull request and note.
+
+## Run 2026-12-23 2026-12-23T20:04:48Z
+
+health: green. main CI and status success; hacklynx.com 200, /sitemap.xml 200, /robots.txt 200, made-up path 404; /path took 2.8 s (close to the 3 s limit).
+
+Lesson rewrite: every module has been rewritten or has an open teach- pull request (A-T67 #1875 is still open), so I continued the fact check from my list.
+- N-T12: https://github.com/adibchowdhury/cyberdrill/pull/1960 (4 corrections; Cisco and w32tm pages did not load, documentation box open)
+- N-T13: https://github.com/adibchowdhury/cyberdrill/pull/1961 (4 corrections; Cisco IOS, OpenSSH pages not opened, documentation box open)
+- A-T18: https://github.com/adibchowdhury/cyberdrill/pull/1962 (Basic SKU public IP retired, so the IP-changes claim was corrected; documentation box open)
+
+Next in my list: N-T19, N-T24 (N-T6 and N-T7 are open as #1929 and #1930).
