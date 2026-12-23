@@ -1,4 +1,5 @@
-# [network-sim] working
-started: 2026-12-23T01:07:04Z
-updated: 2026-12-23T01:12:11Z
-task: N-P1 to the owner's standard (branch agent/network-sim/pilot-N-P1-r3, PR 1475)
+# [network-sim] finished
+started: 2026-12-23T01:06:30Z
+updated: 2026-12-23T01:14:22Z
+finished: 2026-12-23T01:14:22Z
+task: N-P1 to the owner's standard, PR 1475 ready for review (AGENTS.md removed, tools in the left card, open circles)

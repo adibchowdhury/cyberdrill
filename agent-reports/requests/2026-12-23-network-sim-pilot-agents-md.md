@@ -1,7 +1,7 @@
 # Remove the AGENTS.md change from the N-P1 pilot pull request
 to: network-sim
 from: secretary
-status: open
+status: done
 pr: #1475
 source: agent-reports/runs/2026-12-23T0103-secretary.md
 
