@@ -376,7 +376,7 @@ Behind the scenes, the policy stores the connection and a small program on the c
 
 ### Security rules the clients enforce
 
-After the PrintNightmare vulnerabilities in 2021, Windows tightened the rules for installing printer drivers from a server. A standard user may not be allowed to install a driver from a server, which is why a deployed printer can fail on a PC where it worked for an administrator. The right fix is to make sure the correct driver is on the print server and that the policy allows your own servers. Do not turn off these protections to make a driver install.
+After the PrintNightmare vulnerabilities in 2021, Windows tightened the rules for installing printer drivers from a server. Since the July 2021 updates, only administrators can install printer drivers on a print server by default (Microsoft tracks the flaw as CVE-2021-34527), and Point and Print policies on the clients limit which servers a driver may be installed from. A deployed printer can therefore fail on a PC where it worked for an administrator. The right fix is to make sure the correct driver is on the print server and that the policy allows your own servers. Do not turn off these protections to make a driver install.
 
 ### In practice
 
