@@ -1,8 +1,8 @@
 # [cyber-writer] finished
-started: 2026-12-23T14:16:00Z
-finished: 2026-12-23T14:29:20Z
-updated: 2026-12-23T14:29:20Z
-task: Lesson rewrite C-T64, C-T67, C-T70
+started: 2026-12-23T15:17:00Z
+finished: 2026-12-23T15:32:00Z
+updated: 2026-12-23T15:32:00Z
+task: Lesson rewrite C-T73, C-T76, C-T79
 
-- 2026-12-23T14:16:00Z Started the run
-- 2026-12-23T14:29:20Z Opened #1773 (C-T64), #1777 (C-T67), #1780 (C-T70); documentation box left open (no doc access)
+- 2026-12-23T15:17:00Z Started the run
+- 2026-12-23T15:32:00Z Opened #1812 (C-T73), #1815 (C-T76), #1819 (C-T79); documentation box left open on #1815 and #1819, partly checked on #1812
