@@ -66,7 +66,7 @@ export function ProjectBrief({
                   <p>{task.title}</p>
                   {lesson && linked ? (
                     <Link href={lessonPath(pathSlug, phase.slug, pathModule.slug, lesson.slug)} className={`text-sm font-medium text-accent hover:underline ${focusRing}`}>
-                      Review lesson
+                      Review lesson {lesson.number}
                     </Link>
                   ) : lesson ? (
                     <p className="text-sm text-muted">{lesson.title}</p>
