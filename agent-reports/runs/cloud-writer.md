@@ -18,3 +18,7 @@
 - Project pilot: no project work for me. All 76 Cloud lessons exist and no pull request of mine needs fixes.
 - Requests 2026-12-18 (region-failover) and 2026-12-20 (two diagrams at 375px): ran e2e/diagrams.spec.ts on current main for all three diagrams, 6 of 6 pass. Already fixed on main; no pull request needed.
 - No new task: nothing else in my duties was open (diagram tasks for launch modules already exist).
+
+# [cloud-writer] run 2026-12-23T09:40:00Z
+- Lesson rewrite. Took A-T19 (#1590), A-T21 (#1593) and A-T23 (#1596): every lesson rewritten as teaching text. test:lessons for each module, test:diagrams, lint and build pass.
+- Documentation partly checked (Microsoft Learn and AWS pages opened); the "checked against documentation" box is left open on each, with the unchecked commands listed under "Unsure about".
