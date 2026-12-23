@@ -306,7 +306,7 @@ The classic form is `route print -4`. To see only the default route, use `Get-Ne
 New-NetRoute -DestinationPrefix 10.50.0.0/16 -InterfaceAlias "Ethernet" -NextHop 10.20.30.254
 ```
 
-In cmd, the equivalent needs `-p` to be persistent: `route -p add 10.50.0.0 mask 255.255.0.0 10.20.30.254`. Remove a route with `Remove-NetRoute -DestinationPrefix 10.50.0.0/16 -Confirm:$false`.
+In cmd, the equivalent needs `/p` to be persistent: `route /p add 10.50.0.0 mask 255.255.0.0 10.20.30.254`. Remove a route with `Remove-NetRoute -DestinationPrefix 10.50.0.0/16 -Confirm:$false`.
 - Trace a path without name lookups, which is faster:
 
 ```cmd
@@ -318,7 +318,7 @@ tracert -d 8.8.8.8
 ### Common mistakes
 - Setting the wrong gateway, or a gateway outside the host's subnet.
 - Leaving a default gateway on a second adapter, such as a storage or backup network.
-- Forgetting persistence: a route added with `route add` and no `-p` vanishes at restart.
+- Forgetting persistence: a route added with `route add` and no `/p` vanishes at restart.
 - Believing "it pings" means routing is right, when the replies need a route back.
 - Changing the routing table of a remote server and cutting off your own session.
 
@@ -366,7 +366,7 @@ New-NetIPAddress -InterfaceAlias "Production" -IPAddress 10.20.30.20 `
   -PrefixLength 24 -DefaultGateway 10.20.30.1
 ```
 
-The first line gives the adapter a clear name. The second turns DHCP off; if you skip it, `New-NetIPAddress` can fail because the adapter already holds a DHCP address and gateway. The third sets the address, the prefix length and the default gateway together. DNS servers are set separately, in the next lesson. If an old default gateway is already present, remove it first with `Remove-NetRoute -InterfaceAlias "Production" -DestinationPrefix 0.0.0.0/0 -Confirm:$false`.
+The first line gives the adapter a clear name. The second turns DHCP off explicitly. Microsoft's documentation says `New-NetIPAddress` also switches DHCP off on an interface where it is enabled, but turning it off first makes the intent clear. If the adapter already holds a gateway from DHCP, `New-NetIPAddress` can still fail or leave two default routes, which is why the old default route is removed below. The third sets the address, the prefix length and the default gateway together. DNS servers are set separately, in the next lesson. If an old default gateway is already present, remove it first with `Remove-NetRoute -InterfaceAlias "Production" -DestinationPrefix 0.0.0.0/0 -Confirm:$false`.
 
 ### Going back to DHCP
 
@@ -423,7 +423,7 @@ People remember names and computers use addresses, so something has to translate
 
 ### How a name becomes an address
 
-When the laptop is told to open `\\hq-fs01\Finance`, it first needs an address for `hq-fs01`. The client checks, in order: the **hosts file**, the local **DNS cache**, and then it asks its configured DNS server. If the first source has an answer, the later ones are not asked. If the DNS server knows, it replies, for example `10.20.30.20`, and the laptop keeps that answer in its cache for a while so it does not need to ask again.
+When the laptop is told to open `\\hq-fs01\Finance`, it first needs an address for `hq-fs01`. The client first checks its own records and only then asks a DNS server. The local records are the **hosts file** and the **DNS cache**, and Windows loads the hosts file entries into that cache, so an entry in the hosts file is found before any server is asked. If the local records have an answer, the DNS server is not asked. If the DNS server knows, it replies, for example `10.20.30.20`, and the laptop keeps that answer in its cache for a while so it does not need to ask again.
 
 The **hosts file**, at `C:\Windows\System32\drivers\etc\hosts`, is a plain text file of name-to-address pairs. Because it is checked first, an old entry there overrides DNS, which is a classic hidden cause of "this one machine goes to the wrong place".
 
