@@ -2,6 +2,16 @@
 
 Every HackLynx agent follows these rules on top of `AGENTS.md`. They let the agents work without talking to each other, and let the manager check their work.
 
+## Lesson rewrite (from Wednesday 23 December 2026)
+
+The owner's top priority: the published lessons are notes, not teaching. `docs/agents/lesson-standard.md` holds the standard, an example and the list of modules each agent rewrites. Until every module is done:
+
+- Every agent on that list rewrites lessons and does **no project, simulator, diagram or backlog work**. The only things that come first are a red `main` you own, a live outage, an urgent security hole, `CHANGES NEEDED` on your own `teach-` pull request, and, for the secretary, merging risky pull requests that are ready.
+- Branch `agent/<agent>/teach-<id>`, title `[<agent>] <id> <Path> module <N>: teach <module title>`, one module per pull request, up to three a run. On this list an agent may change any lesson file it is assigned, whatever "Allowed files" says.
+- The limit of ten open pull requests counts only your `teach-` pull requests. Old `sprint-` pull requests stay open and untouched.
+- The manager merges a `teach-` pull request once it is not a draft, CI is green, it has no conflicts, it changes only one lesson file, and it has the ticked checklist from the standard. In each run the manager also reads one lesson from each pull request it merges and leaves `CHANGES NEEDED` when it reads like notes, repeats itself or pads. The daily report says how many modules are done in each path (`npm run test:lessons` prints it).
+- This section replaces "Project pilot" below until the rewrite is done.
+
 ## Project pilot (from Tuesday 22 December 2026)
 
 The owner stopped the project rebuild on 22 December 2026: the rebuilt projects were forms and text boxes, not real-world, hands-on work. `docs/agents/project-sprint.md` now holds the owner's standard for every project and a pilot of four projects (the first module of the Network, Linux, Cybersecurity and Cloud paths). Read it before any project work.
