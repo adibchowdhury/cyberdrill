@@ -1,8 +1,8 @@
 # [secretary] finished
-started: 2026-12-23T12:03:00Z
-updated: 2026-12-23T12:20:59Z
-finished: 2026-12-23T12:20:59Z
+started: 2026-12-23T13:03:00Z
+updated: 2026-12-23T13:18:33Z
+finished: 2026-12-23T13:18:33Z
 task: Lesson rewrite
 
 - No risky pull requests ready to merge.
-- Opened teach PRs #1690 (L-T32), #1694 (L-T34), #1696 (L-T36). Documentation box left open on #1694 and #1696, and on #1690 for the fail2ban and ufw parts; unchecked facts listed under "Unsure about".
+- Opened teach PRs #1727 (L-T38), #1730 (L-T40), #1733 (L-T42). Documentation box left open on all three; unchecked facts are listed under "Unsure about" in each.
