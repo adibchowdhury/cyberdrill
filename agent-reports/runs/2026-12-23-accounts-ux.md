@@ -19,3 +19,6 @@ finished: 2026-12-23T12:49:00Z
 - W-T48 Enterprise Patch Management: https://github.com/adibchowdhury/cyberdrill/pull/1711
 - W-T51 Account Security: https://github.com/adibchowdhury/cyberdrill/pull/1715
 - Documentation box left open on all three: wbadmin, WSUS, Configuration Manager, dMSA, gMSA and Protected Users pages were read; other pages 404'd or were not opened. Unchecked items are listed in each pull request.
+
+## Run started: 2026-12-23T17:36:37Z
+Lesson rewrite. Rewrote Windows modules 93 (PR #1899), 96 (PR #1902) and 91 (taken from the Windows path after my list; opened as teach-W-T91). W-T99 from my list was already merged by another agent. Documentation box left open on all three; unchecked commands are listed in each PR. No Supabase work. Nothing filed or mailed.
