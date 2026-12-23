@@ -86,7 +86,7 @@ Ana Silva joins the finance team on Monday. By Monday morning she needs to sign 
 
 A **user** in Entra ID is a directory object with a set of properties. Two identifiers matter most. The **user principal name**, or **UPN**, is the sign-in name. It looks like an email address, for example `ana.silva@contoso.com`, but it is a separate field, and it can differ from her email address. The **object ID** is a GUID that Entra ID creates and never changes. Scripts and role assignments use the object ID, so a rename does not break them.
 
-Other properties describe the person: display name, job title, department, manager and office. They are not decoration. Dynamic groups in lesson 3 read them to decide who belongs where, so a wrong department can silently give a person the wrong access. One property deserves special attention: **usage location**, a country. Microsoft restricts some services by country, so a license cannot be assigned until a usage location is set. Forgetting it is the most common reason a license assignment fails.
+Other properties describe the person: display name, job title, department, manager and office. They are not decoration. Dynamic groups in lesson 3 read them to decide who belongs where, so a wrong department can silently give a person the wrong access. One property deserves special attention: **usage location**, a country. Microsoft restricts some services by country, so a license cannot be assigned until a usage location is set. Forgetting it is a common reason a direct license assignment fails.
 
 ### Cloud-only and synced users
 
@@ -196,7 +196,7 @@ Dynamic rules are only as good as the data they read. If the department field is
 
 A group has **members**, who receive the access the group has, and **owners**, who are allowed to manage the group's membership. Always set at least one owner who is not a single person who might leave. A group whose owner has left cannot be maintained by the people who know it best, and tends to grow stale and over-permissioned.
 
-Groups can also carry roles. Assign a group an Azure role on a resource group, and every member has that role there, which module 11 explains. For Entra roles, such as User Administrator, the group has to be created as role-assignable, and that choice cannot be added afterwards. Do not make a group role-assignable casually, since membership then grants administrative power.
+Groups can also carry roles. Assign a group an Azure role on a resource group, and every member has that role there, which module 11 explains. For Entra roles, such as User Administrator, the group has to be created as role-assignable, and that choice cannot be added afterwards. Role-assignable groups need an Entra ID P1 license, must have assigned membership (a dynamic rule is not allowed, because automatic membership could add an unwanted account to an administrator role), and are created by someone with at least the Privileged Role Administrator role. Do not make a group role-assignable casually, since membership then grants administrative power.
 
 ### Finding out why someone is or is not in a group
 
@@ -328,7 +328,7 @@ Ana's account exists, her password works, and she signs in on Monday morning to 
 
 A **license** is the right for one user to use a paid Microsoft service, such as Microsoft 365 or Entra ID P1. You buy licenses as **subscriptions** with a number of **seats**, for example 100 seats of a Microsoft 365 plan. Each user you assign a license to uses one seat. If you have 100 seats and 100 users assigned, the 101st person cannot be given one until you buy more or free one up. That is why administrators watch the count of unassigned seats, and why a leaver who keeps a license is wasted money that recurs every month.
 
-To assign a license to a user, the user must have a **usage location**, which lesson 2 introduced. Microsoft needs it to know which services may legally be offered in that country, and an assignment with no usage location fails with an error.
+To assign a license to a user, the user must have a **usage location**, which lesson 2 introduced. Microsoft needs it to know which services may legally be offered in that country, and a direct assignment with no usage location fails with an error. Group-based licensing, covered below, falls back to the tenant's location for users who have none.
 
 ### Group-based licensing
 
@@ -338,13 +338,13 @@ It also gives you something to check. The group's Licenses page shows members fo
 
 ### Why license errors happen and how to read them
 
-When a license does not apply, Entra ID does not leave you guessing. A group's Licenses page lists every member for whom the assignment failed, with a reason. Three reasons cover most cases. The first is a missing usage location, fixed by editing the user. The second is not enough seats: you either buy more or remove a license from someone who no longer needs it, and the failed assignments retry on their own after the change. The third is a conflict, where two assigned licenses both contain the same service and cannot be held together, so you have to change which licenses the group carries. Read the message before changing anything, because each cause has a different fix.
+When a license does not apply, Entra ID does not leave you guessing. A group's Licenses page lists every member for whom the assignment failed, with a reason. Three reasons cover most cases. The first is a usage location that is not allowed, either missing or set to a country where the service is not offered, fixed by editing the user. The second is not enough seats: you either buy more or remove a license from someone who no longer needs it, and after the change you select Reprocess on the failed users or group to apply the license again. The third is a conflict, where two assigned licenses both contain the same service and cannot be held together, so you have to change which licenses the group carries. Read the message before changing anything, because each cause has a different fix.
 
 ### Custom domains
 
 Every tenant starts with a default domain, `contoso.onmicrosoft.com`. It works, but nobody wants to give it to customers. A **custom domain** is your own domain name, such as `contoso.com`, added to the tenant so that sign-in names and email addresses use it.
 
-Before Entra ID allows it, you must prove you own the domain, otherwise anyone could claim anyone else's name. The proof is a DNS record. You add the domain in the Entra admin center under Custom domain names, and Entra ID shows a name and a value. You create a **TXT record** with exactly that value at the company that hosts your DNS, which is a record that holds text and does not change how the domain behaves. Entra ID can also accept an MX record. Then you select Verify, and Entra ID looks for the record. DNS changes take time to spread, so if verification fails immediately, wait and try again before assuming a mistake.
+Before Entra ID allows it, you must prove you own the domain, otherwise anyone could claim anyone else's name. The proof is a DNS record. You add the domain in the Entra admin center under Custom domain names, and Entra ID shows a name and a value. You create a **TXT record** with exactly that value at the company that hosts your DNS, which is a record that holds text and does not change how the domain behaves. Entra ID accepts either a TXT record or an MX record, and the initial `.onmicrosoft.com` domain can never be changed or deleted. Then you select Verify, and Entra ID looks for the record. DNS changes take time to spread, so if verification fails immediately, wait and try again before assuming a mistake.
 
 A verified domain can be used in only one tenant, and you can mark one verified domain as the tenant's **primary** domain, the default for new users. Be careful with existing users. Changing someone's UPN to the new domain changes the name they sign in with, so tell them first, and only do it after the domain is verified.
 
@@ -360,14 +360,14 @@ Get-MgDomain | Select-Object Id, IsVerified, IsDefault
 ```
 
 - Each row is one domain. `IsVerified` shows `True` once the proof has been accepted. `IsDefault` shows which domain new users get.
-- Leave the verification record in DNS afterwards. Entra ID can check it again later, and removing it can cause the domain to be treated as unverified.
+- Leave the verification record in DNS afterwards unless your documentation says otherwise.
 
 ### Common mistakes
 
 - Creating users and finding they cannot use Microsoft 365 because nobody assigned a license.
 - Running out of license seats and finding out when the next new starter cannot work.
 - Leaving a license on a leaver's account, so you keep paying for it.
-- Deleting the DNS verification record, which can break the domain's verified status.
+- Deleting the DNS verification record before you are sure the domain is verified.
 
 ### Key ideas
 
