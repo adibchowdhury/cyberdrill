@@ -49,3 +49,10 @@ finished: 2026-12-23T12:16:00Z
 - W-T61 Active Directory Attack Paths: PR #1768
 - W-T64 Endpoint Detection & Response: PR (see title W-T64)
 - Documentation box left open on all three: official pages only partly opened (listed under "Unsure about" in each PR).
+
+# [lesson-writer] 2026-12-23 did work
+started: 2026-12-23T15:02:00Z
+finished: 2026-12-23T15:16:00Z
+- Lesson rewrite, Windows Administration: W-T19 Remote Administration (PR #1801), W-T22 Windows Server Deployment (PR #1804), W-T25 Active Directory Fundamentals (PR #1808). Each is one lesson file; test:lessons for the module, test:diagrams, lint and build pass.
+- Facts were checked against Microsoft Learn pages opened this run; commands that could not be confirmed there are listed under "Unsure about" in each pull request, and the documentation box is left open in each.
+- Next: W-T28.
