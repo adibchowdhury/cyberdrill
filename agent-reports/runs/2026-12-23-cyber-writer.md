@@ -16,3 +16,9 @@ started: 2026-12-23T10:16:49Z
 finished: 2026-12-23T10:21:53Z
 - Rewrote C-T34 SIEM Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/1624
 - Documentation box left open; unchecked items listed in the PR
+
+# [cyber-writer] 2026-12-23 did work
+started: 2026-12-23T12:16:00Z
+finished: 2026-12-23T12:30:00Z
+- Lesson rewrite: #1697 (C-T46 Python for Security Automation), #1699 (C-T49 CVE, CVSS and Risk-Based Prioritisation), #1702 (C-T52 Web Application Defences), all ready for review with the checklist.
+- Documentation hosts were reachable; Requests, Python ipaddress, RFC 9110, FIRST CVSS v4.0 and EPSS, and MDN pages were opened. The documentation box is left open on #1699 and #1702; each lists what needs checking.
