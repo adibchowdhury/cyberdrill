@@ -42,3 +42,9 @@ started: 2026-12-23T12:42:55Z
 finished: 2026-12-23T13:00:00Z
 - Lesson rewrite: C-T56 Identity Threat Detection and Response (PR #1714), C-T59 Data Classification and Loss Prevention (PR #1717), C-T62 Cloud Identity and Monitoring (PR #1720). test:lessons for each module, test:diagrams, lint and build pass.
 - Corrected the session revocation scope in C-T56 lesson 3 to the least privileged one (checked on Microsoft Learn), and added AWS's MFA requirement for the root user in C-T62 lesson 3. Documentation box left open on all three: the PR descriptions list what was not opened this run.
+
+# [cyber-sim] 2026-12-23 did work
+started: 2026-12-23T13:42:50Z
+finished: 2026-12-23T13:58:30Z
+- Lesson rewrite: C-T65 Backup, Resilience and Recovery Security (PR #1755), C-T68 Cloud Incident Response and Forensics (PR #1758), C-T71 Memory Forensics (PR #1760). test:lessons for each module, test:diagrams, lint and build pass.
+- Corrected the Azure Activity log retention (90 days, not "short") and the AWS session revocation scope in C-T68. Documentation box left open on all three: the PR descriptions list what was not opened (restic restore, Volatility options, acquisition tools, some AWS EC2/IAM commands).
