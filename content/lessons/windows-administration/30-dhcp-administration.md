@@ -26,9 +26,9 @@ A broadcast does not cross a router, so a server in the head office would never 
 
 Two safeguards sit between installing the role and giving out addresses.
 
-First, in an Active Directory domain, a DHCP server must be **authorized**: registered in the directory by an administrator before it will lease addresses. Without this, anybody could plug in a server, or even a home router, and hand out wrong gateways or DNS servers, which could silently redirect users' traffic. An unauthorized Windows DHCP server detects the situation and stays quiet. Authorizing needs an account with the right permission, such as a member of Enterprise Admins, which keeps the decision with a trusted person.
+First, in an Active Directory domain, a DHCP server must be **authorized**: registered in the directory by an administrator before it will lease addresses. Without this, anybody could plug in a server, or even a home router, and hand out wrong gateways or DNS servers, which could silently redirect users' traffic. An unauthorized Windows DHCP server detects the situation and stays quiet. Authorizing needs an account with the right permission in the directory, which keeps the decision with a trusted person.
 
-Second, a scope is created **inactive** unless you say otherwise. An inactive scope offers nothing. A scope that was created but never activated is one of the most common reasons clients get no address, so make a habit of checking its state.
+Second, a scope must be **active** before it answers clients. An inactive scope offers nothing. The `Add-DhcpServerv4Scope` cmdlet creates a scope active unless you pass `-State InActive`, but a scope you create in the DHCP console starts inactive until you choose Activate, and administrators often leave it inactive while they finish its options. A scope that was never activated is a common reason clients get no address, so make a habit of checking its state.
 
 ### Planning the pool
 
@@ -53,7 +53,7 @@ Add-DhcpServerv4Scope -Name "Floor3" -StartRange 10.20.33.100 -EndRange 10.20.33
 Get-DhcpServerv4Scope
 ```
 
-`-State Active` makes the scope live in one step. `Get-DhcpServerv4Scope` lists every scope and its state.
+`-State Active` is the default, so the scope is live in one step; write `-State InActive` instead if you want to set its options first. `Get-DhcpServerv4Scope` lists every scope and its state.
 
 To see how full a scope is:
 
@@ -197,7 +197,7 @@ A tidy design avoids the issue. Keep the pool as one block, for example `.100` t
 
 ### Choosing between them
 
-The difference comes down to one question: does the device use DHCP? If yes, and you want it to have a stable address, use a **reservation**. If the device does not ask DHCP for anything because it has a manually typed address, use an **exclusion**, or place it outside the pool. A reservation address should be inside the scope's range and not inside an exclusion, because the server will not lease from an excluded range, reserved or not.
+The difference comes down to one question: does the device use DHCP? If yes, and you want it to have a stable address, use a **reservation**. If the device does not ask DHCP for anything because it has a manually typed address, use an **exclusion**, or place it outside the pool. A reservation address should be inside the scope's range. Keep it out of any exclusion range, to avoid doubt about whether the server will use it.
 
 Prefer reservations to typed static addresses for printers and similar equipment, because they are changed centrally. There are exceptions: infrastructure that DHCP itself depends on, such as the DHCP server, the domain controllers and the router, should have static addresses, since a device that is needed to hand out addresses cannot wait for one.
 
@@ -329,13 +329,13 @@ Before failover, administrators split each scope between two servers, giving one
 
 ### How failover works
 
-In a failover relationship, the two servers are **partners**. They replicate the scope settings and the lease information over a TCP connection, so each server always knows what the other has handed out. Either can answer a client, and either can renew a lease that the other issued.
+In a failover relationship, the two servers are **partners**. They keep a TCP connection (port 647) open and share lease information over it, so each server always knows what the other has handed out. The scope settings are copied to the partner when you create the relationship. After that, a change you make to a scope's settings stays on the server where you made it until you replicate it. Either can answer a client, and either can renew a lease that the other issued.
 
 Two modes cover the common designs.
 
 In **load-balance mode** (active-active) both servers answer clients. By default they split requests 50/50, and the choice is made from a hash of the client's MAC address, so the two never answer the same request. If one server goes down, the other takes over all of it. This suits a site with two servers of equal standing, such as a pair of domain controllers at the head office.
 
-In **hot standby mode** (active-passive) one server is active and answers everything. The other only takes over when the active one cannot be reached. It also holds a small share of the pool, 5 percent by default, which it can use to give new leases to new clients while it waits. This suits a branch office where the local server is the active one and a server at head office is the standby, because the head office server is not asked to serve branch clients day to day.
+In **hot standby mode** (active-passive) one server is active and answers everything. The other only takes over when the active one cannot be reached. It also holds a reserve of the free addresses, 5 percent by default, which it can use to give new leases to new clients while it waits. This suits a branch office where the local server is the active one and a server at head office is the standby, because the head office server is not asked to serve branch clients day to day.
 
 {{visual:dhcp-failover-partner}}
 
@@ -343,13 +343,13 @@ Follow the diagram to see which partner answers in each mode and how the other t
 
 ### What happens when a partner is lost
 
-If a server cannot reach its partner, it does not immediately assume the partner is dead, since the partner might still be running while only the link has failed. It enters a state called **communication interrupted** and continues to serve what it safely can, and it renews leases for clients that belong to its partner. While the partner is out of contact, a server gives clients only short leases, lasting no longer than a limit called the **maximum client lead time (MCLT)**, instead of the full lease time, so that it never commits more than it can safely guarantee without the partner's knowledge. After an administrator declares the partner down, or after the **state switch interval** if automatic state transition has been enabled, the server waits for the MCLT to pass and then takes over the whole address range. The MCLT is a safety margin, so that two servers never lease the same address.
+If a server cannot reach its partner, it does not immediately assume the partner is dead, since the partner might still be running while only the link has failed. It enters a state called **communication interrupted** and continues to serve what it safely can, and it renews leases for clients that belong to its partner. While the partner is out of contact, a server that renews a lease belonging to its partner's clients grants only a short one, lasting the **maximum client lead time (MCLT)**, which is 1 hour by default, instead of the full lease time, so that it never commits more than it can safely guarantee without the partner's knowledge. After an administrator declares the partner down, or after the **state switch interval** if automatic state transition has been enabled (it is off by default), the server waits for the MCLT to pass and then takes over the whole address range. The MCLT is a safety margin, so that two servers never lease the same address.
 
 In practice you will usually leave the defaults unless you have a reason. Setting a **shared secret** makes the two servers authenticate each other, which prevents an impostor from joining the relationship.
 
 ### What failover does not do
 
-Failover protects the service against a server outage. It does not protect against a mistake. A wrong option, a deleted scope or a badly sized pool is replicated to both servers, so both then share the error. Review changes carefully, test them on one scope before applying them everywhere, and keep backups. `Backup-DhcpServer` saves the server's configuration and leases to a folder.
+Failover protects the service against a server outage. It does not protect against a mistake. A wrong option, a deleted scope or a badly sized pool is copied to the partner as soon as you replicate it, so both servers then share the error. Review changes carefully, test them on one scope before applying them everywhere, and keep backups. `Backup-DhcpServer` saves the server's configuration and leases to a folder.
 
 Failover also does not fix a rogue DHCP server. A small office router plugged into the network and handing out its own addresses competes with yours, whatever your failover design.
 
@@ -362,7 +362,7 @@ Add-DhcpServerv4Failover -ComputerName HQ-DC01 -PartnerServer HQ-DC02 -Name "HQ-
 Get-DhcpServerv4Failover
 ```
 
-`-LoadBalancePercent 50` gives each server half of the clients. For hot standby you would give `-ServerRole Active` and `-ReservePercent 5` instead. Use your own value for the shared secret, and do not store it in notes or scripts.
+`-LoadBalancePercent 50` gives each server half of the clients. For hot standby you would give `-ServerRole Active` and `-ReservePercent 5` instead. Use your own value for the shared secret, and do not store it in notes or scripts. The cmdlet asks you to confirm when you give a shared secret, because the secret may travel unencrypted during remote management; `-Force` skips that question.
 
 Check that the partner has the scope and the leases, and push a fresh copy of the configuration:
 
