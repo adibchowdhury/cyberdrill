@@ -72,3 +72,9 @@ finished: 2026-12-23T19:20:14Z
 - Rewrote Windows module 90 (Group Policy Troubleshooting): https://github.com/adibchowdhury/cyberdrill/pull/1935
 - Every other unfinished module already had an open teach- PR, so moved to fact checks: W-T3 https://github.com/adibchowdhury/cyberdrill/pull/1937 and W-T8 https://github.com/adibchowdhury/cyberdrill/pull/1939 (four pull requests, one more than the three-a-run limit)
 - Documentation box left open on all four (unconfirmed items listed in each description)
+
+## Run 2026-12-23T23:02:58Z
+Tasks: fact checks W-T32 (PR #2049), W-T33 (PR #2050), W-T38. No module was free to rewrite (W-T2, A-T49, A-T51 have open PRs).
+- W-T32: corrected the type 3 and type 4 driver description. Documentation box left open: sc.exe failure page 404, spool files, log names not confirmed.
+- W-T33: no wording errors; note lists what could not be confirmed (CRL default intervals and others).
+- W-T38: corrected the domain controller snapshot guidance.
