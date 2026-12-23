@@ -44,7 +44,7 @@ The previous Linux product lives in git tag `legacy-linux-v1`.
 - Each curriculum is JSON in `lib/path/curricula/`: phases, then modules, then one project per module with its lessons and a ticket-style brief.
 - Module numbers run across the whole path (Windows module 22 is in phase 3).
 - Lesson text is markdown in `content/lessons/<path-slug>/<NN>-<module-slug>.md`, where `NN` is the module number. The file starts with `# Module N: Title`, then one `## Lesson N: Title` per lesson. Lesson numbers and titles must match the curriculum JSON; `lib/path/lessons.ts` skips anything that does not.
-- Each lesson uses the sections in the existing files: intro, Key ideas, In practice, Common mistakes, Key terms.
+- Each lesson teaches its topic in full, like a textbook chapter, before the closing sections (In practice, Common mistakes, Key ideas, Key terms). The standard is `docs/agents/lesson-standard.md`; `npm run test:lessons` checks it.
 - Interactive diagrams are embedded with `{{visual:<id>}}`. Ids are registered in `components/visuals/registry.ts`.
 
 **Simulators**
@@ -88,5 +88,5 @@ Old routes (`/careers`, `/jobs`, `/assessment`, `/training`, `/demonstrate`, `/h
 - Agent rules (`.github/`, `.claude/`, `scripts/agents/`, `AGENTS.md`, `docs/agents/conventions.md`) change only in the owner's sessions with Claude. The secretary merges pull requests with risky files (settings, packages, sign-in, payments, migrations); nothing waits for the owner to merge.
 - Never change Supabase settings, data or policies. The one exception is the accounts and UX agent (`.claude/agents/accounts-ux.md`), which applies reviewed migrations with the Supabase connector as its definition describes.
 - The repository is public. Never put financial figures, personal data or secrets in it, on the `agent-reports` branch or in mail to the owner.
-- Before opening a pull request, `npm run lint` and `npm run build` must pass, plus `npm run test:diagrams` for any lesson or diagram change, and `npm run test:sim` and `npm run test:sims` for any simulator change.
+- Before opening a pull request, `npm run lint` and `npm run build` must pass, plus `npm run test:lessons` and `npm run test:diagrams` for any lesson or diagram change, and `npm run test:sim` and `npm run test:sims` for any simulator change.
 - Keep content technically accurate. If unsure about a command or fact, say so in the pull request instead of guessing.
