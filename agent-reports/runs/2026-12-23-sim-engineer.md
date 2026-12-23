@@ -47,3 +47,8 @@ finished: 2026-12-23T17:35:51Z
 - Lesson rewrite: my own list is done (module 2 already has an open pull request), so I took modules from other Windows lists (step 7).
 - W-T85 Centralized Logging: PR #1892. W-T88 Network Troubleshooting: PR #1894. W-T90 Group Policy Troubleshooting: PR #1896.
 - In each, the documentation box is left open: Splunk pages (85) and some netsh, Wireshark and Group Policy details (88, 90) could not be checked; each description lists them.
+# [sim-engineer] 2026-12-23 did work
+started: 2026-12-23T19:21:50Z
+finished: 2026-12-23T19:24:54Z
+- Every rewrite module is taken (W-T2 PR 1485 open), so moved to the fact check: W-T1 facts, https://github.com/adibchowdhury/cyberdrill/pull/1942 (8 corrections or rewordings; Windows 11 edition pages and process start order could not be confirmed, listed in the note)
+- Only one module this run; W-T6 is next
