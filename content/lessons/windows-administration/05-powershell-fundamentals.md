@@ -65,7 +65,7 @@ A fresh installation of Windows ships with only partial help files. Running `Upd
 
 An **alias** is a short alternative name for a cmdlet. `dir`, `ls` and `gci` all run `Get-ChildItem`, and `cd` runs `Set-Location`. Aliases exist so that people who know older shells can be productive immediately, and they save typing at the prompt. `Get-Alias gci` shows what an alias stands for, and `Get-Alias -Definition Get-ChildItem` lists every alias of a cmdlet.
 
-The advice is to use aliases freely when typing for yourself and never in a script that someone else will read. A colleague may not know that `gps` means `Get-Process`, and an alias that you defined on your own computer will not exist on another one. Full names are self-explanatory, which is exactly what the Verb-Noun pattern is for. Aliases can even differ between editions: `curl` and `wget` are aliases for `Invoke-WebRequest` in Windows PowerShell 5.1, but not in PowerShell 7. Full names behave the same everywhere.
+The advice is to use aliases freely when typing for yourself and never in a script that someone else will read. A colleague may not know that `gps` means `Get-Process`, and an alias that you defined on your own computer will not exist on another one. Full names are self-explanatory, which is exactly what the Verb-Noun pattern is for. Full names behave the same everywhere.
 
 ### In practice
 
@@ -578,7 +578,7 @@ CSV is not the only destination, and the right choice depends on who reads the f
 | Data for another program or web service | `ConvertTo-Json` | JSON text |
 | A page to email or publish | `ConvertTo-Html` | An HTML table |
 
-`Out-File` captures the display text, so it is the place for a Format cmdlet: `Get-Service | Format-Table -AutoSize | Out-File C:\Reports\services.txt`. The redirection operator `>` does the same job as `Out-File`, and `>>` appends instead of overwriting. Be careful with text encoding. Windows PowerShell 5.1 writes `Out-File` and `>` output in UTF-16 by default, and PowerShell 7 uses UTF-8 without a byte order mark. If a tool cannot read your file, add `-Encoding UTF8`. The `ConvertTo-` cmdlets only convert, they do not save, so pipe them into `Out-File` or `Set-Content`.
+`Out-File` captures the display text, so it is the place for a Format cmdlet: `Get-Service | Format-Table -AutoSize | Out-File C:\Reports\services.txt`. The redirection operator `>` does the same job as `Out-File`, and `>>` appends instead of overwriting. Be careful with text encoding. Windows PowerShell 5.1 writes `Out-File` and `>` output in UTF-16 (little-endian, with a byte order mark) by default, and PowerShell 7 uses UTF-8 without a byte order mark. If a tool cannot read your file, add `-Encoding UTF8`. The `ConvertTo-` cmdlets only convert, they do not save, so pipe them into `Out-File` or `Set-Content`.
 
 ### Building the inventory report
 
