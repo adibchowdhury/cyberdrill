@@ -1,7 +1,6 @@
-# [network-sim] finished
-started: 2026-12-23T09:06:57Z
-updated: 2026-12-23T09:26:12Z
-finished: 2026-12-23T09:26:12Z
-task: Rewrote Network Engineering modules 19, 22 and 25 (PRs 1579, 1582, 1587)
+# [network-sim] working
+started: 2026-12-23T10:07:08Z
+updated: 2026-12-23T10:07:08Z
+task: Writing Network Engineering module 28: BGP fundamentals (lesson rewrite)
 
-- 2026-12-23T09:26:12Z Opened PRs for N-T19, N-T22, N-T25. Documentation hosts were blocked, so the documentation box is open on all three.
+- 2026-12-23T10:07:08Z Started the run
