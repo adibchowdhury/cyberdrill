@@ -110,6 +110,8 @@ Once the root is known, every other switch picks one **root port**: the port wit
 | 1 Gb/s | 4 |
 | 10 Gb/s | 2 |
 
+These are the short values from the original standard, and the examples in this module use them. Newer switches can use a long method that scales the costs up so that fast links stay distinguishable, and on the Catalyst 9300 it is the default: 1 Gb/s is 20,000, 10 Gb/s is 2,000 and 100 Mb/s is 200,000. Check which method your switch uses with `show spanning-tree`. The comparison works the same either way: lower is better.
+
 The cost is added when a BPDU is received. The root sends its BPDU with a cost of 0. ACC1 receives it on its gigabit port to DIST1 and adds the cost of that port, 4, so ACC1's cost to the root is 4. ACC1 then sends its own BPDUs to ACC2 advertising "cost 4". ACC2 receives that on its port towards ACC1 and adds its own port cost, giving 8. ACC2 also hears the root's BPDU directly on its port to DIST1, at cost 4. It compares 4 with 8, picks the lower, and that port becomes its root port.
 
 When two paths give exactly the same cost, ties are broken in order: the lower bridge ID of the sending switch wins, then the lower port ID of the sender. A tie-break by port ID is the last resort and usually means two parallel cables between the same pair of switches.
@@ -141,7 +143,7 @@ DIST1(config)# spanning-tree vlan 10,30 priority 4096
 ACC1(config)# spanning-tree vlan 10,30 priority 8192
 ```
 
-The lowest value wins, so DIST1 becomes the root and ACC1 is next in line if DIST1 fails. The shortcut `spanning-tree vlan 10 root primary` sets a priority low enough to win at the moment you enter it (24576, or 4096 below the current root's priority when that is lower). It is not re-checked later, so a fixed priority is more predictable. `root secondary` sets 28672.
+The lowest value wins, so DIST1 becomes the root and ACC1 is next in line if DIST1 fails. The shortcut `spanning-tree vlan 10 root primary` sets the priority to 24576 when that is enough to make the switch the root. It does not guarantee a win if another switch already has a lower priority, so a fixed priority you chose is more predictable. `root secondary` sets 28672.
 
 ### Common mistakes
 
@@ -268,7 +270,7 @@ The roles are the same as before, with the two blocked roles named properly. An 
 
 ### Proposal and agreement
 
-When a new link comes up, or when ports must move to forwarding after a change, RSTP uses a quick handshake between two switches. One switch sends a **proposal**: "I would like my port to be designated and forwarding on this link." The neighbour first makes sure it creates no loop on its other ports, by temporarily putting its non-edge ports into discarding. Then it sends an **agreement**, and the proposing port goes to forwarding without waiting out any timer. The handshake runs from the root outwards, switch by switch, so a whole network can settle in a few seconds. It only works on **point-to-point links**, meaning a full-duplex connection between exactly two switches. A half-duplex link is treated as a shared segment, and shared segments fall back on timers.
+When a new link comes up, or when ports must move to forwarding after a change, RSTP uses a quick handshake between two switches. One switch sends a **proposal**: "I would like my port to be designated and forwarding on this link." The neighbour first makes sure it creates no loop on its other ports, by temporarily putting its non-edge designated ports into discarding. Then it sends an **agreement**, and the proposing port goes to forwarding without waiting out any timer. The handshake runs from the root outwards, switch by switch, so a whole network can settle in a few seconds. It only works on **point-to-point links**, meaning a full-duplex connection between exactly two switches. A half-duplex link is treated as a shared segment, and shared segments fall back on timers.
 
 ### Faster detection of failures
 
@@ -278,7 +280,7 @@ RSTP also detects trouble sooner. Every switch sends its own BPDUs each hello in
 
 A port connected to a PC or printer has no switch behind it, so it cannot create a loop through a neighbouring switch. RSTP calls such a port an **edge port**, and it goes straight to forwarding. Cisco's name for the same idea is PortFast, covered in Lesson 5. If a BPDU does arrive on an edge port, the port stops being an edge port and joins normal spanning tree. This is the safe behaviour in the plain protocol: the port starts treating the neighbour as a switch, so it takes part in the election and cannot silently create a loop. Lesson 5 shows how to go further and shut the port instead.
 
-There is a side effect of changes to know about. When a port that is not an edge port changes state, the switch tells its neighbours that the topology changed, and they shorten the lifetime of their MAC address table entries so stale ones disappear quickly. Edge ports do not cause this, which is another reason to mark every host port as an edge port: a PC being switched on and off should not make the whole network relearn its addresses.
+There is a side effect of changes to know about. When a port that is not an edge port changes state, the switch tells its neighbours that the topology changed, and they clear the MAC addresses they learned on their other ports so stale entries disappear quickly. Edge ports do not cause this, which is another reason to mark every host port as an edge port: a PC being switched on and off should not make the whole network relearn its addresses.
 
 ### Which version to run
 
