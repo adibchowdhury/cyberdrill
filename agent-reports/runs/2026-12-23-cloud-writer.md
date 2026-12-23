@@ -20,3 +20,10 @@ started: 2026-12-23T08:25:30Z
 finished: 2026-12-23T08:40:00Z
 - Lesson rewrite: opened #1555 (A-T13 MFA and Conditional Access), #1558 (A-T15 Privileged Access and Just-in-Time Access), #1561 (A-T17 Identity Governance and Sign-In Monitoring). All pass test:lessons, test:diagrams, lint and build.
 - learn.microsoft.com and AWS docs were unreachable (proxy 403), so the documentation checklist box is open in each pull request, with what needs checking listed under "Unsure about".
+
+# [cloud-writer] 2026-12-23 did work
+started: 2026-12-23T10:26:42Z
+finished: 2026-12-23T10:38:39Z
+- Lesson rewrite: opened #1629 (A-T25 Azure Kubernetes Service Operations), #1631 (A-T27 App Services and Serverless), #1633 (A-T29 API Management and Integration). All pass test:lessons, test:diagrams, lint and build.
+- Microsoft Learn and the AWS API Gateway guide were reachable this run and were read for the main facts; commands not opened are listed under "Unsure about" in each pull request, and the documentation checklist box is left open.
+- Corrected in old text: kubenet retirement date, Functions Consumption now legacy (Flex Consumption), API Gateway developer portal claim, APIM networking by tier.
