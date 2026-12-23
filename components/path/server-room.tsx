@@ -2,7 +2,7 @@
 
 import { EVERYTHING_FREE } from "@/lib/access-rules";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowRight, Lock, X } from "lucide-react";
 import { createRoomGraphics, type RoomGraphics } from "@/components/path/room-graphics";
 import type { RoomPath } from "@/lib/path/room";
@@ -175,6 +175,13 @@ export function ServerRoom({ paths }: { paths: RoomPath[] }) {
     }
     wakeRef.current();
   }, [open]);
+
+  // Next keeps this page mounted but hidden after a link is followed. A modal dialog left open here
+  // would make the next page ignore every click, so close it when the page is hidden.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    return () => dialog?.close();
+  }, []);
 
   function hover(index: number) {
     view.current.hover = index;
