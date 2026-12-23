@@ -89,7 +89,7 @@ For anything risky, use an **internal** or **host-only** network with no route t
 
 ### A first lab design
 
-For Sam, a good first design has three machines on one internal network: a Windows machine (a Windows Server or a client), a Linux machine such as Ubuntu or Debian, and an analyst machine on which you run the monitoring and capture tools. They sit on a private address range such as `192.168.56.0/24`, which VirtualBox uses for its host-only network by default. In this plan, the analyst machine records a copy of the traffic between the others, so you can examine what each action does on the wire, and nothing else connects to the outside.
+For Sam, a good first design has three machines on one internal network: a Windows machine (a Windows Server or a client), a Linux machine such as Ubuntu or Debian, and an analyst machine on which you run the monitoring and capture tools. They sit on a private address range such as `192.168.56.0/24`, which falls inside the 192.168.56.0/21 range that VirtualBox allows for host-only networks. In this plan, the analyst machine records a copy of the traffic between the others, so you can examine what each action does on the wire, and nothing else connects to the outside.
 
 Follow the isolated-lab diagram. Notice that the lab's own network is a closed box, that the analyst machine watches it from inside, and that no cable leads from it to the home network or the internet.
 
