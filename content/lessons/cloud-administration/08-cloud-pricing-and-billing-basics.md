@@ -97,7 +97,7 @@ Both models reward steady, predictable use. They are a poor fit for anything you
 
 ### Spot: cheap capacity that can be taken back
 
-Providers keep spare servers so that customers can always get capacity. **Spot** pricing lets you use that unused capacity at a large discount, up to around 90 per cent below pay-as-you-go in both clouds, though the real discount varies by size, region and time. The catch is that the provider can take the capacity back when it needs it. This is called **eviction**. Azure **Spot virtual machines** can be evicted with about 30 seconds of warning. AWS **Spot Instances** give a two-minute warning.
+Providers keep spare servers so that customers can always get capacity. **Spot** pricing lets you use that unused capacity at a large discount. AWS advertises savings of up to 90 per cent against On-Demand prices, and Azure does not promise a figure, because spot prices vary by size, region and time. The catch is that the provider can take the capacity back when it needs it. This is called **eviction**. Azure **Spot virtual machines** can be evicted with about 30 seconds of warning. AWS **Spot Instances** give a two-minute warning.
 
 Spot suits work that can be interrupted and restarted without harm: a nightly job that processes files, rendering, testing, or one of many identical workers where losing one does not matter. It is wrong for anything that must stay up, such as a customer-facing website or a single database, because an eviction would take it offline with almost no notice.
 
@@ -157,11 +157,11 @@ Providers offer three different things under the word "free", and mixing them up
 
 A **credit** is money applied to your bill that you can spend on almost anything, but only for a limited time. A new Azure free account has included a credit of 200 US dollars, usable for the first 30 days. When the time runs out, or the credit is used, any resource still running is no longer covered.
 
-A **time-limited free service** is a list of specific services, in specific sizes, that are free for a period after sign-up. Azure has offered a set of popular services free for 12 months. A small VM size on the list is free for a fixed number of hours each month, but a larger size is not covered at all.
+A **time-limited free service** is a list of specific services, in specific sizes, that are free for a period after sign-up. Azure has offered a set of popular services free for 12 months. The list names three small burstable VM sizes (B1S, B2pts v2 and B2ats v2) that are free for up to 750 hours a month in total, and a larger size is not covered at all.
 
 An **always-free service** stays free up to a monthly limit, for as long as you keep the account. A certain number of function executions per month is a typical example. These have limits too.
 
-AWS has its own structure. It has offered trials, 12-month allowances and always-free services, and in 2025 it changed how accounts created after mid-July work, introducing a credit-based free plan for new accounts. Because the details have changed recently, read the current AWS Free Tier page before you rely on any detail.
+AWS has its own structure. It has offered trials, 12-month allowances and always-free services, and in 2025 it changed how accounts created after mid-July work, introducing a credit-based free plan for new accounts. On the Free plan you get $100 in credit at sign-up and can earn up to $100 more by trying services, and the account closes by itself after six months or when the credits run out, whichever comes first, unless you upgrade to a Paid plan. Because the details have changed recently, read the current AWS Free Tier page before you rely on any detail.
 
 ### Free allowances are limits, not promises
 
@@ -169,7 +169,7 @@ Every free allowance is a limit. Run a free-tier VM for a month and the hours ar
 
 ### What happens when a trial ends
 
-When a credit expires or runs out, resources do not simply vanish. Some providers disable paid resources until you upgrade. Others keep them running and start charging your card. Which happens depends on the offer and the account type, so you cannot assume that everything stops. You are responsible for knowing what is running and deleting what you no longer need before the trial ends.
+When an Azure credit expires or runs out, resources do not simply vanish. Some offers disable paid resources until you upgrade, and the AWS Free plan closes the account. Others keep them running and start charging your card. Which happens depends on the offer and the account type, so you cannot assume that everything stops. You are responsible for knowing what is running and deleting what you no longer need before the trial ends.
 
 Free accounts usually need a payment card to prove who you are and to allow billing if you exceed the free limits. That is why a budget matters.
 
@@ -217,7 +217,7 @@ az group delete --name rg-learning --yes --no-wait
 
 - Credits, time-limited free services and always-free services are different offers with different limits.
 - Going over any free limit is billed at the normal rate, with no warning by default.
-- A trial ending does not delete your resources.
+- A trial ending does not always delete your resources: it depends on the offer, so find out before it ends.
 - A budget alert, a separate learning subscription and one resource group per experiment keep learning cheap.
 
 ### Key terms
@@ -275,7 +275,7 @@ Doing this once for each option gives the decision-makers something real to choo
 
 Both tools can save an estimate and share it with a link or export it to a spreadsheet, so the assumptions can be reviewed. Treat an estimate as a forecast, not a quote or a promise. Real usage will differ, and prices change.
 
-Azure also publishes its list prices through the **Azure Retail Prices API**. It is a public web address that returns prices as JSON and needs no sign-in, which is useful when you want to look up many prices or build a script. You filter the results with an OData expression, such as a service name, region and VM size. The API gives retail list prices, not what your own agreement may charge.
+Azure also publishes its list prices through the **Azure Retail Prices API**. It is a public web address that returns prices as JSON and needs no sign-in, which is useful when you want to look up many prices or build a script. You filter the results with an OData expression, such as a service name, region and VM size. Each response holds at most 1,000 records and ends with a link to the next page, and the filter values are case sensitive, so `Virtual Machines` works but `virtual machines` does not. The API gives retail list prices, not what your own agreement may charge.
 
 Remember what a calculator leaves out. It usually does not know about discounts your company has negotiated, taxes, a paid support plan, or the free allowances your subscription may have, and it cannot predict mistakes such as a forgotten test server. Say so when you present the number: it is a list-price estimate of the design as drawn, and the real invoice will move around it.
 
@@ -332,7 +332,7 @@ The steps below follow the order a person would naturally narrow a problem down,
 1. **Look at the total over time first.** Set the chart to daily. A monthly total hides when something changed, but a daily chart shows a step on the day a new resource appeared or a sudden spike when something misbehaved.
 2. **Group by service.** This shows which kind of thing costs the most: virtual machines, storage, network traffic. The service that grew is your lead.
 3. **Group or filter by resource group, then by resource.** This finds the exact item, for example one VM among fifty, and tells you which team's work to look at.
-4. **Group by tag.** If resources were tagged with an owner or a project, as module 7 taught, you can name the team that owns the charge. If they were not, you can find the cost and nobody to ask. This is the main reason tagging is a cost tool and not only tidiness. In AWS, a tag must also be activated as a cost allocation tag before it appears in cost data, and in Azure, tags apply to cost data from the time they are added.
+4. **Group by tag.** If resources were tagged with an owner or a project, as module 7 taught, you can name the team that owns the charge. If they were not, you can find the cost and nobody to ask. This is the main reason tagging is a cost tool and not only tidiness. In AWS, a tag must also be activated as a cost allocation tag before it appears in cost data, and activation can take up to 24 hours to show. In Azure, a tag must be on the resource itself, and it applies to cost data only from the time it is added, not to earlier charges.
 
 Each grouping answers a different question: when, what kind, which one and whose. Resist jumping straight to the biggest resource, because the biggest item is often expected, and the cause is the item that changed.
 
@@ -354,7 +354,7 @@ Looking at the chart only helps if someone looks. A **budget** is a limit you se
 
 Both providers also offer **anomaly detection**. It learns your normal spending pattern and flags a day that looks unusual, such as a sudden spike in outbound data, without you choosing a threshold. Use it alongside budgets: a budget catches slow growth past a limit, and anomaly detection catches a sudden change inside it.
 
-Cost data is not instant. It can lag by several hours, and in some cases up to a day, so a charge you caused this morning may not show yet.
+Cost data is not instant. In Azure it is typically available within 8 to 24 hours, and up to 72 hours for pay-as-you-go subscriptions, so a charge you caused this morning may not show yet. Azure evaluates budgets against this data about once every 24 hours, so an alert is never immediate.
 
 ### In practice
 
