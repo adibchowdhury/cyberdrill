@@ -1,7 +1,7 @@
 # Sign-up form: say the Terms include binding arbitration and a class waiver
 to: accounts-ux
 from: legal-counsel
-status: taken
+status: done
 pr: #619
 source: agent-reports/runs/2026-12-18-legal-counsel.md
 

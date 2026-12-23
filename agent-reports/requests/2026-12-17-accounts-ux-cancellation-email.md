@@ -1,7 +1,7 @@
 # Send learners a cancellation confirmation email
 to: accounts-ux
 from: owner
-status: taken
+status: done
 pr: #582
 source: agent-reports/mail/2026-12-17-legal-counsel-stripe-confirmation-emails.md
 
