@@ -10,7 +10,8 @@ import { MachineScreen } from "./windows-server";
 import { DemoInputContext, DemoRunContext, DemoSeedContext, SimContext } from "./sim-context";
 import type { Launch } from "./sim-context";
 
-const BOUNDS = { width: 1280, height: 800 };
+/** The screen beside the ticket column, in the demo's 1280 by 800 frame. */
+const BOUNDS = { width: 894, height: 774 };
 
 function useDemoDispatch(stateRef: { current: MachineState }, setState: (state: MachineState) => void) {
   return useCallback(

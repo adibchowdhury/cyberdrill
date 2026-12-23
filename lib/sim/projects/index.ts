@@ -54,7 +54,7 @@ import { hardenAServerToABaseline } from "./harden-a-server-to-a-baseline";
 import { blockUnapprovedSoftware } from "./block-unapproved-software";
 import type { SimProject } from "./types";
 
-const projects: SimProject[] = [
+export const projects: SimProject[] = [
   installWindowsOnANewWorkstation,
   chooseTheRightWindowsEdition,
   buildAWindowsServer,

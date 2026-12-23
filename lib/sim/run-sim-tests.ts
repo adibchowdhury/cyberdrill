@@ -5,7 +5,8 @@ import { applyFs, lookup } from "./fs";
 import { allows } from "./security";
 import { resolveConsoleCommand, computerNameError, decideIpv4, remoteDesktopActions, renameAction } from "./admin";
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
-import { findSimProject } from "./projects";
+import { findSimProject, projects as simProjects } from "./projects";
+import { getCurriculum } from "../path/data";
 import { createVmwareAdminServer } from "./machines/vmware-admin-server";
 import { createFileServer } from "./machines/file-server";
 import { createDomainController } from "./machines/domain-controller";
@@ -46,6 +47,7 @@ import { buildDemoTimeline, replayDemoScript } from "./demo-script";
 import { execPowerShell } from "./powershell";
 import { findService } from "./services";
 import type { FsNode, MachineState } from "./types";
+import { fitWindow, ticketHidden } from "./window-layout";
 import { createBlankPc } from "./machines/blank-pc";
 import { BOOT_ENTRIES, bootFrom, chooseInstallType, chooseLanguage, deletePartition, finishOobe, installTo, newPartition, restartToBoot, CENTRAL } from "./setup";
 import type { SetupResult } from "./setup";
@@ -679,6 +681,40 @@ const FIX_FINANCE = [
 ];
 const FIX_BUDGETS = ["icacls D:\\Finance\\Budgets /remove omar", "icacls D:\\Finance\\Budgets /inheritance:e"];
 const FIX_PAYROLL = ["icacls D:\\Payroll /inheritance:r", "icacls D:\\Payroll /grant Payroll-RW:(OI)(CI)M", "icacls D:\\Payroll /remove omar", "icacls D:\\Payroll /remove priya"];
+
+test("every Windows project in the simulator is found at its curriculum address", () => {
+  const curriculum = getCurriculum("windows-administration");
+  assert.ok(curriculum);
+  const addresses = curriculum.phases.flatMap((phase) => phase.modules.map((item) => `${phase.slug}/${item.slug}/${item.project.slug}`));
+  for (const project of simProjects) assert.ok(addresses.includes(`${project.phase}/${project.module}/${project.slug}`), project.slug);
+});
+
+test("windows saved on a wider desktop are brought back into reach", () => {
+  const bounds = { width: 1054, height: 826 };
+  assert.equal(fitWindow({ x: 24, y: 24, width: 980, height: 640 }, bounds), null);
+  // Past the right and bottom edges: moved, not shrunk.
+  assert.deepEqual(fitWindow({ x: 1360, y: 790, width: 760, height: 460 }, bounds), { x: 294, y: 318, width: 760, height: 460 });
+  // Wider than the desktop: shrunk to it.
+  assert.deepEqual(fitWindow({ x: 300, y: 0, width: 1440, height: 804 }, bounds), { x: 0, y: 0, width: 1054, height: 778 });
+  assert.deepEqual(fitWindow({ x: -90, y: -20, width: 500, height: 300 }, bounds), { x: 0, y: 0, width: 500, height: 300 });
+  // Fitting is stable: a fitted window needs no second move.
+  assert.equal(fitWindow(fitWindow({ x: 1360, y: 790, width: 1760, height: 1460 }, bounds)!, bounds), null);
+});
+
+test("old floating ticket placement never hides the ticket column", () => {
+  const old = { x: 1100, y: 500, collapsed: true, hidden: true, completedAt: null };
+  assert.equal(ticketHidden(old), false);
+  assert.equal(ticketHidden({ ...old, docked: true }), true);
+  assert.equal(ticketHidden({ ...old, docked: true, hidden: false }), false);
+  // An old save with these flags still loads, with the learner's work intact.
+  const state = createWindowsServer2025();
+  state.workspace.ticket = old;
+  const loaded = acceptSaved(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(loaded, JSON.parse(JSON.stringify(state)));
+  assert.equal(ticketHidden(loaded!.workspace.ticket), false);
+  const toggled = reduce(loaded!, { type: "workspace.ticket", patch: { hidden: true, docked: true } });
+  assert.equal(ticketHidden(toggled.workspace.ticket), true);
+});
 
 test("folder project starts broken for the staff in the ticket", () => {
   const state = createFileServer();
@@ -2090,7 +2126,7 @@ test("the other machines have no workstation settings", () => {
 
 // ---------------------------------------------------------------- Software management project
 
-const SOFTWARE_PROJECT = ["windows-administration", "windows-foundations", "software-management", "roll-out-a-business-application"] as const;
+const SOFTWARE_PROJECT = ["windows-administration", "core-systems-administration", "software-management", "roll-out-a-business-application"] as const;
 
 function softwareMachine() {
   const project = findSimProject(...SOFTWARE_PROJECT);

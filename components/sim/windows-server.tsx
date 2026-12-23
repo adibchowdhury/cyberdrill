@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { chromeButton } from "./chrome";
+import { chromeButton, simFont } from "./chrome";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   Bell,
@@ -36,6 +36,7 @@ import { acceptAdministratorPassword } from "@/lib/sim/machines/windows-server-2
 import { findSimProject } from "@/lib/sim/projects";
 import type { SimProject } from "@/lib/sim/projects/types";
 import type { Action, FsFailure, FsNode, MachineState, SimWindow, WindowPayload } from "@/lib/sim/types";
+import { fitWindow, TASKBAR_HEIGHT, ticketHidden } from "@/lib/sim/window-layout";
 import { AdminBody, RunDialog } from "./admin-windows";
 import { Dialog, dialogButton, dialogFooter, menuPanel, menuRow } from "./dialog";
 import { ExplorerWindow, RecycleWindow } from "./explorer-window";
@@ -48,6 +49,7 @@ import { SimContext, useDemoRun, useSim } from "./sim-context";
 import type { Launch } from "./sim-context";
 import { TerminalWindow } from "./terminal-window";
 import { SetupScreen } from "./setup-screen";
+import { menuPoint, SimStage } from "./sim-stage";
 import { TicketPanel } from "./ticket-panel";
 
 const HOME = "C:\\Users\\Administrator";
@@ -62,6 +64,7 @@ export function WindowsServer({
   title,
   eyebrow,
   backHref,
+  next,
 }: {
   path: string;
   phase: string;
@@ -70,6 +73,8 @@ export function WindowsServer({
   title: string;
   eyebrow: string;
   backHref: string;
+  /** The next module's page, for the "Next module" link. */
+  next?: { href: string; label: string };
 }) {
   const definition = findSimProject(path, phase, module, project);
   useEffect(() => {
@@ -89,24 +94,28 @@ export function WindowsServer({
         </Link>
       </div>
       <div className="hidden h-full min-[900px]:block">
-        {definition ? <Machine definition={definition} title={title} eyebrow={eyebrow} backHref={backHref} /> : null}
+        {definition ? <Machine definition={definition} title={title} eyebrow={eyebrow} backHref={backHref} next={next} /> : null}
       </div>
     </div>
   );
 }
 
-function Machine({ definition, title, eyebrow, backHref }: { definition: SimProject; title: string; eyebrow: string; backHref: string }) {
+const DEFAULT_BOUNDS = { width: 1056, height: 826 };
+
+function Machine({ definition, title, eyebrow, backHref, next }: { definition: SimProject; title: string; eyebrow: string; backHref: string; next?: { href: string; label: string } }) {
   const [ready, setReady] = useState(false);
   const [state, rawDispatch] = useStateMachine(definition.machine.create);
   const [phase, setPhase] = useState<"lock" | "signin" | "desktop" | "restarting" | "shutdown" | "off">("lock");
   const [status, setStatus] = useState("Progress saved");
   const [saveInfo, setSaveInfo] = useState<{ bytes: number; ms: number } | null>(null);
-  const [bounds, setBounds] = useState({ width: 1100, height: 700 });
+  // Null until the simulated screen has been measured, so saved windows are never fitted to a guess.
+  const [measured, setMeasured] = useState<{ width: number; height: number } | null>(null);
+  const bounds = measured ?? DEFAULT_BOUNDS;
   const [reduced, setReduced] = useState(false);
   const [full, setFull] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const screenRef = useRef<HTMLDivElement>(null);
+  const screenRef = useRef<HTMLElement>(null);
   const closers = useRef(new Map<string, () => void>());
   const skipSave = useRef(true);
   const restartTimer = useRef<number | null>(null);
@@ -151,7 +160,10 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
   useEffect(() => {
     const node = screenRef.current;
     if (!node) return;
-    const measure = () => setBounds({ width: node.clientWidth, height: node.clientHeight });
+    const measure = () => {
+      // The simulator is not displayed below 900px, where it has no size to fit windows to.
+      if (node.clientWidth > 0 && node.clientHeight > 0) setMeasured({ width: node.clientWidth, height: node.clientHeight });
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     const frame = window.requestAnimationFrame(measure);
@@ -255,46 +267,52 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
     setResetOpen(false);
   }
 
-  if (!ready) return <div className="relative h-full"><Wallpaper src={definition.machine.wallpaper} /></div>;
+  if (!ready) return <div className="h-full bg-[#111318]" />;
 
+  const ticketAway = ticketHidden(state.workspace.ticket);
   const api = { state, dispatch, bounds, reduced, openLaunch, requestClose, registerCloser, restart, signOut, shutDown };
   return (
     <SimContext.Provider value={api}>
-      <div ref={rootRef} className="flex h-full flex-col bg-[#111318] text-white">
+      <div ref={rootRef} className="flex h-full flex-col bg-[#111318] text-white" style={{ fontFamily: simFont }}>
         <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[#2a3140] px-4">
           <span className="inline-flex items-center gap-2 font-semibold">
             <ShieldCheck className="h-5 w-5 text-[#60a5fa]" aria-hidden="true" />
             HackLynx
           </span>
-          <h1 className="text-sm font-semibold">{title}</h1>
-          <p className="hidden text-sm text-[#a1a1aa] min-[1500px]:block">{eyebrow}</p>
-          <p className="hidden text-xs text-[#b4bac6] min-[760px]:block">HackLynx simulation · not affiliated with Microsoft</p>
+          <h1 className="min-w-0 truncate text-sm font-semibold" title={title}>{title}</h1>
+          <p className="hidden shrink-0 text-sm text-[#a1a1aa] min-[1700px]:block">{eyebrow}</p>
+          <p className="hidden min-w-32 text-xs text-[#b4bac6] min-[760px]:block">HackLynx simulation · not affiliated with Microsoft</p>
           <span
-            className="ml-auto rounded-full border border-[#2e2e33] bg-[#27272a] px-2.5 py-1 text-xs text-[#d4d4d8]"
+            className="ml-auto shrink-0 whitespace-nowrap rounded-full border border-[#2e2e33] bg-[#27272a] px-2.5 py-1 text-xs text-[#d4d4d8] max-[1199px]:sr-only"
             role="status"
             aria-live="polite"
             title={saveInfo ? `${status}. ${saveInfo.bytes} bytes in ${Math.round(saveInfo.ms)} ms` : status}
           >
             {status}
           </span>
-          <button type="button" className={chromeButton} aria-pressed={!state.workspace.ticket.hidden} onClick={() => dispatch({ type: "workspace.ticket", patch: { hidden: !state.workspace.ticket.hidden } })}>
+          <button type="button" className={`${topButton} max-[1199px]:ml-auto ${ticketAway ? "" : "bg-white/10"}`} aria-pressed={!ticketAway} title={ticketAway ? "Show the ticket" : "Hide the ticket for a wider screen"} onClick={() => dispatch({ type: "workspace.ticket", patch: { hidden: !ticketAway, docked: true } })}>
             Ticket
           </button>
-          <button type="button" className={chromeButton} onClick={() => setResetOpen(true)}>
+          <button type="button" className={topButton} onClick={() => setResetOpen(true)}>
             Reset
           </button>
-          <button type="button" className={chromeButton} onClick={() => void toggleFull()}>
+          <button type="button" className={topButton} onClick={() => void toggleFull()}>
             {full ? "Exit full screen" : "Full screen"}
           </button>
-          <Link href={backHref} className={chromeButton}>
+          {next ? (
+            <Link href={next.href} title={next.label} className={`${topButton} gap-1.5`}>
+              Next module <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          ) : null}
+          <Link href={backHref} className={topButton}>
             Exit
           </Link>
         </header>
-        <div ref={screenRef} className="relative min-h-0 flex-1" style={{ fontFamily: '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif' }}>
+        <SimStage screenRef={screenRef} ticket={<TicketPanel project={definition} backHref={backHref} />}>
           <Wallpaper src={definition.machine.wallpaper} />
           <style>{`@keyframes cyberdrill-rise{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}`}</style>
           <div className="absolute inset-0" data-desktop-live={phase === "desktop" ? "true" : "false"} inert={phase !== "desktop"}>
-            <Desktop key={state.hostname} />
+            {measured ? <Desktop key={state.hostname} /> : null}
           </div>
           {phase === "restarting" ? <Restarting /> : null}
           {phase === "shutdown" ? <Shutdown onDone={finishShutdown} reduced={reduced} /> : null}
@@ -302,22 +320,21 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
           {state.setup && !state.setup.done ? <SetupScreen setup={state.setup} onDone={() => setPhase("desktop")} /> : null}
           {phase === "lock" && !(state.setup && !state.setup.done) ? <LockScreen wallpaper={definition.machine.wallpaper} onContinue={() => setPhase("signin")} /> : null}
           {phase === "signin" ? <SignIn wallpaper={definition.machine.wallpaper} password={state.setup?.password ?? definition.machine.administratorPassword} onSuccess={enterDesktop} /> : null}
-          {phase === "lock" || phase === "signin" || phase === "desktop" ? <TicketPanel project={definition} backHref={backHref} /> : null}
-        </div>
+        </SimStage>
+        {resetOpen ? (
+          <Dialog title="Reset this project?" onClose={() => setResetOpen(false)}>
+            <p className="mt-3 text-sm">Your progress will be erased and the server will start fresh.</p>
+            <div className={dialogFooter}>
+              <button type="button" className={dialogButton} onClick={() => setResetOpen(false)}>
+                Cancel
+              </button>
+              <button type="button" className="inline-flex h-8 items-center rounded bg-[#c42b1c] px-4 text-sm font-semibold text-white outline-none hover:bg-[#a4262c] focus-visible:ring-2 focus-visible:ring-[#c42b1c]" onClick={resetMachine}>
+                Reset project
+              </button>
+            </div>
+          </Dialog>
+        ) : null}
       </div>
-      {resetOpen ? (
-        <Dialog title="Reset this project?" onClose={() => setResetOpen(false)}>
-          <p className="mt-3 text-sm">Your progress will be erased and the server will start fresh.</p>
-          <div className={dialogFooter}>
-            <button type="button" className={dialogButton} onClick={() => setResetOpen(false)}>
-              Cancel
-            </button>
-            <button type="button" className="inline-flex h-8 items-center rounded bg-[#c42b1c] px-4 text-sm font-semibold text-white outline-none hover:bg-[#a4262c] focus-visible:ring-2 focus-visible:ring-[#c42b1c]" onClick={resetMachine}>
-              Reset project
-            </button>
-          </div>
-        </Dialog>
-      ) : null}
     </SimContext.Provider>
   );
 }
@@ -339,17 +356,18 @@ export function MachineScreen({ complete = false }: { complete?: boolean }) {
   }, []);
   if (!definition) return null;
   return (
-    <div ref={rootRef} className="relative h-full w-full overflow-hidden" style={{ fontFamily: '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif' }}>
-      <Wallpaper src={definition.machine.wallpaper} />
-      <div className="absolute inset-0" data-desktop-live="false">
-        <Desktop />
-      </div>
-      <TicketPanel project={definition} backHref="/projects" />
-      {complete ? (
-        <div className="pointer-events-none absolute bottom-16 left-1/2 z-[70] -translate-x-1/2 rounded-md bg-[#107c10] px-3 py-1.5 text-xs font-semibold text-white shadow-lg">
-          Project complete
+    <div ref={rootRef} className="flex h-full w-full overflow-hidden bg-[#111318]">
+      <SimStage ticket={<TicketPanel project={definition} backHref="/projects" />}>
+        <Wallpaper src={definition.machine.wallpaper} />
+        <div className="absolute inset-0" data-desktop-live="false">
+          <Desktop />
         </div>
-      ) : null}
+        {complete ? (
+          <div className="pointer-events-none absolute bottom-16 left-1/2 z-[70] -translate-x-1/2 rounded-md bg-[#107c10] px-3 py-1.5 text-xs font-semibold text-white shadow-lg">
+            Project complete
+          </div>
+        ) : null}
+      </SimStage>
     </div>
   );
 }
@@ -376,7 +394,7 @@ function launchWindow(state: MachineState, launch: Launch, bounds: { width: numb
   const height = Math.min(preset.height, Math.max(260, bounds.height - 60));
   const slot = state.desktop.cascade % 8;
   const x = Math.min(24 + slot * 26, Math.max(0, bounds.width - width));
-  const y = Math.min(24 + slot * 26, Math.max(0, bounds.height - 44 - height));
+  const y = Math.min(24 + slot * 26, Math.max(0, bounds.height - TASKBAR_HEIGHT - height));
   return { title: preset.title, x, y, width, height, payload: preset.payload };
 }
 
@@ -519,9 +537,9 @@ function Desktop() {
         data-window-layer=""
         onContextMenu={(event) => {
           const target = event.target as HTMLElement;
-          if (target.closest("[data-icon]") || target.closest("section")) return;
+          if (target.closest("[data-icon]") || target.closest("[data-window-layer] section")) return;
           event.preventDefault();
-          setMenu({ x: event.clientX, y: event.clientY, submenu: null });
+          setMenu({ ...menuPoint(event, { width: 224, height: 220 }), submenu: null });
         }}
       >
         <div className={`flex flex-col items-start gap-2 p-3 ${smallIcons ? "w-20" : "w-24"}`}>
@@ -569,8 +587,6 @@ function DesktopMenu({
   setSmallIcons: (value: boolean) => void;
 }) {
   const { state, dispatch, openLaunch } = useSim();
-  const left = Math.min(menu.x, window.innerWidth - 220);
-  const top = Math.min(menu.y, window.innerHeight - 220);
   function create(item: "directory" | "file") {
     const found = lookup(state.fs, DESKTOP);
     if (!found.node || found.node.type === "file") return;
@@ -579,7 +595,7 @@ function DesktopMenu({
     setMenu(null);
   }
   return (
-    <div role="menu" data-desktop-menu="true" className={`fixed z-[70] min-w-56 ${menuPanel}`} style={{ left, top }}>
+    <div role="menu" data-desktop-menu="true" className={`fixed z-[70] min-w-56 ${menuPanel}`} style={{ left: menu.x, top: menu.y }}>
       <button type="button" role="menuitem" aria-expanded={menu.submenu === "view"} className={menuRow} onClick={() => setMenu({ ...menu, submenu: menu.submenu === "view" ? null : "view" })}>
         View
       </button>
@@ -724,8 +740,8 @@ function Taskbar() {
   const buttons = taskbarButtons(state);
   return (
     <>
-      <div data-taskbar="true" className="absolute inset-x-0 bottom-0 z-40 h-12 border-t border-black/10 bg-[rgba(243,243,243,0.9)] text-[#1a1a1a] backdrop-blur-xl backdrop-saturate-150" onContextMenu={(event) => { event.preventDefault(); setTray("bar"); }}>
-        <div className="absolute top-1 left-1/2 flex h-10 max-w-[calc(100%-17rem)] -translate-x-1/2 items-center gap-0.5">
+      <div data-taskbar="true" className="@container absolute inset-x-0 bottom-0 z-40 h-12 border-t border-black/10 bg-[rgba(243,243,243,0.9)] text-[#1a1a1a] backdrop-blur-xl backdrop-saturate-150" onContextMenu={(event) => { event.preventDefault(); setTray("bar"); }}>
+        <div className="absolute top-1 left-1/2 flex h-10 max-w-[calc(100%-30rem)] -translate-x-1/2 items-center gap-0.5 @max-[860px]:left-1 @max-[860px]:max-w-[calc(100%-15.5rem)] @max-[860px]:translate-x-0">
           <button
             ref={buttonRef}
             type="button"
@@ -739,14 +755,14 @@ function Taskbar() {
             <span className="sr-only">Start</span>
           </button>
           <form
-            className="mx-1"
+            className="mx-1 min-w-20"
             onSubmit={(event) => {
               event.preventDefault();
               const top = taskHits[0];
               if (top) openEntry(top);
             }}
           >
-            <label className="flex h-8 w-[230px] max-w-[28vw] items-center gap-2 rounded-full bg-white/80 px-3 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)] focus-within:ring-2 focus-within:ring-[#0067c0]">
+            <label className="flex h-8 w-[230px] max-w-full items-center gap-2 rounded-full bg-white/80 px-3 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)] focus-within:ring-2 focus-within:ring-[#0067c0]">
               <Search className="h-4 w-4 shrink-0 text-[#5d5d5d]" aria-hidden="true" />
               <input
                 ref={searchRef}
@@ -1111,13 +1127,25 @@ function AppGlyph({ icon: Icon, large }: { icon: LucideIcon; large?: boolean }) 
   );
 }
 
-const taskButton = "relative grid h-10 w-10 place-items-center rounded outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]";
+const topButton = `${chromeButton} shrink-0 whitespace-nowrap`;
+const taskButton = "relative grid h-10 w-10 shrink-0 place-items-center rounded outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]";
 const trayButton = "grid h-10 w-10 place-items-center rounded outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]";
 function WindowFrame({ win }: { win: SimWindow }) {
   const { dispatch, requestClose, bounds } = useSim();
   const [snap, setSnap] = useState<null | "top" | "left" | "right">(null);
   const active = useSim().state.desktop.windows.filter((item) => !item.minimized).sort((left, right) => right.z - left.z)[0]?.id === win.id;
   const workHeight = Math.max(260, bounds.height - 48);
+
+  // When the desktop changes size, or a window opens from an old save or stops being maximized, keep it in reach.
+  const latest = useRef(win);
+  useEffect(() => {
+    latest.current = win;
+  }, [win]);
+  useEffect(() => {
+    if (win.maximized) return;
+    const box = fitWindow(latest.current, { width: bounds.width, height: bounds.height });
+    if (box) dispatch({ type: "ui.bounds", id: win.id, ...box });
+  }, [bounds.width, bounds.height, dispatch, win.id, win.maximized]);
 
   function focus() {
     dispatch({ type: "ui.focus", id: win.id });
