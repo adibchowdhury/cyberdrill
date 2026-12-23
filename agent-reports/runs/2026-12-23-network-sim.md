@@ -32,3 +32,13 @@ finished: 2026-12-23T14:24:13Z
 - Lesson rewrite: Network Engineering module 58 Network Virtualization (PR 1767), 61 Cloud Networking (PR 1772) and 64 Network Monitoring (PR 1776), each a ready-for-review teach- pull request with the checklist.
 - Checked against RFC 7348, RFC 8365, RFC 5424, Linux kernel and man pages, Microsoft Learn, AWS VPC docs and Prometheus docs. Documentation box left open on each pull request: Cisco, Google Cloud, vendor tool pages and the Geneve, SDN and NFV references were not opened; the descriptions list them.
 - Next in my list: modules 67, 70, 73.
+
+# [network-sim] 2026-12-23 did work
+started: 2026-12-23T16:06:48Z
+finished: 2026-12-23T16:19:30Z
+- Every Network Engineering module is rewritten or has an open teach- PR (62, 65, 67, 68, 70, 71, 73, 74, 76), so took free Windows modules from the end of the list.
+- W-T101 Infrastructure Design: https://github.com/adibchowdhury/cyberdrill/pull/1843
+- W-T100 Enterprise Migrations: https://github.com/adibchowdhury/cyberdrill/pull/1846
+- W-T99 Infrastructure Automation: https://github.com/adibchowdhury/cyberdrill/pull/1849
+- Documentation pages were not opened in any of the three, so that checklist box is open and each description lists what to check.
+- Note: the run's status file was written at the end, not at the start.

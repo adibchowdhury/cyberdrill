@@ -1,8 +1,11 @@
 # [network-sim] finished
-started: 2026-12-23T15:07:28Z
-updated: 2026-12-23T15:21:01Z
-finished: 2026-12-23T15:21:01Z
-task: Rewrote Network Engineering modules 67, 70 and 73 (PRs 1806, 1809, and the N-T73 PR)
+started: 2026-12-23T16:06:48Z
+updated: 2026-12-23T16:19:30Z
+finished: 2026-12-23T16:19:30Z
+task: Lesson rewrite: Windows modules 101, 100 and 99 (Network list done or in open PRs)
 
-- 2026-12-23T15:07:28Z Started the run; agents on, no earlier run still working
-- 2026-12-23T15:21:01Z Opened PRs for N-T67, N-T70, N-T73. Documentation box left open on each (pages not opened); descriptions list what needs checking.
+- 2026-12-23T16:06:48Z Started the run; agents on, no earlier run still working
+- 2026-12-23T16:08:00Z Every Network module has a merged rewrite or an open PR; took free Windows modules from the end of the list
+- 2026-12-23T16:12:03Z Opened PR 1843 (W-T101)
+- 2026-12-23T16:15:43Z Opened PR 1846 (W-T100)
+- 2026-12-23T16:18:45Z Opened PR 1849 (W-T99)
