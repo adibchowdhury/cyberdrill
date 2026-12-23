@@ -128,7 +128,7 @@ router eigrp 100
  eigrp stub connected summary
 ```
 
-`connected summary` is the default if you type only `eigrp stub`. It means the branch advertises its directly connected networks and any summaries it has created. Other options are `static` (advertise static routes), `redistributed` (advertise routes redistributed in) and `receive-only` (advertise nothing, only listen). You can combine them.
+`connected summary` is the default if you type only `eigrp stub`. It means the branch advertises its directly connected networks and any summaries it has created. Other options are `static` (advertise static routes) and `redistributed` (advertise routes redistributed in), and you can combine these with `connected` and `summary`. Once you name any of them, only the route types you named are advertised. The option `receive-only` (advertise nothing, only listen) cannot be combined with any other.
 
 There is one condition: a stub must never be a transit path. If branch B also has a link to branch C, and traffic between the hub and C is meant to cross B, then B is not a stub. Marking it as one makes the hub ignore B as a path, and the traffic has nowhere to go. A stub is a dead end by design.
 
