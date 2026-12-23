@@ -94,9 +94,9 @@ Redwood Supplies now has 90 phones and tablets, a mix of company-owned and perso
 
 ### Enrolment
 
-**Enrolment** connects a device to the management service. How it happens depends on who owns the device. Company-owned devices can be enrolled automatically at first setup: Apple has Automated Device Enrolment, Android has Android Enterprise, and Windows has Autopilot. The device contacts the vendor's service when it is first switched on, finds out it belongs to the company, and enrols itself before the user reaches the home screen. That way no company device exists without management.
+**Enrolment** connects a device to the management service. How it happens depends on who owns the device. Company-owned devices can be enrolled automatically at first setup: Apple has Automated Device Enrollment, Android has Android Enterprise, and Windows has Autopilot. The device contacts the vendor's service when it is first switched on, finds out it belongs to the company, and enrols itself before the user reaches the home screen. That way no company device exists without management.
 
-Personal devices use a user-driven enrolment. The user installs a company app and signs in, and they get a smaller set of controls. Apple calls its version User Enrolment, and Android uses a **work profile**. A work profile is a separate, managed area on a personal phone with its own apps and data, which the company controls, while the rest of the phone belongs to the user. That separation is what makes BYOD acceptable to the owner.
+Personal devices use a user-driven enrolment. The user installs a company app and signs in, and they get a smaller set of controls. Apple calls its version User Enrollment, and Android uses a **work profile**. A work profile is a separate, managed area on a personal phone with its own apps and data, which the company controls, while the rest of the phone belongs to the user. That separation is what makes BYOD acceptable to the owner.
 
 ### Policies and compliance
 
@@ -256,7 +256,7 @@ Three different risks hide behind the same small object.
 
 The stick in the car park is a **social engineering** trick: leave drives where people will find them, and rely on curiosity or helpfulness ("maybe I can find the owner") to do the work. A label such as "Payroll" or "Confidential" increases the pull. The defence is a simple rule that needs no judgement: staff never plug in a drive they did not get from IT. They hand found drives to security instead.
 
-Some systems once ran programs from a drive automatically, using a feature called **autorun**. Modern Windows no longer autoruns programs from USB storage by default, but older systems and unusual settings may still allow it, so check them.
+Some systems once ran programs from a drive automatically, using a feature called **autorun**. Microsoft discourages it for removable drives because it is an easy way to spread viruses. It only works when the drive has AutoRun-compatible drivers and an `Autorun.inf` file and AutoRun has not been disabled in the registry, so check that it is disabled on the machines you manage.
 
 Keep in mind that the person who plugs in the drive is rarely careless in general. They are usually trying to be helpful, curious or quick, and the attacker is counting on that. Training that mocks people for falling for it makes them hide mistakes. Training that explains the trick, and gives them an easy next step, such as a box at reception for found drives, works better.
 
