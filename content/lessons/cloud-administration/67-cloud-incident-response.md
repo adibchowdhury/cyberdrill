@@ -230,7 +230,7 @@ Some evidence exists only while the machine is running. **Volatile data** includ
 
 ### Preserving logs
 
-Logs are the other half of the story, and they expire. Export the Azure Activity log, CloudTrail events, Entra sign-in logs and flow logs for the relevant time window, and copy them to storage with **immutability**, meaning that the files cannot be changed or deleted for a set period. Default retention can be short, in some cases only a few weeks, so extend it on the first day. Do not limit yourself to the VM. Collect storage access logs, Key Vault logs, DNS logs and the audit trail of identity changes, because an attacker's path often runs through several services.
+Logs are the other half of the story, and they expire. Export the Azure Activity log, CloudTrail events, Entra sign-in logs and flow logs for the relevant time window, and copy them to storage with **immutability**, meaning that the files cannot be changed or deleted for a set period. Default retention can be short, in some cases only a few weeks, so extend it on the first day. Do not limit yourself to the VM, and note the time zone of each source, since some logs use local time. Collect the logs for a window that starts well before the first alert, because the intrusion usually began earlier. Collect storage access logs, Key Vault logs, DNS logs and the audit trail of identity changes, because an attacker's path often runs through several services.
 
 ### Chain of custody and hashes
 
