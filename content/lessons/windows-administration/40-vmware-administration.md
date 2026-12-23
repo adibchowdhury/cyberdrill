@@ -62,7 +62,7 @@ Install-Module -Name VMware.PowerCLI -Scope CurrentUser
 Connect-VIServer -Server esx01.example.com -User root
 ```
 
-- Read the host's state, then place it in maintenance mode. `Set-VMHost` returns once the request is made, and the host enters the mode when its VMs are gone:
+- Read the host's state, then place it in maintenance mode. In a cluster whose DRS automation is fully automated, `Set-VMHost` relocates the powered-on VMs for you. If the cluster is not fully automated, the VMs must be moved or powered off first, and PowerCLI then needs the `-RunAsync` parameter, or it returns an error:
 
 ```powershell
 Get-VMHost | Select-Object Name, ConnectionState, PowerState, Version
@@ -214,7 +214,7 @@ Thin provisioning saves space, because most disks are never full. It also allows
 
 All the VMs on a datastore draw on the same free space. One VM that grows quickly, a snapshot left to grow, and a new `.vswp` file at power-on all consume what everyone else relies on. Free space is therefore a shared resource, and one careless change can affect VMs that have nothing to do with it.
 
-vCenter helps with built-in alarms for datastore usage. By default they warn at about 75 percent used and turn critical at about 85 percent, but check the values in your own system. Treat the warning as a request to act and not as noise. A common rule of thumb is to keep around 20 percent free so that snapshots, new VMs and maintenance have room. It also helps to spread VMs over more than one datastore, so that one full datastore does not stop everything.
+vCenter helps with built-in alarms for datastore usage. The warning and critical thresholds are part of each alarm's definition, so look them up in your own system and change them if they do not suit you. Treat the warning as a request to act and not as noise. A common rule of thumb is to keep around 20 percent free so that snapshots, new VMs and maintenance have room. It also helps to spread VMs over more than one datastore, so that one full datastore does not stop everything.
 
 ### Looking inside, carefully
 
@@ -270,7 +270,7 @@ Before installing a risky patch on `app01`, an administrator wants a quick way b
 
 ### How a snapshot works
 
-When you take a snapshot, ESXi stops writing to the VM's existing virtual disk. That disk becomes read-only and holds the data as it was at that instant. New writes go to a second file called a **delta disk**, which stores only what has changed since. If you take another snapshot, a further delta disk starts, and the chain grows. VMware's documentation notes that a delta disk can grow as large as the whole virtual disk if the guest eventually writes to every block.
+When you take a snapshot, ESXi stops writing to the VM's existing virtual disk. That disk becomes read-only and holds the data as it was at that instant. New writes go to a second file called a **delta disk**, which stores only what has changed since. If you take another snapshot, a further delta disk starts, and the chain grows. A delta disk can grow as large as the whole virtual disk if the guest eventually writes to every block.
 
 A snapshot can also keep the VM's **memory**. Memory is optional. Without it, reverting returns the VM to the saved disk state and it starts as though it had been shut down abruptly. With it, the VM returns to the running state it was in, but taking the snapshot is slower and needs space for the memory contents. For a typical "before patching" snapshot you do not need memory.
 
@@ -394,7 +394,7 @@ Removing a VM is where careless clicks do real harm. Power it off first and wait
 - Shut a VM down cleanly, then power it on again:
 
 ```powershell
-Shutdown-VMGuest -VM app01 -Confirm:$false
+Stop-VMGuest -VM app01 -Confirm:$false
 Start-VM -VM app01
 ```
 
