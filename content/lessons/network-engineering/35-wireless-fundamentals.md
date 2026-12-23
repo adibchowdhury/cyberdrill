@@ -104,7 +104,7 @@ Band     Range     Channels      Typical problem
 6 GHz    shortest  most          needs Wi-Fi 6E/7 clients
 ```
 
-When a user reports slow Wi-Fi, check which band the client joined. On Windows, `netsh wlan show interfaces` lists the `Radio type` and `Channel`; a channel number from 1 to 14 is 2.4 GHz, and numbers from 36 upward are 5 GHz. A laptop on 2.4 GHz in a crowded office may be much slower than the same laptop on 5 GHz a few metres away. If a client is stuck on 2.4 GHz where 5 GHz is available, the usual fixes are to move closer, to check that the AP's 5 GHz radio is on, and to review band steering, rather than to change the client.
+When a user reports slow Wi-Fi, check which band the client joined. On Windows, `netsh wlan show interfaces` lists the `Radio type` and `Channel`; a channel number from 1 to 14 is 2.4 GHz, and numbers from 36 upward are 5 GHz, but 6 GHz channels are numbered from 1 again, so also read the `Radio type` and band shown beside the channel. A laptop on 2.4 GHz in a crowded office may be much slower than the same laptop on 5 GHz a few metres away. If a client is stuck on 2.4 GHz where 5 GHz is available, the usual fixes are to move closer, to check that the AP's 5 GHz radio is on, and to review band steering, rather than to change the client.
 
 ### Common mistakes
 
@@ -172,7 +172,7 @@ To see what channels are around you, use a scanner. On Windows:
 netsh wlan show networks mode=bssid
 ```
 
-The output lists each nearby network's BSSID (the AP's radio MAC address), its channel and its signal strength. Count how many networks share your channel: more than a few on one channel means congestion.
+The output lists each nearby network's BSSID (the AP's radio MAC address), its channel and its signal strength, which Windows shows as a percentage. Count how many networks share your channel: more than a few on one channel means congestion.
 
 ### Common mistakes
 
@@ -207,7 +207,7 @@ Wi-Fi is the Wi-Fi Alliance's brand name for products built on the IEEE **802.11
 | Wi-Fi name | IEEE standard | Bands | Notable features |
 | --- | --- | --- | --- |
 | Wi-Fi 4 | 802.11n | 2.4, 5 GHz | MIMO, 40 MHz channels |
-| Wi-Fi 5 | 802.11ac | 5 GHz | 80/160 MHz channels, downlink MU-MIMO |
+| Wi-Fi 5 | 802.11ac | 5 GHz (most products also have a 2.4 GHz radio) | 80/160 MHz channels, downlink MU-MIMO |
 | Wi-Fi 6 | 802.11ax | 2.4, 5 GHz | OFDMA, better use in dense areas |
 | Wi-Fi 6E | 802.11ax | 2.4, 5, 6 GHz | adds the 6 GHz band |
 | Wi-Fi 7 | 802.11be | 2.4, 5, 6 GHz | 320 MHz channels, multi-link operation |
