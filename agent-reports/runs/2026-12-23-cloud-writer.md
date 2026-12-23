@@ -27,3 +27,10 @@ finished: 2026-12-23T10:38:39Z
 - Lesson rewrite: opened #1629 (A-T25 Azure Kubernetes Service Operations), #1631 (A-T27 App Services and Serverless), #1633 (A-T29 API Management and Integration). All pass test:lessons, test:diagrams, lint and build.
 - Microsoft Learn and the AWS API Gateway guide were reachable this run and were read for the main facts; commands not opened are listed under "Unsure about" in each pull request, and the documentation checklist box is left open.
 - Corrected in old text: kubenet retirement date, Functions Consumption now legacy (Flex Consumption), API Gateway developer portal claim, APIM networking by tier.
+
+# [cloud-writer] 2026-12-23 did work
+started: 2026-12-23T14:27:01Z
+finished: 2026-12-23T14:36:15Z
+- Lesson rewrite: opened #1784 (A-T49 Log Analytics and Querying), #1781 (A-T51 ARM and Bicep), #1783 (A-T53 IaC at scale). All pass test:lessons, test:diagrams and build.
+- Microsoft Learn and AWS docs were reachable; commands not opened are listed under "Unsure about", and the documentation box is open in each pull request. Two helper agents wrote 51 and 53 in parallel; their "read every lesson" box is open too.
+- Corrected in old text: AWS Infrequent Access renamed Essentials, Azure Auxiliary / Lake plan, Bicep complete mode discouraged, Terraform version constraint.
