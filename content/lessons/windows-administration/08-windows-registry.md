@@ -407,7 +407,7 @@ The first and best protection is the one from the previous lesson. An export of 
 Checkpoint-Computer -Description "Before LedgerApp registry change" -RestorePointType MODIFY_SETTINGS
 ```
 
-`Checkpoint-Computer` runs in Windows PowerShell 5.1, needs administrator rights and requires System Restore to be turned on for the drive. Windows limits how often it creates restore points, by default one every 24 hours, so a second attempt the same day may be skipped. Windows Server does not include System Restore, so on a server this layer is not available and you rely on the next one. The accounting PCs are client computers, so for them a restore point is a sensible extra safety net.
+`Checkpoint-Computer` needs administrator rights and requires System Restore to be turned on for the drive. It cannot create more than one restore point in 24 hours: a second attempt the same day fails with an error saying that a restore point was already created within the past 24 hours. Windows Server does not include System Restore, so on a server this layer is not available and you rely on the next one. The accounting PCs are client computers, so for them a restore point is a sensible extra safety net.
 
 System Restore does not restore your documents, and it does not roll back every part of an application's data. It is designed for the case where a change makes Windows behave badly.
 
@@ -417,7 +417,7 @@ The registry hives are files, and any backup that copies the system volume corre
 
 ### What no longer helps: the RegBack folder
 
-Older guides tell you to copy the files in `C:\Windows\System32\config\RegBack` over the damaged hives. Windows used to save copies there automatically. Since Windows 10 version 1803, Windows no longer makes those backups by default, so the folder is empty or holds old files, and you should not count on it. Microsoft documents a setting to turn the scheduled backup back on, but a deliberate backup is better than an old default. If you rely on that folder today you are relying on files that may be months or years old, and restoring a hive from them could undo configuration you have made since.
+Older guides tell you to copy the files in `C:\Windows\System32\config\RegBack` over the damaged hives. Windows used to save copies there automatically. Since Windows 10 version 1803, Windows no longer makes those backups by default: the hive files still appear in the folder, but each one is 0 KB, so there is nothing to restore from. Microsoft says the change is by design and recommends a system restore point to recover from a corrupt hive. It documents a registry setting, `EnablePeriodicBackup`, that turns the old behaviour back on, but a deliberate backup of your own is better than relying on a default that is off.
 
 ### When Windows will not start
 
