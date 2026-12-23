@@ -109,7 +109,7 @@ sudo suricata-update
 sudo systemctl restart suricata
 ```
 
-`list-sources` shows the rule sources the tool knows about, `suricata-update` with no argument fetches and installs the enabled ones (by default the free Emerging Threats Open set), and the restart makes the engine load the new rules. Test new rules in detection mode before you let them block. Also keep a note of which sets are enabled and when they last changed, so you can answer the question "why did this alert start appearing on Tuesday?"
+`list-sources` shows the rule sources the tool knows about, `suricata-update` with no argument fetches and installs the enabled ones (by default the free Emerging Threats Open set), and the restart makes the engine load the new rules (a live rule reload also works, if your setup has one configured, and avoids a gap in inspection). Test new rules in detection mode before you let them block. Also keep a note of which sets are enabled and when they last changed, so you can answer the question "why did this alert start appearing on Tuesday?"
 
 ### Common mistakes
 - Believing a signature set alone is complete protection. New or modified attacks will not match.
@@ -139,7 +139,7 @@ When a sensor raises an alert, the rule behind it is the evidence for what happe
 
 Every rule has a **header** and a set of **options**. The header says which traffic the rule applies to. The options, written in parentheses after the header, say what to look for in that traffic and what to report.
 
-The header has seven parts, in this order: `action protocol source_address source_port direction destination_address destination_port`. For example, `alert tcp any any -> $HOME_NET 22` would apply to TCP traffic from anywhere to the home network's port 22. The **action** says what to do on a match. `alert` writes an alert and lets the packet continue. `drop` discards the packet, but only has this effect when Suricata runs inline as an IPS. `reject` drops it and sends an error back to the sender, and `pass` tells the engine to ignore matching traffic, which is useful for exempting known-safe traffic. The **direction** arrow `->` means from source to destination, and `<>` means either way.
+The header has seven parts, in this order: `action protocol source_address source_port direction destination_address destination_port`. For example, `alert tcp any any -> $HOME_NET 22` would apply to TCP traffic from anywhere to the home network's port 22. The **action** says what to do on a match. `alert` writes an alert and lets the packet continue. `drop` discards the packet and raises an alert, but it only blocks anything when Suricata runs inline as an IPS. `reject` sends a TCP reset or an ICMP error back to the sender (and, inline, also drops the packet), and `pass` stops the engine from inspecting matching traffic any further, which is useful for exempting known-safe traffic. The **direction** arrow `->` means from source to destination, and `<>` means either way.
 
 ### Variables keep rules portable
 
@@ -169,7 +169,7 @@ Here is a small custom rule for a lab. It alerts when a machine on the home netw
 alert dns $HOME_NET any -> any any (msg:"LOCAL Lab test domain lookup"; dns.query; content:"canary.example.test"; nocase; classtype:policy-violation; sid:1000001; rev:1;)
 ```
 
-Read it in order. Raise an alert on DNS traffic that goes from the home network, any port, to anywhere. In the DNS query name, look for the text `canary.example.test` ignoring capitals. If found, show the message, file it under the policy-violation class and identify it as signature 1000001, revision 1. By convention, local rules use SIDs of 1000000 and above so they never clash with published sets, which use their own ranges. This makes a useful tripwire: if a name no one should ever look up appears in DNS logs, something is probing or a script has gone wrong.
+Read it in order. Raise an alert on DNS traffic that goes from the home network, any port, to anywhere. In the DNS query name, look for the text `canary.example.test` ignoring capitals. If found, show the message, file it under the policy-violation class and identify it as signature 1000001, revision 1. By convention, local rules use SIDs from 1000000 to 1999999, the range the community SID allocation list sets aside for your own rules, so they never clash with published sets, which use their own ranges. This makes a useful tripwire: if a name no one should ever look up appears in DNS logs, something is probing or a script has gone wrong.
 
 The `flow` option deserves a note of its own. `flow:established,to_server` limits a rule to traffic going toward a server on a connection that is already set up. A rule about requests sent to a web server should not fire on the server's own replies, and adding `flow` is one of the easiest ways to cut false positives. The matching `to_client` value covers traffic going the other way, which is how you write a rule about what a server sends back.
 
