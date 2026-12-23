@@ -34,8 +34,6 @@ You are not stuck with your first choice. Many resource types can be moved to an
 
 Amazon Web Services (AWS) works differently. There is no mandatory container for every resource. The AWS account itself is the main boundary, and companies often use several accounts to separate environments. AWS does have a feature called **AWS Resource Groups**, but it is only a view: you define a group by a tag or a CloudFormation stack, and AWS shows you the matching resources so that you can act on them together. Resources do not live inside it. The idea of "things that belong together" is the same, but in AWS you create it with tags, which is why tags get two lessons in this module.
 
-{{visual:locks-and-tags}}
-
 ### In practice
 
 - You are asked to set up the shop's environments. Create two groups, one per environment, and list them to confirm. The `--location` is where the group's metadata is kept:
