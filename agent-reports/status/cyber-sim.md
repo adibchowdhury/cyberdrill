@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-23T20:42:48Z
-updated: 2026-12-23T20:44:32Z
-finished: 2026-12-23T20:44:32Z
-task: Fact check C-T13
+# [cyber-sim] working
+started: 2026-12-23T21:44:09Z
+updated: 2026-12-23T21:44:09Z
+task: Fact check L-T17 (Linux module 17), rewrite done on all paths
 
-- 2026-12-23T20:44:32Z Opened facts PR for C-T13 (#1986); stopped
+- 2026-12-23T21:44:09Z Started the run; rewrite list done, starting fact checks
