@@ -262,3 +262,14 @@ finished: 2026-12-22T23:56:26Z
 - Checked all 198 lesson {{visual:id}} references against the registry: all exist (packetization is registered, just unquoted). Redirect destinations in next.config.ts look valid.
 - No pull request: nothing to fix. Not Monday, so no dependency update.
 - An open mail already asks the owner to allow hacklynx.com for this environment, so I sent no new one.
+
+# [site-health] 2026-12-23 did work
+health: amber - main CI green and no vulnerabilities, but the live site could not be checked (5 GETs refused by the proxy with 403)
+started: 2026-12-23T01:55:58Z
+finished: 2026-12-23T01:56:47Z
+- main: CI green. npm audit: 0 vulnerabilities. Dependabot: 0 open alerts; code and secret scanning not readable with this access.
+- No pull request: nothing new to fix. Open request (diagram e2e) is taken by PR #1295. Not Monday, so no dependency update.
+- The owner mail asking to allow hacklynx.com is still open; no new mail.
+
+## For the owner
+- Allow hacklynx.com in this environment's network policy so live-site checks can run.
