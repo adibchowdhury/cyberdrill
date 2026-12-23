@@ -557,7 +557,7 @@ A loopback interface represents the router itself, not a network. OSPF therefore
 
 ### When the types do not agree
 
-A **network type mismatch** is a configuration fault, and its effect depends on the timers. If the two types give different Hello and Dead values, for example broadcast (10 and 40) on one side and point-to-multipoint (30 and 120) on the other, the routers ignore each other's Hellos and no neighbour forms. This looks exactly like the timer mismatch in Lesson 6. If the timers happen to match, as with broadcast against point-to-point, the neighbours can reach Full but disagree on how the link is described: one side expects a DR and describes the segment with a network LSA, and the other does not. The result is routes that are missing or wrong, even though `show ip ospf neighbor` looks healthy. The lesson for troubleshooting is simple: always compare the network type on both ends, not only the state.
+A **network type mismatch** is a configuration fault, and its effect depends on the timers. If the two types give different Hello and Dead values, for example broadcast (10 and 40) on one side and non-broadcast (30 and 120) on the other, the routers ignore each other's Hellos and no neighbour forms. This looks exactly like the timer mismatch in Lesson 6. If the timers happen to match, as with broadcast against point-to-point, the neighbours can reach Full but disagree on how the link is described: one side expects a DR and describes the segment with a network LSA, and the other does not. The result is routes that are missing or wrong, even though `show ip ospf neighbor` looks healthy. The lesson for troubleshooting is simple: always compare the network type on both ends, not only the state.
 
 ### MTU and the database exchange
 
