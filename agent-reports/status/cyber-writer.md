@@ -1,7 +1,6 @@
-# [cyber-writer] finished
-started: 2026-12-23T18:16:48Z
-finished: 2026-12-23T18:17:41Z
-updated: 2026-12-23T18:17:41Z
-task: Lesson rewrite: nothing left to take
+# [cyber-writer] working
+started: 2026-12-23T19:17:19Z
+updated: 2026-12-23T19:17:19Z
+task: Fact check C-T2 (rewrite complete or taken everywhere)
 
-- 2026-12-23T18:17:41Z Cybersecurity list complete (85 of 85); every unfinished module in other paths already has an open teach- pull request
+- 2026-12-23T19:17:19Z Rewrite list complete; starting fact check on my line
