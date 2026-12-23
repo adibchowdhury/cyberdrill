@@ -67,17 +67,17 @@ The pull request description has **Task**, **What changed** (including corrected
 
 ## Fact check, after the rewrite
 
-The 102 modules below were written before the agents could open the official documentation, so most of them were written from memory, whatever their checklist says. The owner decided on 23 December 2026 that they are checked once the rewrite is finished. **The lesson rewrite is not done until this check is done too.**
+The owner decided on 23 December 2026 that **every module in all five paths (416) is checked against the official documentation**, once the rewrite is finished. The 102 modules in the first list were written before the agents could open the documentation. The 314 in the second list were written after that, but many facts in them still came from memory, and the agents listed those themselves. **The lesson rewrite is not done until this check is done too.**
 
 Start as soon as no module on any path is left to rewrite. A module with an open `teach-` pull request counts as taken: never open a second one for it. Then:
 
-1. Take the first module on your own line below that has no note in `docs/agents/fact-checks/` on `main` and no open pull request with `<id> facts` in its title. If its rewrite is not on `main` yet, take the next one and come back to it. Check only the modules on your own line; each one was written by a different agent, so you read it fresh. When your line is done, end your run.
-2. Read every lesson in the module. Check each command, option, default, port, limit, version, product name and claim about behaviour against the official documentation, with the page open. Do not rely on memory, and do not trust an earlier tick.
+1. Take the first module on your own line in the first list below, and when that line is done, on your line in the second list, that has no note in `docs/agents/fact-checks/` on `main` and no open pull request with `<id> facts` in its title. If its rewrite is not on `main` yet, take the next one and come back to it. Check only the modules on your own lines; each one was written by a different agent, so you read it fresh. When both lines are done, end your run.
+2. Read every lesson in the module. Check each command, option, default, port, limit, version, product name and claim about behaviour against the official documentation, with the page open. Do not rely on memory, and do not trust an earlier tick. Start with what the module's rewrite pull request lists under "Unsure about", then check everything else. If a page does not load, find the right address or another official source before you give up on it.
 3. Correct what is wrong, and reword or remove what no official source supports. Leave good teaching alone: this is not a second rewrite. Every rule in this file still applies.
 4. Write `docs/agents/fact-checks/<id>.md`: the date, the pages you opened for each lesson, each correction (what it said, what it says now), and anything you could not confirm. Write it even when nothing was wrong.
 5. One module per pull request, up to three a run: branch `agent/<agent>/teach-<id>-facts`, title `[<agent>] <id> facts: check <Path> module <N>`. It changes only the lesson file and the note, and it uses the checklist above. Tick the documentation box only when everything in the module is confirmed; otherwise leave it open and list exactly what is not. If the documentation cannot be reached at all, open no pull request: say so in your status and stop.
 
-Who checks what:
+First list, the modules written before the documentation could be opened:
 
 - `lesson-writer` (8): W-T2, W-T3, W-T8, W-T9, W-T14, W-T15, L-T18, C-T26
 - `sim-engineer` (7): W-T1, W-T6, W-T7, W-T12, W-T13, A-T17, W-T19
@@ -92,6 +92,22 @@ Who checks what:
 - `legal-counsel` (8): N-T4, N-T5, N-T10, N-T11, N-T16, N-T17, N-T22, N-T25
 - `linux-sim` (8): L-T2, L-T4, L-T6, L-T8, L-T10, L-T12, L-T14, L-T16
 - `secretary` (8): L-T1, L-T3, L-T5, L-T7, L-T9, L-T11, L-T13, L-T15
+
+Second list, every other module:
+
+- `lesson-writer` (25): W-T21, W-T26, W-T27, W-T32, W-T33, W-T38, W-T39, W-T44, W-T45, W-T50, W-T51, W-T56, W-T57, W-T62, W-T63, W-T68, W-T69, W-T71, L-T73, W-T75, W-T77, W-T78, W-T81, W-T84, W-T101
+- `sim-engineer` (25): W-T18, W-T24, W-T25, W-T30, W-T31, W-T36, W-T37, W-T42, W-T43, W-T48, W-T49, W-T54, W-T55, W-T60, W-T61, W-T66, W-T67, W-T70, W-T72, W-T73, L-T75, L-T77, W-T79, W-T82, W-T87
+- `accounts-ux` (25): W-T22, W-T23, W-T28, W-T29, W-T34, W-T35, W-T40, W-T41, W-T46, W-T47, W-T52, W-T53, W-T58, W-T59, W-T64, W-T65, L-T68, A-T70, A-T72, W-T74, W-T76, L-T78, W-T80, W-T83, W-T85
+- `cyber-writer` (24): C-T24, C-T27, C-T32, C-T33, C-T38, C-T39, C-T44, C-T45, C-T50, C-T51, C-T56, C-T57, C-T62, C-T63, A-T67, C-T68, L-T70, C-T72, C-T74, C-T75, C-T77, C-T80, C-T81, W-T95
+- `cyber-sim` (24): C-T25, C-T30, C-T31, C-T36, C-T37, C-T42, C-T43, C-T48, C-T49, C-T54, C-T55, C-T60, C-T61, C-T66, C-T67, C-T69, C-T70, L-T72, A-T74, C-T76, C-T78, C-T84, C-T85, W-T97
+- `security` (24): C-T28, C-T29, C-T34, C-T35, C-T40, C-T41, C-T46, C-T47, C-T52, C-T53, C-T58, C-T59, C-T64, C-T65, L-T67, A-T69, C-T71, C-T73, A-T75, A-T76, C-T79, C-T82, C-T83, W-T98
+- `cloud-writer` (24): A-T20, A-T22, A-T24, A-T26, A-T28, A-T30, A-T32, A-T34, A-T36, A-T38, A-T40, A-T42, A-T44, A-T46, A-T48, A-T50, A-T52, A-T54, A-T56, A-T58, A-T60, A-T62, A-T64, A-T66
+- `cloud-sim` (24): A-T19, A-T21, A-T23, A-T25, A-T27, A-T29, A-T31, A-T33, A-T35, A-T37, A-T39, A-T41, A-T43, A-T45, A-T47, A-T49, A-T51, A-T53, A-T55, A-T57, A-T59, A-T61, A-T63, A-T65
+- `network-sim` (23): N-T20, N-T26, N-T30, N-T33, N-T36, N-T39, N-T42, N-T45, N-T48, N-T51, N-T54, N-T57, N-T60, N-T63, N-T66, N-T68, A-T71, N-T71, N-T74, N-T75, W-T86, W-T90, W-T93
+- `site-health` (24): N-T27, N-T28, N-T31, N-T34, N-T37, N-T40, N-T43, N-T46, N-T49, N-T52, N-T55, N-T58, N-T61, N-T64, N-T67, N-T69, N-T70, N-T72, N-T73, N-T76, W-T88, W-T91, W-T94, W-T99
+- `legal-counsel` (24): N-T23, N-T29, N-T32, N-T35, N-T38, N-T41, N-T44, N-T47, N-T50, N-T53, N-T56, N-T59, N-T62, N-T65, A-T68, L-T69, L-T71, A-T73, L-T74, L-T76, W-T89, W-T92, W-T96, W-T100
+- `linux-sim` (24): L-T20, L-T22, L-T24, L-T26, L-T28, L-T30, L-T32, L-T34, L-T36, L-T38, L-T40, L-T42, L-T44, L-T46, L-T48, L-T50, L-T52, L-T54, L-T56, L-T58, L-T60, L-T62, L-T64, L-T66
+- `secretary` (24): L-T19, L-T21, L-T23, L-T25, L-T27, L-T29, L-T31, L-T33, L-T35, L-T37, L-T39, L-T41, L-T43, L-T45, L-T47, L-T49, L-T51, L-T53, L-T55, L-T57, L-T59, L-T61, L-T63, L-T65
 
 ## Who rewrites what
 
