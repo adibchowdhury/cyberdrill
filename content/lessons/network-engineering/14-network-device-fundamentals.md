@@ -104,7 +104,7 @@ Both behaviours are why you should decide on purpose when to save. Save when a c
 
 ### Comparing the two copies
 
-When someone asks "is this device configured the way it was yesterday?", compare the two copies. `show running-config` prints the active one and `show startup-config` prints the saved one. If they differ, someone has changed the device and not saved, or saved something other than what you see. The command `show archive config differences` compares configurations in more detail, but only if the IOS configuration archive has been set up beforehand. A quick habit is to run both `show` commands before you leave a device: if the saved copy is missing something you added, you have unsaved work, and if the running copy is missing something that is saved, someone has removed it since the last save.
+When someone asks "is this device configured the way it was yesterday?", compare the two copies. `show running-config` prints the active one and `show startup-config` prints the saved one. If they differ, someone has changed the device and not saved, or saved something other than what you see. The command `show archive config differences` does the comparison for you: with no arguments it compares the running configuration with the startup configuration and lists the lines that were added or removed. A quick habit is to run both `show` commands before you leave a device: if the saved copy is missing something you added, you have unsaved work, and if the running copy is missing something that is saved, someone has removed it since the last save.
 
 ### A worked example
 
@@ -126,7 +126,7 @@ Router# show startup-config
 Router# show archive config differences
 ```
 
-The last command needs the IOS configuration archive feature to be set up.
+The last command lists the lines that differ between the running and the startup configuration.
 
 - Save your work after a tested change. IOS asks for the file name and offers the default, so you press Enter:
 
@@ -318,7 +318,7 @@ mkdir -p ~/netbackups/$(date +%F)
 scp backup@192.0.2.1:r1-confg.txt ~/netbackups/$(date +%F)/
 ```
 
-- Compare the saved configuration with the live state, when the archive feature is on:
+- Compare the saved configuration with the live state:
 
 ```text
 R1# show archive config differences
