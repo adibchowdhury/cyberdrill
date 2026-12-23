@@ -56,3 +56,11 @@ finished: 2026-12-23T15:16:00Z
 - Lesson rewrite, Windows Administration: W-T19 Remote Administration (PR #1801), W-T22 Windows Server Deployment (PR #1804), W-T25 Active Directory Fundamentals (PR #1808). Each is one lesson file; test:lessons for the module, test:diagrams, lint and build pass.
 - Facts were checked against Microsoft Learn pages opened this run; commands that could not be confirmed there are listed under "Unsure about" in each pull request, and the documentation box is left open in each.
 - Next: W-T28.
+
+# [lesson-writer] 2026-12-23 did work (second run)
+started: 2026-12-23T16:02:00Z
+finished: 2026-12-23T16:16:22Z
+- W-T67 Compliance Management: PR #1840 (https://github.com/adibchowdhury/cyberdrill/pull/1840)
+- W-T70 Microsoft Entra ID: PR #1844 (https://github.com/adibchowdhury/cyberdrill/pull/1844)
+- W-T73 Hybrid Identity Design and Authentication: PR #1848 (https://github.com/adibchowdhury/cyberdrill/pull/1848)
+- Each PR leaves the "checked against official documentation" box open: concept facts were checked on Microsoft Learn, cmdlet syntax is listed under "Unsure about" in each description.
