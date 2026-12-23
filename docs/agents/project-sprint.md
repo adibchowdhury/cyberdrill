@@ -95,4 +95,14 @@ Keep everything else that works: the tasks, checks, hints, lesson links and test
 
 The owner's office kit replaced the scene and the staff figures were removed (PR #1468), then the layout above was applied to C-P1 in the owner's session. `cyber-sim` does no more C-P1 work unless asked.
 
+### N-P1 round 3, L-P1 round 2, A-P1 round 3: bring them up to the standard (owner, 22 December 2026) — `network-sim`, `linux-sim`, `cloud-sim`
+
+The owner approved C-P1 as it is live now (PR #1474) and wants the other three pilots brought up to the same standard **before** reviewing them, so the review can be about the exercise itself. Each agent reworks only its own pilot, in a new pull request on branch `agent/<your id>/pilot-<item id>-std`, titled `[<your id>] <item id> to the owner's standard`:
+
+1. **Look at C-P1 first.** Open it locally (`/path/cybersecurity/security-foundations/what-cybersecurity-is/explain-security-to-a-new-hire`) and read `components/sims/cyber/office-sim.tsx`. Your project's page must look and behave like it.
+2. **Layout and colours.** One white context card on the left in the Windows simulator colours (reuse `components/sim/chrome.ts`, the Windows ticket panel look and C-P1's card): the ticket, the task list with lesson links and progress, and under the current task its instruction, the text of whatever was clicked and only that task's items. **No card over the scene, desktop or tool**, nothing on the right. Upcoming tasks are open circles, no locks. Top bar like C-P1's: Start over, Next module (the shared `next` simulator prop already carries it), Back to learning path; no Briefing button and no "not affiliated" line.
+3. **Scenes.** If your project shows a place (an office, a comms room), build it on the HackLynx office kit (`components/scenes/hacklynx-office/`, as C-P1 does) and extend it in its style. **No people** unless a task is about one. Numbered pins keep their numbers; drag items onto the object itself. If your project is a desktop, terminal, portal or other tool, keep the tool and apply the layout and colours around it.
+4. **Keep the exercise:** the tasks, checks, hints, lesson links, saved progress and tests. Do not redesign what the learner does; the owner will review that next.
+5. Screenshots under `agent-reports/screens/<item id>-std/`, the checklist ticked honestly, then ready for review. The manager merges it when green, and the secretary adds "Review <path> module 1: <project title>" to the owner's to-do.
+
 When the owner has approved the pilot, the approved projects become the patterns for the rest of the rebuild, and this file will list the next items.
