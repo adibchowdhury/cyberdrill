@@ -12,7 +12,7 @@ Imagine a project manager asks you to set up a shared folder for a new project, 
 
 ### Creating files with touch
 
-`touch name` creates an empty file called `name` if no such file exists. If the file already exists, `touch` does not change its contents. It only updates the file's **modification time**, the timestamp that records when the file was last changed. So `touch` has two uses: making a placeholder file, and telling the system that a file has just been touched, which some tools use to decide whether work is out of date.
+`touch name` creates an empty file called `name` if no such file exists. If the file already exists, `touch` does not change its contents. It only sets the file's **access time** and **modification time** to the current time. The modification time is the timestamp that records when the file's contents were last changed, and `ls -l` shows it. So `touch` has two uses: making a placeholder file, and telling the system that a file has just been touched, which some tools use to decide whether work is out of date.
 
 You can create several files in one command by listing the names with spaces between them, as in `touch a.txt b.txt c.txt`. Notice that the shell splits the line at the spaces and hands `touch` three arguments, exactly as module 3 described.
 
@@ -72,13 +72,13 @@ mkdir -p logs/archive/old
 ### Common mistakes
 
 - Forgetting `-p` and getting `No such file or directory` because a parent directory is missing.
-- Using `touch` on a file you wanted to leave untouched and then relying on its timestamp. `touch` changes the modification time, which can hide when the file really last changed.
+- Using `touch` on a file you wanted to leave untouched and then relying on its timestamp. `touch` resets the modification time (and the access time), which can hide when the file really last changed.
 - Naming files with spaces, for example `mkdir my reports`, which creates two directories called `my` and `reports`. Use `mkdir my-reports` or quote the name.
 - Creating files in `/` or in `/etc` by habit. Work in your home directory or the directory the task names.
 
 ### Key ideas
 
-- `touch` creates an empty file, or only updates the modification time if the file exists.
+- `touch` creates an empty file, or only updates the access and modification times if the file exists.
 - `mkdir` creates a directory, and fails if the parent is missing unless you add `-p`.
 - `mkdir -p` is safe to repeat, and `-v` shows what was created.
 - Names are case sensitive, extensions are only a convention, and spaces in names cause trouble.
