@@ -112,7 +112,7 @@ Creating connection objects manually is possible, but it is rarely a good idea, 
 
 A **site** is a group of well-connected locations, which the next lesson covers. How fast changes travel depends on whether the two DCs are in the same site.
 
-Inside a site, replication is based on **change notification**. After a change, the DC waits a short delay (15 seconds by default) and then tells its first partner, which pulls the change. It tells further partners a few seconds apart (3 seconds by default), so a change crosses a site in about a minute even with several DCs. Some changes, such as a user account being locked out or a password change, are treated as urgent and are sent immediately, because waiting would make no sense.
+Inside a site, replication is based on **change notification**. After a change, the DC waits a short delay (15 seconds by default) and then tells its first partner, which pulls the change. It tells further partners a few seconds apart (3 seconds by default), so a change crosses a site in about a minute even with several DCs. A few events are treated as urgent and are sent at once instead of waiting: an account being locked out (an unlock is not urgent), a change to the account lockout policy or the domain password policy, a change to a domain controller's own computer-account password, and a change of RID master. An ordinary password change is handled differently: the DC that took it forwards it straight to the PDC emulator, and it reaches the other DCs through normal replication.
 
 Between sites, the WAN links are slower and often paid for, so replication follows a **schedule**. By default each **site link** replicates every 180 minutes, and the minimum you can set is 15. The data is compressed to save bandwidth. This means a user created at the head office may not exist at a branch DC for up to three hours. That surprises people who test by creating a user in one place and looking in another a minute later, and it is by design.
 
@@ -126,7 +126,7 @@ Because any writable DC accepts changes, two administrators can change the same 
 
 ### Replicating SYSVOL
 
-One part of a DC does not travel with the directory. **SYSVOL** is a shared folder holding Group Policy files and logon scripts. It replicates separately, using **DFS Replication (DFSR)** in current domains. Very old domains still use the older File Replication Service (FRS), which Microsoft has retired. This explains a classic puzzle: the directory says a Group Policy object exists, but clients on one DC get an old version of the policy because its SYSVOL copy has not caught up.
+One part of a DC does not travel with the directory. **SYSVOL** is a shared folder holding Group Policy files and logon scripts. It replicates separately, using **DFS Replication (DFSR)** in current domains. Very old domains may still use the older File Replication Service (FRS), which current Windows Server versions no longer include, so such a domain has to be migrated to DFSR. This explains a classic puzzle: the directory says a Group Policy object exists, but clients on one DC get an old version of the policy because its SYSVOL copy has not caught up.
 
 ### What replication needs
 
