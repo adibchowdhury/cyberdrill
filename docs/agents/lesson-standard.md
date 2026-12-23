@@ -54,7 +54,7 @@ Check facts, commands, options and product names against official documentation 
 6. Up to **three modules a run**. Quality comes first: one module taught well beats three thin ones. Stop starting new modules after about 50 minutes.
 7. When your list is done, take the first module that is not done from another agent's list on the same path, then from any path.
 
-The pull request description has **Task**, **What changed** (including corrected mistakes), **Sources** (the documentation pages you checked), **Unsure about**, and this checklist, ticked honestly:
+The pull request description has **Task**, **What changed** (including corrected mistakes), **Sources** (the documentation pages you checked), **Unsure about**, and this checklist, ticked honestly. Tick the documentation box only if you opened the pages in this run; writing from memory does not count. If you could not reach them, leave that box open, say so, and list what needs checking under "Unsure about". The manager still merges it:
 
 ```
 - [ ] I read every lesson from start to finish after writing it
