@@ -158,9 +158,9 @@ A **control**, also called a safeguard or countermeasure, is anything that reduc
 
 Controls work on either side of the story. Training and MFA reduce the chance that phishing leads to a stolen account, and a tested backup reduces the impact if it does. Most real problems need a mix: a technical control such as email filtering catches most fake emails, but the few that get through meet a person, so the administrative control of training is the second chance. A control also has a cost in money, time and convenience, which is why the choice of controls is always tied back to the size of the risk. Spending a week of effort to remove a trivial risk is a poor trade, while a cheap control such as turning on MFA can remove a large one.
 
-### Four ways to respond to risk
+### Ways to respond to risk
 
-Once you know a risk, the organisation decides what to do about it. There are four classic responses. It can **mitigate** the risk by adding controls, which is the usual choice. It can **accept** the risk, a deliberate and recorded decision by someone with authority, appropriate when the cost of the fix is greater than the harm. It can **transfer** the risk, for example by buying insurance or by using a provider who takes on part of the responsibility. Or it can **avoid** the risk by not doing the risky activity at all, such as deciding not to store card numbers. Risk is never reduced to zero. What remains after the controls is the **residual risk**, and someone should consciously own it.
+Once you know a risk, the organisation decides what to do about it. There are four classic responses, and a fifth that NIST names. It can **mitigate** the risk by adding controls, which is the usual choice. It can **accept** the risk, a deliberate and recorded decision by someone with authority, appropriate when the cost of the fix is greater than the harm. It can **transfer** the risk, for example by buying insurance, or **share** it, for example by using a provider who takes on part of the responsibility. NIST lists accept, avoid, mitigate, share and transfer as risk responses, and many courses fold sharing into transfer. Or it can **avoid** the risk by not doing the risky activity at all, such as deciding not to store card numbers. Risk is never reduced to zero. What remains after the controls is the **residual risk**, and someone should consciously own it.
 
 ### Putting the parts together
 
@@ -186,7 +186,7 @@ Practise splitting any news story about an incident into these parts. Ask what t
 
 - A threat could cause harm, a vulnerability is the weakness it uses, and risk combines likelihood with impact.
 - Controls reduce risk and are administrative, technical or physical.
-- Risk can be mitigated, accepted, transferred or avoided, and some residual risk always remains.
+- Risk can be mitigated, accepted, transferred (or shared) or avoided, and some residual risk always remains.
 - Rank by risk to decide what to fix first.
 
 ### Key terms

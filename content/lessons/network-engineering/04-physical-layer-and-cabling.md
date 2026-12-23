@@ -89,7 +89,7 @@ Fiber comes in two types, and they are not interchangeable. **Multimode fiber (M
 
 **Single-mode fiber (SMF)** has a very thin core, about 9 micrometers. It lets only one path through, so the pulse stays sharp and can travel tens of kilometers. The optics use a more precise laser and cost more. The jacket is usually yellow. Use single-mode between buildings, across a campus and for any long link, and often for new installations that must last for decades, because the same cable can be upgraded to faster speeds by changing the optics at the ends.
 
-For Brightwell, the 400 meters between buildings is too far for most 10 Gbps multimode optics and well within single-mode. Because the cable between buildings is hard to replace, single-mode is the sensible choice.
+For Brightwell, the 400 meters between buildings sits at the very limit of 10 Gbps multimode optics (400 meters is the most they reach, and only on OM4 fiber) and is well within single-mode. Because the cable between buildings is hard to replace, single-mode is the sensible choice.
 
 {{visual:fiber-modes}}
 
@@ -169,7 +169,7 @@ For fiber, you saw the connectors in the previous lesson. In structured cabling,
 
 ### Why the 100 meter limit shapes the layout
 
-Every permanent run from an outlet to the closet counts against the 100 meter limit, which is why a building is not served from one room. A large floor, or a tall building, needs several closets, each close enough to reach its outlets with cable, and each linked to the main room by backbone cable that is not bound by the copper limit. When you plan a new floor, you measure the cable path, not the straight line: cable climbs walls, runs along ceilings and loops around corners, and the real length is often a third more than the distance on the plan. If an outlet cannot be reached within about 90 meters, the answer is another closet, or a small switch in a cabinet fed by fiber, not a longer copper cable. A switch placed in a cabinet this way extends the network, but it is also one more device that needs power and records, so it is a last resort.
+Every permanent run from an outlet to the closet counts against the 100 meter limit, which is why a building is not served from one room. A large floor, or a tall building, needs several closets, each close enough to reach its outlets with cable, and each linked to the main room by backbone cable that is not bound by the copper limit. When you plan a new floor, you measure the cable path, not the straight line: cable climbs walls, runs along ceilings and loops around corners, and the real length is usually noticeably longer than the distance on the plan. Add the slack the installer leaves at each end for re-termination and the patch cords, and the budget shrinks further. If an outlet cannot be reached within about 90 meters, the answer is another closet, or a small switch in a cabinet fed by fiber, not a longer copper cable. A switch placed in a cabinet this way extends the network, but it is also one more device that needs power and records, so it is a last resort.
 
 ### Keeping the closet manageable
 
@@ -210,7 +210,7 @@ A wireless access point sits on the ceiling, which is the best place for the sig
 
 In PoE the device that supplies the power is the **power sourcing equipment (PSE)**: normally a PoE switch, or a small box called an injector that sits between a non-PoE switch and the device. The device that receives it is the **powered device (PD)**: an access point, IP phone, security camera or similar.
 
-PoE is designed to be safe for ordinary equipment. When you plug a cable into a PoE port, the switch does not apply full power at once. It first sends a tiny voltage and measures the resistance on the cable to find out whether a real powered device is attached. A laptop without PoE support presents no such signature, so the switch supplies no power and the laptop is not harmed. When a PD is detected, the two negotiate how much power the device needs, in a step called classification, and the switch then turns the power on. If the cable is unplugged, the switch cuts the power again.
+PoE is designed to be safe for ordinary equipment. When you plug a cable into a PoE port, the switch does not apply full power at once. It first sends a tiny voltage and measures the resistance on the cable to find out whether a real powered device is attached. A laptop without PoE support presents no such signature, so the switch supplies no power and the laptop is not harmed. When a PD is detected, the switch finds out how much power the device needs, in a step called classification, and then turns the power on. In the older standards the switch learns the class by applying a set voltage and measuring the current the device draws. Newer devices can also state their exact needs in a message over the network (using the protocols CDP or LLDP). If the cable is unplugged, the switch cuts the power again.
 
 ### The standards
 
@@ -226,7 +226,7 @@ The difference exists because cable resistance turns some power into heat. An 80
 
 ### What happens when power runs short
 
-Negotiation matters because the switch must decide what to do when demand is higher than supply. Most switches power devices on a first-come basis: whatever was plugged in earlier keeps its power, and the device that arrives when the budget has run out is refused. You can sometimes set a **priority** on important ports, such as the ones for access points and emergency phones, so that these are kept alive and less important devices lose power first. After a power cut, when every device restarts at once, a switch on a small budget may power up some of them and leave others dark, in an order nobody chose. This is another reason to size the budget with spare capacity, and to check what the devices really draw instead of adding up the maximum from the data sheets. The `show power inline` output shows the power actually drawn, which is normally lower than the maximum a class allows.
+Negotiation matters because the switch must decide what to do when demand is higher than supply. What happens then depends on the switch model and its settings, so read the documentation for yours. Commonly, the device that asks when the budget has run out is refused, and the switch logs a message such as `ILPOWER_POWER_DENY`, "inline power denied", on Cisco switches. Many switches let you set a **priority** on important ports, such as the ones for access points and emergency phones, so that these are kept alive and less important devices lose power first. After a power cut, when every device restarts at once, a switch on a small budget may power up some of them and leave others dark, in an order nobody chose. This is another reason to size the budget with spare capacity, and to check what the devices really draw instead of adding up the maximum from the data sheets. The `show power inline` output shows the power actually drawn, which is normally lower than the maximum a class allows.
 
 ### The PoE budget
 
@@ -245,10 +245,10 @@ Plan the Brightwell floor. Say it has 6 access points that need 802.3at, drawing
 ```
 Switch# show power inline
 Available:370.0(w)  Used:271.5(w)  Remaining:98.5(w)
-Interface Admin  Oper       Power   Device
-Gi1/0/1   auto   on         25.5    AIR-AP3802I
-Gi1/0/2   auto   on         6.3     IP Phone 8845
-Gi1/0/3   auto   off        0.0     n/a
+Interface Admin  Oper       Power   Device              Class Max
+Gi1/0/1   auto   on         25.5    AIR-AP3802I         4     30.0
+Gi1/0/2   auto   on         6.3     IP Phone 8845       2     7.0
+Gi1/0/3   auto   off        0.0     n/a                 n/a   30.0
 ```
 
 - When adding cameras or new access points, compare the device's class and maximum power with both what the port can supply and what is left in the switch's budget.
@@ -258,7 +258,7 @@ Gi1/0/3   auto   off        0.0     n/a
 
 - Plugging a high-power access point into an 802.3af port. It may start with reduced features or not start at all.
 - Forgetting that the PoE budget is shared across all ports, and that the number of ports does not equal the number of devices you can power.
-- Using cheap or very long cable. Resistance grows with length and poor conductors, and the device may receive less than it needs. Solid copper cable of at least Cat5e is the minimum.
+- Using cheap or very long cable. Resistance grows with length and poor conductors, and the device may receive less than it needs. Solid copper cable of at least Cat5e is a sensible minimum, and the total length from switch to device must stay within 100 meters.
 
 ### Key ideas
 
@@ -284,7 +284,7 @@ There are levels of testing, from a quick check to full proof. A **continuity te
 
 A **certification tester** is the professional tool. It measures the cable's length, how much the signal weakens along it (insertion loss), and how much the pairs interfere with each other (crosstalk), and compares the results with the limits of the standard. A run passes certification if it meets its category, for example Cat6a. The installer gives you the printed or digital report for each cable, and you should keep it. Such reports are the evidence that the installation is correct and the basis for any dispute about faulty work.
 
-Fiber is tested differently, with light. A **light source and power meter** measure how much light gets through a whole link, which shows the total loss. An **OTDR** (optical time-domain reflectometer) sends pulses into the fiber and records the reflections, which shows where along the cable the losses occur: a dirty connector at 12 meters, a bend at 340 meters, or a break. That makes it the tool for finding a fault.
+Fiber is tested differently, with light. A **light source and power meter** measure how much light gets through a whole link, which shows the total loss. An **OTDR** (optical time-domain reflectometer) sends pulses into the fiber and records the reflections, which shows where along the cable the losses occur: a dirty connector at 120 meters, a bend at 340 meters, or a break. (Very close to the tester, the first few meters of fiber are hidden by a "dead zone", so technicians put a length of launch fiber between the tester and the link being measured.) That makes it the tool for finding a fault.
 
 ### Finding a cable
 

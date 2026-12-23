@@ -260,7 +260,7 @@ The padlock in the browser does not mean a site is trustworthy. It means the con
 
 ### What a defender can still see
 
-Because TLS hides the content, a defender relies on what stays visible. The first message from the client, which starts the handshake, normally includes the **server name indication (SNI)**, the hostname the client wants, in plain text so that a server hosting many sites knows which certificate to present. That means a defender watching the network can often see which site was requested even though the page is hidden. A newer extension called Encrypted Client Hello can hide this too, but it is not yet used everywhere. Along with the SNI, the addresses, timing and volume remain visible.
+Because TLS hides the content, a defender relies on what stays visible. The first message from the client, which starts the handshake, normally includes the **server name indication (SNI)**, the hostname the client wants, in plain text so that a server hosting many sites knows which certificate to present. That means a defender watching the network can often see which site was requested even though the page is hidden. A newer standard, Encrypted Client Hello (RFC 9849, published in 2026), can hide this too, but it only helps where both the browser and the site support it, so it is not yet used everywhere. Along with the SNI, the addresses, timing and volume remain visible.
 
 A site can also add the **HSTS** header (HTTP Strict Transport Security), which tells browsers to use HTTPS only for that site from then on, protecting against someone downgrading the connection to plain HTTP.
 
