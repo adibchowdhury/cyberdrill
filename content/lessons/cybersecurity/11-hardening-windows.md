@@ -90,7 +90,7 @@ Administrators still exist, because machines need maintenance. The safer arrange
 
 ### The accounts Windows creates
 
-Every Windows machine has some accounts you did not create. The built-in **Administrator** account has full rights and a well-known name, which makes it a target. On Windows client editions it is disabled by default, and you should leave it that way unless a documented process needs it. The **Guest** account is meant for anonymous temporary access and should stay disabled, because an account that needs no password is an easy way in.
+Every Windows machine has some accounts you did not create. The built-in **Administrator** account has full rights and a well-known name, which makes it a target. Microsoft's guidance is that it can be renamed or disabled when it is not needed, which makes it harder to attack, so keep it disabled unless a documented process needs it. The **Guest** account is meant for anonymous temporary access and should stay disabled, because an account that needs no password is an easy way in.
 
 The deeper problem is passwords shared across machines. If every Northwind laptop has the same local administrator password, an attacker who steals it from one laptop can sign in to all forty. This kind of spreading, where one stolen credential unlocks many systems, is called lateral movement.
 
@@ -102,7 +102,7 @@ Finally, accounts accumulate. People leave, projects end, and service accounts o
 
 Even an account that is an administrator does not need to use its power all the time. **User Account Control (UAC)** is the Windows feature that separates the two. When an administrator signs in, Windows gives them two **access tokens**, which are records of what a logged-in session may do. Programs normally start with the standard token, which has limited rights. When a program needs administrator rights, for example an installer, Windows shows an **elevation prompt**, and the program runs with the full token only if the administrator approves.
 
-The benefit is that malware cannot quietly use administrator rights. It has to cause a prompt that the user sees and must accept. UAC has levels. The default for administrators asks for consent when a program outside Windows itself wants elevation. Stricter settings ask for credentials, and prompting on the **secure desktop**, a dimmed, isolated screen that other programs cannot draw on or click through, makes it harder for malware to fake or auto-approve the prompt. Keep UAC on and use a strict setting. If prompts annoy people, fix the software that needs elevation to start, instead of turning UAC down.
+The benefit is that malware cannot quietly use administrator rights. It has to cause a prompt that the user sees and must accept. UAC has levels. The default for administrators asks for consent when a program outside Windows itself wants elevation. By default the consent and credential prompts appear on the **secure desktop**, a dimmed screen that only Windows processes can reach, so other programs cannot draw on it or click through it. That makes it harder for malware to fake or auto-approve the prompt. Stricter settings also ask administrators to type a password. Keep UAC on, keep the secure desktop setting enabled and use a strict setting. If prompts annoy people, fix the software that needs elevation to start, instead of turning UAC down.
 
 ### Auditing who is an administrator
 
@@ -163,13 +163,13 @@ Two weeks after hardening Northwind's laptops, someone reports that a file serve
 
 On a single computer, the **Local Security Policy** console (`secpol.msc`) holds the security settings. Three groups matter most. **Account policies** cover password rules and lockout rules. **Local policies** include the audit policy, user rights assignments (which accounts may do things like sign in remotely) and security options, a long list of individual switches. The console also reaches the firewall settings.
 
-On a network with a domain, you do not walk to each machine. **Group Policy** stores the same settings in a **Group Policy Object (GPO)**, which you link to a group of computers or users. Windows applies the GPO at startup and sign-in and refreshes it in the background roughly every 90 minutes. Settings from a GPO win over local settings. That is why changing something in `secpol.msc` on a domain machine often seems to "revert itself": the next refresh restored the GPO's value. Make the change in the GPO instead.
+On a network with a domain, you do not walk to each machine. **Group Policy** stores the same settings in a **Group Policy Object (GPO)**, which you link to a group of computers or users. Windows applies the GPO at startup and sign-in and refreshes it in the background every 90 minutes by default, plus a random delay of up to 30 minutes. Settings from a GPO win over local settings. That is why changing something in `secpol.msc` on a domain machine often seems to "revert itself": the next refresh restored the GPO's value. Make the change in the GPO instead.
 
 ### Passwords and lockout
 
-A **password policy** sets rules such as minimum length. For years the standard advice was complexity rules and forced changes every 90 days. Research showed this pushes people toward predictable patterns like `Summer2026!` followed by `Autumn2026!`. Current guidance in NIST Special Publication 800-63B recommends something different: a longer minimum length, checking new passwords against lists of passwords known to have been breached or commonly used, and no forced periodic change unless there is evidence of compromise. Multi-factor authentication helps more than any password rule, since a stolen password alone is no longer enough.
+A **password policy** sets rules such as minimum length. For years the standard advice was complexity rules and forced changes every 90 days. Research showed this pushes people toward predictable patterns like `Summer2026!` followed by `Autumn2026!`. Current guidance in NIST Special Publication 800-63B recommends something different: a longer minimum length (15 characters when the password is the only factor, and at least 8 when it is only one part of multi-factor sign-in), checking new passwords against lists of passwords known to have been breached or commonly used, and no forced periodic change unless there is evidence of compromise. Multi-factor authentication helps more than any password rule, since a stolen password alone is no longer enough.
 
-An **account lockout policy** slows guessing attacks over the network. It has three values: the **threshold** (how many failed attempts trigger a lockout), the **duration** (how long the account stays locked) and the **reset window** (how long before the failure count returns to zero). Choose them as a balance. A threshold of three means an attacker can deliberately lock any employee out, which is a denial-of-service. A threshold of 100 barely slows an attacker. Many baselines use a threshold around five to ten with a lockout of 15 minutes or more.
+An **account lockout policy** slows guessing attacks over the network. It has three values: the **threshold** (how many failed attempts trigger a lockout), the **duration** (how long the account stays locked) and the **reset window** (how long before the failure count returns to zero). Choose them as a balance. A threshold of three means an attacker can deliberately lock any employee out, which is a denial-of-service. A threshold of 100 barely slows an attacker. Microsoft's security baselines treat a threshold of 10 as an acceptable starting point. If the threshold is above zero, the lockout duration must be at least as long as the reset window.
 
 ### What audit policy records
 
@@ -182,13 +182,14 @@ A few events are worth knowing by their numbers, because you will search for the
 | 4624 | An account successfully logged on |
 | 4625 | An account failed to log on |
 | 4688 | A new process was created |
-| 4728, 4732 | A member was added to a security-enabled group |
+| 4732 | A member was added to a security-enabled local group |
+| 4728 | A member was added to a security-enabled global group (domain groups only) |
 
 Event 4625 tells you about guessing attempts. Event 4688, from the Process Creation subcategory, shows programs starting, which is how investigators reconstruct what malware did. It becomes far more useful once you also enable the policy **Include command line in process creation events**, because then each event shows the exact command typed, not just the program name.
 
 ### Other security options
 
-The **Security Options** section holds many switches that close old weaknesses. A well-known example is **SMBv1**, an ancient version of the file-sharing protocol that is no longer needed on modern networks and was abused by major worms in 2017. It is disabled by default in current Windows, but older machines and some upgrades may still have it on, so a baseline checks it. Other options restrict anonymous enumeration of accounts and shares, and require stronger network authentication.
+The **Security Options** section holds many switches that close old weaknesses. A well-known example is **SMBv1**, an ancient version of the file-sharing protocol that is no longer needed on modern networks and was abused by major worms in 2017. Windows 11 and Windows Server 2019 to 2025 do not install it, and Windows 10 does not install it by default except in Home and Pro editions. Older machines and some upgrades may still have it, so a baseline checks it. Other options restrict anonymous enumeration of accounts and shares, and require stronger network authentication.
 
 Audit settings also need somewhere to put the data. The Security log has a maximum size, and when it fills, older events are overwritten. If a busy server fills a default log in a few hours, an incident from last week is gone. Increase the size, and forward important events to a central log collector so a copy exists even if an attacker clears the local log. Later modules on logging cover this.
 
@@ -268,7 +269,7 @@ When something does not work, there is a temptation to turn the firewall off "to
 
 Defender also offers **attack surface reduction (ASR) rules**, which block specific risky behaviours rather than specific files, such as Office applications launching child processes or scripts downloading and running executables. Because a rule can block legitimate behaviour, run each one in **audit mode** first, which only logs what would be blocked, then switch it to block after reviewing the log.
 
-**Exclusions** tell Defender not to scan something. Sometimes they are necessary, but a broad exclusion, such as a whole drive or the Downloads folder, hands attackers a place to put malware that is never scanned. Keep exclusions as narrow as possible and review them. If a third-party endpoint protection product is the main antivirus, Defender switches to **passive mode**. Its settings still exist, so you should know and record what they are.
+**Exclusions** tell Defender not to scan something. Sometimes they are necessary, but a broad exclusion, such as a whole drive or the Downloads folder, hands attackers a place to put malware that is never scanned. Keep exclusions as narrow as possible and review them. If a non-Microsoft antivirus product is the main one, Defender Antivirus on a Windows client normally turns itself off, and it can switch itself back on if the other product stops protecting. **Passive mode**, where Defender stays installed but does not act as the main antivirus, is available mainly on devices onboarded to Microsoft Defender for Endpoint, and on Windows Server you set it yourself. Either way its settings still exist, so you should know and record what they are.
 
 ### In practice
 
