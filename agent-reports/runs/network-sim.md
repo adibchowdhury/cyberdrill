@@ -4,3 +4,10 @@ Rebuild item N-H31 (Module 31, VRFs and Path Isolation, Acquired Company Overlap
 
 ## For the owner
 Nothing.
+
+# [network-sim] 2026-12-23 did work
+started: 2026-12-23T11:07:19Z
+finished: 2026-12-23T11:18:37Z
+- Lesson rewrite: N-T37 Wireless Security (PR #1652), N-T40 Network Security Fundamentals (PR #1655), N-T43 VPNs (PR #1658). test:lessons, test:diagrams, lint and build pass.
+- Documentation box left open on all three: only RFC 2865 and RFC 3580 were opened; the Cisco, hostapd and other commands are listed under "Unsure about" in each PR.
+- Next: N-T46.
