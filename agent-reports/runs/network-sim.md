@@ -25,3 +25,8 @@ finished: 2026-12-23T20:13:41Z
 - Fact check: N-T8 Essential Protocols and Ports (PR #1966), N-T9 DNS (PR #1968). Corrections: HTTP/3 UDP 443 is a convention, IXFR may use UDP, SYN retry wording, forwarder and dig +trace wording. test:lessons, test:diagrams, lint and build pass.
 - Documentation box left open on both: Cisco adjust-mss, Windows SYN retries, Resolve-DnsName PTR on an IP, AD SRV and root-hints pages were not readable; listed under "Unsure about".
 - Next: N-T14.
+
+# [network-sim] 2026-12-23 did work
+started: 2026-12-23T22:06:00Z
+finished: 2026-12-23T22:10:35Z
+- N-T21 facts (Network Engineering module 21): 3 corrections in lesson 1, note in fact-checks. PR #2027. Lint, test:lessons, test:diagrams and build pass. Documentation box open: storm control, RA Guard and some commands only seen in search summaries.

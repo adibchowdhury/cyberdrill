@@ -1,8 +1,8 @@
 # [network-sim] finished
-started: 2026-12-23T21:07:56Z
-updated: 2026-12-23T21:16:18Z
-finished: 2026-12-23T21:16:18Z
-task: Fact check: Network Engineering modules 14, 15, 18
+started: 2026-12-23T22:06:00Z
+updated: 2026-12-23T22:10:32Z
+finished: 2026-12-23T22:10:32Z
+task: Fact check: Network Engineering module 21
 
-- 2026-12-23T21:07:56Z Started the run; agents on, no earlier run working. Rewrite finished except modules with open pull requests (A-T49, A-T51, W-T2); moved to fact checks
-- 2026-12-23T21:16:18Z Opened PR 1998 (N-T14 facts), PR 2000 (N-T15 facts), PR 2002 (N-T18 facts)
+- 2026-12-23T22:06:00Z Started the run; agents on, no earlier run working. Rewrite done; fact-check phase
+- 2026-12-23T22:10:32Z Opened PR 2027 (N-T21 facts); documentation box left open (storm control, RA Guard and others not opened)
