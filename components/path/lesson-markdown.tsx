@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CopyCode } from "@/components/path/copy-code";
 import { VisualBlock } from "@/components/visuals/visual-block";
-import { parseMarkdown, termDefinition, type Block, type Inline, type ListItem } from "@/lib/path/markdown";
+import { parseMarkdown, SUPPORT_HEADINGS, termDefinition, type Block, type Inline, type ListItem } from "@/lib/path/markdown";
 
 function InlineText({ nodes }: { nodes: Inline[] }) {
   return nodes.map((node, index) => {
@@ -71,6 +71,36 @@ function KeyTerms({ items }: { items: ListItem[] }) {
 }
 
 const sectionHeading = "mt-8 text-base font-semibold text-foreground";
+const teachingHeading = "mt-10 text-[22px] leading-snug font-bold text-foreground";
+
+function TableView({ block }: { block: Extract<Block, { type: "table" }> }) {
+  return (
+    <div className="mt-4 w-full overflow-x-auto rounded-lg border border-line" tabIndex={0} role="group" aria-label="Table">
+      <table className="w-full border-collapse text-left text-[15px] leading-6">
+        <thead>
+          <tr className="bg-surface">
+            {block.head.map((cell, index) => (
+              <th key={index} scope="col" className="px-3 py-2.5 font-semibold text-foreground">
+                <InlineText nodes={cell} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {block.rows.map((row, rowIndex) => (
+            <tr key={rowIndex} className="border-t border-line">
+              {row.map((cell, index) => (
+                <td key={index} className="min-w-32 px-3 py-2.5 align-top text-foreground">
+                  <InlineText nodes={cell} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export function LessonMarkdown({ markdown }: { markdown: string }) {
   const blocks = parseMarkdown(markdown);
@@ -110,7 +140,7 @@ export function LessonMarkdown({ markdown }: { markdown: string }) {
 
 function BlockView({ block }: { block: Block }) {
   if (block.type === "heading") {
-    return <h2 className={sectionHeading}>{block.text}</h2>;
+    return <h2 className={SUPPORT_HEADINGS.includes(block.text) ? sectionHeading : teachingHeading}>{block.text}</h2>;
   }
   if (block.type === "paragraph") {
     return (
@@ -120,6 +150,7 @@ function BlockView({ block }: { block: Block }) {
     );
   }
   if (block.type === "list") return <ListView block={block} />;
+  if (block.type === "table") return <TableView block={block} />;
   if (block.type === "visual") return <VisualBlock id={block.id} />;
   return <CodeBlock value={block.value} />;
 }
