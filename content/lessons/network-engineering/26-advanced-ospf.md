@@ -187,7 +187,7 @@ Suppose Northwind's area 1 is a set of small branch routers with modest memory, 
 
 In a **stub area**, the ABR does not let type 4 or type 5 LSAs in. In their place it sends a default route, `0.0.0.0/0`, into the area as a type 3 LSA. A branch router that gets a packet for an unknown destination sends it to the ABR, which knows where to go. Inter-area routes (type 3) still enter, so the branch router still knows the specific prefixes in area 0 and area 2.
 
-Stub status is advertised in the options field of every Hello packet, and two routers form an adjacency only if their options agree. So **every router in the area must be configured the same way**, or neighbours will not come up. This is the most common stub-area fault.
+Stub status is advertised in the options field of every Hello packet (the E-bit for stub areas, and the N-bit for NSSAs), and two routers form an adjacency only if their options agree. So **every router in the area must be configured the same way**, or neighbours will not come up. This is the most common stub-area fault.
 
 There are limits. Area 0 can never be a stub, because the backbone has to carry everything. An ASBR cannot be inside a stub area, because external LSAs are not allowed there, and a virtual link cannot cross one.
 
@@ -199,14 +199,14 @@ A **totally stubby area** is a Cisco extension that goes further and blocks type
 
 What if the branch has its own internet connection, so one of its routers needs to redistribute a route? A stub area forbids that. A **not-so-stubby area (NSSA)** allows it. It blocks type 5 LSAs from entering, like a stub, but permits an ASBR inside. The ASBR's routes are originated as type 7 LSAs, which flood through the NSSA, and the ABR converts them to type 5 when they leave to the rest of OSPF. Routers inside see these as `O N1` or `O N2`.
 
-An NSSA does not get a default route automatically. You ask for one on the ABR with `default-information-originate`, or you use `no-summary` to create a totally stubby NSSA, which does bring the default with it.
+The standard for NSSAs, RFC 3101, says an NSSA border router originates a default route into the area: a type 3 LSA when summary routes are not imported (the `no-summary` case, a totally stubby NSSA), and a type 7 LSA otherwise. On Cisco IOS you ask for the type 7 default on the ABR with `default-information-originate`, and `no-summary` brings a default with it. Check on your router that a default arrives before you rely on it.
 
 | Area type | Type 3 allowed | Type 5 allowed | ASBR inside | Default route from ABR |
 | --- | --- | --- | --- | --- |
 | Normal | Yes | Yes | Yes | No |
 | Stub | Yes | No | No | Yes |
 | Totally stubby | No (except default) | No | No | Yes |
-| NSSA | Yes | No (type 7 instead) | Yes | Only if requested |
+| NSSA | Yes | No (type 7 instead) | Yes | Type 7 default on Cisco only if requested; type 3 with `no-summary` |
 
 ### Choosing between them
 
@@ -250,7 +250,7 @@ R5# show ip ospf
 - Setting stub on only some of the routers in an area. The mismatch stops adjacencies.
 - Trying to make area 0 a stub.
 - Making an area a stub when it contains a router that redistributes routes. Use an NSSA instead.
-- Expecting a default route in an NSSA without asking for one.
+- Expecting a type 7 default route in an NSSA on Cisco IOS without asking for one with `default-information-originate`.
 
 ### Key ideas
 
@@ -291,7 +291,7 @@ The router that creates a summary also installs a **discard route**: a route for
 
 ### How the cost of a summary is chosen
 
-An ABR advertising a summary must give it a cost. The standard behaviour (RFC 2328) is to use the highest cost among the more specific routes. Some older implementations used the lowest, which is the behaviour of RFC 1583 compatibility mode. This only matters when you have several ABRs advertising the same block and want to predict which one traffic prefers. If two ABRs both summarize area 1, the one whose most distant component is cheaper wins, which may not be the ABR that is closest to the specific destination. Check the summary's cost in the routing table of a router in area 0 before you rely on a particular path.
+An ABR advertising a summary must give it a cost. The standard behaviour (RFC 2328) is to use the largest cost among the more specific routes. This only matters when you have several ABRs advertising the same block and want to predict which one traffic prefers. If two ABRs both summarize area 1, the one whose most distant component is cheaper wins, which may not be the ABR that is closest to the specific destination. Check the summary's cost in the routing table of a router in area 0 before you rely on a particular path.
 
 ### In practice
 
@@ -361,7 +361,7 @@ OSPFv2 defines three types, numbered in the packet header.
 
 A simple password protects against accidents only. Anyone who captures a packet can read the password, so it will stop a technician plugging in a router with the wrong settings, not an attacker. It is configured per interface with `ip ospf authentication-key`, and you will meet it on older networks. Replace it with cryptographic authentication where you can.
 
-Cryptographic authentication does it properly. The sender calculates a message digest over the packet using a shared key, and attaches it. The receiver does the same calculation and compares. The key itself is never sent. The original method in RFC 2328 uses **MD5**. RFC 5709 added **HMAC-SHA** algorithms, which are stronger, and modern IOS XE supports them with key chains. The packet also carries a sequence number that rises, so a captured packet cannot be replayed. One detail worth knowing: with MD5 the key is limited in length and the digest is only 16 bytes, which is why RFC 5709 introduced the SHA family. On IOS XE the key chain method is the one that supports HMAC-SHA, while the older `ip ospf message-digest-key` command supports MD5 only.
+Cryptographic authentication does it properly. The sender calculates a message digest over the packet using a shared key, and attaches it. The receiver does the same calculation and compares. The key itself is never sent. The original method in RFC 2328 uses **MD5**. RFC 5709 added **HMAC-SHA** algorithms (HMAC-SHA-1, -256, -384 and -512), because of published concerns about the strength of MD5, and modern IOS XE supports them with key chains. The packet also carries a sequence number that rises, so a captured packet cannot be replayed. On IOS XE the key chain method is the one that supports HMAC-SHA, while the older `ip ospf message-digest-key` command supports MD5 only.
 
 ### What both sides must agree on
 
@@ -369,11 +369,11 @@ For two neighbours to form an adjacency, they must use the same authentication t
 
 ### What authentication does not do
 
-It does not encrypt. The routing information is still visible to anyone who captures the traffic, and the digest only proves where the packet came from and that nobody changed it. OSPFv3, the IPv6 version, has no authentication of its own: it relies on IPsec (RFC 4552) or on an authentication trailer (RFC 7166). Use the strongest method your devices support and keep keys out of shared documents. Remember also that a key in the running configuration is visible to anyone who can read it, so restrict who can log in to the router and consider the `service password-encryption` setting, which only obscures type 7 passwords and is not strong protection.
+It does not encrypt. The routing information is still visible to anyone who captures the traffic, and the digest only proves where the packet came from and that nobody changed it. OSPFv3, the IPv6 version, originally relied on IPsec alone (RFC 4552 describes using the AH and ESP headers), and RFC 7166 added an authentication trailer as an alternative. Use the strongest method your devices support and keep keys out of shared documents. Remember also that a key in the running configuration is visible to anyone who can read it, so restrict who can log in to the router and consider the `service password-encryption` setting, which only obscures type 7 passwords and is not strong protection.
 
 ### Changing keys safely
 
-Changing a key on every router at once is hard, because the two ends of a link have to change together or the adjacency drops. A **key chain** helps. It holds several keys, each with its own start and end times, so both keys are valid during an overlap and the network moves from the old key to the new one without an outage. The routine is to add the new key to every router with a start time shortly in the future and an overlap with the old key, wait until it takes effect, check that every neighbour is still `FULL`, then remove the old key. This needs accurate clocks on the routers, so check NTP first.
+Changing a key on every router at once is hard, because the two ends of a link have to change together or the adjacency drops. A **key chain** helps. On IOS XE, once an interface uses a key chain, MD5 keys set with `ip ospf message-digest-key` on it are ignored. It holds several keys, each with its own start and end times, so both keys are valid during an overlap and the network moves from the old key to the new one without an outage. The routine is to add the new key to every router with a start time shortly in the future and an overlap with the old key, wait until it takes effect, check that every neighbour is still `FULL`, then remove the old key. This needs accurate clocks on the routers, so check NTP first.
 
 ### In practice
 
