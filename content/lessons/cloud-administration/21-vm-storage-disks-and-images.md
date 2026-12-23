@@ -10,7 +10,7 @@ When the reporting server was built, nobody thought much about its disks. Six mo
 
 On a physical server, a disk is a device in a slot. In Azure, a VM's disks are **managed disks**: separate resources that Azure stores and replicates for you, with their own name, size, type and resource group. You never see the storage servers behind them. You say "give me a 256 GiB Premium SSD" and Azure provides it and attaches it to the VM as if it were a drive plugged in.
 
-Every VM has one **OS disk**, which holds the operating system and boots the machine, and zero or more **data disks** for applications and files. Keep application data on data disks, not on the OS disk. That way you can enlarge, snapshot, back up, detach or move the data without touching Windows or Linux. The number of data disks a VM can have depends on its size. A VM size may also include a **temporary disk**, which is local to the physical host. It is not a managed disk, is not replicated and loses its contents when the VM is moved or deallocated (Module 18), so use it for the page file and scratch data only.
+Every VM has one **OS disk**, which holds the operating system and boots the machine, and zero or more **data disks** for applications and files. Keep application data on data disks, not on the OS disk. That way you can enlarge, snapshot, back up, detach or move the data without touching Windows or Linux. The number of data disks a VM can have depends on its size. A VM size may also include a **temporary disk**, which is local to the physical host. It is not a managed disk and is not replicated. Its contents can be lost when the VM is stopped or redeployed, or after a maintenance event (Module 18), although an ordinary restart keeps them, so use it for the page file and scratch data only.
 
 Because a managed disk is its own resource, it is billed on its own, for the size and type you provisioned, whether or not the VM is running. Stopping a VM from inside the operating system, or deallocating it, does not stop the disk charge. Only deleting the disk does.
 
@@ -118,7 +118,7 @@ On Linux, devices are named `/dev/sdc`, `/dev/sdd` in the order the kernel finds
 
 ### Before you change anything
 
-Resizing and partitioning are low risk when done correctly and unforgiving when not. Take a **snapshot** of the disk first (Lesson 3), and note the change in the ticket, so that there is a way back and a record of who did what. On AWS the same process uses `aws ec2 modify-volume` to change an EBS volume, followed by extending the file system in the OS; after a change AWS makes you wait before modifying the same volume again.
+Resizing and partitioning are low risk when done correctly and unforgiving when not. Take a **snapshot** of the disk first (Lesson 3), and note the change in the ticket, so that there is a way back and a record of who did what. On AWS the same process uses `aws ec2 modify-volume` to change an EBS volume, followed by extending the file system in the OS.
 
 Keep one more safeguard in mind: write down which disk you are about to change by name, size and LUN in the ticket before you start. If something goes wrong halfway, that note tells whoever helps you exactly what the starting point was.
 
@@ -298,7 +298,7 @@ An image can be captured in two forms, and the difference is identity. Every ins
 
 A **generalized** image has had those details removed, so each new VM runs its first-boot setup again, picks a new name and creates a new identity. A **specialized** image is an exact copy of a machine, identity included. It starts faster but keeps the original's name and accounts. A generalized image is the normal template; a specialized one is more like a clone for a replacement or a copy for testing.
 
-On Windows you generalize with **Sysprep**, Microsoft's tool, run with `/generalize`. On Linux you use the Azure Linux agent with `waagent -deprovision+user`. Both end with the VM shut down, and this has an important consequence: once a VM is generalized, it cannot be restarted and the process cannot be reversed. Azure's documentation says plainly that to keep the original working you should snapshot its OS disk, build a VM from the snapshot, and generalize that copy. Never generalize a server people depend on. Build a dedicated VM for imaging, and keep it as your "image build" machine.
+On Windows you generalize with **Sysprep**, Microsoft's tool, run with `/generalize`. On Linux you use the Azure Linux agent with `waagent -deprovision+user`. Once a VM is generalized, it cannot be restarted and the process cannot be reversed. On Windows, Sysprep with `/shutdown` powers the VM off when it finishes. On Linux, `waagent` leaves the VM running, and you deallocate it yourself before marking it generalized. Azure's documentation says plainly that to keep the original working you should snapshot its OS disk, build a VM from the snapshot, and generalize that copy. Never generalize a server people depend on. Build a dedicated VM for imaging, and keep it as your "image build" machine.
 
 ### What happens when a generalized image starts
 
@@ -324,13 +324,13 @@ Inside the Windows image-build VM, generalize it. The VM shuts down when Sysprep
 & "$env:windir\system32\sysprep\sysprep.exe" /generalize /oobe /shutdown
 ```
 
-`/generalize` removes machine-specific details, `/oobe` makes the next start run the first-boot setup, and `/shutdown` powers off at the end. On Linux, deprovision and exit:
+`/generalize` removes machine-specific details, `/oobe` makes the next start run the first-boot setup, and `/shutdown` powers off at the end. Before Sysprep, check what Microsoft lists as prerequisites: the CD/DVD-ROM must be enabled in Windows (Azure attaches an ISO when a VM is created from a generalized image, and without it the new VM sticks at the out-of-box experience), drives must be decrypted, and installed applications and server roles must support Sysprep. Delete `C:\Windows\Panther` first if it exists, because logs from earlier Sysprep runs can make it fail. On Linux, deprovision and exit:
 
 ```bash
 sudo waagent -deprovision+user
 ```
 
-`-deprovision+user` also deletes the account you are logged in as, so run it last. From your own computer, deallocate the VM, mark it generalized in Azure and create the image:
+`-deprovision+user` also removes the last provisioned user account, normally the one you created the VM with, so run it last. Use plain `-deprovision` if the account must stay. Run it only on a VM you are about to capture, and do not assume it clears every sensitive item. From your own computer, deallocate the VM, mark it generalized in Azure and create the image:
 
 ```bash
 az vm deallocate --resource-group rg-image-build --name vm-image-build-001
