@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-23T11:14:34Z
-updated: 2026-12-23T11:26:28Z
-finished: 2026-12-23T11:26:28Z
-task: Rewrote Linux Administration modules 25, 27 and 29 (L-T25, L-T27, L-T29)
+# [linux-sim] working
+started: 2026-12-23T12:14:27Z
+updated: 2026-12-23T12:14:27Z
+task: Lesson rewrite: Linux Administration modules 31, 33, 35
 
-- 2026-12-23T11:26:28Z PRs 1659, 1662 and 1663 opened ready for review; documentation box ticked for L-T25 only
+- 2026-12-23T12:14:27Z Started run; next modules L-T31, L-T33, L-T35
