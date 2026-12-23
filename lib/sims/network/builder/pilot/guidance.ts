@@ -10,10 +10,10 @@ import type { BuilderProject } from "../projects/types";
  */
 
 const HINTS: Record<string, string> = {
-  add: "Use the device buttons above the canvas. You need a PC for Marta's desk and a switch to join it to the office.",
+  add: "Use the device buttons in the task card on the left. You need a PC for Marta's desk and a switch to join it to the office.",
   cable:
     "Pick a cable, then drag from the PC to the switch and choose the ports. A PC to a switch is two different kinds of device. Then run a cable from the switch to R1's GigabitEthernet0/0, the port that faces the office.",
-  address: "Open the PC and choose IP settings. The office is 10.1.1.0/24 and the router, R1, is the way out of it: that is the default gateway.",
+  address: "Choose IP settings in the task card, for the PC. The office is 10.1.1.0/24 and the router, R1, is the way out of it: that is the default gateway.",
   gateway: "Open the PC's command prompt and ping the gateway. If it fails, check that both links are green and the gateway is spelled right.",
   mail: "Ping the mail service from the PC. If the gateway answers but the mail service does not, think about which device the PC hands the packet to.",
 };
