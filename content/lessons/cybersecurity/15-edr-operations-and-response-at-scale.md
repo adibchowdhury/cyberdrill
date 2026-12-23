@@ -10,7 +10,7 @@ When one laptop shows a suspicious alert, you can sit down and look at it. When 
 
 An EDR product is made of a sensor, a cloud service and a console, and it helps to picture them as a camera, a recording room and a control desk.
 
-The **sensor**, also called the agent, is software that runs on each endpoint (a laptop, a desktop or a server) with high privilege. It watches what the operating system does and records events: which processes start and with what command line, which network connections open, which files, registry keys and logons change. It can also act, for example by isolating the machine from the network when told to. Microsoft Defender for Endpoint builds its sensor into Windows 10 and later rather than installing a separate program, while other products install their own.
+The **sensor**, also called the agent, is software that runs on each endpoint (a laptop, a desktop or a server) with high privilege. It watches what the operating system does and records events: which processes start and with what command line, which network connections open, which files, registry keys and logons change. It can also act, for example by isolating the machine from the network when told to. How the sensor gets onto a machine differs by product: some install their own agent, and a machine is enrolled through the onboarding step described below.
 
 The **cloud service** receives the events over an encrypted connection and stores them. Here the **analytics** run: rules that recognise suspicious behaviour, machine-learning models and threat intelligence about known malicious files and addresses. Doing the heavy work in the cloud means the endpoint does not need a large local database, and the service can compare activity across all your machines, and across other customers' machines, which one laptop could never do.
 
@@ -20,7 +20,7 @@ Follow one event through. A user opens an email attachment, and Word starts Powe
 
 ### What happens when the machine cannot reach the cloud
 
-The sensor keeps recording locally when the endpoint is offline, for a limited time, and uploads when the connection returns. This is why an alert can arrive hours after the event. It also means you must not treat the console as a live view of every machine. A laptop in a hotel with no network is simply not reporting yet.
+Many sensors keep events briefly while the endpoint is offline and send them when the connection returns; check your product's documentation for how long and how much. This is one reason an alert can arrive well after the event. It also means you must not treat the console as a live view of every machine. A laptop in a hotel with no network is simply not reporting yet.
 
 The same property creates a problem for servers. If a firewall rule blocks the endpoints the sensor must reach, the sensor stays installed and appears healthy on the machine, yet the console shows nothing. The vendor publishes the list of addresses and URLs the sensor needs, and the network team must allow them for every network the machines sit behind.
 
@@ -28,7 +28,7 @@ The same property creates a problem for servers. If a firewall rule blocks the e
 
 A machine appears in the console only after **onboarding**, which is how it is enrolled and given the settings that link it to your tenant. Onboarding is usually automated with the tools you already use to manage machines: Microsoft Intune, Group Policy or a configuration manager such as Microsoft Configuration Manager, or a deployment script. A machine that was never onboarded is invisible: the console cannot warn about something it has never seen. Lesson 5 returns to this.
 
-Each onboarded device has a **sensor health state**. In Defender these include Active (reporting normally), Inactive (no recent data) and states for impaired communications or no sensor data. A server with an Inactive sensor is not a quiet server; it is a blind spot, and you should assume nothing about what happened on it.
+Each onboarded device has a **sensor health state**. In Defender the states are Active (reporting normally), Inactive (stopped reporting) and Misconfigured, which covers two problems: no sensor data (the device has stopped sending sensor data) and impaired communications (actions such as isolating the device may not work). A server with an Inactive sensor is not a quiet server; it is a blind spot, and you should assume nothing about what happened on it.
 
 ### Tamper protection
 
@@ -178,9 +178,9 @@ An alert shows that the file server FS02 in Northwind Traders is running a progr
 
 ### What live response is and who may use it
 
-Live response gives an analyst a command-line session to an endpoint through the EDR service. The analyst does not log on to the machine, and the user does not need to be present. In Microsoft Defender for Endpoint an administrator must switch the feature on first, and it is limited to roles with the right permission. It has a basic level, for read-only investigation commands, and an advanced level that adds actions such as collecting files and running scripts. The session needs the device to be reachable by the sensor, but not to be on the corporate network, so it works for laptops anywhere.
+Live response gives an analyst a command-line session to an endpoint through the EDR service. The analyst does not log on to the machine, and the user does not need to be present. In Microsoft Defender for Endpoint an administrator must switch the feature on first, and it is limited to roles with the right permission. It has a basic level, whose commands list and inspect things (and download a file with `getfile`), and an advanced level that adds actions such as running scripts from the library, putting files on the device and remediating items. The device must be online and able to reach the Defender cloud service, directly or through a proxy.
 
-The session is not a normal Windows shell. It has its own set of commands. In Defender the ones you will use most are `processes` and `connections` to list what is running and what is connected, `fileinfo` to see details of a file, `findfile` to look for a file by name, `getfile` to download a file to the console, and `run` to execute a script that has been uploaded to a shared library. Check the current command list in the documentation, since vendors add and change commands.
+The session is not a normal Windows shell. It has its own set of commands. In Defender the ones you will use most are `processes` and `connections` to list what is running and what is connected, `fileinfo` to see details of a file, `findfile` to look for a file by name, `getfile` to download a file, and, at the advanced level, `run` to execute a script that has been uploaded to a shared library. Check the current command list in the documentation, since vendors add and change commands.
 
 ### Collecting in the order of volatility
 
@@ -267,9 +267,9 @@ A rule can be set to act on the devices it finds, for example by isolating a dev
 
 An **exclusion** tells the antivirus component not to scan a path, a file type or a process. They exist because scanning has a cost and some software is incompatible with it. Database servers can slow badly if every database file is scanned, and some vendors tell you to exclude their folders.
 
-The danger is that an exclusion is a place where malware is never examined. If you exclude `C:\Temp`, an attacker who can write a file there has found a safe hiding place, and they will look for exactly those folders. Attackers sometimes read the exclusion list (it can be viewed by a local administrator) to find where to put their tools. So treat every exclusion as a deliberate hole in your defence.
+The danger is that an exclusion is a place where malware is never examined. If you exclude `C:\Temp`, an attacker who can write a file there has found a safe hiding place, and they will look for exactly those folders. Attackers who gain administrator rights may look for the exclusion list to find where to put their tools. So treat every exclusion as a deliberate hole in your defence.
 
-Make exclusions **narrow**: a specific file or process rather than a drive or `C:\Users`. If a backup agent slows scanning of its working folder, exclude that one documented folder rather than the whole data drive. Prefer a process exclusion for a known program over a path exclusion where the product supports it. Use the exclusion lists that vendors publish for their products and roles, for instance the ones Microsoft publishes for Exchange or SQL Server, instead of inventing broad ones from guesswork.
+Make exclusions **narrow**: a specific file or process rather than a drive or `C:\Users`. If a backup agent slows scanning of its working folder, exclude that one documented folder rather than the whole data drive. Prefer a process exclusion for a known program over a path exclusion where the product supports it. Use the exclusion lists that vendors publish for their products and roles, instead of inventing broad ones from guesswork.
 
 Every exclusion needs an owner, a reason, a ticket and a review date. Without these, an exclusion outlives the software it was made for, and nobody dares remove it. Keep them in a register or in version control so changes are visible and reviewed, and so that a new exclusion on a machine that is not in the register stands out.
 
