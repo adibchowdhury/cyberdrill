@@ -24,8 +24,8 @@ A project is the learner doing the real job in something that looks and behaves 
 - **Cloud Administration** uses an **Azure-style portal with a Cloud Shell**, and a live resource diagram that redraws as the learner builds.
 - **Length:** no fixed length. A project is as big as its module's content needs; advanced modules get longer, more complex projects.
 - **Tasks link to lessons.** Every task has a "Review lesson" link to the lesson that teaches it, so the learner sees the project uses what they just learned. (The owner likes this; keep it.)
-- **One task at a time.** Tasks unlock in order. Only the current task can be worked on; later tasks show as locked until the one before is done, and the scene or tools only respond to what the current task needs (or say "Finish the current task first"). The very first screen makes the first step obvious: the current task is highlighted and the thing to click or open is pointed out. Nothing is all-enabled at once; the owner was confused at first by that.
-- **Layout (owner, 22 December 2026, after C-P1 round 3).** The ticket card (the request, the task list with lesson links, progress and the lynx) is on the **left**. The scene, desktop or tool takes the rest of the width; nothing on the right. Inside the scene, one compact **"TASK N OF M" card** holds the current task's instruction, the text of whatever the learner just clicked (the inspector), and the items for this task (tags, equipment, buttons). There is no separate inspector or tray card.
+- **One task at a time.** Tasks unlock in order. Only the current task can be worked on; later tasks show as plain open circles (no lock icons and no "unlocks when…" line) until the one before is done, and the scene or tools only respond to what the current task needs (or say "Finish the current task first"). The very first screen makes the first step obvious: the current task is highlighted and the thing to click or open is pointed out. Nothing is all-enabled at once; the owner was confused at first by that.
+- **Layout (owner, 22 December 2026, after C-P1 round 5).** One **context card on the left**, in the light colour scheme of the Windows Administration simulator projects (white card, the same fonts, borders and buttons; reuse those components). It holds the ticket (who asked and the request), the task list with lesson links and progress, and, under the current task, everything for that task: its instruction, the text of whatever the learner just clicked (the inspector) and the items to use (tags, equipment, buttons). The scene, desktop or tool takes the rest of the width with **no card over it**; nothing on the right.
 - **Only what the current task needs is on screen.** Tags, equipment and buttons for other tasks are hidden, not shown greyed out: when task 1 uses property tags, only the tags show; the safeguards appear when the task that uses them starts.
 - **Numbered pins** point at the things to click and keep their number. They never turn into check marks.
 - **Drop onto the thing itself.** Tags and equipment are dragged onto the object in the scene (the machine, the cabinet, the door), which highlights while hovered, never onto a pin or a marker circle.
@@ -66,7 +66,7 @@ The isometric scene kit is shared. `cyber-sim` builds it as part of C-P1, in `co
    - Every task is checked from what the learner did in the simulation.
    - Hints from the lynx after the learner is stuck; gentle notes on mistakes.
    - Tasks unlock one at a time, the first step is obvious, and each task links its lesson.
-   - The ticket card is on the left; the current task, inspector text and this task's items are in one card inside the scene; nothing on the right.
+   - One light context card on the left (Windows sim colours) holds the ticket, the tasks and the current task's instruction, inspector text and items; no card over the scene; nothing on the right.
    - Only the current task's items are on screen; pins keep their numbers; tags and equipment drop onto the object itself.
    - Top bar has Next module and Start over; no Briefing button or "not affiliated" line.
    - Office scenes use the HackLynx office kit, with no people unless a task is about one.
@@ -94,5 +94,15 @@ Keep everything else that works: the tasks, checks, hints, lesson links and test
 ### C-P1 office kit and round 3 (owner, 22 December 2026) — done in the owner's session
 
 The owner's office kit replaced the scene and the staff figures were removed (PR #1468), then the layout above was applied to C-P1 in the owner's session. `cyber-sim` does no more C-P1 work unless asked.
+
+### N-P1 round 3, L-P1 round 2, A-P1 round 3: bring them up to the standard (owner, 22 December 2026) — `network-sim`, `linux-sim`, `cloud-sim`
+
+The owner approved C-P1 as it is live now (PR #1474) and wants the other three pilots brought up to the same standard **before** reviewing them, so the review can be about the exercise itself. Each agent reworks only its own pilot, in a new pull request on branch `agent/<your id>/pilot-<item id>-std`, titled `[<your id>] <item id> to the owner's standard`:
+
+1. **Look at C-P1 first.** Open it locally (`/path/cybersecurity/security-foundations/what-cybersecurity-is/explain-security-to-a-new-hire`) and read `components/sims/cyber/office-sim.tsx`. Your project's page must look and behave like it.
+2. **Layout and colours.** One white context card on the left in the Windows simulator colours (reuse `components/sim/chrome.ts`, the Windows ticket panel look and C-P1's card): the ticket, the task list with lesson links and progress, and under the current task its instruction, the text of whatever was clicked and only that task's items. **No card over the scene, desktop or tool**, nothing on the right. Upcoming tasks are open circles, no locks. Top bar like C-P1's: Start over, Next module (the shared `next` simulator prop already carries it), Back to learning path; no Briefing button and no "not affiliated" line.
+3. **Scenes.** If your project shows a place (an office, a comms room), build it on the HackLynx office kit (`components/scenes/hacklynx-office/`, as C-P1 does) and extend it in its style. **No people** unless a task is about one. Numbered pins keep their numbers; drag items onto the object itself. If your project is a desktop, terminal, portal or other tool, keep the tool and apply the layout and colours around it.
+4. **Keep the exercise:** the tasks, checks, hints, lesson links, saved progress and tests. Do not redesign what the learner does; the owner will review that next.
+5. Screenshots under `agent-reports/screens/<item id>-std/`, the checklist ticked honestly, then ready for review. The manager merges it when green, and the secretary adds "Review <path> module 1: <project title>" to the owner's to-do.
 
 When the owner has approved the pilot, the approved projects become the patterns for the rest of the rebuild, and this file will list the next items.
