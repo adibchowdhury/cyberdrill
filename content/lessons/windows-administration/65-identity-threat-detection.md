@@ -42,10 +42,10 @@ New-MDIConfigurationReport -Path C:\Reports -Mode Domain
 Open the report and fix anything it flags. Then apply the recommended settings:
 
 ```powershell
-Set-MDIConfiguration -Mode Domain -Configuration All
+Set-MDIConfiguration -Mode Domain -Configuration All -Identity mdi-svc
 ```
 
-Read the module's help first. This changes audit policy and object auditing in the domain, so test and get approval before running it in production.
+`-Mode Domain` creates and links Group Policy objects for the whole domain, and `-Identity` names the service account that the `EntraConnectAuditing` and `RemoteSAM` settings need, which here is the gMSA you create next. Add `-WhatIf` to see what would change without changing it, and read the module's help first. This changes audit policy and object auditing in the domain, so test and get approval before running it in production.
 
 Create the directory service account as a gMSA. `PrincipalsAllowedToRetrieveManagedPassword` names who may fetch the password, which here is the domain controllers themselves:
 
@@ -216,10 +216,10 @@ Connect-MgGraph -Scopes 'IdentityRiskEvent.Read.All'
 Get-MgRiskDetection -Top 20 | Select-Object RiskEventType, RiskLevel, UserPrincipalName, IPAddress, DetectedDateTime
 ```
 
-Create a Conditional Access policy in **report-only** mode: users = all users (with the break-glass accounts excluded), conditions = sign-in risk medium and high, grant = require multifactor authentication. Watch the results for a week. Practise the response to a confirmed-compromised user, which revokes their sessions so stolen tokens stop working. Follow it with a credential reset:
+Create a Conditional Access policy in **report-only** mode: users = all users (with the break-glass accounts excluded), conditions = sign-in risk medium and high, grant = require multifactor authentication. Watch the results for a week. Practise the response to a confirmed-compromised user, which invalidates the user's refresh tokens and browser session cookies, so the user, and anyone holding a stolen session, must sign in again. An access token already issued can still work until it expires, so follow this with a credential reset:
 
 ```powershell
-Connect-MgGraph -Scopes 'User.ReadWrite.All'
+Connect-MgGraph -Scopes 'User.RevokeSessions.All'
 Revoke-MgUserSignInSession -UserId jsmith@corp.example
 ```
 
