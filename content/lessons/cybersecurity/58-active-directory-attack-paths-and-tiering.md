@@ -24,7 +24,7 @@ How fast the guessing goes depends on two things. One is the cipher. Tickets enc
 
 ### The best fix: group managed service accounts
 
-A **group managed service account (gMSA)** is an account whose password AD generates and rotates itself. The password is 240 characters of random data, changed every 30 days by default, and the servers allowed to use the account retrieve it from the DCs automatically. Nobody ever knows it, types it or writes it in a script, so there is nothing to guess. A Kerberoasted ticket for a gMSA is a waste of an attacker's time.
+A **group managed service account (gMSA)** is an account whose password AD generates and rotates itself. The password is long and random, and it is changed every 30 days by default (you can set a different interval, but only when you create the account), and the servers allowed to use the account retrieve it from the DCs automatically. Nobody ever knows it, types it or writes it in a script, so there is nothing to guess. A Kerberoasted ticket for a gMSA is a waste of an attacker's time.
 
 Not every application supports a gMSA, particularly older ones. Where one cannot be used, set a long random password (25 or more characters) stored in a password vault, restrict the account to AES encryption, remove SPNs that are no longer needed, and never put it in a privileged group.
 
@@ -68,7 +68,7 @@ Install-ADServiceAccount gmsa-web01    # run on the server that will use it
 - Any signed-in user can request a service ticket for any SPN, and the ticket is encrypted with a key from the service account's password.
 - Kerberoasting cracks that ticket offline and leaves no failed sign-ins; AS-REP roasting does the same for accounts that skip preauthentication.
 - RC4 tickets are much faster to crack than AES tickets, so bulk RC4 requests are a signal.
-- A gMSA has a 240-character password that AD rotates automatically, which makes the attack useless.
+- A gMSA has a long random password that AD rotates automatically, which makes the attack useless.
 - Where a gMSA is impossible, use a long random password, AES only, no privileged group membership and no unneeded SPNs.
 
 ### Key terms
