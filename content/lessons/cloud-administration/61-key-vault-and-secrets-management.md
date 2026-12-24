@@ -89,7 +89,7 @@ Key Vault separates two kinds of operation. The **management plane** (Microsoft 
 
 This catches almost every beginner. You create a vault, open it in the portal and see "You are unauthorized to view these contents". Being the Owner of the vault, a management-plane role, does not allow you to read its secrets. You must also hold a data-plane role. The reason is deliberate: the people who run your cloud should not automatically be able to read your passwords.
 
-Data-plane permissions can be given in two ways. The older way is a vault **access policy**, a list inside each vault. The recommended way is **Azure role-based access control (RBAC)**, the same permission system you used in module 11, with built-in roles such as **Key Vault Administrator** (all data operations), **Key Vault Secrets Officer** (manage secrets), **Key Vault Secrets User** (read secret values) and **Key Vault Reader** (see metadata but not values). RBAC gives you one permission model for all of Azure, works at the scope of a vault or even a single secret, and works with Privileged Identity Management (module 15). Microsoft has made RBAC the default for newly created vaults in recent API versions, but state it explicitly in your commands so the result does not depend on the version. Note that switching an existing vault to RBAC makes its old access policies stop working, which can break applications until equivalent roles are assigned.
+Data-plane permissions can be given in two ways. The older way is a vault **access policy**, a list inside each vault. The recommended way is **Azure role-based access control (RBAC)**, the same permission system you used in module 11, with built-in roles such as **Key Vault Administrator** (all data operations), **Key Vault Secrets Officer** (manage secrets), **Key Vault Secrets User** (read secret values) and **Key Vault Reader** (see metadata but not values). RBAC gives you one permission model for all of Azure, works at the scope of a vault or even a single secret, and works with Privileged Identity Management (module 15). Microsoft has made RBAC the default for newly created vaults from Key Vault API version 2026-02-01, but older tools and templates still create vaults that use access policies, so state it explicitly in your commands so the result does not depend on the version. Note that switching an existing vault to RBAC makes its old access policies stop working, which can break applications until equivalent roles are assigned.
 
 ### Who may connect: the network
 
@@ -176,7 +176,7 @@ After you create a role assignment, allow a few minutes. Role changes take time 
 
 There are two ways an app can get a secret. The first is in code: the app uses an Azure SDK, authenticates with its managed identity, and calls the vault's address to fetch the secret by name. The second needs no code change on **App Service** and **Azure Functions**: a **Key Vault reference**. Instead of the real value, you put a special string in the app setting, such as `@Microsoft.KeyVault(SecretUri=https://kv-payroll-prod.vault.azure.net/secrets/db-password/)`. When the app starts, the platform sees the reference, calls the vault using the app's managed identity, and gives your code the real value as if it were an ordinary setting. Other services, such as virtual machines, Azure Kubernetes Service and Container Apps, can also use a managed identity to call Key Vault.
 
-One design choice matters later. If the app reads the secret once at startup, a changed secret is not picked up until the app restarts. If you rotate often, read on demand or refresh on a timer, so a new value reaches the app without an outage.
+One design choice matters later. If the app reads the secret once at startup, a changed secret is not picked up until the app restarts. A Key Vault reference that names no version is refreshed by App Service about every 24 hours, and any change to the app's configuration restarts the app and fetches the referenced values again, so a new secret version can take up to a day to arrive unless you force it. If you rotate often, read on demand or refresh on a timer, so a new value reaches the app without an outage.
 
 ### The same pattern on AWS
 
@@ -258,13 +258,13 @@ If the system has only one credential slot, such as a database login, a common a
 
 ### Expiry dates and reminders
 
-Every secret and certificate can have an **expiry date**. It does not always stop the value working, but it makes the deadline visible and lets you build alerts. Vault events can be sent through **Event Grid**, and one of them, `Microsoft.KeyVault.SecretNearExpiry`, fires before a secret's expiry. Connect it to an action group, a Logic App or an Azure Function (module 48) that opens a ticket, tells the owner, or even performs the rotation. An expiry date with no alert on it only tells you when the outage will start.
+Every secret and certificate can have an **expiry date**. It does not always stop the value working, but it makes the deadline visible and lets you build alerts. Vault events can be sent through **Event Grid**, and one of them, `Microsoft.KeyVault.SecretNearExpiry`, fires 30 days before a secret's expiry. Keys and certificates have matching events, and you must subscribe to them on the vault to receive them. Connect it to an action group, a Logic App or an Azure Function (module 48) that opens a ticket, tells the owner, or even performs the rotation. An expiry date with no alert on it only tells you when the outage will start.
 
 ### What can be automatic
 
 Keys in Key Vault can have a **rotation policy** that creates a new version on a schedule, for example 90 days after creation. Services that use a customer managed key, such as disk encryption, can then pick up the new version. Certificates from a supported certificate authority can renew themselves, according to a policy that says to renew a number of days before expiry or at a percentage of lifetime. Secrets are harder, because the vault cannot know how to change a password inside someone else's system, so rotation of a secret usually needs code or a function you provide.
 
-AWS goes further here. **AWS Secrets Manager** can rotate a secret on a schedule by calling a Lambda function, and for supported databases it provides ready-made rotation functions, so it can change the password in both the database and the secret. **AWS KMS** can rotate customer managed symmetric keys automatically, keeping the older key material so data encrypted earlier can still be decrypted.
+AWS goes further here. **AWS Secrets Manager** can rotate a secret on a schedule by calling a Lambda function, and for supported databases it provides ready-made rotation functions, so it can change the password in both the database and the secret. **AWS KMS** can rotate customer managed symmetric encryption keys automatically, by default once a year and at a period you choose between 90 and 2,560 days, keeping the older key material so data encrypted earlier can still be decrypted.
 
 ### Rotating a database password in practice
 
@@ -301,7 +301,7 @@ az keyvault key rotation-policy update --vault-name kv-payroll-prod \
   --name disk-key --value @rotation-policy.json
 ```
 
-- Rotate an AWS secret every 30 days and turn on annual rotation of a KMS key:
+- Rotate an AWS secret every 30 days (the command also starts one rotation straight away) and turn on automatic rotation of a KMS key, which happens yearly unless you set `--rotation-period-in-days`:
 
 ```bash
 aws secretsmanager rotate-secret --secret-id prod/payroll/db \
