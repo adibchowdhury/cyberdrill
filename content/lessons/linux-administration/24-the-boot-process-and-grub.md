@@ -93,7 +93,7 @@ On UEFI machines **Secure Boot** can make the firmware run only boot code that i
 
 ### What GRUB does
 
-**GRUB 2** is the bootloader on most Linux servers. When it starts it reads its configuration, shows a menu of the kernels it knows about, waits for a timeout and boots the default entry. On many systems the menu is hidden unless you hold Shift (BIOS) or press Esc (UEFI) as it starts. Because GRUB keeps older kernels as menu entries, you can boot a previous kernel if a new one fails, which is the quickest repair for a bad kernel update. On Ubuntu and Debian these appear under a submenu called "Advanced options". Choose an earlier version, boot, and then investigate the failing kernel at leisure, remembering that nothing about this choice is permanent: the default entry is still the newest kernel, so the next reboot tries it again until you remove it or change the default. If the machine is remote and has no console, an unreachable menu is useless, so a fallback kernel only helps when you can reach the console of the machine, physically or through a management interface.
+**GRUB 2** is the bootloader on most Linux servers. When it starts it reads its configuration, shows a menu of the kernels it knows about, waits for a timeout and boots the default entry. On many systems the menu is hidden unless you hold Shift or press Esc as it starts (which key works depends on the firmware mode and the distribution; the GRUB manual lists Esc, F4 and Shift for a hidden menu). Because GRUB keeps older kernels as menu entries, you can boot a previous kernel if a new one fails, which is the quickest repair for a bad kernel update. On Ubuntu and Debian these appear under a submenu called "Advanced options". Choose an earlier version, boot, and then investigate the failing kernel at leisure, remembering that nothing about this choice is permanent: the default entry is still the newest kernel, so the next reboot tries it again until you remove it or change the default. If the machine is remote and has no console, an unreachable menu is useless, so a fallback kernel only helps when you can reach the console of the machine, physically or through a management interface.
 
 The menu delay is a trade-off. A long timeout gives a person at the console time to choose, and costs that many seconds on every automatic reboot. Many cloud images set it to zero or a few seconds, and rely on the provider's serial console to reach the menu when needed. Know which your servers use before an emergency, not during one.
 
@@ -107,7 +107,7 @@ sudo update-grub                  # Debian, Ubuntu
 sudo grub2-mkconfig -o /boot/grub2/grub.cfg   # RHEL family
 ```
 
-`update-grub` is a short wrapper for `grub-mkconfig -o /boot/grub/grub.cfg`. On Red Hat family systems the output path can differ for UEFI installations in some releases, so check the documentation for the version you run.
+`update-grub` is a short wrapper for `grub-mkconfig -o /boot/grub/grub.cfg`. On RHEL 9 the same `/boot/grub2/grub.cfg` path is used for both BIOS and UEFI machines. Older releases kept the UEFI file elsewhere, so check the documentation for the version you run.
 
 A related command, `grub-install` (`grub2-install` on Red Hat family systems), writes GRUB's boot code to the disk. You need it to repair a damaged bootloader or to install it on a new disk. On UEFI systems it is rarely needed, because the distribution's packages manage the files on the ESP.
 
@@ -181,7 +181,7 @@ The initramfs is built for one particular kernel, because the drivers inside it 
 
 ### Keeping the system able to boot
 
-Two habits protect you. First, keep at least one older working kernel installed, which package managers do by default, so GRUB always has something to fall back to. Second, keep `/boot` from filling up. If it fills during an update, a kernel or an initramfs can be written only partly, and the next boot fails. `df -h /boot` is a cheap check before an upgrade. Old kernels that were never removed are the usual reason it fills, and on Debian and Ubuntu `sudo apt autoremove` clears the ones the system no longer needs while keeping the running one and a previous one. On a server with a small separate `/boot` partition this routine is not optional, because a failed kernel installation leaves you with a system that boots the old kernel at best.
+Two habits protect you. First, keep at least one older working kernel installed, which package managers do by default, so GRUB always has something to fall back to. Second, keep `/boot` from filling up. If it fills during an update, a kernel or an initramfs can be written only partly, and the next boot fails. `df -h /boot` is a cheap check before an upgrade. Old kernels that were never removed are the usual reason it fills, and on Debian and Ubuntu `sudo apt autoremove` clears kernel packages the system no longer needs, and `sudo apt autoremove --dry-run` shows what it would remove first. On a server with a small separate `/boot` partition this routine is not optional, because a failed kernel installation leaves you with a system that boots the old kernel at best.
 
 ### In practice
 
@@ -235,7 +235,7 @@ The targets you will meet most are these:
 | `multi-user.target` | A full text-mode, networked server. The usual default on servers. |
 | `graphical.target` | The same, plus a graphical login. |
 | `rescue.target` | A single-user system with the basic services, for repair. |
-| `emergency.target` | A minimal shell with the root filesystem read-only. |
+| `emergency.target` | The most minimal shell: no other services or mounts are started. |
 
 The **default target** is the one systemd reaches at boot. You read it with `systemctl get-default` and change it with `systemctl set-default`. You can move a running system to another target with `systemctl isolate`, which stops everything the target does not include. Isolating `rescue.target` on a server is therefore a way to stop all services at once for maintenance, and it will also stop the SSH service on many systems, which cuts off your own connection. Use it from a console, or choose to boot into the rescue target instead and leave the running system alone. The default target is stored as a symbolic link, `/etc/systemd/system/default.target`, which is what `systemctl set-default` changes.
 
@@ -297,7 +297,7 @@ systemctl default
 - **Target**: a systemd unit that groups units into a system state.
 - **Default target**: the target reached at boot.
 - **Unit**: a thing systemd manages, such as a service or a mount.
-- **emergency.target**: a minimal shell with root mounted read-only.
+- **emergency.target**: the most minimal shell, which starts no other services or mounts.
 - **nofail**: an fstab option that lets boot continue if the mount fails.
 
 ## Lesson 5: Editing kernel parameters and rescue mode
@@ -308,13 +308,13 @@ Sooner or later a server will not boot normally: a bad fstab line, a broken conf
 
 The bootloader passes the kernel a line of text, the **kernel command line**, containing options such as `quiet`, `root=` to name the root device, or `systemd.unit=` to choose a target. Read the current line from `/proc/cmdline`.
 
-To change it for one boot, start the machine and when the GRUB menu appears, highlight the entry and press `e`. You see the entry's commands. Find the line that begins with `linux`, edit the end of it, and boot with Ctrl+X or F10. Nothing is saved, so the next boot returns to normal, which makes this the safe way to try something. To make a parameter permanent, add it to `GRUB_CMDLINE_LINUX` in `/etc/default/grub` and regenerate the configuration as in lesson 2.
+To change it for one boot, start the machine and when the GRUB menu appears, highlight the entry and press `e`. You see the entry's commands. Find the line that begins with `linux`, edit the end of it, and boot with Ctrl+X or F10. Nothing is saved, so the next boot returns to normal, which makes this the safe way to try something. To make a parameter permanent, add it to `GRUB_CMDLINE_LINUX` in `/etc/default/grub` and regenerate the configuration as in lesson 2. On Red Hat family systems the boot entries of installed kernels are separate files under `/boot/loader/entries/`, so the supported way to add a parameter to them is `sudo grubby --update-kernel=ALL --args="parameter"`.
 
 ### Rescue and emergency mode
 
-Adding `systemd.unit=rescue.target` to the line boots into **rescue mode**, a single-user system with the basic services and the local filesystems mounted. Adding `systemd.unit=emergency.target` boots into **emergency mode**, a minimal shell with only the root filesystem, mounted read-only, and almost nothing started. The older words `single` and `1` also request rescue mode on systemd systems. Use rescue mode when the system is mostly healthy, and emergency mode when even the mounts are in doubt.
+Adding `systemd.unit=rescue.target` to the line boots into **rescue mode**, a single-user system with the basic services and the local filesystems mounted. Adding `systemd.unit=emergency.target` boots into **emergency mode**, a minimal shell with almost nothing started: no other filesystems are mounted and no services run except the shell. The older words `single` and `1` also request rescue mode on systemd systems. Use rescue mode when the system is mostly healthy, and emergency mode when even the mounts are in doubt.
 
-Both usually ask for the root password. Some locked-down systems have no root password, so check before you depend on it. In emergency mode the root filesystem is read-only, so remount it writable first with `mount -o remount,rw /`, or your edits will fail.
+Both usually ask for the root password. Some locked-down systems have no root password, so check before you depend on it. In emergency mode the root filesystem is often mounted read-only, but systemd does not remount it specially, so it depends on how you got there. Check with `findmnt /`, and if it shows `ro`, remount it writable with `mount -o remount,rw /` or your edits will fail.
 
 ### Typical repairs
 
@@ -357,7 +357,7 @@ Afterwards, write down the cause and the fix in the incident record before you c
 ### Common mistakes
 
 - Editing the kernel line in the GRUB menu and expecting it to be saved.
-- Forgetting to remount the root filesystem read-write.
+- Forgetting to check whether the root filesystem is read-only and remount it read-write.
 - Bypassing a broken mount with `nofail` or by commenting it out and never fixing the cause.
 - Running `fsck` on a mounted filesystem.
 
@@ -365,7 +365,7 @@ Afterwards, write down the cause and the fix in the incident record before you c
 
 - Press `e` in the GRUB menu to change kernel parameters for one boot; edit `/etc/default/grub` to make them permanent.
 - `systemd.unit=rescue.target` and `emergency.target` boot into repair modes.
-- In emergency mode, remount root writable before editing files.
+- In emergency mode, check whether root is read-only with `findmnt /` and remount it writable before editing files.
 - A live USB with `chroot` repairs a system whose root cannot be reached.
 - Console access is a security matter: protect GRUB and encrypt disks where needed.
 
@@ -374,7 +374,7 @@ Afterwards, write down the cause and the fix in the incident record before you c
 - **Kernel parameter**: an option given to the kernel at boot.
 - **/proc/cmdline**: the parameters the running kernel was started with.
 - **Rescue mode**: a single-user system with the basics running.
-- **Emergency mode**: a minimal shell with the root filesystem read-only.
+- **Emergency mode**: the most minimal shell, with no services or extra mounts started.
 - **chroot**: running commands with another directory as the root, used to repair an installed system from a live disk.
 
 ## Lesson 6: Secure Boot, shim and signed kernel modules
