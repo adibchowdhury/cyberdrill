@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-24T01:36:00Z
-updated: 2026-12-24T01:45:23Z
-finished: 2026-12-24T01:45:23Z
-task: Lesson rewrite: fact check W-T22, W-T28, W-T53
+started: 2026-12-24T02:36:00Z
+updated: 2026-12-24T02:42:04Z
+finished: 2026-12-24T02:42:04Z
+task: Lesson rewrite: fact check W-T58, W-T59, W-T64
 
-- 2026-12-24T01:45:23Z W-T22 facts #2117, W-T28 facts #2119 and W-T53 facts #2121 opened ready for review; documentation boxes left open (see Unsure about).
+- 2026-12-24T02:42:04Z W-T58 facts #2145, W-T59 facts #2148 and W-T64 facts #2150 opened ready for review; documentation boxes left open (see Unsure about).
