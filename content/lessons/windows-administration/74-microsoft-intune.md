@@ -10,7 +10,7 @@ Northwind Traders has 120 staff, half of them working from home, and it buys a b
 
 Windows has a management feature built in called **MDM**, short for mobile device management. It lets an outside service send settings to the device and receive reports from it, using a standard protocol over HTTPS. Intune is such a service. Enrollment is the act of telling the device "this is your management service", and giving it a certificate it uses to prove itself on later visits. Until a device is enrolled, Intune cannot see it, configure it or install anything.
 
-After enrollment the device **checks in** with Intune regularly, roughly every few hours, and also whenever the user signs in or you press Sync. Each visit it asks "is there anything new for me?", applies the policies and apps waiting for it, and reports its state back. Nothing has to be inside the office, because the device calls out to the service. That is the big difference from Group Policy, which needs a line of sight to a domain controller.
+After enrollment the device **checks in** with Intune regularly, and also whenever the user signs in or you press Sync. Right after enrollment the check-ins are frequent (every few minutes at first, then every quarter of an hour for a couple of hours), and after that a Windows device checks in about every eight hours. A change you make in the admin center, such as assigning a profile, also notifies online devices to sync, though the notice can take anywhere from moments to a few hours to arrive. Each visit it asks "is there anything new for me?", applies the policies and apps waiting for it, and reports its state back. Nothing has to be inside the office, because the device calls out to the service. That is the big difference from Group Policy, which needs a line of sight to a domain controller.
 
 ### Joined to the cloud directory
 
@@ -20,9 +20,9 @@ Enrollment depends on the device having an identity in **Microsoft Entra ID**, t
 
 The standard way to prepare new company laptops is **Windows Autopilot**. It is a set of cloud services that turns a laptop straight from the box into a configured one with no IT hands on it. For the classic Autopilot method, the device must first be registered with your tenant using its **hardware hash**, a unique fingerprint of the machine. The supplier can often register the hash for you when you buy. You create a **deployment profile**, which says how the setup should behave, and assign it to a group of devices.
 
-Then the user's experience is simple. They unbox the laptop, connect to Wi-Fi and the device contacts Microsoft. It recognises its hash, learns which company owns it, shows that company's sign-in page, and the user signs in with their work account. The device joins Entra ID, enrolls in Intune automatically, and installs whatever you have assigned. Microsoft also offers a newer, lighter method called Autopilot device preparation, which does not need the hardware hash. Check the current documentation to see which fits your devices, because the options keep developing.
+Then the user's experience is simple. They unbox the laptop, connect to Wi-Fi and the device contacts Microsoft. It recognises its hash, learns which company owns it, shows that company's sign-in page, and the user signs in with their work account. The device joins Entra ID, enrolls in Intune automatically, and installs whatever you have assigned. Microsoft also offers a newer method called **Autopilot device preparation**. It adds the device to a chosen security group at the moment it enrolls, so the apps and scripts you assigned to that group arrive straight away, and it shows the user a percentage progress bar during setup. It supports only Entra join and recent builds of Windows 11, so check the current documentation to see which method fits your devices, because the options keep developing.
 
-During that first setup, an **Enrollment Status Page** can hold the user at a progress screen until the required apps and policies have arrived. That avoids the problem of someone starting to work on a half-configured laptop.
+During that first setup with classic Autopilot, an **Enrollment Status Page** can hold the user at a progress screen until the required apps and policies have arrived. That avoids the problem of someone starting to work on a half-configured laptop.
 
 ### Automatic enrollment and personal devices
 
@@ -102,7 +102,7 @@ Conflicts usually come from overlapping profiles, such as one for the finance te
 
 ### Testing before you roll out
 
-A mistake in a profile reaches every targeted device quickly, and some settings, such as a firewall rule or an encryption requirement, can make a laptop unusable. So assign a new profile to a small pilot group first, read the per-device status, force a sync on one device to see the effect immediately, and only then widen the assignment. A good pilot group is a handful of willing people from different teams, plus a few IT laptops, so that you see how the change behaves on varied hardware and with varied habits. If the pilot shows a problem, remove the assignment, which stops the profile applying (for many settings the device then returns to its previous behaviour, though a few need a separate fix), and that is far easier than repairing hundreds of devices.
+A mistake in a profile reaches every targeted device quickly, and some settings, such as a firewall rule or an encryption requirement, can make a laptop unusable. So assign a new profile to a small pilot group first, read the per-device status, force a sync on one device to see the effect immediately, and only then widen the assignment. A good pilot group is a handful of willing people from different teams, plus a few IT laptops, so that you see how the change behaves on varied hardware and with varied habits. If the pilot shows a problem, remove the assignment, which stops the profile applying. What happens to the setting on the device depends on the CSP behind it: some CSPs remove the setting and some leave it in place, which Microsoft calls tattooing, so check one device afterwards. That is still far easier than repairing hundreds of devices.
 
 ### In practice
 
@@ -148,7 +148,7 @@ Start with a few rules that matter and that you know the devices can meet. A pol
 
 ### What happens when a device fails
 
-Every compliance policy has a default action, **mark device noncompliant**, set to happen immediately. You can add **actions for noncompliance** and set a schedule for each, counted in days after the device is first marked noncompliant. A fair arrangement for Northwind is to mark the device noncompliant at day 0 but give the user a **grace period** before access is blocked, to send an email on day 1 asking them to fix the problem, and to retire the device after thirty days if nothing changes. The grace period matters because a user who lets Windows updates slip by a day should be reminded, not locked out in the middle of a customer call.
+Every compliance policy has a default action, **mark device noncompliant**, which cannot be removed and is set to happen at day 0, immediately. You can add **actions for noncompliance** and set a schedule for each, from 0 to 365 days after the device is first marked noncompliant. The other actions include sending an email to the user and, on Windows, **add device to retire list**. That last one does not retire anything by itself: it puts the device on a list in the admin center, and an administrator must choose to retire it. A fair arrangement for Northwind is to give the user a **grace period** by moving the mark-noncompliant action from day 0 to a later day, to send an email on day 1 asking them to fix the problem, and to add the device to the retire list after thirty days if nothing changes, so that an administrator can review it. The grace period matters because a user who lets Windows updates slip by a day should be reminded, not locked out in the middle of a customer call.
 
 ### Connecting compliance to access
 
@@ -158,11 +158,11 @@ This is also where mistakes become costly. If the policy requires compliant devi
 
 ### Gaps and timing
 
-Two details catch people out. First, compliance depends on the device checking in. A laptop that has been switched off for two weeks keeps the state it last reported until it connects again, so a compliant label can be out of date. Second, there is a tenant-wide setting that says how to treat devices that have **no compliance policy assigned**. The default treats them as compliant. Changing it to noncompliant means a device with no policy cannot slip through, which is a safer choice once your policies cover everyone.
+Two details catch people out. First, compliance depends on the device checking in. A laptop that has been switched off for two weeks keeps the state it last reported until it connects again, so a compliant label can be out of date. A tenant setting, the **compliance status validity period**, limits this: a device that has not reported within it (30 days by default, configurable from 1 to 120) is treated as noncompliant. Second, there is a tenant-wide setting that says how to treat devices that have **no compliance policy assigned**. The default treats them as compliant. Changing it to noncompliant means a device with no policy cannot slip through, which is a safer choice once your policies cover everyone. You find it under **Endpoint security**, **Device compliance**, **Compliance policy settings**, as **Mark devices with no compliance policy assigned as**.
 
 ### In practice
 
-Create a policy under **Devices**, **Compliance**, **Create policy**, platform **Windows 10 and later**. Require BitLocker, Secure Boot and a minimum OS build. Under **Actions for noncompliance**, keep the immediate **Mark device noncompliant** action, add a second action to send an email to the user after one day, and add a **Retire** action after thirty days if you want old failures removed.
+Create a policy under **Devices**, **Compliance**, **Create policy**, platform **Windows 10 and later**. Require BitLocker, Secure Boot and a minimum OS build. Under **Actions for noncompliance**, keep the immediate **Mark device noncompliant** action, add a second action to send an email to the user after one day, and add an **Add device to retire list** action after thirty days if you want an administrator to review old failures.
 
 In the Entra admin center, under **Protection**, **Conditional Access**, create a policy that grants access to Microsoft 365 only when the device is marked compliant, and switch it to **Report-only** first. Exclude the emergency access accounts.
 
@@ -178,7 +178,7 @@ To investigate, open **Devices**, **Monitor**, **Noncompliant devices**, then ch
 ### Key ideas
 
 - Profiles change devices; compliance policies only check them and report compliant or noncompliant.
-- Actions for noncompliance run on a schedule, so a grace period and reminders come before blocking.
+- Actions for noncompliance run on a schedule (the retire action only lists the device; an administrator does the retiring), so a grace period and reminders come before blocking.
 - Conditional Access can require a compliant device, and it should start in report-only mode.
 - Compliance state can be out of date until a device checks in again.
 
@@ -196,13 +196,13 @@ Every laptop at Northwind needs the same things: Microsoft 365 Apps, a web brows
 
 ### Choosing the app type
 
-Intune supports several kinds of app, and the right choice depends on what you are installing. **Microsoft Store apps** come from the Store. **Microsoft 365 Apps** and **Microsoft Edge** have their own built-in entries, with options for the channel and the languages. A **web link** adds a shortcut to a website. A **line-of-business (LOB) app** is a single MSI installer file that you upload as it is. And a **Win32 app** is Intune's name for a traditional Windows program, such as an `.exe` installer or a more complex MSI with options. It is the most flexible and the most common type, and the rest of this lesson uses it.
+Intune supports several kinds of app, and the right choice depends on what you are installing. **Microsoft Store apps** come from the Store. **Microsoft 365 Apps** and **Microsoft Edge** have their own built-in entries, with options for the channel and the languages. A **web link** adds a shortcut to a website. A **line-of-business (LOB) app** is a single installer package, such as an MSI file, that you upload as it is. And a **Win32 app** is Intune's name for a traditional Windows program, such as an `.exe` installer or a more complex MSI with options. It is the most flexible and the most common type, and the rest of this lesson uses it.
 
 ### Packaging a Win32 app
 
 Intune does not take a raw installer. It takes a package in a format called `.intunewin`, which you create with the **Microsoft Win32 Content Prep Tool**. The tool collects the installer and its files into one encrypted package that Intune can store and deliver. After uploading the package, you give Intune four pieces of information.
 
-The **install command** is what the device runs, such as `msiexec /i setup.msi /qn`. The `/qn` means no user interface, which is essential: Intune installs apps with no one present, so a command that opens a window hangs forever. The **uninstall command** removes the app later, and without it you cannot retire the app cleanly. The **detection rule** tells Intune whether the app is installed, which matters more than it first seems. It can check for a file, a registry key, or an MSI product code. Intune runs it before installing, to skip devices that already have the app, and after installing, to decide whether it succeeded. Finally, requirements such as minimum Windows version stop the app being offered to devices that cannot run it.
+The **install command** is what the device runs, such as `msiexec /i setup.msi /qn`. The `/qn` means no user interface, which is essential: Intune installs apps with no one present, so a command that opens a window hangs forever. The **uninstall command** removes the app later, and without it you cannot retire the app cleanly. The **detection rule** tells Intune whether the app is installed, which matters more than it first seems. It can check for a file, a registry key, an MSI product code, or the result of a PowerShell script you supply, and when you add several rules, all of them must be met for the app to count as detected. Intune runs the detection before installing, to skip devices that already have the app, and after installing, to decide whether it succeeded. If a required app is later found missing, Intune offers it again within about 24 hours. Finally, requirements such as minimum Windows version stop the app being offered to devices that cannot run it.
 
 A weak detection rule is the commonest source of trouble. If it looks for a folder that exists before the install, Intune thinks the app is present and never installs it. If it looks for something the installer never creates, Intune reports failure after a perfect install.
 
@@ -214,7 +214,7 @@ Apps can also depend on each other. You can set a **dependency**, so that a requ
 
 ### How the install runs on the device
 
-Win32 apps are installed by a small agent called the **Intune Management Extension**. Intune puts it on the device automatically when you assign it a Win32 app or a PowerShell script. The agent checks in with Intune on a regular cycle, downloads the package, runs the install command, evaluates the detection rule and reports the result. It runs in the **System** account, the high-privilege account Windows services use, and not as the signed-in user, and System has no desktop. That is why an installer that expects a user to click Next will wait forever. It is also why you should test your install command as System before you deploy it, which is possible with a tool such as PsExec on a test machine.
+Win32 apps are installed by a small agent called the **Intune Management Extension**. Intune puts it on the device automatically when you assign it a Win32 app or a PowerShell script. The agent checks in with Intune on a regular cycle, downloads the package, runs the install command, evaluates the detection rule and reports the result. The agent itself runs as **System**, the high-privilege account Windows services use, and System has no desktop. Each app also has an install behavior of System or User; most installers are set to System. Microsoft states that Intune does not support interactive installations, so an installer that expects a user to click Next will wait until it times out (60 minutes by default). It is also why you should test your install command as System before you deploy it, which is possible with a tool such as PsExec on a test machine.
 
 ### Rolling out sensibly
 
@@ -270,9 +270,9 @@ Most remote actions are mild and useful in daily support. **Sync** tells the dev
 
 ### Retire and wipe
 
-The two serious actions look similar and have very different consequences, so learn them carefully. **Retire** removes the company's presence from the device. It deletes the management profile, the company apps and the policies, and leaves everything personal alone. This is the right action when someone leaves and their own phone or laptop was enrolled, because you remove only what belongs to the company.
+The two serious actions look similar and have very different consequences, so learn them carefully. **Retire** removes the company's presence from the device. It unenrolls the device from Intune, removes the settings and certificates Intune delivered, uninstalls the apps Intune installed (with exceptions: Microsoft 365 Apps stay, and Win32 apps installed by the Intune Management Extension are not uninstalled), and leaves personal files alone. This is the right action when someone leaves and their own phone or laptop was enrolled, because you remove only what belongs to the company. On a Windows device that is Entra joined it also unjoins the device, so nobody can sign in with a work account afterwards; use it on a company laptop only when you mean it.
 
-**Wipe** resets the device to its factory state and deletes everything, including personal data. That is the right action for a company-owned laptop that is lost or stolen, or that is being reused by someone else. Two related actions are lighter. **Fresh Start** removes pre-installed apps from the manufacturer but keeps the user's data and enrollment. **Autopilot Reset** returns a device to its enrolled, ready-to-use state while keeping it enrolled and joined, which suits a laptop being passed to a new user.
+**Wipe** resets the device to its factory state and deletes everything, including personal data. That is the right action for a company-owned laptop that is lost or stolen, or that is being reused by someone else. Two related actions are lighter. **Fresh Start** removes the apps the manufacturer pre-installed. If you tick **Retain user data on this device**, the device stays Entra joined, re-enrolls when a work user signs in, and the contents of the user's Home folder are kept; if you do not, the device returns to the finished out-of-box state. **Autopilot Reset** removes personal files, apps and settings but keeps the device enrolled and joined, which suits a laptop being passed to a new user. The Windows wipe also has options, such as keeping the enrollment and user account, or continuing the wipe even if the device loses power.
 
 Matching the action to the device is the main decision. A company-wipe on a personal phone deletes the owner's photos, and that is the standard way to turn a small incident into a large complaint.
 
@@ -280,7 +280,7 @@ Matching the action to the device is the main decision. A company-wipe on a pers
 
 All remote actions work the same way: Intune records the command, and the device runs it when it next connects to the internet. For a laptop in a drawer, that may be immediately. For a laptop left on a train with its Wi-Fi off, the command waits until someone connects it, and may never run. The admin center shows the action as pending until the device responds.
 
-This has two consequences. First, a wipe is not a guarantee of protection for a lost device, so the other defences matter: disk encryption (BitLocker) means the data is unreadable even if nobody ever connects the device, and Entra ID lets you **disable the user's account and revoke their sessions**, which stops a thief from using signed-in apps. Do these in addition to the wipe. Second, **never delete the device record from Intune before the wipe or retire has finished**. Once the record is gone, there is nowhere to send the command and the device remains managed in name only. Delete the record afterwards.
+This has two consequences. First, a wipe is not a guarantee of protection for a lost device, so the other defences matter: disk encryption (BitLocker) means the data is unreadable even if nobody ever connects the device, and Entra ID lets you **disable the user's account and revoke their sessions**, which stops a thief from using signed-in apps. Do these in addition to the wipe. Second, **never delete the device record from Intune before the wipe has finished**. For a managed device, deleting the record hides it from the admin center and starts a retire, not a wipe, and Microsoft notes that retire, wipe and delete override other pending actions. A lost laptop would then lose its company management but keep its data. Delete the record afterwards.
 
 ### Controlling who can act
 
@@ -340,13 +340,13 @@ If you remove admin rights on a Monday, by Monday afternoon the help desk is ful
 
 **Endpoint Privilege Management (EPM)** is the Intune feature that does exactly this. A standard user keeps standard rights. When they need to run a particular application that requires elevation, EPM runs that one application with elevated rights, according to a rule you wrote. Only the named file gets the rights, and only for that run. The user does not become an administrator, and nothing else they run gets the rights.
 
-EPM is not in the base Intune plan. It is licensed as part of Intune's advanced capabilities, either through the Intune Suite or as a separate add-on, so check the licensing in your tenant before planning around it. Licences change over time, so confirm in current Microsoft documentation.
+EPM is not in the base Intune plan. It is licensed as part of Intune's advanced capabilities, so check the licensing in your tenant before planning around it. Licences change over time, so confirm in current Microsoft documentation. EPM can elevate `.exe` files, `.msi` installers and `.ps1` scripts. It elevates through a virtual account that is not added to the local Administrators group, except for the **elevate as current user** type.
 
 You use two kinds of policy. An **elevation settings policy** turns EPM on for a group of devices, sets the default behaviour for elevation requests, and controls whether elevations are reported. **Elevation rules policies** then describe specific files and what should happen when someone runs them.
 
 ### Choosing the elevation type
 
-A rule picks one of several behaviours. **User confirmed** lets the user approve the elevation, with a click, and may require a business reason or a sign-in; it works well for common, low-risk tools. **Automatic** elevates a trusted file silently, which suits a signed installer that the company already vets. **Support approved** sends a request to the help desk, who approve or deny it first, which suits rarely used and riskier tasks. Start with user confirmed and justification for most tools, and move to automatic only for software you fully trust.
+A rule picks one of several behaviours. **User confirmed** lets the user approve the elevation, with a click, and may require a business reason or a sign-in; it works well for common, low-risk tools. **Automatic** elevates a trusted file silently, which suits a signed installer that the company already vets. **Support approved** sends a request to the help desk, who approve or deny it first, which suits rarely used and riskier tasks. There are two more: **Elevate as current user**, for apps that need the signed-in user's own profile, which Microsoft says widens the attack surface and should be used only when virtual-account elevation fails, and **Deny**, which blocks a known file from ever running elevated. Start with user confirmed and justification for most tools, and move to automatic only for software you fully trust.
 
 ### Identifying the file safely
 
