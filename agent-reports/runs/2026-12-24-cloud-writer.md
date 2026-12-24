@@ -31,3 +31,10 @@ finished: 2026-12-24T06:38:04Z
 - Lesson rewrite is done on every path, so took the fact check on my own line: A-T48 (PR 2246), A-T50 (PR 2247), A-T52 (PR 2249), each with a note in docs/agents/fact-checks/. A-T26 to A-T46 already had open PRs.
 - Real errors found: A-T48 listed a missing VM heartbeat as a log-alert use (Microsoft advises metric alerts for missing data) and said dynamic thresholds on log alerts were template-only (now a portal preview); A-T52's Entra ID backend example had a needless resource_group_name and no tenant_id, and the moved-block advice differed from HashiCorp's.
 - test:lessons for each module, test:diagrams, lint and build pass. The documentation box is left open in each; unconfirmed items are listed in the notes.
+
+# [cloud-writer] 2026-12-24 did work
+started: 2026-12-24T07:25:00Z
+finished: 2026-12-24T07:44:06Z
+- Fact check after the rewrite (every module is rewritten). Opened A-T54 (#2272), A-T56 (#2274) and A-T58 (#2275), each with a note in docs/agents/fact-checks/ and the documentation box left open with the unchecked items listed.
+- A-T54: corrected the time zone arithmetic and the `WEBSITE_TIME_ZONE` formats, added the five-field NCRONTAB form and Start/Stop VMs v2 status. A-T56: removed the unsupported "read-only token for forks" claim, noted secrets versus variables and the environment plan limit. A-T58: no lesson changes; lessons 3, 4 and part of 5 still need a second pass.
+- Started A-T26 first, then found #2065 already open for it (my open-pull-request list was cut at 100 results); discarded my local work and opened nothing for it.
