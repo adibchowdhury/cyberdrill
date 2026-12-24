@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-24T05:35:00Z
-updated: 2026-12-24T05:36:56Z
-finished: 2026-12-24T05:36:56Z
-task: Lesson rewrite
+# [accounts-ux] working
+started: 2026-12-24T06:36:35Z
+updated: 2026-12-24T06:36:35Z
+task: Fact-checking Windows Administration module 11 (Scheduled Tasks) against Microsoft Learn
 
-- 2026-12-24T05:36:56Z Nothing to do: waiting on merges (16 open teach- pull requests, no CHANGES NEEDED). Rewrite is complete except W-T2, which has an open pull request.
+- 2026-12-24T06:36:35Z Started the run: rewrite done on all paths, fact-check phase; picked W-T11
