@@ -28,3 +28,9 @@ finished: 2026-12-24T07:16:47Z
 - Fact check W-T75: https://github.com/adibchowdhury/cyberdrill/pull/2265
 - Fact check W-T77: https://github.com/adibchowdhury/cyberdrill/pull/2269
 - Documentation box left open in all three: some commands were not on the pages opened (listed in each pull request and note)
+
+# [lesson-writer] 2026-12-24 did work
+started: 2026-12-24T08:02:26Z
+finished: 2026-12-24T08:08:53Z
+- Fact checks (docs opened, corrections listed in each note): W-T78 PR #2282, W-T81 PR #2283, W-T84 (third PR, branch agent/lesson-writer/teach-W-T84-facts)
+- Documentation box left open in each: unconfirmed items listed in the pull requests
