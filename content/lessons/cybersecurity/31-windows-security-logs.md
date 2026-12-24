@@ -360,7 +360,7 @@ Finally, report facts and say what you could not see. "No successful logon from 
 The analyst starts with `wevtutil`, asking for the twenty newest failed logons from the last 24 hours:
 
 ```cmd
-wevtutil qe Security /q:"*[System[(EventID=4625) and TimeCreated[timeDiff(@SystemTime) <= 86400000]]]" /c:20 /rd:true /f:text
+wevtutil qe Security /q:"*[System[(EventID=4625) and TimeCreated[timediff(@SystemTime) <= 86400000]]]" /c:20 /rd:true /f:text
 ```
 
 `qe Security` queries the Security log. The `/q` part is the XPath filter: events with ID 4625 created within 86,400,000 milliseconds (24 hours) of now. `/c:20` limits the output to 20 events, `/rd:true` reads newest first, and `/f:text` prints readable text.
