@@ -201,13 +201,13 @@ An attacker who knows a user name can try passwords until one works, and a progr
 
 ### What faillock does
 
-`pam_faillock` counts failed logins for each user. When the count reaches a limit within a time window, it locks the account for a set time. It replaced the older `pam_tally2`, which has been removed from current releases. The counters are kept in small files in `/run/faillock/`, one per user. Because `/run` is a temporary file system held in memory, the counters are wiped at reboot, which is worth remembering when you test.
+`pam_faillock` counts failed logins for each user. When the count reaches a limit within a time window, it locks the account for a set time. It replaced the older `pam_tally2`, which Linux-PAM removed in version 1.5.0. The counters are kept in small files in `/run/faillock/`, one per user. Because `/run` is a temporary file system held in memory, the counters are wiped at reboot, which is worth remembering when you test.
 
 Its settings are in `/etc/security/faillock.conf`. `deny` is the number of failures that triggers a lock. `fail_interval` is the window in seconds in which failures are counted, so five failures spread over a week would not count. `unlock_time` is how many seconds the lock lasts, and `0` means it lasts until an administrator resets it. `even_deny_root` includes root in the policy. Think twice before turning it on: on a server reachable from the internet, an attacker could lock out the administrator on purpose. A short `unlock_time` and key-based SSH login are better defences.
 
 ### Why three lines are needed
 
-The module appears three times in the stack, with different jobs. An `auth` line with `preauth` runs before the password check and refuses the attempt at once if the account is already locked, without even testing the password. A second `auth` line with `authfail` runs after the password check and records a failure. An `account` line makes the module part of the account check, so a locked account cannot get in by another route. This catches routes such as `sudo` or a service that uses the same account stack but never reaches the first `auth` line in the same way. The password check sits between the first two, and that order is why placing the lines carelessly gives wrong counts or no lockout at all.
+The module appears three times in the stack, with different jobs. An `auth` line with `preauth` runs before the password check and refuses the attempt at once if the account is already locked, without even testing the password. A second `auth` line with `authfail` runs after the password check and records a failure. An `account` line makes the module part of the account check as well. The manual page allows the module to be called as an `account` module, and then the `preauth` call must be present too, as it is in these three lines. The password check sits between the first two, and that order is why placing the lines carelessly gives wrong counts or no lockout at all.
 
 ### Enabling it on each family
 
