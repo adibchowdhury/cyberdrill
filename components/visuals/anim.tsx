@@ -33,7 +33,7 @@ export const INK = {
   faint: "#71717a",
   line: "#52525b",
   box: "#0d1421",
-  boxEdge: "#3f3f46",
+  boxEdge: "#33425c",
   page: "#080d18",
   icon: "#93c5fd",
 } as const;
