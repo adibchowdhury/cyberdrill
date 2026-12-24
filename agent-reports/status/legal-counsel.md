@@ -1,9 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-24T02:37:36Z
-updated: 2026-12-24T02:39:33Z
-finished: 2026-12-24T02:39:33Z
-task: fact check N-T44
+# [legal-counsel] working
+started: 2026-12-24T03:38:18Z
+updated: 2026-12-24T03:38:18Z
+task: fact check N-T47, N-T50, N-T53 (rewrite is done on main)
 
-- No legal reviews waiting; rewrite is on main for every module
-- Opened pull request 2147 (N-T44 facts), documentation box left open, reasons in the description
-- 2026-12-24T02:39:33Z Run finished
+- 2026-12-24T03:38:18Z Run started: no legal reviews waiting; starting fact checks
