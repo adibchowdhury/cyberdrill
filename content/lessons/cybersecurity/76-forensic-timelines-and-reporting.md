@@ -110,7 +110,7 @@ Get-WinEvent -FilterHashtable @{
 } | Select-Object TimeCreated, Id, Message | Export-Csv logons.csv -NoTypeInformation
 ```
 
-`Get-WinEvent` reads the log, and the hash table filters it by log name, event IDs and time range, which is far faster than reading everything and filtering afterwards. The `Z` on the times means UTC. `Select-Object` keeps only the fields you need, and `Export-Csv` writes them to a file you can open in a spreadsheet. The `-NoTypeInformation` switch stops it adding a type line at the top of the file.
+`Get-WinEvent` reads the log, and the hash table filters it by log name, event IDs and time range, which is far faster than reading everything and filtering afterwards. The `Z` on the times means UTC. `Select-Object` keeps only the fields you need, and `Export-Csv` writes them to a file you can open in a spreadsheet. The `-NoTypeInformation` switch stops Windows PowerShell 5.1 adding a `#TYPE` line at the top of the file. PowerShell 7 leaves that line out by default, so the switch is harmless there.
 
 On a Linux host, look at authentication events for the same period:
 
