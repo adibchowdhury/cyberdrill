@@ -24,7 +24,7 @@ This matters for defenders because an attacker who steals a token never types a 
 
 ### Where logs live and how long they last
 
-The portal keeps sign-in and audit data for a limited period, and the length depends on your licence. Many teams discover this at the worst time, when a compromise is found weeks after it began and the early evidence has expired. The fix is to send the logs somewhere you control. In the portal, a **diagnostic setting** forwards each log category to a destination such as a **Log Analytics workspace**, an Azure store that you query with the Kusto Query Language (KQL), or to a security information and event management (SIEM) system (module 34). Once there, you choose the retention period to match your policy.
+The portal keeps sign-in and audit data for a limited period, and the length depends on your licence: at the time of checking, Microsoft lists seven days for Entra ID Free and 30 days for P1 and P2. Many teams discover this at the worst time, when a compromise is found weeks after it began and the early evidence has expired. The fix is to send the logs somewhere you control. In the portal, a **diagnostic setting** forwards each log category to a destination such as a **Log Analytics workspace**, an Azure store that you query with the Kusto Query Language (KQL), or to a security information and event management (SIEM) system (module 34). Once there, you choose the retention period to match your policy.
 
 In a Log Analytics workspace the main tables are `SigninLogs` for interactive sign-ins, `AADNonInteractiveUserSignInLogs`, `AADServicePrincipalSignInLogs`, `AADManagedIdentitySignInLogs` and `AuditLogs`. Mailbox activity, such as a new inbox rule, is not in these tables. It is recorded in the Microsoft 365 unified audit log, which is a separate source.
 
@@ -164,13 +164,13 @@ Tokens can also be stolen in other ways. Malware on an endpoint can read cookies
 
 ### What the theft looks like in the logs
 
-The signs are inconsistencies. A session that began in one place is later used from a different IP address, country or browser without a new authentication step. A non-interactive sign-in appears from an address the user has never used. An MFA requirement is shown as satisfied by a "previously performed" claim, meaning the token already carried it. After access, you often see mailbox rules that forward or hide mail, new MFA methods registered, or an unusual application reading the mailbox. Lesson 1's non-interactive log and the audit log are where you find these.
+The signs are inconsistencies. A session that began in one place is later used from a different IP address, country or browser without a new authentication step. A non-interactive sign-in appears from an address the user has never used. An MFA requirement is shown as satisfied by a claim already carried in the token, so the user was never asked. After access, you often see mailbox rules that forward or hide mail, new MFA methods registered, or an unusual application reading the mailbox. Lesson 1's non-interactive log and the audit log are where you find these.
 
 ### Defences, strongest first
 
 Phishing-resistant authentication comes first. FIDO2 keys and Windows Hello bind the sign-in to the real domain, so a proxy on a look-alike domain cannot obtain a working response. If the attacker cannot complete the sign-in, there is no session to steal.
 
-Second, require a device that is known. A Conditional Access policy that demands a compliant or hybrid-joined device means a cookie replayed from an attacker's own computer fails the device check. Third, **token protection** binds tokens to the device that received them, for supported applications and platforms, so a copied token will not work elsewhere. Check Microsoft's documentation for which apps are covered.
+Second, require a device that is known. A Conditional Access policy that demands a compliant or hybrid-joined device means a cookie replayed from an attacker's own computer fails the device check. Third, **token protection** binds sign-in session tokens to the device that received them, so a copied token will not work elsewhere. Its coverage is narrow: at the time of checking, Microsoft lists native apps for Exchange Online, SharePoint Online and Teams on supported Windows, macOS and iOS devices, with browser support in preview for only a few web apps. Check Microsoft's documentation for the current list.
 
 Fourth, **Continuous Access Evaluation (CAE)** allows supporting services to react to events such as a disabled account, a password change or a new network location within minutes, instead of waiting for the token to expire. Also useful are a shorter sign-in frequency for sensitive apps, blocking access to high-value data from unmanaged devices, training users to check addresses and report suspicious sign-in pages, and filtering mail at the gateway.
 
@@ -195,7 +195,7 @@ Connect-MgGraph -Scopes "User.RevokeSessions.All"
 Revoke-MgUserSignInSession -UserId "pat@contoso.example"
 ```
 
-Existing access tokens can stay valid until they expire, usually within about an hour, unless the service supports CAE. Immediately afterwards, list recent `AuditLogs` entries for the user, looking for "User registered security info", "Add member to role" and "Consent to application", and search the unified audit log for new mailbox rules that forward or delete mail.
+Existing access tokens can stay valid until they expire, which is one hour by default, unless the service and the client support CAE, in which case Microsoft says revocation is enforced in near real time (with up to 15 minutes of delay in some cases). Immediately afterwards, list recent `AuditLogs` entries for the user, looking for "User registered security info", "Add member to role" and "Consent to application", and search the unified audit log for new mailbox rules that forward or delete mail.
 
 ### Common mistakes
 
@@ -303,7 +303,7 @@ Then reduce the damage that a compromise on one side can do to the other. Do not
 
 ### What to monitor
 
-Alert on changes to the sync configuration and on sign-ins by the sync service accounts from any address other than the server itself. Watch the audit log for changes to federation, such as the activities "Set federation settings on domain" and "Add domain to company", for new trusted domains, and for unusual activity involving the token-signing certificate. Look for directory changes made by the sync account that do not fit normal synchronisation. On the servers themselves, use Windows logon events and administrator activity records (module 32), and alert on any interactive logon that is not by a named administrator. Monitoring only the cloud while ignoring the on-premises servers that vouch for it leaves the most important evidence unseen.
+Alert on changes to the sync configuration and on sign-ins by the sync service accounts from any address other than the server itself. Watch the audit log for changes to federation, such as the activities "Set federation settings on domain", "Set domain authentication" and "Add verified domain", for new trusted domains, and for unusual activity involving the token-signing certificate. Look for directory changes made by the sync account that do not fit normal synchronisation. On the servers themselves, use Windows logon events and administrator activity records (module 32), and alert on any interactive logon that is not by a named administrator. Monitoring only the cloud while ignoring the on-premises servers that vouch for it leaves the most important evidence unseen.
 
 ### Responding when a sync or federation server is suspect
 
