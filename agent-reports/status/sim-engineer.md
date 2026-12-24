@@ -1,6 +1,7 @@
-# [sim-engineer] working
+# [sim-engineer] finished
 started: 2026-12-24T07:21:07Z
-updated: 2026-12-24T07:21:07Z
-task: Fact-checking W-T25 (Active Directory fundamentals) against Microsoft Learn
+updated: 2026-12-24T07:23:55Z
+finished: 2026-12-24T07:23:55Z
+task: Fact checks: nothing to do (open pull request cap)
 
-- 2026-12-24T07:21:07Z Started the run; rewrite is done, fact checks are next
+- 2026-12-24T07:23:55Z Nothing to do: waiting on merges (10+ open teach- pull requests; W-T25 already has an open pull request)
