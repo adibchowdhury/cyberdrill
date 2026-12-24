@@ -179,7 +179,7 @@ A domain controller (Module 25) is not an ordinary server. Active Directory keep
 
 ### Checking the result
 
-A restore that finishes is not yet a recovery. Before handing the server back, confirm that it starts, has the right computer name and IP address, belongs to the domain, and that its services and data are fine. A restored server can lose its trust relationship with the domain, because it carries a machine password that the domain may have changed since the backup. `Test-ComputerSecureChannel` checks that trust and can repair it. Then open the application and read the data, as a user would.
+A restore that finishes is not yet a recovery. Before handing the server back, confirm that it starts, has the right computer name and IP address, belongs to the domain, and that its services and data are fine. A restored server can lose its trust relationship with the domain, because it carries a machine password that the domain may have changed since the backup. `Test-ComputerSecureChannel` checks that trust and can repair it. Run it on a member server, not on a domain controller: Microsoft says it returns false errors there, and tells you to use `netdom.exe` or `nltest.exe` for domain controllers. Then open the application and read the data, as a user would.
 
 ### In practice
 
