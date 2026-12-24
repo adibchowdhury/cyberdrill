@@ -3,6 +3,7 @@ import { ArrowRight, BriefcaseBusiness, Check, GraduationCap, RefreshCw } from "
 import { FaqAccordion } from "@/components/home/faq-accordion";
 import { HomeFeatures } from "@/components/home/feature-section";
 import { HeroDemo } from "@/components/home/hero-demo";
+import { Enter } from "@/components/layout/enter";
 import { MarketingHero } from "@/components/marketing/marketing-hero";
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { SectionBand } from "@/components/home/section";
@@ -49,7 +50,7 @@ export function PublicHome() {
           {journey.cards.map((card, index) => {
             const Icon = journeyIcons[index];
             return (
-              <li key={card.title}>
+              <Enter as="li" key={card.title} order={index}>
                 <article className="flex items-start gap-4 rounded-xl border border-line bg-surface p-5 shadow-sm md:p-6">
                   <Icon className="mt-0.5 h-6 w-6 shrink-0 text-accent" strokeWidth={1.75} aria-hidden="true" />
                   <div>
@@ -57,7 +58,7 @@ export function PublicHome() {
                     <p className="mt-1 text-sm leading-6 text-muted">{card.text}</p>
                   </div>
                 </article>
-              </li>
+              </Enter>
             );
           })}
         </ul>
@@ -66,18 +67,18 @@ export function PublicHome() {
       {EVERYTHING_FREE ? (
         <SectionBand id="pricing" tone="white" labelledBy="pricing-title">
           <SectionHeading id="pricing-title" eyebrow={freeForNow.eyebrow} title={freeForNow.title} description={freeForNow.description} />
-          <div className="mt-8 text-center">
+          <Enter order={1} className="mt-8 text-center">
             <Link href="/signup" className={outlineButton}>
               {freeForNow.action}
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </Link>
-          </div>
+          </Enter>
         </SectionBand>
       ) : (
         <SectionBand id="pricing" tone="white" labelledBy="pricing-title">
           <SectionHeading id="pricing-title" eyebrow={pricing.eyebrow} title={pricing.title} description={pricing.description} />
           <ul className="mx-auto mt-10 grid max-w-3xl gap-4 md:grid-cols-2">
-            <li>
+            <Enter as="li" order={0}>
               <article className="h-full rounded-xl border border-line bg-surface p-6 shadow-sm">
                 <h3 className="text-lg font-semibold">{pricing.free.plan}</h3>
                 <p className="mt-2 text-3xl font-semibold tracking-tight">{pricing.free.price}</p>
@@ -91,8 +92,8 @@ export function PublicHome() {
                   ))}
                 </ul>
               </article>
-            </li>
-            <li>
+            </Enter>
+            <Enter as="li" order={1}>
               <article className="h-full rounded-xl border border-line bg-surface p-6 shadow-sm">
                 <h3 className="text-lg font-semibold">{pricing.pro.plan}</h3>
                 <p className="mt-2 text-3xl font-semibold tracking-tight">{pricing.pro.price}</p>
@@ -108,26 +109,28 @@ export function PublicHome() {
                 </ul>
                 <p className="mt-5 text-sm leading-6 text-muted">{pricing.pro.note}</p>
               </article>
-            </li>
+            </Enter>
           </ul>
-          <div className="mt-8 text-center">
+          <Enter order={1} className="mt-8 text-center">
             <Link href="/pricing" className={outlineButton}>
               {pricing.action}
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </Link>
-          </div>
+          </Enter>
         </SectionBand>
       )}
 
       <SectionBand id="faq" tone="white" border labelledBy="faq-title">
-        <h2 id="faq-title" className="text-center font-display text-4xl leading-none tracking-wide text-foreground sm:text-5xl lg:text-6xl">
+        <Enter as="h2" id="faq-title" className="text-center font-display text-4xl leading-none tracking-wide text-foreground sm:text-5xl lg:text-6xl">
           Frequently asked questions
-        </h2>
-        <FaqAccordion />
+        </Enter>
+        <Enter order={1}>
+          <FaqAccordion />
+        </Enter>
       </SectionBand>
 
       <SectionBand id="final-cta" tone="gray" labelledBy="cta-title">
-        <div className="mx-auto max-w-2xl text-center">
+        <Enter className="mx-auto max-w-2xl text-center">
           <Mascot size={64} className="mx-auto" />
           <h2 id="cta-title" className="mt-4 font-display text-4xl leading-none tracking-wide sm:text-5xl lg:text-6xl">
             {finalCta.title}
@@ -136,7 +139,7 @@ export function PublicHome() {
           <Link href="/signup" className={`${primaryButton} mt-8`}>
             {finalCta.action}
           </Link>
-        </div>
+        </Enter>
       </SectionBand>
     </div>
   );

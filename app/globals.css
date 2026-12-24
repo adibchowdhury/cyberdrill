@@ -182,10 +182,28 @@ html {
   box-shadow: 0 10px 18px rgb(0 0 0 / 35%);
 }
 
-.section-reveal {
-  animation: hero-rise 700ms ease-out both;
-  animation-timeline: view();
-  animation-range: entry;
+/* Entrances on the public pages (components/layout/enter.tsx) */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: var(--enter-from);
+  }
+}
+
+.enter {
+  --enter-from: translateY(24px);
+  animation: enter 750ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--order, 0) * 80ms) backwards;
+}
+
+/* From the side only where parts sit side by side. */
+@media (min-width: 1024px) {
+  .enter-left {
+    --enter-from: translateX(-36px);
+  }
+
+  .enter-right {
+    --enter-from: translateX(36px);
+  }
 }
 
 /* Log-in, sign-up and password pages (components/account/) */
@@ -421,7 +439,7 @@ body:has(.learner-paths) > header {
   }
 
   .hero-enter,
-  .section-reveal,
+  .enter,
   .home-chrome > header {
     animation: none;
     opacity: 1;
@@ -740,6 +758,7 @@ body:has(.learner-paths) > header {
 
 /* /projects showcase for signed-out visitors */
 .pshow {
+  overflow-x: clip;
   background: var(--color-background);
   color: #fff;
 }

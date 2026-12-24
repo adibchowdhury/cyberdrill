@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Check } from "lucide-react";
 import { SubscribeButtons } from "@/components/billing/subscribe-buttons";
 import { PageHeader } from "@/components/journey/page-header";
+import { Enter } from "@/components/layout/enter";
 import { EVERYTHING_FREE } from "@/lib/access-rules";
 import { PRO_PLAN, pathOffers, simulationCounts } from "@/lib/pricing";
 
@@ -53,12 +54,14 @@ function FreeForNow() {
   const offers = pathOffers();
   return (
     <div className="space-y-8">
-      <PageHeader
-        eyebrow="Pricing"
-        title="HackLynx is free right now."
-        description="While we polish the lessons and projects, everything is free with a free account. There is nothing to pay and no card to enter."
-      />
-      <section aria-label="What is included" className="max-w-xl rounded-xl border border-line bg-surface p-6 shadow-sm">
+      <Enter>
+        <PageHeader
+          eyebrow="Pricing"
+          title="HackLynx is free right now."
+          description="While we polish the lessons and projects, everything is free with a free account. There is nothing to pay and no card to enter."
+        />
+      </Enter>
+      <Enter as="section" order={1} aria-label="What is included" className="max-w-xl rounded-xl border border-line bg-surface p-6 shadow-sm">
         <ul className="space-y-2.5">
           <Feature>Every module of all {offers.length} learning paths, as each is published</Feature>
           <Feature>Every lesson, diagram, simulation and hands-on project</Feature>
@@ -71,10 +74,10 @@ function FreeForNow() {
         >
           Create a free account
         </Link>
-      </section>
-      <p className="max-w-xl text-sm leading-6 text-muted">
+      </Enter>
+      <Enter as="p" order={2} className="max-w-xl text-sm leading-6 text-muted">
         Already subscribed to Pro? You can cancel any time from Manage billing on your dashboard, or contact us and we will sort it out.
-      </p>
+      </Enter>
     </div>
   );
 }
@@ -124,18 +127,20 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div className="space-y-14">
-      <PageHeader
-        eyebrow="Pricing"
-        title="Start free. Go Pro for every path."
-        description="Phase 1 of every learning path is free with an account. One simple plan unlocks everything else."
-      />
+      <Enter>
+        <PageHeader
+          eyebrow="Pricing"
+          title="Start free. Go Pro for every path."
+          description="Phase 1 of every learning path is free with an account. One simple plan unlocks everything else."
+        />
+      </Enter>
 
       <Suspense fallback={null}>
         <CheckoutNotice searchParams={searchParams} />
       </Suspense>
 
       <section aria-label="Plans" className="grid gap-5 md:grid-cols-2">
-        <article className="flex flex-col rounded-xl border border-line bg-surface p-6 shadow-sm">
+        <Enter as="article" order={1} className="flex flex-col rounded-xl border border-line bg-surface p-6 shadow-sm">
           <h2 className="text-lg font-semibold">Free</h2>
           <p className="mt-3 text-4xl font-semibold tracking-tight">$0</p>
           <p className="mt-1 text-sm text-muted">With a free account</p>
@@ -153,9 +158,9 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
           >
             Create a free account
           </Link>
-        </article>
+        </Enter>
 
-        <article className="flex flex-col rounded-xl border-2 border-accent bg-surface p-6 shadow-sm">
+        <Enter as="article" order={2} className="flex flex-col rounded-xl border-2 border-accent bg-surface p-6 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">{PRO_PLAN.name}</h2>
             <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent">{PRO_PLAN.opensShort}</span>
@@ -189,10 +194,10 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
           <p className="mt-3 text-xs leading-5 text-muted">
             You pay on Stripe&apos;s secure page, and sign in first if you have not. Plus sales tax or VAT where it applies. Manage or cancel anytime from your dashboard.
           </p>
-        </article>
+        </Enter>
       </section>
 
-      <section aria-labelledby="paths-heading" className="space-y-4">
+      <Enter as="section" aria-labelledby="paths-heading" className="space-y-4">
         <h2 id="paths-heading" className="text-xl font-semibold tracking-tight">
           What each path includes
         </h2>
@@ -230,9 +235,9 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
             </tbody>
           </table>
         </div>
-      </section>
+      </Enter>
 
-      <section aria-labelledby="pricing-faq-heading" className="max-w-3xl space-y-5">
+      <Enter as="section" aria-labelledby="pricing-faq-heading" className="max-w-3xl space-y-5">
         <h2 id="pricing-faq-heading" className="text-xl font-semibold tracking-tight">
           Questions
         </h2>
@@ -244,7 +249,7 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
             </div>
           ))}
         </dl>
-      </section>
+      </Enter>
     </div>
   );
 }

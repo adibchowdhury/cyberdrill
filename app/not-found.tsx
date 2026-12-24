@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Mascot } from "@/components/brand/mascot";
+import { Enter } from "@/components/layout/enter";
 
 export default function NotFound() {
   return (
-    <div className="max-w-lg py-16">
+    <Enter className="max-w-lg py-16">
       <Mascot mood="puzzled" size={96} className="mb-6" />
       <p className="font-mono text-[11px] tracking-[0.16em] text-cyan-text uppercase">404</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Page not found</h1>
@@ -14,6 +15,6 @@ export default function NotFound() {
       >
         Back to home
       </Link>
-    </div>
+    </Enter>
   );
 }

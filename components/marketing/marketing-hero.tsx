@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { SmoothLink } from "@/components/marketing/smooth-link";
 import { PageContainer } from "@/components/layout/page-container";
+import { Enter } from "@/components/layout/enter";
 
 export const marketingPrimaryButton =
   "inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-base font-semibold text-on-accent outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -76,17 +77,17 @@ export function MarketingHero({
           }
         >
           <div className={home ? "min-w-0 text-center min-[1024px]:text-left" : "min-w-0"}>
-            {eyebrow ? <p className="text-xs font-semibold tracking-[0.16em] text-accent uppercase">{eyebrow}</p> : null}
+            {eyebrow ? <p className="enter text-xs font-semibold tracking-[0.16em] text-accent uppercase">{eyebrow}</p> : null}
             <h1
               id={titleId}
               className={
-                titleClassName ?? "mt-3 font-display text-5xl leading-none tracking-wide text-foreground sm:text-6xl lg:text-7xl"
+                titleClassName ?? "enter mt-3 font-display text-5xl leading-none tracking-wide text-foreground sm:text-6xl lg:text-7xl"
               }
             >
               {title}
             </h1>
-            <p className={subheadingClassName ?? "mt-6 max-w-xl text-lg leading-8 text-muted"}>{subheading}</p>
-            <div className={actionsClassName ?? "mt-8 flex flex-wrap gap-3"}>
+            <p className={subheadingClassName ?? "enter [--order:1] mt-6 max-w-xl text-lg leading-8 text-muted"}>{subheading}</p>
+            <div className={actionsClassName ?? "enter [--order:2] mt-8 flex flex-wrap gap-3"}>
               <ActionLink href={primary.href} className={marketingPrimaryButton}>
                 {primary.label}
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -96,7 +97,7 @@ export function MarketingHero({
               </ActionLink>
             </div>
           </div>
-          {visual}
+          {home ? visual : <Enter from="right" order={3} className="min-w-0">{visual}</Enter>}
         </div>
       </PageContainer>
     </section>

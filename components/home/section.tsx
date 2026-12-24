@@ -20,7 +20,7 @@ export function SectionBand({
     <section
       id={id}
       aria-labelledby={labelledBy}
-      className={`section-reveal relative overflow-hidden ${tone === "gray" ? "bg-background" : "bg-band"} ${border ? "border-t border-line" : ""}`}
+      className={`relative overflow-hidden ${tone === "gray" ? "bg-background" : "bg-band"} ${border ? "border-t border-line" : ""}`}
     >
       <PageContainer className="relative py-24 md:py-32">{children}</PageContainer>
     </section>
