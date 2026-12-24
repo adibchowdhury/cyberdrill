@@ -93,7 +93,7 @@ FTP has two problems beyond cleartext: it uses one connection for commands and s
 
 ### HTTPS replaces HTTP
 
-**HTTPS** is HTTP carried inside a TLS connection on TCP 443. The browser checks the server's certificate before sending anything, then encrypts the whole conversation, including the cookie that keeps the user signed in. Turning it on is not enough on its own, because a user can still type `http://` or follow an old link. Two settings close that gap. The first is a redirect on port 80 that sends every request to the HTTPS address. The second is the **HSTS** header, short for HTTP Strict Transport Security: a response header (`Strict-Transport-Security`) that tells the browser to use only HTTPS for this site for a stated time, so it never sends the first, unprotected request again. Browsers honour the header only when it arrives over HTTPS. Start with a short `max-age` while you test, because a long one commits every visitor to HTTPS even if you break your certificate.
+**HTTPS** is HTTP carried inside a TLS connection on TCP 443. The browser checks the server's certificate before sending anything, then encrypts the whole conversation, including the cookie that keeps the user signed in. Turning it on is not enough on its own, because a user can still type `http://` or follow an old link. Two settings close that gap. The first is a redirect on port 80 that sends every request to the HTTPS address. The second is the **HSTS** header, short for HTTP Strict Transport Security: a response header (`Strict-Transport-Security`) that tells the browser to use only HTTPS for this site for a stated time, so it does not send an unprotected request again while that time lasts. Browsers honour the header only when it arrives over HTTPS. Start with a short `max-age` while you test, because a long one commits every visitor to HTTPS even if you break your certificate.
 
 ### Mail and SNMP
 
@@ -101,7 +101,7 @@ Mail clients have secure versions of their old protocols. **IMAPS** (TCP 993) an
 
 ### Hardening SSH once it is on
 
-Replacing Telnet with SSH helps only if SSH itself is set up well. The settings that matter are in the server's configuration file, `/etc/ssh/sshd_config`. `PermitRootLogin no` stops anyone logging in directly as the all-powerful root account, so attackers must find a named user first. `PasswordAuthentication no` turns off password login so only keys work, which defeats password guessing entirely. `AllowUsers` lists the accounts that may log in at all. Keep the software patched, remove a person's public key from `authorized_keys` the day they leave, and never leave Telnet running alongside the new service, because an attacker will use the weaker door.
+Replacing Telnet with SSH helps only if SSH itself is set up well. The settings that matter are in the server's configuration file, `/etc/ssh/sshd_config`. `PermitRootLogin no` stops anyone logging in directly as the all-powerful root account, so attackers must find a named user first. `PasswordAuthentication no` turns off password login. Also set `KbdInteractiveAuthentication no`, because that separate method defaults to yes and, where the server uses PAM (the Linux login framework), it usually serves the same role as a password prompt. With both off, only keys work, which defeats password guessing. `AllowUsers` lists the accounts that may log in at all. Keep the software patched, remove a person's public key from `authorized_keys` the day they leave, and never leave Telnet running alongside the new service, because an attacker will use the weaker door.
 
 ### In practice
 
@@ -118,6 +118,7 @@ Check key login works from a second terminal before you change anything else. Th
 # /etc/ssh/sshd_config
 PermitRootLogin no
 PasswordAuthentication no
+KbdInteractiveAuthentication no
 AllowUsers helen
 ```
 
@@ -180,7 +181,7 @@ TLS 1.3 also removed the choices that caused trouble. It offers only a short lis
 
 ### Forward secrecy
 
-ECDHE matters because of **forward secrecy**. In an ECDHE exchange, each connection uses a temporary key pair that is thrown away afterwards. Suppose an attacker records a month of encrypted traffic and, a year later, steals the server's private key. Without forward secrecy the key may unlock the whole recording. With it, the old sessions' keys no longer exist anywhere, so the recording stays unreadable. TLS 1.3 requires this for every connection. With TLS 1.2 it depends on the suite you allow, which is why the suite list matters: a suite that uses a fixed key exchange gives up this protection, and you cannot see the difference from the padlock.
+ECDHE matters because of **forward secrecy**. In an ECDHE exchange, each connection uses a temporary key pair that is thrown away afterwards. Suppose an attacker records a month of encrypted traffic and, a year later, steals the server's private key. Without forward secrecy the key may unlock the whole recording. With it, the old sessions' keys no longer exist anywhere, so the recording stays unreadable. TLS 1.3 removed the static RSA and Diffie-Hellman key exchanges, so every certificate-based handshake has forward secrecy. With TLS 1.2 it depends on the suite you allow, which is why the suite list matters: a suite that uses a fixed key exchange gives up this protection, and you cannot see the difference from the padlock.
 
 ### Certificates and trust
 
@@ -190,7 +191,7 @@ Use the right CA for the job. A public CA suits public sites. For internal servi
 
 ### Certificate hygiene is operational work
 
-Most certificate incidents are not attacks. A certificate expires on a Saturday because nobody owned the renewal, and a service is down. Hygiene means keeping an inventory of every certificate with its owner and expiry date, renewing in good time, and automating where possible. Public certificate lifetimes keep getting shorter, which makes automation essential, and the ACME protocol, used by Let's Encrypt and others, lets a server renew by itself. Protect private keys: give each system its own, keep it out of shared folders and tickets, and if one may have leaked, replace the certificate and have the old one revoked.
+Most certificate incidents are not attacks. A certificate expires on a Saturday because nobody owned the renewal, and a service is down. Hygiene means keeping an inventory of every certificate with its owner and expiry date, renewing in good time, and automating where possible. Public certificate lifetimes keep getting shorter (the CA/Browser Forum Baseline Requirements cap them at 200 days from March 2026, falling to 100 days in 2027 and 47 days in 2029), which makes automation essential, and the ACME protocol, used by Let's Encrypt and others, lets a server renew by itself. Protect private keys: give each system its own, keep it out of shared folders and tickets, and if one may have leaked, replace the certificate and have the old one revoked.
 
 You can also watch from the outside. **Certificate Transparency** is a set of public logs in which CAs record every certificate they issue. Monitoring these logs for your domain names tells you if someone obtains a certificate for your name that you did not request.
 
@@ -259,7 +260,7 @@ The original design has no way to prove an answer is genuine. The resolver sends
 
 ### Attacks on DNS
 
-**DNS cache poisoning**, or DNS spoofing, is that attack. The attacker races the real server with forged replies, trying to guess the query ID and source port. The defences are randomising the query ID and the source port so that guessing is hopeless, keeping resolver software patched, and using DNSSEC.
+**DNS cache poisoning**, or DNS spoofing, is that attack. The attacker races the real server with forged replies, trying to guess the query ID and source port. The defences are randomising the query ID and the source port so that guessing becomes impractical, keeping resolver software patched, and using DNSSEC.
 
 **DNS hijacking** is simpler and more common: the attacker changes where a domain points by taking over the account that controls it. That may be the account at the registrar where the domain is registered, at the DNS hosting provider, or the authoritative server itself. The defences are strong, unique passwords and multi-factor authentication on those accounts, a **registry lock** (a registrar service that blocks changes unless confirmed by extra steps) for important domains, and monitoring that alerts you when records change.
 
@@ -343,7 +344,7 @@ For the first, mail servers use **STARTTLS**, a command that upgrades an open co
 
 ### Proving who sent the mail
 
-Forged invoices are a sender problem. Three DNS-based checks work together. **SPF** is a DNS record listing the servers allowed to send mail for the domain; a receiver compares the connecting server with the list. **DKIM** has the sending server sign each message with a private key, and the receiver verifies the signature with a public key published in DNS. **DMARC** ties them together: it requires that the domain in the visible From address matches the domain that passed SPF or DKIM, and tells receivers what to do when neither passes: `none` (just report), `quarantine` (treat as suspicious, usually the spam folder) or `reject` (refuse). It also asks receivers to send you reports. Roll DMARC out in stages. Start with `p=none` and read the reports to find every legitimate system that sends as your domain, such as the invoicing tool and the newsletter service. Fix those, then move to `quarantine`, then `reject`. Jumping straight to `reject` blocks your own real mail.
+Forged invoices are a sender problem. Three DNS-based checks work together. **SPF** is a DNS record listing the servers allowed to send mail for the domain; a receiver compares the connecting server with the list. **DKIM** has the sending server sign each message with a private key, and the receiver verifies the signature with a public key published in DNS. **DMARC** ties them together: it requires that the domain in the visible From address matches the domain that passed SPF or DKIM, and tells receivers what to do when the check fails, that is, when neither SPF nor DKIM passes with a matching domain: `none` (just report), `quarantine` (treat as suspicious, usually the spam folder) or `reject` (refuse). It also asks receivers to send you reports. Roll DMARC out in stages. Start with `p=none` and read the reports to find every legitimate system that sends as your domain, such as the invoicing tool and the newsletter service. Fix those, then move to `quarantine`, then `reject`. Jumping straight to `reject` blocks your own real mail.
 
 ### In practice
 
