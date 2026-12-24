@@ -199,7 +199,7 @@ A good habit is one branch per change: a new script, a configuration tweak, a fi
 
 ### Merging the work back
 
-When the change is ready, you go to the branch that should receive it and run `git merge fix-backup-retention`. If `main` has not moved since the branch was created, git only has to slide the `main` label forward to the branch's latest commit. That is a **fast-forward**, and no new commit is made. If `main` has moved on in the meantime, git combines the two lines of work and records a **merge commit** with two parents. After the merge the branch has done its job, and `git branch -d` removes the label. The `-d` form refuses to delete a branch that has not been merged, which protects you; the forced `-D` form does not, and throws away the only reference to that work.
+When the change is ready, you go to the branch that should receive it and run `git merge fix-backup-retention`. If `main` has not moved since the branch was created, git only has to slide the `main` label forward to the branch's latest commit. That is a **fast-forward**, and no new commit is made. If `main` has moved on in the meantime, git combines the two lines of work and records a **merge commit** with two parents. After the merge the branch has done its job, and `git branch -d` removes the label. The `-d` form refuses to delete a branch that is not fully merged into its upstream branch (or into the current branch when it has no upstream), which protects you; the forced `-D` form does not, and throws away the only reference to that work.
 
 ### Seeing what a merge will do
 
