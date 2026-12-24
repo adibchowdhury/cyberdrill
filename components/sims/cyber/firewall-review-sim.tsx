@@ -10,6 +10,7 @@ import { CLASSES, COMPANY, COUNTERS_RESET, FLOWS, RULES, STATE_QUESTIONS, STEPS 
 import type { Rule } from "@/lib/sims/cyber/firewall-review/scenario";
 import type { FirewallAction, FirewallProject, FirewallState, FirewallTool, RuleClass } from "@/lib/sims/cyber/firewall-review/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -113,6 +114,7 @@ export function FirewallWorkbench({ definition, title, eyebrow, backHref }: { de
           </div>
           <div id="firewall-panel" role="tabpanel" aria-labelledby={`firewall-tab-${state.tool}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tool === "rules" ? <RuleBase state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "state" ? <StateQuestions state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "policy" ? <Policy state={state} dispatch={dispatch} /> : null}

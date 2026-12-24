@@ -51,6 +51,7 @@ import { TerminalWindow } from "./terminal-window";
 import { SetupScreen } from "./setup-screen";
 import { menuPoint, SimStage } from "./sim-stage";
 import { TicketPanel } from "./ticket-panel";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const HOME = "C:\\Users\\Administrator";
 const DESKTOP = `${HOME}\\Desktop`;
@@ -308,6 +309,7 @@ function Machine({ definition, title, eyebrow, backHref, next }: { definition: S
             Exit
           </Link>
         </header>
+        <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={Boolean(state.workspace.ticket.completedAt)} />
         <SimStage screenRef={screenRef} ticket={<TicketPanel project={definition} backHref={backHref} />}>
           <Wallpaper src={definition.machine.wallpaper} />
           <style>{`@keyframes cyberdrill-rise{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}`}</style>

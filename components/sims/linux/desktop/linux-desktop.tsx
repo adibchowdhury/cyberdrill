@@ -19,6 +19,7 @@ import type { TermLine } from "./terminal-window";
 import { TextEditorWindow } from "./text-editor-window";
 import { WindowFrame } from "./window-frame";
 import type { Frame } from "./window-frame";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 type AppId = "terminal" | "browser" | "editor";
 type Win = { frame: Frame; z: number; minimized: boolean; maximized: boolean };
@@ -156,6 +157,7 @@ export function LinuxDesktop({ project, path, slug, title, eyebrow, backHref, ne
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-[#111318] text-white" style={{ fontFamily: simFont }}>
+      {ready ? <RecordTasks project={slug} done={done} total={project.tasks.length} /> : null}
       <header className={chromeBar}>
         <span className="inline-flex items-center gap-2 font-semibold">
           <ShieldCheck className="h-5 w-5 text-[#60a5fa]" aria-hidden="true" />

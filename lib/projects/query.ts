@@ -1,176 +1,131 @@
 import type { TicketPriority, TicketType } from "@/lib/path/data";
-import type { ProjectState } from "@/lib/path/progress";
-import { catalogProjects, pathsWithProjects, type CatalogProject } from "@/lib/projects/catalog";
+import type { PathProgress } from "@/lib/path/progress";
+import type { TaskCount } from "@/lib/progress/projects";
+import { activeProject } from "@/lib/progress/summary";
+import { catalogProjects, pathsWithProjects, phasesForPaths, type CatalogProject } from "@/lib/projects/catalog";
 
-export type StatusFilter = "not-started" | "in-progress" | "completed" | "coming-soon";
+// What the Projects page shows, worked out from its address and saved progress. Pure, so
+// lib/projects/run-tests.ts covers it.
+
+export type ProjectTab = "all" | "in-progress" | "saved" | "completed";
 export type ProjectSort = "path" | "az" | "recent";
-export type TicketTypeFilter = TicketType;
-export type TicketPriorityFilter = TicketPriority;
+export type ProjectStatus = "not-started" | "in-progress" | "completed";
 
 export type ProjectsQuery = {
-  status: StatusFilter[];
-  types: TicketTypeFilter[];
-  priorities: TicketPriorityFilter[];
-  availableOnly: boolean;
-  paths: string[];
+  tab: ProjectTab;
+  path: string;
   phases: string[];
+  types: TicketType[];
+  priorities: TicketPriority[];
   q: string;
   sort: ProjectSort;
 };
 
-export const statusFilters: StatusFilter[] = ["not-started", "in-progress", "completed", "coming-soon"];
-export const ticketTypeFilters: TicketTypeFilter[] = ["REQ", "INC", "CHG"];
-export const ticketPriorityFilters: TicketPriorityFilter[] = ["Normal", "High", "Critical"];
+export type ProjectRecords = { progress: PathProgress; tasks: Record<string, TaskCount>; saved: Record<string, string> };
 
-export const emptyProjectsQuery: ProjectsQuery = {
-  status: [],
-  types: [],
-  priorities: [],
-  availableOnly: false,
-  paths: [],
-  phases: [],
-  q: "",
-  sort: "path",
-};
+export const projectTabs: ProjectTab[] = ["all", "in-progress", "saved", "completed"];
+export const ticketTypes: TicketType[] = ["REQ", "INC", "CHG"];
+export const ticketPriorities: TicketPriority[] = ["Normal", "High", "Critical"];
 
-const pathOrder = pathsWithProjects.map((path) => path.slug);
-const phaseOrder = [...new Set(catalogProjects.map((project) => project.phaseSlug))];
-const catalogIndex = new Map(catalogProjects.map((project, index) => [project.id, index]));
+export const emptyProjectsQuery: ProjectsQuery = { tab: "all", path: "", phases: [], types: [], priorities: [], q: "", sort: "path" };
+
+function list<T extends string>(params: URLSearchParams, name: string, allowed: readonly T[]) {
+  const chosen = new Set(params.getAll(name).flatMap((value) => value.split(",")));
+  return allowed.filter((value) => chosen.has(value));
+}
+
+/** The phases to choose from: those of the chosen path. */
+export function phaseOptions(path: string) {
+  return path ? (phasesForPaths([path])[0]?.phases ?? []) : [];
+}
 
 export function parseProjectsQuery(search: string): ProjectsQuery {
-  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const selectedStatus = new Set(
-    params
-      .getAll("status")
-      .flatMap((value) => value.split(","))
-      .map((value) => value.trim())
-      .filter((value): value is StatusFilter => statusFilters.includes(value as StatusFilter)),
-  );
-  const selectedPaths = new Set(
-    params
-      .getAll("path")
-      .flatMap((value) => value.split(","))
-      .map((value) => value.trim())
-      .filter(Boolean),
-  );
-  const selectedPhases = new Set(
-    params
-      .getAll("phase")
-      .flatMap((value) => value.split(","))
-      .map((value) => value.trim())
-      .filter(Boolean),
-  );
-  const selectedTypes = new Set(
-    params
-      .getAll("type")
-      .flatMap((value) => value.split(","))
-      .map((value) => value.trim())
-      .filter((value): value is TicketTypeFilter => ticketTypeFilters.includes(value as TicketTypeFilter)),
-  );
-  const selectedPriorities = new Set(
-    params
-      .getAll("priority")
-      .flatMap((value) => value.split(","))
-      .map((value) => value.trim())
-      .filter((value): value is TicketPriorityFilter => ticketPriorityFilters.includes(value as TicketPriorityFilter)),
-  );
-  const sortRaw = params.get("sort");
-  const sort: ProjectSort = sortRaw === "az" || sortRaw === "recent" ? sortRaw : "path";
+  const params = new URLSearchParams(search);
+  const path = pathsWithProjects.find((item) => item.slug === params.get("path"))?.slug ?? "";
+  const sort = params.get("sort");
   return {
-    status: statusFilters.filter((status) => selectedStatus.has(status)),
-    types: ticketTypeFilters.filter((type) => selectedTypes.has(type)),
-    priorities: ticketPriorityFilters.filter((priority) => selectedPriorities.has(priority)),
-    availableOnly: params.get("available") === "1",
-    paths: pathOrder.filter((slug) => selectedPaths.has(slug)),
-    phases: phaseOrder.filter((slug) => selectedPhases.has(slug)),
+    tab: projectTabs.find((tab) => tab === params.get("tab")) ?? "all",
+    path,
+    phases: list(params, "phase", phaseOptions(path).map((phase) => phase.slug)),
+    types: list(params, "type", ticketTypes),
+    priorities: list(params, "priority", ticketPriorities),
     q: (params.get("q") ?? "").trim(),
-    sort,
+    sort: sort === "az" || sort === "recent" ? sort : "path",
   };
 }
 
 export function projectsHref(query: ProjectsQuery) {
   const params = new URLSearchParams();
-  if (query.status.length > 0) params.set("status", query.status.join(","));
+  if (query.tab !== "all") params.set("tab", query.tab);
+  if (query.path) params.set("path", query.path);
+  if (query.phases.length > 0) params.set("phase", query.phases.join(","));
   if (query.types.length > 0) params.set("type", query.types.join(","));
   if (query.priorities.length > 0) params.set("priority", query.priorities.join(","));
-  if (query.availableOnly) params.set("available", "1");
-  if (query.paths.length > 0) params.set("path", query.paths.join(","));
-  if (query.phases.length > 0) params.set("phase", query.phases.join(","));
-  const q = query.q.trim();
-  if (q) params.set("q", q);
-  if (query.sort === "az") params.set("sort", "az");
-  if (query.sort === "recent") params.set("sort", "recent");
+  if (query.q.trim()) params.set("q", query.q.trim());
+  if (query.sort !== "path") params.set("sort", query.sort);
   const search = params.toString();
   return search ? `/projects?${search}` : "/projects";
 }
 
-export function hasActiveProjectFilters(query: ProjectsQuery) {
-  return query.status.length > 0 || query.types.length > 0 || query.priorities.length > 0 || query.availableOnly || query.paths.length > 0 || query.phases.length > 0 || query.q.trim().length > 0;
+/** How many choices are set behind the Filters button. */
+export function filterCount(query: ProjectsQuery) {
+  return query.phases.length + query.types.length + query.priorities.length;
 }
 
-export function activeProjectFilterCount(query: ProjectsQuery) {
-  return query.status.length + query.types.length + query.priorities.length + query.paths.length + query.phases.length + (query.availableOnly ? 1 : 0) + (query.q.trim() ? 1 : 0);
+export function isNarrowed(query: ProjectsQuery) {
+  return filterCount(query) > 0 || query.path !== "" || query.q.trim() !== "";
 }
 
-export function projectFilterStatus(project: CatalogProject, progress: Record<string, ProjectState>): StatusFilter {
-  if (project.status === "coming-soon") return "coming-soon";
-  return progress[project.slug] ?? "not-started";
+export function projectStatus(project: CatalogProject, { progress }: ProjectRecords): ProjectStatus {
+  const { slug } = project;
+  if (progress.projectCompleted[slug] || progress.projects[slug] === "completed") return "completed";
+  return progress.projectStarts[slug] || progress.projects[slug] === "in-progress" ? "in-progress" : "not-started";
 }
 
-function matchesSearch(project: CatalogProject, q: string) {
-  if (!q) return true;
-  return `${project.title} ${project.scenario} ${project.moduleTitle} ${project.requester ?? ""} ${project.request ?? ""}`.toLowerCase().includes(q);
+function inTab(project: CatalogProject, tab: ProjectTab, records: ProjectRecords) {
+  if (tab === "all") return true;
+  if (tab === "saved") return Boolean(records.saved[project.slug]);
+  return projectStatus(project, records) === tab;
 }
 
-type IgnoredFilter = "status" | "path" | "phase" | "type" | "priority";
+export function tabCounts(records: ProjectRecords) {
+  return Object.fromEntries(projectTabs.map((tab) => [tab, catalogProjects.filter((project) => inTab(project, tab, records)).length])) as Record<ProjectTab, number>;
+}
 
-export function projectMatches(project: CatalogProject, query: ProjectsQuery, progress: Record<string, ProjectState>, ignore?: IgnoredFilter) {
-  if (!matchesSearch(project, query.q.trim().toLowerCase())) return false;
-  if (query.availableOnly && project.status !== "available") return false;
-  if (ignore !== "path" && query.paths.length > 0 && !query.paths.includes(project.pathSlug)) return false;
-  if (ignore !== "phase" && query.phases.length > 0 && !query.phases.includes(project.phaseSlug)) return false;
-  if (ignore !== "status" && query.status.length > 0 && !query.status.includes(projectFilterStatus(project, progress))) return false;
-  if (ignore !== "type" && query.types.length > 0 && (!project.ticketType || !query.types.includes(project.ticketType))) return false;
-  if (ignore !== "priority" && query.priorities.length > 0 && (!project.ticketPriority || !query.priorities.includes(project.ticketPriority))) return false;
+function matches(project: CatalogProject, query: ProjectsQuery) {
+  if (query.path && project.pathSlug !== query.path) return false;
+  if (query.phases.length > 0 && !query.phases.includes(project.phaseSlug)) return false;
+  if (query.types.length > 0 && !(project.ticketType && query.types.includes(project.ticketType))) return false;
+  if (query.priorities.length > 0 && !(project.ticketPriority && query.priorities.includes(project.ticketPriority))) return false;
   return true;
 }
 
-export function filterProjects(query: ProjectsQuery, progress: Record<string, ProjectState>, ignore?: IgnoredFilter) {
-  return catalogProjects.filter((project) => projectMatches(project, query, progress, ignore));
+/** 2 when every word is in the title, 1 when they are elsewhere in the project, 0 when one is missing. */
+function searchScore(project: CatalogProject, words: string[]) {
+  const title = project.title.toLowerCase();
+  if (words.every((word) => title.includes(word))) return 2;
+  const all = `${title} ${project.pathTitle} ${project.moduleTitle} ${project.scenario} ${project.skills} ${project.ticketId ?? ""}`.toLowerCase();
+  return words.every((word) => all.includes(word)) ? 1 : 0;
 }
 
-export function sortProjects(projects: CatalogProject[], sort: ProjectSort, activity: Record<string, string | null>) {
-  const items = [...projects];
-  if (sort === "az") {
-    items.sort((a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base" }) || (catalogIndex.get(a.id) ?? 0) - (catalogIndex.get(b.id) ?? 0));
-    return items;
-  }
-  if (sort === "recent") {
-    items.sort((a, b) => {
-      const left = activity[a.slug] ?? "";
-      const right = activity[b.slug] ?? "";
-      if (left && !right) return -1;
-      if (!left && right) return 1;
-      if (left !== right) return right.localeCompare(left);
-      return (catalogIndex.get(a.id) ?? 0) - (catalogIndex.get(b.id) ?? 0);
-    });
-  }
-  return items;
+function lastActiveAt(project: CatalogProject, { progress }: ProjectRecords) {
+  const visited = progress.lastVisited;
+  const at = [progress.projectStarts[project.slug], progress.projectCompleted[project.slug], visited?.href.split(/[?#]/)[0] === project.href ? visited?.at : ""];
+  return at.reduce<string>((latest, value) => (value && value > latest ? value : latest), "");
 }
 
-export function visibleProjects(query: ProjectsQuery, progress: Record<string, ProjectState>, activity: Record<string, string | null>) {
-  return sortProjects(filterProjects(query, progress), query.sort, activity);
-}
+export function visibleProjects(query: ProjectsQuery, records: ProjectRecords): CatalogProject[] {
+  const words = query.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = catalogProjects.flatMap((project) => {
+    const score = searchScore(project, words);
+    return score > 0 && inTab(project, query.tab, records) && matches(project, query) ? [{ project, score, at: lastActiveAt(project, records) }] : [];
+  });
+  if (query.sort === "az") found.sort((a, b) => a.project.title.localeCompare(b.project.title, "en", { sensitivity: "base" }));
+  else if (query.sort === "recent") found.sort((a, b) => b.at.localeCompare(a.at));
+  else if (words.length > 0) found.sort((a, b) => b.score - a.score);
+  const projects = found.map((item) => item.project);
 
-export function projectFilterCounts(query: ProjectsQuery, progress: Record<string, ProjectState>) {
-  const status = Object.fromEntries(statusFilters.map((item) => [item, filterProjects(query, progress, "status").filter((project) => projectFilterStatus(project, progress) === item).length])) as Record<StatusFilter, number>;
-  const paths = Object.fromEntries(pathOrder.map((slug) => [slug, filterProjects(query, progress, "path").filter((project) => project.pathSlug === slug).length]));
-  const phases = Object.fromEntries(phaseOrder.map((slug) => [slug, filterProjects(query, progress, "phase").filter((project) => project.phaseSlug === slug).length]));
-  const types = Object.fromEntries(ticketTypeFilters.map((type) => [type, filterProjects(query, progress, "type").filter((project) => project.ticketType === type).length])) as Record<TicketTypeFilter, number>;
-  const priorities = Object.fromEntries(ticketPriorityFilters.map((priority) => [priority, filterProjects(query, progress, "priority").filter((project) => project.ticketPriority === priority).length])) as Record<TicketPriorityFilter, number>;
-  return { status, paths, phases, types, priorities };
-}
-
-export function asksForProgress(query: ProjectsQuery) {
-  return query.status.length > 0 && query.status.every((status) => status === "in-progress" || status === "completed");
+  // The project the learner is on comes first, until they look for something else.
+  const current = query.tab === "all" && query.sort === "path" && !isNarrowed(query) ? activeProject(records.progress) : null;
+  return current ? [current, ...projects.filter((project) => project.id !== current.id)] : projects;
 }

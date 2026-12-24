@@ -28,6 +28,7 @@ import {
 } from "@/lib/sims/cyber/phish/scenario";
 import type { AuthAnswers, HeaderAnswers, PhishAction, PhishProject, PhishState, PhishTool } from "@/lib/sims/cyber/phish/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -133,6 +134,7 @@ export function PhishWorkbench({ definition, title, eyebrow, backHref }: { defin
           </div>
           <div id="phish-panel" role="tabpanel" aria-labelledby={`phish-tab-${state.tool}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tool === "mail" ? <ReportedEmail definition={definition} state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "header" ? <MessageSource state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "dns" ? <DnsLookup state={state} dispatch={dispatch} /> : null}

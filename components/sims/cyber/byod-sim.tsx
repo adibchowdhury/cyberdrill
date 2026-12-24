@@ -11,6 +11,7 @@ import { BYOD_TABS } from "@/lib/sims/cyber/byod/types";
 import type { ByodAction, ByodProject, ByodState, ByodTab, EnrolMode } from "@/lib/sims/cyber/byod/types";
 import { Mascot } from "@/components/brand/mascot";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -109,6 +110,7 @@ export function ByodWorkbench({ definition, title, eyebrow, backHref }: { defini
           </div>
           <div id="byod-panel" role="tabpanel" aria-labelledby={`byod-tab-${state.tab}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tab === "devices" ? <Devices state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "rules" ? <Rules state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "lost" ? <Lost state={state} dispatch={dispatch} /> : null}

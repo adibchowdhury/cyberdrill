@@ -11,6 +11,7 @@ import { WIFI_TABS } from "@/lib/sims/cyber/wifi/types";
 import type { ApClass, WifiAction, WifiProject, WifiState, WifiTab } from "@/lib/sims/cyber/wifi/types";
 import { Mascot } from "@/components/brand/mascot";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -109,6 +110,7 @@ export function WifiWorkbench({ definition, title, eyebrow, backHref }: { defini
           </div>
           <div id="wifi-panel" role="tabpanel" aria-labelledby={`wifi-tab-${state.tab}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tab === "ssids" ? <Ssids state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "radius" ? <Radius state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "scan" ? <Scan state={state} dispatch={dispatch} /> : null}

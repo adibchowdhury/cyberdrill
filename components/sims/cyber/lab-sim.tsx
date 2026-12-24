@@ -11,6 +11,7 @@ import { OFFICE_SUBNET, OS_LABEL, RULE_CHOICES } from "@/lib/sims/cyber/lab/scen
 import { CLIPBOARDS, NET_MODES, OSES } from "@/lib/sims/cyber/lab/types";
 import type { Clipboard, LabAction, LabProject, LabState, LabTab, NetMode, Os } from "@/lib/sims/cyber/lab/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -122,6 +123,7 @@ export function LabWorkbench({ definition, title, eyebrow, backHref }: { definit
           </div>
           <div id="lab-panel" role="tabpanel" aria-labelledby={`lab-tab-${state.tab}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.message && (state.tab === "networks" || state.tab === "machines") ? (
               <p role="status" className="mb-3 rounded border border-line bg-background px-3 py-2 text-sm">
                 {state.message}

@@ -10,6 +10,7 @@ import { createBrowserStore } from "@/lib/sims/cyber/physical/persistence";
 import { QUESTIONS, SETTINGS, SPOTS, observe } from "@/lib/sims/cyber/physical/scenario";
 import type { PhysicalAction, PhysicalProject, PhysicalState, PhysicalTab } from "@/lib/sims/cyber/physical/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -111,6 +112,7 @@ export function PhysicalWorkbench({ definition, title, eyebrow, backHref }: { de
           </div>
           <div id="physical-panel" role="tabpanel" aria-labelledby={`physical-tab-${state.tab}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.message && state.tab === "plan" ? (
               <p role="status" className="mb-3 rounded border border-line bg-background px-3 py-2 text-sm">
                 {state.message}

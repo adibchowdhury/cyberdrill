@@ -10,6 +10,7 @@ import { COMPANY, CONTROLS, EVENTS, GAP_ID, GAP_LABEL, SHUFFLED, STAGES, TACTICS
 import type { AttackEvent } from "@/lib/sims/cyber/attack-map/scenario";
 import type { AttackMapAction, AttackMapProject, AttackMapState, AttackMapTool } from "@/lib/sims/cyber/attack-map/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -116,6 +117,7 @@ export function AttackMapWorkbench({ definition, title, eyebrow, backHref }: { d
           </div>
           <div id="attack-map-panel" role="tabpanel" aria-labelledby={`attack-map-tab-${state.tool}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tool === "report" ? <Report /> : null}
             {loaded && state.tool === "stages" ? <Stages state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "tactics" ? <Tactics state={state} dispatch={dispatch} /> : null}

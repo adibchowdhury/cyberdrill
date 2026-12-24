@@ -10,6 +10,7 @@ import { AUDIT_CHOICES, AUDIT_SUBCATEGORIES, CATEGORIES, COLLECTOR, COLLECTOR_AD
 import { rulesAfterReboot, sampleEvents, sysmonConfig } from "@/lib/sims/cyber/logging/engine";
 import type { LoggingAction, LoggingProject, LoggingState, LoggingTool } from "@/lib/sims/cyber/logging/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -115,6 +116,7 @@ export function LoggingWorkbench({ definition, title, eyebrow, backHref }: { def
           </div>
           <div id="logging-panel" role="tabpanel" aria-labelledby={`logging-tab-${state.tool}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tool === "events" ? <Events state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "windows" ? <Windows state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "sysmon" ? <Sysmon state={state} dispatch={dispatch} /> : null}

@@ -20,6 +20,7 @@ import type { Step } from "@/lib/sims/network/builder/pilot/guidance";
 import type { SimulatorProps } from "@/lib/sims/registry";
 import { LabCanvas } from "./lab-canvas";
 import type { LabNode } from "./lab-canvas";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 /*
  * The network builder on the owner's project standard (as C-P1, components/sims/cyber/office-sim.tsx): the
@@ -399,6 +400,7 @@ export function StandardNetworkBuilder({ builder: project, path, project: projec
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-[#111318] text-white" style={{ fontFamily: simFont }}>
+      {ready ? <RecordTasks project={project.slug} done={done} total={project.tasks.length} /> : null}
       <header className={chromeBar}>
         <span className="inline-flex items-center gap-2 font-semibold">
           <ShieldCheck className="h-5 w-5 text-[#60a5fa]" aria-hidden="true" />

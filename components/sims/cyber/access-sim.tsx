@@ -9,6 +9,7 @@ import { createBrowserStore } from "@/lib/sims/cyber/access/persistence";
 import { COMPANY, FINDINGS, MFA_SCENARIOS, PEOPLE, PERMISSIONS, ROLES, SHARED_ACCOUNT, SIGN_IN_LOG, SSO_STATEMENTS } from "@/lib/sims/cyber/access/scenario";
 import type { AccessAction, AccessProject, AccessState, AccessTool, Rating } from "@/lib/sims/cyber/access/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -113,6 +114,7 @@ export function AccessWorkbench({ definition, title, eyebrow, backHref }: { defi
           </div>
           <div id="access-panel" role="tabpanel" aria-labelledby={`access-tab-${state.tool}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tool === "audit" ? <Audit state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "log" ? <SignInLog /> : null}
             {loaded && state.tool === "mfa" ? <Mfa state={state} dispatch={dispatch} /> : null}

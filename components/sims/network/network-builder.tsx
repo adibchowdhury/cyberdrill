@@ -18,6 +18,7 @@ import { TopologyCanvas } from "./topology-canvas";
 import { FINISH_CURRENT, allows, currentTask, hintFor, notesFor, stepFor } from "@/lib/sims/network/builder/pilot/guidance";
 import type { Step } from "@/lib/sims/network/builder/pilot/guidance";
 import type { SimulatorProps } from "@/lib/sims/registry";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 /** A ping or tracert from a host: the path the first packet takes, so the canvas can show it moving. */
 function packetFor(state: BuilderState, fromId: string, command: string) {
@@ -226,6 +227,7 @@ export function NetworkBuilder({ builder: project, path, project: projectSlug, t
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-[#0f1115] text-[#e6e6e6]">
+      {ready ? <RecordTasks project={project.slug} done={done} total={project.tasks.length} /> : null}
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-white/15 bg-[#171a21] px-4 py-2">
         <Link href={backHref} className="text-sm text-[#9ecbff] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#9ecbff]">
           Back to path

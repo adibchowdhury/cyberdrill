@@ -8,6 +8,7 @@ import { lessonHref } from "@/lib/path/data";
 import type { CloudProject } from "@/lib/sims/cloud/projects/types";
 import type { CloudState } from "@/lib/sims/cloud/types";
 import { Mascot } from "@/components/brand/mascot";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 /** How long the learner can go without doing anything before the lynx offers a hint. */
 export const HINT_AFTER_MS = 75_000;
@@ -31,6 +32,7 @@ export function CloudTicket({ project, state, path }: { project: CloudProject; s
 
   return (
     <aside aria-label="Ticket" className="flex w-full flex-col overflow-hidden rounded-xl bg-white text-[#1b1b1b] shadow-[0_16px_48px_rgba(0,0,0,0.28)]">
+      <RecordTasks project={project.slug} done={done} total={project.tasks.length} complete={complete} />
       <div className="border-b border-[#e1e1e1] bg-[#f3f6fb] px-4 py-3">
         <p className="text-xs font-semibold text-[#005a9e]">
           {project.ticket.id} · {project.ticket.priority}

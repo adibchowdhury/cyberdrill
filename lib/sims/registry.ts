@@ -32,7 +32,7 @@ export type PathSimulator = {
   path: string;
   /** True when this simulator has a working project for this module. */
   hasProject: (phase: string, module: string, project: string) => boolean;
-  /** The full-screen simulator the project page renders. */
+  /** The full-screen simulator the project page renders. It renders `RecordTasks`, so the Projects page knows how far the learner is. */
   Simulator: ComponentType<SimulatorProps>;
 };
 

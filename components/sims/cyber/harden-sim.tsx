@@ -9,6 +9,7 @@ import { createBrowserStore } from "@/lib/sims/cyber/harden/persistence";
 import { COMPANY, EXCEPTION_OWNERS, HOST, RECOVERY_KEY_OPTIONS, ROWS } from "@/lib/sims/cyber/harden/scenario";
 import type { HardenAction, HardenProject, HardenState, HardenTool, Verdict } from "@/lib/sims/cyber/harden/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -111,6 +112,7 @@ export function HardenWorkbench({ definition, title, eyebrow, backHref }: { defi
           </div>
           <div id="harden-panel" role="tabpanel" aria-labelledby={`harden-tab-${state.tool}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tool === "console" ? <Console state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "baseline" ? <Baseline /> : null}
             {loaded && state.tool === "record" ? <RecordTool state={state} dispatch={dispatch} /> : null}
