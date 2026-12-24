@@ -105,7 +105,7 @@ The first gives the subnet read-write access. The second gives the subnet the de
 
 ### Options that matter
 
-The options after the client decide how requests are handled. `rw` and `ro` choose read-write or read-only. `sync` makes the server reply to a write only after the data has reached stable storage; the opposite, `async`, is faster but can lose data the client thought was saved if the server crashes, so keep `sync` for anything you care about. `no_subtree_check` turns off a check of whether each requested file is inside the exported subtree. That check causes trouble when files are renamed while a client has them open, and the manual page recommends leaving it off for a normal export of a whole file system.
+The options after the client decide how requests are handled. `rw` and `ro` choose read-write or read-only. `sync` makes the server reply to a write only after the data has reached stable storage; the opposite, `async`, is faster but can lose data the client thought was saved if the server crashes, so keep `sync` for anything you care about. `no_subtree_check` turns off a check of whether each requested file is inside the exported subtree. That check causes trouble when files are renamed while a client has them open, and the manual page says that is why leaving it off has been the default since nfs-utils 1.1.0: subtree checking tends to cause more problems than it is worth.
 
 Three options control the powerful root user. When the client's root user writes to an export, the server by default applies **`root_squash`**: it maps requests from UID 0 to the unprivileged user `nobody`, so that root on a client machine cannot act as the owner of everything on the server. `no_root_squash` removes that protection, and should be used only when you completely trust every client allowed in. `all_squash` goes further and maps every user, not just root, to the anonymous user, which suits a public read-only folder.
 
@@ -213,7 +213,7 @@ hr  -fstype=nfs4,rw  files01:/srv/hr
 
 Here, opening `/mnt/auto/hr` makes autofs mount `files01:/srv/hr` there, and after 60 seconds without use, it unmounts it again. One surprise catches many people: the `hr` directory does not exist until it is accessed, so `ls /mnt/auto` shows an empty directory. Access the full path, with `ls /mnt/auto/hr` or `cd`, to trigger the mount. Enable the service with `systemctl enable --now autofs`, and restart or reload it after changing the maps.
 
-What happens when the server is unreachable is worth knowing before it happens. A program that touches a hard-mounted share while files01 is down does not fail; it stops and waits, and `ps` shows it in uninterruptible sleep (state `D`), which `kill` cannot end. Commands such as `df` can hang the same way. When the server returns, everything resumes. If it will not return, a lazy unmount with `umount -l /mnt/hr` detaches the mount point so the system is usable again. An alternative to autofs on systemd systems is to add `x-systemd.automount` to the options in `/etc/fstab`, which makes systemd mount that one share on first access.
+What happens when the server is unreachable is worth knowing before it happens. A program that touches a hard-mounted share while files01 is down does not fail; it stops and waits, and `ps` shows it in uninterruptible sleep (state `D`), stuck until the server answers or you detach the mount. Commands such as `df` can hang the same way. When the server returns, everything resumes. If it will not return, a lazy unmount with `umount -l /mnt/hr` detaches the mount point so the system is usable again. An alternative to autofs on systemd systems is to add `x-systemd.automount` to the options in `/etc/fstab`, which makes systemd mount that one share on first access.
 
 ### In practice
 
@@ -315,7 +315,7 @@ A Windows client opens `\\files01\hr` in Explorer and types the Samba username a
 sudo mount -t cifs //files01/hr /mnt/hr -o credentials=/root/.hrcreds,uid=1001
 ```
 
-The file named by `credentials=` holds two lines, `username=alice` and `password=...`, and should have mode `600` so only root can read it. The `uid=1001` option makes the files appear as owned by that local user, because SMB does not carry Linux UIDs.
+The file named by `credentials=` holds two lines, `username=alice` and `password=...`, and should have mode `600` so only root can read it. The `uid=1001` option makes the files appear as owned by that local user when the server gives the client no ownership information; without it the owner shows as root (UID 0).
 
 ### In practice
 
@@ -385,7 +385,7 @@ sudo semanage fcontext -a -t samba_share_t "/srv/hr(/.*)?"
 sudo restorecon -Rv /srv/hr
 ```
 
-The pattern means "the folder and everything below it". A quicker but broader alternative is the boolean `samba_export_all_rw`, which lets Samba read and write nearly every labelled file; turn it on only knowingly. The right response to an SELinux denial is a correct label, never `setenforce 0` and forgetting it.
+The pattern means "the folder and everything below it". SELinux also has Samba booleans, on/off switches that widen what Samba may touch; `getsebool -a | grep samba` lists them, and `setsebool -P name 1` turns one on for good. A boolean is broader than a correct label, so turn one on only knowingly. The right response to an SELinux denial is a correct label, never `setenforce 0` and forgetting it.
 
 ### Working in order
 
