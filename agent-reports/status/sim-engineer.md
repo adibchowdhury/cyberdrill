@@ -1,9 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-24T14:23:11Z
-updated: 2026-12-24T14:37:14Z
-finished: 2026-12-24T14:37:14Z
-task: Fact checks of W-T70, W-T72 and W-T73 done
+# [sim-engineer] working
+started: 2026-12-24T15:21:38Z
+updated: 2026-12-24T15:21:38Z
+task: Fact checks of W-T43, W-T48, W-T49
 
-- 2026-12-24T14:37:14Z W-T70 facts: pull request 2349
-- 2026-12-24T14:37:14Z W-T72 facts: pull request 2350
-- 2026-12-24T14:37:14Z W-T73 facts: pull request 2351
+- 2026-12-24T15:21:38Z Rewrite is complete on main; starting fact checks on my own lines
