@@ -1,7 +1,7 @@
 # [sim-engineer] finished
-started: 2026-12-24T01:20:30Z
-updated: 2026-12-24T01:33:27Z
-finished: 2026-12-24T01:33:27Z
-task: Lesson rewrite A-T49, A-T51 (W-T2 already has PR 1485)
+started: 2026-12-24T02:20:27Z
+updated: 2026-12-24T02:32:31Z
+finished: 2026-12-24T02:32:31Z
+task: Lesson rewrite done on every path; fact check W-T43, W-T48
 
-- 2026-12-24T01:33:27Z Opened PR 2111 (A-T49) and PR 2113 (A-T51), both with the documentation box open and the unchecked commands listed. W-T2 already had open PR 1485, so I did not open a second one.
+- 2026-12-24T02:32:31Z Opened PR 2141 (W-T43 facts) and PR 2143 (W-T48 facts), documentation box open with the unchecked items listed. W-T2 teach PR 1485 still open.
