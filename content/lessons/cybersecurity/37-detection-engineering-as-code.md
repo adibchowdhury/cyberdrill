@@ -293,7 +293,7 @@ jobs:
       - run: sigma convert -t splunk -p splunk_windows rules/ > /dev/null
 ```
 
-Line by line: `on: pull_request` runs the job whenever a pull request changes; `actions/checkout` copies the repository onto the build machine; the next steps install `sigma-cli` and the Splunk backend; `sigma check` validates the rules; and `sigma convert` fails the job if any rule cannot be converted, with the output discarded because only the exit status matters. Treat the version tags (`@v4`) as something to review occasionally, because the build depends on them. Note that `sigma check` downloads MITRE ATT&CK data to validate tags, so the build machine needs internet access to the sources it uses.
+Line by line: `on: pull_request` runs the job whenever a pull request changes; `actions/checkout` copies the repository onto the build machine; the next steps install `sigma-cli` and the Splunk backend; `sigma check` validates the rules; and `sigma convert` fails the job if any rule cannot be converted, with the output discarded because only the exit status matters. Treat the version tags (`@v4`) as something to review occasionally, because the build depends on them. Some Sigma commands fetch reference data, for example `sigma analyze attack` downloads the MITRE ATT&CK data once and caches it, so check what your build machine needs to reach and keep a local copy where it has no internet access.
 
 A good pull request description says what behaviour is detected, which log source it uses, the expected false positives and how it was tested. A reviewer who has to guess any of these will either approve blindly or ask, and both cost time.
 
@@ -339,7 +339,7 @@ Sigma's command-line tool can do this directly. The `sigma match` command reads 
 sigma match -e events.jsonl --product windows --category process_creation rules/powershell_encoded_command.yml
 ```
 
-The `-e` option names the events file, and `--product` and `--category` tell the tool what log source the events come from, so it knows which rules apply. It prints each matching event and ends with a count such as `4 events processed, 2 matches of 1 rule`. Because it matches on Sigma field names, it tests the rule's logic. It does not test conversion or your SIEM's field mapping, so treat it as the first layer of testing, not the last.
+The `-e` option names the events file, and `--product` and `--category` tell the tool what log source the events come from, so it knows which rules apply. It prints the events that matched and the rules they triggered, and on standard error it adds a summary of how many events matched. Two options help in a pipeline: `--fail-on-match` makes the command exit with code 1 when any rule matched, and `-f` sets the file format (JSON Lines is the default, so `events.jsonl` needs no flag). The Sigma documentation says the command is meant for testing and offline analysis, not for high-volume production use. Because it matches on Sigma field names, it tests the rule's logic. It does not test conversion or your SIEM's field mapping, so treat it as the first layer of testing, not the last.
 
 ### Producing real telemetry with atomic tests
 
