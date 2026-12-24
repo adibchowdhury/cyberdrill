@@ -91,7 +91,7 @@ The next morning you find in the logs that `vendor-app` was killed at 03:12, alt
 
 When a program asks for memory, the kernel does not hand over real RAM at once. It hands over a promise of **virtual memory**, an address range the program may use. Real pages are attached only when the program first writes to them. Most programs ask for far more than they ever touch (a Java service may reserve a large heap and fill it slowly), so promising more than the machine has is usually safe. This is **overcommit**.
 
-The setting `vm.overcommit_memory` controls how generous the kernel is. With `0`, the default, it uses a heuristic and refuses only requests that are obviously larger than anything it could supply. With `1` it always agrees. With `2` it is strict: the total promised is capped by `CommitLimit`, which is swap plus a share of RAM set by `vm.overcommit_ratio` (or an exact figure in `vm.overcommit_kbytes`).
+The setting `vm.overcommit_memory` controls how generous the kernel is. With `0`, the default, it uses a heuristic and refuses only requests that are obviously larger than anything it could supply. With `1` it always agrees. With `2` it is strict: the total promised is capped by `CommitLimit`, which is swap plus a share of RAM (not counting RAM reserved for huge pages) set by `vm.overcommit_ratio` (or an exact figure in `vm.overcommit_kbytes`).
 
 The catch is when the failure arrives. With overcommit, a request does not fail when the program asks. It fails later, when programs start writing to memory the machine cannot actually supply. The program that happens to touch the next page has no way to be told "no", so the kernel must free memory by force. That moment is the OOM kill.
 
