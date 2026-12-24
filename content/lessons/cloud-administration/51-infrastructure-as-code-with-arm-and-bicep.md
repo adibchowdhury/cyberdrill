@@ -73,7 +73,7 @@ A Bicep file is a plain text file with the extension `.bicep`. It is built from 
 
 Take the line `resource stg 'Microsoft.Storage/storageAccounts@2023-05-01' = { ... }`. It has four parts. The first word, `resource`, says what kind of item this is. `stg` is the **symbolic name**, which is the name you use to refer to this resource elsewhere in the same file. It is not the name the resource has in Azure. The quoted text is the **resource type and API version**. Then, after the equals sign, comes the body in braces, which holds the resource's properties.
 
-The type, `Microsoft.Storage/storageAccounts`, has two parts: the **resource provider**, `Microsoft.Storage`, which is the Azure service that owns the resource, and the kind of resource inside it. The text after the `@` is the **API version**. Each Azure service publishes versions of its description of a resource, and the version you name decides which properties exist and how they behave. Choosing an old version can mean that a property you need is not available, so use a current one from the reference for that type. When you copy a resource from an example, check its API version as well as its properties, because examples are sometimes years old.
+The type, `Microsoft.Storage/storageAccounts`, has two parts: the **resource provider**, `Microsoft.Storage`, which is the Azure service that owns the resource, and the kind of resource inside it. The text after the `@` is the **API version**. Each Azure service publishes versions of its description of a resource, and the version you name decides which properties exist and how they behave. Choosing an old version can mean that a property you need is not available, so use a current one from the reference for that type. When you copy a resource from an example, check its API version as well as its properties, because examples are sometimes years old. The versions in this lesson's examples are valid, but newer ones exist for both the storage account and resource group types, so look up the latest in the reference before you start a real project.
 
 ### The body: name, location and properties
 
@@ -247,7 +247,7 @@ A deployment has a **mode**. In the default **incremental** mode, Azure creates 
 
 ### Deploying with CloudFormation
 
-AWS does the same job with CloudFormation. You write a template in YAML or JSON, and the deployed instance of it is a **stack**. The command `aws cloudformation deploy` creates the stack if it does not exist, and otherwise updates it. Behind the scenes it builds a **change set**, a preview of what will change, and executes it. For production you can create and read the change set yourself before executing it, which is the equivalent of `what-if`.
+AWS does the same job with CloudFormation. You write a template in YAML or JSON, and the deployed instance of it is a **stack**. The command `aws cloudformation deploy` creates the stack if it does not exist, and otherwise updates it. Behind the scenes it builds a **change set**, a preview of what will change, and executes it. For production you can read the change set before it runs, which is the equivalent of `what-if`. Adding `--no-execute-changeset` to `deploy` creates the change set and stops, and `create-change-set` followed by `describe-change-set` does the same step by step.
 
 If a stack creation or update fails, CloudFormation **rolls back** by default, returning to the last good state, so you are not left with a half-built stack. A failed rollback needs attention, but the usual outcome is that the environment is where it was before and you fix the template and try again.
 
@@ -405,7 +405,7 @@ A template that works in a test group still has to be deployed safely to shared 
 
 ### Reading a what-if result
 
-`what-if` compares the template with what exists and lists a change for each resource. The Bicep documentation names seven change types, and these are the ones you will see most. **Create** means the resource does not exist and will be made. **Modify** means it exists and some properties will change, and the output lists which. **NoChange** means the resource is already as described. **Ignore** means the resource exists but is not in the template, so it will not be touched. **Delete** appears only in complete mode with JSON templates, and means the resource would be removed.
+`what-if` compares the template with what exists and lists a change for each resource. The Bicep documentation names seven change types, and these are the five you will see most. (The other two are **NoEffect**, a read-only property that the service will ignore, and **Deploy**, which appears when the preview is set to show only resource IDs and cannot tell whether properties will change.) **Create** means the resource does not exist and will be made. **Modify** means it exists and some properties will change, and the output lists which. **NoChange** means the resource is already as described. **Ignore** means the resource exists but is not in the template, so it will not be touched. **Delete** appears only in complete mode with JSON templates, and means the resource would be removed.
 
 Read it like a code review. A `Delete` or a `Modify` you did not expect is a reason to stop and find out why. What-if is a best-effort preview: it can show noise, such as properties Azure fills in itself, and it cannot always predict values that are known only at deployment. Treat it as a guide, not a guarantee.
 
@@ -427,7 +427,7 @@ A **Bicep registry**, which is an Azure Container Registry, serves a related pur
 
 ### Deployment stacks and AWS equivalents
 
-A **deployment stack** goes further than an ordinary deployment. It remembers which resources it manages, so that when you remove a resource from the template, the stack can delete it as well, and it can deny changes made outside the stack. That is the safer route to what complete mode tried to do. You choose what happens to resources that leave the template: they can be detached and left running, or deleted. Deployment stacks require a recent Azure CLI or Azure PowerShell version, so check yours before relying on them. In AWS, the nearest tools are **change sets** for previews, **StackSets** for deploying one template to many accounts and Regions, and **Service Catalog** for approved products.
+A **deployment stack** goes further than an ordinary deployment. It remembers which resources it manages, so that when you remove a resource from the template, the stack can delete it as well, and it can deny changes made outside the stack. That is the safer route to what complete mode tried to do. You choose what happens to resources that leave the template: they can be detached and left running, or deleted. Deployment stacks need Azure CLI 2.61.0 or later, or Azure PowerShell 12.0.0 or later, so check your version before relying on them. In AWS, the nearest tools are **change sets** for previews, **StackSets** for deploying one template to many accounts and Regions, and **Service Catalog** for approved products.
 
 ### In practice
 
