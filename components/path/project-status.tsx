@@ -4,9 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { projectAction, getPathProgress, type ProjectState } from "@/lib/path/progress";
 
-const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
 export function ProjectStatusBox({ comingSoon, slug, href }: { comingSoon: boolean; slug: string; href: string }) {
   const [state, setState] = useState<ProjectState | null>(null);
 
@@ -26,7 +23,7 @@ export function ProjectStatusBox({ comingSoon, slug, href }: { comingSoon: boole
       {comingSoon ? (
         <p className="text-sm text-muted">The simulation for this project is in development.</p>
       ) : state ? (
-        <Link href={href} className={`inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent hover:bg-primary-hover ${focusRing}`}>
+        <Link href={href} className="btn btn-primary inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold">
           {projectAction(state)}
         </Link>
       ) : (

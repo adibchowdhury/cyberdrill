@@ -7,6 +7,7 @@ import { ProgressSync } from "@/components/auth/progress-sync";
 import { HeaderFallback, HeaderSession } from "@/components/layout/header-actions";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -39,8 +40,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full overflow-x-clip scheme-dark antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full overflow-x-clip antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="flex min-h-full flex-col overflow-x-clip bg-background font-sans text-foreground">
         <SiteChrome
           header={

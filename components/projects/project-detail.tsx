@@ -27,8 +27,8 @@ function Progress({ project, records }: { project: CatalogProject; records: Proj
           <span>{label}</span>
           <span className="tabular-nums">{percent}%</span>
         </p>
-        <div className="mt-2.5 h-3 overflow-hidden rounded-full bg-[#263145]" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-          <div className="h-full rounded-full bg-[#2f8bff]" style={{ width: `${percent}%` }} />
+        <div className="mt-2.5 h-3 overflow-hidden rounded-full bg-track" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+          <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
         </div>
       </>
     );
@@ -45,7 +45,7 @@ export function ProjectDetail({ project, records, inline = false }: { project: C
   const status = projectStatus(project, records);
   return (
     <div className={inline ? "" : "projects-detail"}>
-      <Image src={`/path/office-${project.pathSlug}.webp`} alt="" width={2000} height={800} unoptimized loading="eager" className={`w-full object-cover ${inline ? "aspect-[5/2] rounded-lg" : "aspect-[5/2] border-b border-[#2b3a55]"}`} />
+      <Image src={`/path/office-${project.pathSlug}.webp`} alt="" width={2000} height={800} unoptimized loading="eager" className={`w-full object-cover ${inline ? "aspect-[5/2] rounded-lg" : "aspect-[5/2] border-b border-edge"}`} />
       <div className={inline ? "pt-4" : "p-5 xl:p-7"}>
         {inline ? null : (
           <>
@@ -54,7 +54,7 @@ export function ProjectDetail({ project, records, inline = false }: { project: C
               <span aria-hidden="true">/</span>
               <span>{project.pathTitle}</span>
             </p>
-            <h2 className="mt-2 text-2xl leading-tight font-bold tracking-tight text-balance text-white xl:text-[1.75rem]">{project.title}</h2>
+            <h2 className="mt-2 text-2xl leading-tight font-bold tracking-tight text-balance text-foreground xl:text-[1.75rem]">{project.title}</h2>
           </>
         )}
         <p className={`text-base leading-relaxed text-foreground/90 ${inline ? "" : "mt-3"}`}>{project.scenario}</p>
@@ -64,7 +64,7 @@ export function ProjectDetail({ project, records, inline = false }: { project: C
         {project.href && project.status === "available" ? (
           <Link
             href={project.href}
-            className={`flex items-center justify-center gap-2.5 rounded-lg bg-primary font-semibold text-white outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background ${inline ? "mt-5 h-12" : "mt-8 h-14 text-lg"}`}
+            className={`btn btn-primary flex items-center justify-center gap-2.5 rounded-lg font-semibold ${inline ? "mt-5 h-12" : "mt-8 h-14 text-lg"}`}
           >
             {action[status]} <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </Link>

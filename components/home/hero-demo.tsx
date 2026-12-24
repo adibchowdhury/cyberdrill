@@ -114,7 +114,7 @@ export function HeroDemo() {
           type="button"
           aria-pressed={userPaused}
           onClick={() => setUserPaused((value) => !value)}
-          className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors"
+          className="btn btn-secondary mt-4 inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium"
         >
           {userPaused ? <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /> : <Pause className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
           {userPaused ? "Play demo animation" : "Pause demo animation"}

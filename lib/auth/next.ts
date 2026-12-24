@@ -1,3 +1,6 @@
+/** Where the link in a change-of-email message ends up: Settings, with a note about the change. */
+export const EMAIL_CHANGE_NEXT = "/account?notice=email-changed";
+
 // Only same-site paths may be used as a post-login destination.
 function isUnsafe(value: string, decodedForm: boolean) {
   // Control characters and spaces: browsers strip tabs and newlines from URLs,

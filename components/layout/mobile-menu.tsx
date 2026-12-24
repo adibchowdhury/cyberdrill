@@ -1,28 +1,32 @@
 "use client";
 
+import { Flag } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon } from "@/components/icons";
 import { AccountDropdown } from "@/components/layout/account-dropdown";
 import { isCurrent, learnerNav, publicNav } from "@/components/layout/nav-state";
+import { openReportForm } from "@/components/layout/report-issue";
 
 const signInClass =
   "inline-flex h-9 items-center justify-start rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent";
 
 const getStartedClass =
-  "inline-flex h-9 w-full items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent";
+  "btn btn-primary inline-flex h-9 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold";
 
 export function MobileMenu({
   open,
   onClose,
   pathname,
   email,
+  name,
 }: {
   open: boolean;
   onClose: (restoreFocus: boolean) => void;
   pathname: string;
   email: string | null;
+  name: string;
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -109,7 +113,20 @@ export function MobileMenu({
         </nav>
         <div className="mt-auto border-t border-line p-4">
           {email ? (
-            <AccountDropdown email={email} placement="above" onNavigate={() => onClose(false)} />
+            <div className="flex items-center justify-between gap-3">
+              <AccountDropdown email={email} name={name} placement="above" onNavigate={() => onClose(false)} />
+              <button
+                type="button"
+                onClick={() => {
+                  onClose(true);
+                  openReportForm();
+                }}
+                className="btn btn-secondary inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold"
+              >
+                <Flag className="h-4 w-4" aria-hidden="true" />
+                Report issue
+              </button>
+            </div>
           ) : (
             <div className="flex flex-col gap-2">
               <Link href="/login" onClick={() => onClose(false)} className={signInClass}>

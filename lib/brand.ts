@@ -1,7 +1,9 @@
 /** HackLynx brand assets. The files live in `public/HackLynx-Logo-Kit/` (see its README). */
 export const brandLogo = {
-  /** Mascot and wordmark, for dark backgrounds (the whole site is dark). */
+  /** Mascot and wordmark, for dark backgrounds. */
   headerOnDark: "/HackLynx-Logo-Kit/Logos/header-on-dark.svg",
+  /** The same, for light mode. */
+  headerOnLight: "/HackLynx-Logo-Kit/Logos/header-on-light.svg",
   /** The lynx head alone, for tight spaces. */
   mascot: "/HackLynx-Logo-Kit/Logos/mascot.svg",
   width: 1200,

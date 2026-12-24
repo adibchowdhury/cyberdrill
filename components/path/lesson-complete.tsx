@@ -53,7 +53,7 @@ export function LessonComplete({ lessonKey, legacyKey }: { lessonKey: string; le
           setJustCompleted(true);
           completeLesson(lessonKey);
         }}
-        className={`inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent hover:bg-primary-hover ${focusRing}`}
+        className="btn btn-primary inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold"
       >
         Mark as complete
       </button>

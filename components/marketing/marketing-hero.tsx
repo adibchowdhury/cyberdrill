@@ -6,10 +6,10 @@ import { PageContainer } from "@/components/layout/page-container";
 import { Enter } from "@/components/layout/enter";
 
 export const marketingPrimaryButton =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-base font-semibold text-on-accent outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "btn btn-primary inline-flex h-12 items-center justify-center gap-2 rounded-lg px-6 text-base font-semibold";
 
 export const marketingSecondaryButton =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-foreground/30 bg-transparent px-6 text-base font-semibold text-foreground outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "btn btn-secondary inline-flex h-12 items-center justify-center gap-2 rounded-lg px-6 text-base font-semibold";
 
 function ActionLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
   if (href.startsWith("#")) {
@@ -59,6 +59,7 @@ export function MarketingHero({
     <section
       id={sectionId}
       aria-labelledby={titleId}
+      data-theme={home ? "dark" : undefined}
       className={home ? "relative flex min-h-screen flex-col overflow-hidden bg-background" : "relative overflow-x-clip bg-background"}
     >
       {home ? (

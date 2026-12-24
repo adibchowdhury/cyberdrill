@@ -197,7 +197,7 @@ export function ServerRoom({ paths }: { paths: RoomPath[] }) {
   const hideRoomUi = !flat && open >= 0;
 
   return (
-    <section ref={rootRef} aria-labelledby="paths-title" className={`sroom-root ${flat ? "sroom-list" : "sroom-room"} -mx-5 -mt-8 min-[760px]:-mx-8`}>
+    <section ref={rootRef} data-theme="dark" aria-labelledby="paths-title" className={`sroom-root ${flat ? "sroom-list" : "sroom-room"} -mx-5 -mt-8 min-[760px]:-mx-8`}>
       <canvas ref={canvasRef} className="sroom-canvas" aria-hidden="true" />
       <div className="sroom-shade" aria-hidden="true" />
 
@@ -362,7 +362,7 @@ function PathPanel({ path, index, onClose }: { path: RoomPath; index: number; on
 
           <Link
             href={path.href}
-            className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-(--c) px-4 py-3.5 text-sm font-bold text-[#061424] transition hover:bg-white"
+            className="btn btn-tint mt-7 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-bold"
           >
             Open {path.title}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

@@ -137,7 +137,7 @@ function CatalogView({
             <button
               ref={filtersButtonRef}
               type="button"
-              className="inline-flex h-11 items-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:hidden"
+              className="btn btn-secondary inline-flex h-11 items-center rounded-lg px-4 text-sm font-semibold lg:hidden"
               aria-expanded={drawerOpen}
               aria-controls={drawerOpen ? "learn-filters-drawer" : undefined}
               onClick={() => setDrawerOpen(true)}
@@ -192,7 +192,7 @@ function CatalogView({
             <button
               type="button"
               onClick={onClear}
-              className="mt-4 inline-flex h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="btn btn-secondary mt-4 inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold"
             >
               Clear filters
             </button>
@@ -256,7 +256,7 @@ function CatalogView({
               <button
                 type="button"
                 onClick={() => closeDrawer(true)}
-                className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="btn btn-primary inline-flex h-11 w-full items-center justify-center rounded-lg px-4 text-sm font-semibold"
               >
                 Show {results.length} lessons
               </button>

@@ -6,6 +6,7 @@ import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { EVERYTHING_FREE } from "@/lib/access-rules";
 import { PasswordUpdatedNotice } from "@/components/home/password-updated-notice";
 import { getViewer, redirectToLogin } from "@/lib/access";
+import { displayName, readProfile } from "@/lib/account/profile";
 import { getOwnSubscription, type AccountSubscription } from "@/lib/billing/subscription";
 import { learningPaths } from "@/lib/path/paths";
 import { unpublishedLessonKeys } from "@/lib/progress/published";
@@ -19,17 +20,17 @@ export const instant = false;
 export default async function DashboardPage() {
   await connection();
 
-  let email: string | null = null;
+  let name = "";
   let subscription: AccountSubscription | null = null;
   try {
     const supabase = await createClient();
     const { data } = await supabase.auth.getClaims();
     const claim = data?.claims?.email;
-    email = typeof claim === "string" ? claim : null;
+    name = displayName(readProfile(data?.claims?.user_metadata), typeof claim === "string" ? claim : null);
     const userId = data?.claims?.sub;
     if (typeof userId === "string") subscription = await getOwnSubscription(userId);
   } catch {
-    email = null;
+    name = "";
   }
 
   const viewer = await getViewer();
@@ -41,7 +42,7 @@ export default async function DashboardPage() {
         <PasswordUpdatedNotice />
       </Suspense>
       <DashboardView
-        name={email?.split("@")[0]?.trim() || null}
+        name={name || null}
         paths={learningPaths
           .filter((path) => path.status === "available")
           .map(({ slug, title, illustration }) => ({ slug, title, illustration, unpublished: unpublishedLessonKeys(slug) }))}

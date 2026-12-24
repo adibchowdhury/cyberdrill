@@ -101,7 +101,7 @@ export function LinuxTerminal() {
   const caret = !reduced && shown.line < lines.length && lines[shown.line]?.kind === "command";
 
   return (
-    <div ref={ref} className={`overflow-hidden rounded-lg border border-terminal-border bg-terminal ${active ? "" : "home-paused"}`}>
+    <div ref={ref} data-theme="dark" className={`overflow-hidden rounded-lg border border-terminal-border bg-terminal ${active ? "" : "home-paused"}`}>
       <div className="flex items-center gap-1.5 border-b border-terminal-border px-3 py-2">
         <span className="h-2.5 w-2.5 rounded-full bg-terminal-muted" />
         <span className="h-2.5 w-2.5 rounded-full bg-terminal-muted" />

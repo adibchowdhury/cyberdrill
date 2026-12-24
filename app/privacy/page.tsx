@@ -33,7 +33,7 @@ export default function PrivacyPage() {
           description="What HackLynx collects, why, who it is shared with, and the choices you have. We keep it short and we collect as little as we can."
         />
       </Enter>
-      <Enter as="p" order={1} className="text-sm text-muted">Last updated December 22, 2026.</Enter>
+      <Enter as="p" order={1} className="text-sm text-muted">Last updated December 24, 2026.</Enter>
 
       <Section id="summary" title="1. In short">
         <ul className="list-disc space-y-2 pl-5">
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <strong>Account details.</strong> The email address and password you sign up with. Your password is stored by our authentication provider in
-            hashed form; we cannot read it. We also keep technical account records such as when the account was created and when you last signed in.
+            hashed form; we cannot read it. You can also add your name, occupation and goal to your profile. They are optional, and only you see them on the site. We also keep technical account records such as when the account was created and when you last signed in.
           </li>
           <li>
             <strong>Learning progress.</strong> Which lessons you finished, when you started and last visited them, the project you were last working on,
@@ -68,7 +68,8 @@ export default function PrivacyPage() {
             reference. We do not receive or store your full card number.
           </li>
           <li>
-            <strong>Messages you send us.</strong> If you contact us, we keep your message and email address so we can reply.
+            <strong>Messages you send us.</strong> If you contact us, we keep your message and email address so we can reply. If you use
+            Report issue, we save what you wrote, the page you were on and the time with your account, so we can fix the problem.
           </li>
           <li>
             <strong>Technical data.</strong> Like any website, our hosting provider receives your IP address, browser type and the pages you request, and
@@ -132,8 +133,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Local storage and IndexedDB.</strong> Your browser stores your lesson progress, your last visited page, the simulator&apos;s saved
-            machine state for the projects you work on, and small preferences such as your Interview Academy role and whether you have dismissed a hint.
-            When you are signed in, copies of the simulator and project saves are also stored in your account (see section 2); otherwise this stays in your browser, and you can clear it in your browser&apos;s settings. Clearing it removes
+            machine state for the projects you work on, and small preferences such as your Interview Academy role, light or dark mode, your notification choices and whether you have dismissed a hint.
+            When you are signed in, copies of the simulator and project saves and your notification choices are also stored in your account (see section 2); otherwise this stays in your browser, and you can clear it in your browser&apos;s settings. Clearing it removes
             progress that is not saved to your account.
           </li>
         </ul>
@@ -148,7 +149,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>Account details and saved progress: for as long as your account exists, then deleted when the account is deleted, apart from the exceptions below.</li>
           <li>Payment records: Stripe and we keep them as long as tax, accounting and other laws require.</li>
-          <li>Messages to us: only as long as needed to deal with them.</li>
+          <li>Messages to us: only as long as needed to deal with them. Issue reports are deleted with your account at the latest.</li>
           <li>Server logs: kept by our hosting provider for a limited time under its own settings.</li>
           <li>Backups may keep deleted data for a short time before they are overwritten.</li>
         </ul>
@@ -162,19 +163,19 @@ export default function PrivacyPage() {
           request.
         </p>
         <ul className="list-disc space-y-2 pl-5">
-          <li>You can reset your password and manage your subscription yourself.</li>
+          <li>You can change your name, email, password and profile, and manage your subscription, yourself.</li>
           <li>
             You can delete your account yourself on the{" "}
             <Link href="/account" className={link}>
-              Account page
+              Settings page
             </Link>{" "}
-            after signing in. This permanently deletes your sign-in, the progress saved to your account and your subscription record, and cannot be undone. If you
+            after signing in. This permanently deletes your sign-in, your profile, the progress saved to your account, your issue reports and your subscription record, and cannot be undone. If you
             have a renewing Pro subscription, cancel it first from Manage billing on your dashboard. Deleting your account does not delete Stripe&rsquo;s own
             payment records, which Stripe and we keep as described in section 6, and progress saved only in your browser stays on your device until you clear
             your browser data.
           </li>
           <li>
-            To use any other right, or if you cannot use the Account page, email{" "}
+            To use any other right, or if you cannot use the Settings page, email{" "}
             <a href={supportMailto("Privacy request")} className={link}>
               {SUPPORT_EMAIL}
             </a>{" "}

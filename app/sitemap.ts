@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/site";
 
 // Path, module, lesson and project pages need an account, so only public pages are listed.
-const pages = ["/", "/path", "/interview-academy", "/about", "/contact", "/privacy", "/terms"];
+const pages = ["/", "/path", "/interview-academy", "/about", "/support", "/contact", "/privacy", "/terms"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();

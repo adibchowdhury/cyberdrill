@@ -72,7 +72,7 @@ export function DashboardView({ name, paths }: { name: string | null; paths: Das
   return (
     <div className={styles.dashboard}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-        <h1 className="min-w-0 text-2xl font-bold tracking-tight break-words text-white sm:text-[1.75rem]">
+        <h1 className="min-w-0 text-2xl font-bold tracking-tight break-words text-foreground sm:text-[1.75rem]">
           {isNew ? "Welcome" : "Welcome back"}
           {name ? `, ${name}` : ""}!{" "}
           <span className={styles.hand} aria-hidden="true">
@@ -95,10 +95,10 @@ export function DashboardView({ name, paths }: { name: string | null; paths: Das
 
         <section className={`${styles.card} ${styles.paths}`} aria-labelledby="dash-paths">
           <div className="mb-2 flex items-center justify-between gap-4">
-            <h2 id="dash-paths" className="text-lg font-bold text-white">
+            <h2 id="dash-paths" className="text-lg font-bold text-foreground">
               Your learning paths
             </h2>
-            <Link href="/path" className={`inline-flex items-center gap-1 rounded-md text-sm font-semibold text-accent hover:text-white ${focusRing}`}>
+            <Link href="/path" className={`inline-flex items-center gap-1 rounded-md text-sm font-semibold text-accent hover:text-foreground ${focusRing}`}>
               View all <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -107,7 +107,7 @@ export function DashboardView({ name, paths }: { name: string | null; paths: Das
               <li key={path.slug}>
                 <Link href={pathHref(path.slug)} className={`${styles.pathRow} hover:bg-raised ${focusRing}`}>
                   <PathArt name={path.illustration} className={styles.pathIcon} />
-                  <span className="min-w-0 flex-1 text-[0.95rem] font-semibold text-white">{path.title}</span>
+                  <span className="min-w-0 flex-1 text-[0.95rem] font-semibold text-foreground">{path.title}</span>
                   {path.done === null ? (
                     <Skeleton className="h-4 w-24" />
                   ) : (
@@ -166,18 +166,18 @@ function Hero({ view, firstPath }: { view: View; firstPath: { slug: string; titl
   }
 
   return (
-    <section className={`${styles.card} ${styles.hero}`} aria-labelledby="dash-continue">
+    <section data-theme="dark" className={`${styles.card} ${styles.hero}`} aria-labelledby="dash-continue">
       <div className={styles.heroText}>
         {view ? (
           <>
             <p className="text-xs font-semibold tracking-[0.09em] text-accent uppercase">{label}</p>
-            <h2 id="dash-continue" className={`mt-1.5 text-white ${styles.heroTitle} ${title.length > 36 ? styles.heroTitleLong : ""}`} title={title}>
+            <h2 id="dash-continue" className={`mt-1.5 text-foreground ${styles.heroTitle} ${title.length > 36 ? styles.heroTitleLong : ""}`} title={title}>
               {title}
             </h2>
             <p className="mt-2 text-sm text-muted">{detail}</p>
             <Link
               href={action.href}
-              className="mt-4 inline-flex h-11 items-center gap-2.5 rounded-xl bg-white px-5 text-[0.95rem] font-bold text-[#080d18] outline-none hover:bg-[#dcebff] focus-visible:ring-4 focus-visible:ring-accent motion-safe:transition-colors"
+              className="btn btn-white mt-4 inline-flex h-11 items-center gap-2.5 rounded-xl px-5 text-[0.95rem] font-bold"
             >
               {action.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -202,13 +202,13 @@ function Hero({ view, firstPath }: { view: View; firstPath: { slug: string; titl
 function Project({ view }: { view: View }) {
   const project = view?.project;
   return (
-    <section className={`${styles.card} ${styles.project}`} aria-labelledby="dash-project">
+    <section data-theme="dark" className={`${styles.card} ${styles.project}`} aria-labelledby="dash-project">
       {view ? (
         <>
           <ProjectRoom pathSlug={project?.pathSlug ?? view.last?.pathSlug ?? "windows-administration"} />
           <div className="relative flex h-full flex-col">
             <p className={eyebrow}>{project ? "Active project" : "Projects"}</p>
-            <h2 id="dash-project" className="mt-1 line-clamp-2 text-lg leading-snug font-bold text-white" title={project?.title}>
+            <h2 id="dash-project" className="mt-1 line-clamp-2 text-lg leading-snug font-bold text-foreground" title={project?.title}>
               {project ? project.title : view.startedAny ? "Pick your next project" : "No project started yet"}
             </h2>
             <p className="mt-0.5 truncate text-sm text-muted">
@@ -216,7 +216,7 @@ function Project({ view }: { view: View }) {
             </p>
             <Link
               href={project?.href ?? "/projects"}
-              className={`static mt-auto inline-flex items-center gap-1.5 self-start text-sm font-semibold text-accent [text-shadow:0_1px_6px_#111827] hover:text-white ${styles.cover}`}
+              className={`static mt-auto inline-flex items-center gap-1.5 self-start text-sm font-semibold text-accent [text-shadow:0_1px_6px_#111827] hover:text-foreground ${styles.cover}`}
             >
               {project ? "Continue project" : "Browse projects"} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -240,21 +240,21 @@ function Week({ view }: { view: View }) {
   return (
     <section className={styles.card} aria-labelledby="dash-week">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="dash-week" className="text-lg font-bold text-white">
+        <h2 id="dash-week" className="text-lg font-bold text-foreground">
           This week
         </h2>
         {week ? (
           <p className="flex items-center gap-2 text-sm text-muted">
             <FlameArt className={`h-5 w-4 ${week.count ? "" : "opacity-40 grayscale"}`} />
             <span>
-              <strong className="text-white">{week.count}</strong> {week.count === 1 ? "day" : "days"} active
+              <strong className="text-foreground">{week.count}</strong> {week.count === 1 ? "day" : "days"} active
             </span>
           </p>
         ) : (
           <Skeleton className="h-5 w-24" />
         )}
       </div>
-      <ol className="mt-3 grid grid-cols-7 justify-items-center gap-1.5 text-white">
+      <ol className="mt-3 grid grid-cols-7 justify-items-center gap-1.5 text-foreground">
         {DAYS.map((day, index) => {
           const active = week?.active[index] ?? false;
           return (
@@ -278,7 +278,7 @@ function Week({ view }: { view: View }) {
 function Recent({ view }: { view: View }) {
   return (
     <section className={`${styles.card} ${styles.recent}`} aria-labelledby="dash-recent">
-      <h2 id="dash-recent" className="text-lg font-bold text-white">
+      <h2 id="dash-recent" className="text-lg font-bold text-foreground">
         Recent activity
       </h2>
       {!view ? (
@@ -292,7 +292,7 @@ function Recent({ view }: { view: View }) {
               <Link href={event.href} className={`flex items-center gap-3 rounded-lg px-1 py-1.5 hover:bg-raised ${focusRing}`}>
                 {event.kind === "project-started" ? <CubeArt className="h-8 w-8 shrink-0" /> : <DoneArt className="h-8 w-8 shrink-0" />}
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-white">{event.title}</span>
+                  <span className="block truncate text-sm font-semibold text-foreground">{event.title}</span>
                   <span className="block text-xs text-muted">
                     {ACTIVITY_LABEL[event.kind]} · {relativeTime(event.at, view.now.getTime())}
                   </span>

@@ -3,9 +3,6 @@ import { ManageBillingButton } from "@/components/billing/manage-billing-button"
 import { planDetail } from "@/lib/billing/plan";
 import type { AccountSubscription } from "@/lib/billing/subscription";
 
-const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
 /** The learner's plan on the dashboard, with the way to manage or start a subscription. */
 export function PlanCard({ pro, subscription }: { pro: boolean; subscription: AccountSubscription | null }) {
   const detail = planDetail(pro, subscription);
@@ -21,7 +18,7 @@ export function PlanCard({ pro, subscription }: { pro: boolean; subscription: Ac
       ) : pro ? null : (
         <Link
           href="/pricing"
-          className={`inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent hover:bg-primary-hover ${focusRing}`}
+          className="btn btn-primary inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold"
         >
           See Pro
         </Link>

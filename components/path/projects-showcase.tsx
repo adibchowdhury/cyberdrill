@@ -13,7 +13,7 @@ import { Enter } from "@/components/layout/enter";
  */
 export function ProjectsShowcase({ paths }: { paths: RoomPath[] }) {
   return (
-    <div id="projects" role="region" aria-labelledby="pshow-title" className="pshow -mx-5 -mb-8 min-[760px]:-mx-8">
+    <div id="projects" data-theme="dark" role="region" aria-labelledby="pshow-title" className="pshow -mx-5 -mb-8 min-[760px]:-mx-8">
       <h2 id="pshow-title" className="sr-only">
         Projects
       </h2>
@@ -72,12 +72,12 @@ export function ProjectsShowcase({ paths }: { paths: RoomPath[] }) {
             : "Create a free account to start phase 1 of any path, with its lessons and hands-on projects."}
         </p>
         <div className="pshow-actions">
-          <Link href="/signup" className="pshow-primary">
+          <Link href="/signup" className="pshow-primary btn btn-tint">
             Start free
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
           {EVERYTHING_FREE ? null : (
-            <Link href="/pricing" className="pshow-secondary">
+            <Link href="/pricing" className="pshow-secondary btn btn-secondary">
               See pricing
             </Link>
           )}

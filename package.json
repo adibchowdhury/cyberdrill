@@ -11,7 +11,7 @@
     "test:sims": "jiti lib/sims/run-sims-tests.ts",
     "test:diagrams": "jiti lib/visuals/run-diagram-checks.ts",
     "test:lessons": "jiti lib/path/run-lesson-checks.ts",
-    "test:auth": "jiti lib/auth/run-next-tests.ts && jiti lib/auth/run-access-tests.ts && jiti lib/auth/run-billing-tests.ts && jiti lib/progress/run-merge-tests.ts && jiti lib/progress/run-sync-tests.ts && jiti lib/progress/run-dashboard-tests.ts && jiti lib/projects/run-tests.ts",
+    "test:auth": "jiti lib/auth/run-next-tests.ts && jiti lib/auth/run-access-tests.ts && jiti lib/auth/run-billing-tests.ts && jiti lib/progress/run-merge-tests.ts && jiti lib/progress/run-sync-tests.ts && jiti lib/progress/run-dashboard-tests.ts && jiti lib/projects/run-tests.ts && jiti lib/notices/run-tests.ts",
     "e2e": "playwright test"
   },
   "dependencies": {
