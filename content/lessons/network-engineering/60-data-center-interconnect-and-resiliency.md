@@ -147,7 +147,7 @@ An EVPN fabric avoids it with a **distributed anycast gateway**: every leaf swit
 
 ### Reducing the risk when you must stretch
 
-EVPN also contains some of the damage. With ARP suppression, a leaf answers ARP requests from entries it has already learned, so ARP broadcasts are not flooded across the DCI. Border gateways can filter or limit BUM traffic crossing between sites, and storm control caps the rate of broadcast or unknown-unicast frames on a port, so a runaway host cannot flood without limit. These measures help, but none removes the basic fact that the stretched VLAN is one shared failure domain.
+EVPN also contains some of the damage. With ARP suppression, a leaf answers ARP requests from entries it has already learned, so ARP broadcasts are not flooded across the DCI. Storm control, which Cisco applies on fabric and DCI interfaces, rate-limits BUM traffic so a runaway host cannot flood without limit, and multi-site designs replicate BUM traffic across the DCI by ingress replication rather than extending the multicast of one site into the other. These measures help, but none removes the basic fact that the stretched VLAN is one shared failure domain.
 
 ### Why people still do it, and what to do instead
 
@@ -165,7 +165,7 @@ show bgp l2vpn evpn summary
 show l2route evpn mac all
 ```
 
-`show nve vni` lists the VXLAN network identifiers, each of which corresponds to a VLAN extended by the fabric. `show bgp l2vpn evpn summary` shows the EVPN BGP sessions to the other site and whether they are established. `show l2route evpn mac all` lists the MAC addresses the fabric has learned, and where they live. The output of the first command showed 40 extended VLANs, where only two were needed. The team removed the other 38 from the multi-site configuration, and turned on ARP suppression and storm control for the remaining two. Command names and output differ on other platforms, so check your vendor's documentation.
+`show nve vni` lists the VXLAN network identifiers and their state: layer 2 VNIs correspond to VLANs extended by the fabric, and layer 3 VNIs to routing instances (VRFs). `show bgp l2vpn evpn summary` shows the EVPN BGP sessions to the other site and whether they are established. `show l2route evpn mac all` lists the MAC addresses the fabric has learned, and where they live. The output of the first command showed 40 extended VLANs, where only two were needed. The team removed the other 38 from the multi-site configuration, and turned on ARP suppression and storm control for the remaining two. Command names and output differ on other platforms, so check your vendor's documentation.
 
 ### Common mistakes
 
@@ -179,7 +179,7 @@ show l2route evpn mac all
 - A stretched VLAN carries BUM traffic across the DCI link, so one site's loop or storm can reach the other.
 - Spanning tree across two sites ties their stability together. Keep it local to each site.
 - Tromboning happens when a moved server's gateway stays far away. A distributed anycast gateway removes it.
-- ARP suppression, BUM filtering and storm control reduce the risk but do not remove the shared failure domain.
+- ARP suppression, BUM replication control and storm control reduce the risk but do not remove the shared failure domain.
 - Prefer routed layer 3 between sites and name-based failover. If you must stretch, stretch only the VLANs that need it.
 
 ### Key terms
@@ -202,7 +202,7 @@ When the primary site fails, its advertisement disappears, and routers across th
 
 ### Noticing the failure quickly
 
-The speed of failover is set by how soon the failure is detected. BGP's own timers are slow: a neighbor is declared dead only after the hold time expires, which is often 90 or 180 seconds by default, depending on the platform, unless you shorten it. **BFD (Bidirectional Forwarding Detection)** is a lightweight protocol that two routers use to send frequent small hello messages, so a failed link or path is detected in well under a second. When BFD declares the path dead, it tells BGP immediately, and BGP withdraws the routes at once.
+The speed of failover is set by how soon the failure is detected. BGP's own timers are slow: a neighbor is declared dead only after the hold time expires, which is 180 seconds by default in Cisco software (other platforms use other defaults) unless you shorten it. **BFD (Bidirectional Forwarding Detection, RFC 5880)** is a lightweight protocol that two systems use to send frequent small control packets, so a failed link or path can be detected much faster than with routing-protocol hellos. The detection time depends on the interval and multiplier you configure; Cisco's example of 50 ms with a multiplier of 5 gives a quarter of a second. When BFD declares the path down, it signals BGP, and BGP removes the routes learned through that neighbor.
 
 ### DNS failover and the cache
 
@@ -212,7 +212,7 @@ Some services fail over by changing a DNS answer rather than a route, as the glo
 
 A DR site can have exact copies of the servers and still be useless. Applications depend on supporting services: DNS to resolve names, directory services to authenticate users, NTP for accurate time, a certificate authority and valid certificates, logging and monitoring, and often a license server. If the DR site cannot resolve names or sign anyone in, the application starts and nobody can use it. Make a list of every dependency for each application, and confirm that each one has a working instance at the surviving site, with its own data and its own address.
 
-Firewalls need the same attention. Firewall connection tables are normally not shared between sites, so existing sessions break at failover, and users reconnect. Rules and NAT entries must exist at both sites, and be kept in sync, or the DR firewall will drop traffic that the primary allowed.
+Firewalls need the same attention. Firewall connection tables are often not shared between sites, so existing sessions may break at failover and users have to reconnect; check what your firewall supports. Rules and NAT entries must exist at both sites, and be kept in sync, or the DR firewall will drop traffic that the primary allowed.
 
 ### Addressing and failback
 
@@ -246,7 +246,7 @@ The first line enters BGP configuration for AS 64500, the second defines the nei
 ### Key ideas
 
 - BGP moves a prefix between sites. Preference comes from AS-path prepending, a more specific prefix or provider communities. Local preference only steers your own outbound traffic.
-- BFD detects failures in under a second and tells BGP at once. BGP timers alone are slow.
+- BFD can detect failures in well under a second, depending on its timers, and signals BGP. BGP timers alone are slow.
 - DNS failover is limited by TTL and client caches.
 - The surviving site needs DNS, directory, time, certificates, firewalls and logging, not only application servers.
 - Failback is a separate, planned change, and a runbook says who decides and what to do.
