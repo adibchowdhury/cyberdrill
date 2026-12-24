@@ -52,3 +52,10 @@ health: green. main CI passed; /, /path, /sitemap.xml and /robots.txt answered 2
 - N-T31 to N-T61 already had open facts pull requests, including N-T31 (#2128), so I started at N-T64.
 - N-T64: PR #2320 (one correction: sysUpTime). N-T67: PR #2321 (no corrections). N-T69: PR #2322 (one correction: show logging filter).
 - In all three the "official documentation" box is open; the notes list what could not be confirmed (mainly Cisco show and SNMP command pages that did not load).
+
+# [site-health] 2026-12-24 did work
+started: 2026-12-24T11:57:30Z
+finished: 2026-12-24T12:05:53Z
+- health: green (homepage, /path and /pricing returned 200; CI on main passing; lesson rewrite complete on all five paths)
+- Fact checks opened: N-T70 (PR 2324), N-T72 (PR 2325), N-T73 (see status). Corrections: IPv6 /48 wording, unconfirmed type 8 password claim removed, missing SSH key note, duplicated Netmiko paragraph, Ansible check-mode caveat.
+- Documentation box left open on all three: some command pages (Cisco show commands, Genie, NX-OS json) did not load or were not opened; listed in each note.
