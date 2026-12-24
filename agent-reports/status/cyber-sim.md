@@ -1,6 +1,5 @@
-# [cyber-sim] finished
-started: 2026-12-24T05:42:35Z
-updated: 2026-12-24T05:51:01Z
-finished: 2026-12-24T05:51:01Z
+# [cyber-sim] working
+started: 2026-12-24T06:43:36Z
+updated: 2026-12-24T06:43:36Z
 
-- 2026-12-24T05:51:01Z Fact checks C-T31 (#2228), C-T66 (#2229), C-T67 (#2230) opened. Next free on my line: C-T69 and later.
+- Rewrite is done on all paths. Fact-checking C-T30, C-T37, C-T42.
