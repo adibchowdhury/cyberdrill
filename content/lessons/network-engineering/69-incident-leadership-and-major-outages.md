@@ -155,10 +155,10 @@ Headquarters is down. The technical lead checks the edge router:
 ```text
 show interfaces GigabitEthernet0/0/0
 show ip bgp summary
-show logging | include changed
+show logging | include CONFIG_I
 ```
 
-The first command shows the state of the WAN interface, the second shows whether the routing sessions with the provider are up, and the third searches the log for configuration changes. The WAN interface shows `line protocol is down`, which points at the carrier circuit and not at configuration. The commander decides to bring up the backup LTE link, which restores basic service within minutes, and asks the carrier contact to investigate the primary circuit. The timeline records each step with its time.
+The first command shows the state of the WAN interface, the second shows whether the routing sessions with the provider are up, and the third searches the log for `%SYS-5-CONFIG_I` messages, which IOS writes when someone has changed the configuration. The WAN interface shows `line protocol is down`, which points at the carrier circuit and not at configuration. The commander decides to bring up the backup LTE link, which restores basic service within minutes, and asks the carrier contact to investigate the primary circuit. The timeline records each step with its time.
 
 ### Common mistakes
 
