@@ -20,7 +20,7 @@ Hardening covers all three, but this module concentrates on the management plane
 
 ### The core settings of a hardened device
 
-Most of a baseline falls into a handful of groups. The first is credentials. Remove every default account and password. Store the privileged-mode password with a strong hash. On Cisco IOS, `enable secret` stores a one-way hash, while the older `enable password` stores the password in readable form in the configuration. The command `service password-encryption` does something different and weaker: it applies a reversible scrambling called a **type 7** password to passwords that would otherwise be shown in the clear. Free tools turn a type 7 string back into the original password in a fraction of a second, so type 7 only stops someone glancing at your screen. Real protection comes from a hash type such as type 9, which uses the scrypt algorithm and is chosen with `algorithm-type scrypt` where the software supports it. The same is true of local user accounts: use the `secret` keyword for them, never `password`.
+Most of a baseline falls into a handful of groups. The first is credentials. Remove every default account and password. Store the privileged-mode password with a strong hash. On Cisco IOS, `enable secret` stores a one-way hash, while the older `enable password` stores the password in readable form in the configuration. The command `service password-encryption` does something different and weaker: it applies a reversible scrambling called a **type 7** password to passwords that would otherwise be shown in the clear. Cisco describes type 7 passwords as obfuscated, not encrypted, and free tools turn a type 7 string back into the original password almost instantly, so type 7 only stops someone glancing at your screen. Real protection comes from a hash type such as type 9, which uses the scrypt algorithm and is chosen with `algorithm-type scrypt` where the software supports it. The same is true of local user accounts: use the `secret` keyword for them, never `password`.
 
 The second group is switching off what you do not use. Unused switch ports should be shut down and placed in an unused VLAN, so that someone who plugs a laptop into a wall socket gets nowhere. The web server built into the device, CDP and LLDP on ports that face outside, and IP source routing (a rarely used feature that lets a sender choose the path of a packet and can be abused) should be off unless something depends on them.
 
@@ -30,7 +30,7 @@ The last group is keeping the software current. A perfectly hardened configurati
 
 ### Reading a baseline configuration
 
-Follow the baseline in the next section as Northwind's new switch is built. The first lines add timestamps to log and debug messages, so that a log entry says when it happened to the millisecond. The `no` lines then turn off the web server, the secure web server, CDP and source routing. The `enable algorithm-type scrypt secret` line sets the privileged-mode password with a strong hash. The `banner login` block shows the legal notice, written between two copies of a delimiter character. The command `login block-for 120 attempts 5 within 60` is the lockout: if five failed logins happen within 60 seconds, the device refuses all further logins for 120 seconds, which makes guessing passwords far too slow to be useful. Finally, the interface block takes the last five ports, labels them, assigns them to unused VLAN 999 and shuts them down.
+Follow the baseline in the next section as Northwind's new switch is built. The first lines add timestamps to log and debug messages, so that a log entry says when it happened to the millisecond. The `no` lines then turn off the web server, the secure web server, CDP and source routing. The `enable algorithm-type scrypt secret` line sets the privileged-mode password with a strong hash. The `banner login` block shows the legal notice, written between two copies of a delimiter character. The command `login block-for 120 attempts 5 within 60` is the lockout: when the number of failed logins reaches the limit of 5 within 60 seconds, the device enters a quiet period and refuses Telnet and SSH logins for 120 seconds, which makes guessing passwords far too slow to be useful. The console stays available. Cisco's own examples are not consistent about whether the limit is hit at the fifth failure or the one after, so test the exact trigger on your release. Finally, the interface block takes the last five ports, labels them, assigns them to unused VLAN 999 and shuts them down.
 
 ### In practice
 A baseline configuration for a new switch might include:
@@ -59,7 +59,7 @@ interface range GigabitEthernet1/0/20 - 24
  shutdown
 ```
 
-Use `no service password-recovery` with care. It prevents the usual way to reset a lost password, so a forgotten password may require resetting the device to defaults, which erases the configuration. Know your device's behaviour before using it. The example password is a placeholder. Never copy it onto a real device.
+Use `no service password-recovery` with care. Cisco describes it as preventing the Break key sequence from reaching ROMMON during startup, which is the usual way to reset a lost password, so recovering a forgotten password becomes much harder. Read your platform's documentation to see exactly what recovery then involves before you use it. The example password is a placeholder. Never copy it onto a real device.
 
 To find old devices that still hold weak settings, search a saved configuration for the telltale lines. In the output of `show running-config`, a line such as `enable password cisco` means a readable default is in use, and `username admin password 7 0822455D0A16` means the account uses the reversible type 7 encoding. Both need replacing with `secret` versions.
 
@@ -175,17 +175,17 @@ An administrator at Northwind types a password into Telnet on a switch in the wa
 
 ### Why management traffic needs protecting
 
-Management protocols carry the most sensitive information on the network: passwords, full configurations and the commands that change them. The older protocols were designed when the network was a trusted place and send all of this unprotected. **Telnet** sends everything, passwords included, in plain text. **HTTP** web interfaces do the same. **FTP** and **TFTP**, which copy files, send configuration backups and software images unprotected, and TFTP has no sign-in at all. **SNMP** versions 1 and 2c send a **community string** with each request, which is just a password in clear text, and "public" and "private" are the well-known defaults. Each of these has a secure replacement, and the aim is to enable the replacement and turn the old one off, because a protocol that is merely unused but still listening is still a door.
+Management protocols carry the most sensitive information on the network: passwords, full configurations and the commands that change them. The older protocols were designed when the network was a trusted place and send all of this unprotected. **Telnet** sends everything, passwords included, in plain text. **HTTP** web interfaces do the same. **FTP** and **TFTP**, which copy files, send configuration backups and software images unprotected, and TFTP has no sign-in at all. **SNMP** versions 1 and 2c send a **community string** with each request, which is just a password in plain text (RFC 3410 calls this trivial authentication), and "public" and "private" are widely used values that attackers try first. Each of these has a secure replacement, and the aim is to enable the replacement and turn the old one off, because a protocol that is merely unused but still listening is still a door.
 
 ### SSH instead of Telnet
 
-**SSH** (Secure Shell) gives you the same command line as Telnet, but encrypts the session and lets the device prove who it is. When an SSH client connects for the first time, the device presents its **host key**, and the client shows its fingerprint and stores it. On later connections the client warns if the key has changed, which can mean someone is impersonating the device. To make the device create that key, you give it a hostname and a domain name, because the key is named after them, and then generate an RSA key of at least 2048 bits with `crypto key generate rsa modulus 2048`. Then `ip ssh version 2` limits it to version 2, the version that fixed weaknesses in version 1.
+**SSH** (Secure Shell) gives you the same command line as Telnet, but encrypts the session and lets the device prove who it is. When an SSH client connects for the first time, the device presents its **host key**, and the client shows its fingerprint and stores it. On later connections the client warns if the key has changed, which can mean someone is impersonating the device. To make the device create that key, you give it a hostname and a domain name, because the key is named after them, and then generate an RSA key of at least 2048 bits with `crypto key generate rsa modulus 2048`. Then `ip ssh version 2` limits it to version 2, the version that fixed weaknesses in version 1. Cisco notes that if you do not set it, IOS runs in a mixed "version 1.99" mode that still accepts version 1.
 
 Enabling SSH does not disable Telnet. The remote-login lines on a Cisco device are the **VTY lines** (virtual terminals), and they accept whatever the `transport input` setting allows. If it says `all`, Telnet still works next to SSH, and a scan will show port 23 open. Setting `transport input ssh` on the lines closes it. This is the most common gap found in audits: SSH was enabled, and nobody removed Telnet.
 
 ### Limiting who may connect
 
-Even SSH should not answer to the whole building. Create an access list that permits only the management network (here 10.0.99.0/24, where the jump host sits) and apply it to the VTY lines with `access-class MGMT-ONLY in`. Add `exec-timeout 10 0` to end idle sessions after ten minutes. A standard ACL is enough here, because you only need to match the source address. With `deny any log`, each refused attempt creates a log entry that someone can watch. Test the list from a second session before you close the first: if you apply it from a laptop that is outside 10.0.99.0/24, your own session is the one that gets refused at the next login, and the console cable is your only way back in.
+Even SSH should not answer to the whole building. Create an access list that permits only the management network (here 10.0.99.0/24, where the jump host sits) and apply it to the VTY lines with `access-class MGMT-ONLY in`. Add `exec-timeout 10 0` to end idle sessions after ten minutes (ten minutes is also the IOS default, so write it down explicitly and shorten it if your policy says so). A standard ACL is enough here, because you only need to match the source address. With `deny any log`, each refused attempt creates a log entry that someone can watch. Test the list from a second session before you close the first: if you apply it from a laptop that is outside 10.0.99.0/24, your own session is the one that gets refused at the next login, and the console cable is your only way back in.
 
 ### SNMPv3 instead of v1 and v2c
 
@@ -222,12 +222,12 @@ Check the result with `show ip ssh`, which should say that SSH version 2 is enab
 For SNMP, a v3 user with authentication and encryption looks like this:
 
 ```text
-snmp-server view NMS-VIEW iso included
+snmp-server view NMS-VIEW mib-2 included
 snmp-server group NMS-GROUP v3 priv read NMS-VIEW
 snmp-server user monitor NMS-GROUP v3 auth sha Example-Auth-Pass-1 priv aes 128 Example-Priv-Pass-1
 ```
 
-The view covers the whole `iso` tree, the group requires the `priv` level and can only read, and the user `monitor` belongs to it with an SHA authentication password and an AES-128 encryption password. The monitoring system must be set up with the same user and passwords. The exact options differ by version, and the SHA and AES options available depend on the platform. Check the documentation for your release.
+The view covers the `mib-2` subtree (the standard interface, IP and system counters, and the subtree used in Cisco's own example), the group requires the `priv` level and can only read, and the user `monitor` belongs to it with an SHA authentication password and an AES-128 encryption password. The monitoring system must be set up with the same user and passwords. The exact options differ by version, and the SHA and AES options available depend on the platform. Check the documentation for your release.
 
 ### Common mistakes
 - Allowing `transport input all`, which includes Telnet.
@@ -272,7 +272,7 @@ A CoPP policy that drops legitimate traffic breaks the network, and you often le
 
 ### Authenticating routing protocols
 
-Policing limits how much traffic reaches the CPU, but it cannot tell a real neighbour from an impostor. A rogue device plugged into a network, or a compromised one, could send false routing updates and pull traffic through itself. Routing protocols therefore support authentication: neighbours share a key and each message is signed with it, so an update without a valid signature is ignored. OSPF and EIGRP support this directly, and newer IOS versions support HMAC-SHA through a key chain, which is stronger than the older MD5 option. For BGP, which links a company to other networks, use TCP-AO or MD5 authentication on each session and a limit on the number of prefixes a neighbour may send, so a neighbour's mistake cannot flood your tables.
+Policing limits how much traffic reaches the CPU, but it cannot tell a real neighbour from an impostor. A rogue device plugged into a network, or a compromised one, could send false routing updates and pull traffic through itself. Routing protocols therefore support authentication: neighbours share a key and each message is signed with it, so an update without a valid signature is ignored. OSPF and EIGRP support MD5 authentication, and newer IOS versions add HMAC-SHA for OSPFv2 through a key chain, which is stronger than the older MD5 option. For BGP, which links a company to other networks, use TCP-AO or MD5 authentication on each session and a limit on the number of prefixes a neighbour may send, so a neighbour's mistake cannot flood your tables.
 
 ### Reducing what answers
 
@@ -385,13 +385,14 @@ logging source-interface Loopback0
 archive
  log config
   logging enable
+  hidekeys
   notify syslog contenttype plaintext
  path flash:archive-
  maximum 14
  write-memory
 ```
 
-The `logging host` line sends messages to the syslog server, `logging trap informational` sets how detailed they are, and the `archive` block records configuration commands and keeps 14 saved copies of the configuration. Compare the saved and the running configuration, or two archived copies, on the device:
+The `logging host` line sends messages to the syslog server, `logging trap informational` sets how detailed they are, and the `archive` block records configuration commands (`hidekeys` keeps passwords out of that log) and keeps up to 14 saved copies of the configuration, which is the largest value `maximum` accepts (the default is 10). Compare the saved and the running configuration, or two archived copies, on the device:
 
 ```text
 show archive config differences nvram:startup-config system:running-config
