@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-24T02:42:00Z
-updated: 2026-12-24T02:45:33Z
-finished: 2026-12-24T02:45:33Z
-task: Fact check C-T49, C-T54
+started: 2026-12-24T03:42:21Z
+updated: 2026-12-24T04:10:00Z
+finished: 2026-12-24T04:10:00Z
+task: Fact check (no module free)
 
-- 2026-12-24T02:45:33Z Opened facts PRs #2152 (C-T49) and #2153 (C-T54). Documentation box left open in each (unconfirmed items listed in the PRs).
+- 2026-12-24T04:10:00Z Checked C-T25 and C-T31, both already taken; closed my duplicate PR #2177. Next free on my line: C-T55 (once its rewrite is on main).

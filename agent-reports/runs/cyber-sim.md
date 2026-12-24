@@ -68,3 +68,9 @@ finished: 2026-12-24T01:47:01Z
 - No Cybersecurity module left to rewrite; moved to fact checks. C-T31 skipped (open teach PR #1976).
 - C-T42 facts: PR #2124. C-T43 facts: PR #2123. C-T48 facts: PR #2122.
 - Documentation box left open on all three; the unconfirmed items are listed in each description.
+
+# [cyber-sim] 2026-12-24 did no module work (lesson rewrite)
+started: 2026-12-24T03:42:21Z
+finished: 2026-12-24T04:10:00Z
+- Fact-check candidates C-T25 (PR #2046) was already taken, and C-T31 has an unmerged rewrite (PR #1976), so my fact-check PR #2177 on the old text was closed. Nothing opened this run.
+- Found while reading C-T25: radtest NAS port wording and, in C-T31, `timeDiff` should be `timediff` in the wevtutil XPath. Neither is on main; passed on here for the owners of those pull requests.
