@@ -100,7 +100,7 @@ Subnet blocks must start at the right place for their size. A /24 always begins 
 
 Use **private ranges**, which are blocks reserved for use inside organisations and never routed on the public internet. RFC 1918, the standard that defines them, reserves three: `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`. Azure also allows `100.64.0.0/10`, the shared address space of RFC 6598, which it treats as private.
 
-Do not invent a range because it is easy to remember. If someone builds a network on `8.8.0.0/16`, those addresses belong to real hosts on the internet, and your servers could never reach them, because traffic for that range would stay inside your network. Azure also refuses some ranges outright inside a virtual network, including `224.0.0.0/4` (multicast), `255.255.255.255/32`, `127.0.0.0/8` (loopback) and `169.254.0.0/16` (link-local). Check the current Azure and AWS documentation for the full rules before you choose.
+Do not invent a range because it is easy to remember. If someone builds a network on `8.8.0.0/16`, those addresses belong to real hosts on the internet, and your servers could never reach them, because traffic for that range would stay inside your network. Azure also refuses some ranges outright inside a virtual network, including `224.0.0.0/4` (multicast), `255.255.255.255/32`, `127.0.0.0/8` (loopback) and `169.254.0.0/16` (link-local), as well as `168.63.129.16/32`, which Azure uses internally. Check the current Azure and AWS documentation for the full rules before you choose.
 
 ### Sizing a network
 
@@ -165,13 +165,13 @@ A common design is one subnet per tier: web, application and database. The reaso
 
 ### The five addresses you do not get
 
-A /24 holds 256 addresses, but you cannot use all of them. Both Azure and AWS reserve **five addresses in every subnet**: the first four and the last one. In a `10.30.1.0/24` subnet, `10.30.1.0` is the network address, `.1` is the default gateway or router, `.2` and `.3` are used for the platform's DNS and for future use, and `10.30.1.255` is the broadcast address. That leaves 251 usable addresses.
+A /24 holds 256 addresses, but you cannot use all of them. Both Azure and AWS reserve **five addresses in every subnet**: the first four and the last one. In a `10.30.1.0/24` subnet, `10.30.1.0` is the network address, `.1` is the default gateway or router, and `10.30.1.255` is the broadcast address. The two in between differ a little: Azure uses both `.2` and `.3` to map its DNS service into the network, while AWS uses `.2` for its DNS server and keeps `.3` for future use. That leaves 251 usable addresses.
 
 This matters most for small subnets. Azure's smallest IPv4 subnet is a /29, which has 8 addresses and therefore only 3 usable. The smallest AWS subnet is a /28, which has 16 addresses and 11 usable. A subnet sized to exactly the number of servers you have today has no room to grow, so for real workloads use a /24 or larger.
 
 ### A worked example of the arithmetic
 
-Take the web subnet `10.30.1.0/24` again. Its 256 addresses run from `10.30.1.0` to `10.30.1.255`. Remove the five reserved ones, and the first address a server can receive is `10.30.1.4`, and the last is `10.30.1.254`. That is 251 addresses. Now take a small subnet for a gateway, a /27, which has 32 addresses and therefore 27 usable. A /28 in Azure would have only 11 usable, and a /29 only 3. The numbers show why teams that size a subnet "to fit exactly" get caught out: adding a fourth server to a /29 simply fails because the subnet is full, and the only fix is to create a bigger subnet and move the servers, since a subnet that already contains servers generally cannot be resized while they are in it. Allow generously the first time, and check the platform's current rules on changing a subnet before you promise anyone a quick fix.
+Take the web subnet `10.30.1.0/24` again. Its 256 addresses run from `10.30.1.0` to `10.30.1.255`. Remove the five reserved ones, and the first address a server can receive is `10.30.1.4`, and the last is `10.30.1.254`. That is 251 addresses. Now take a small subnet for a gateway, a /27, which has 32 addresses and therefore 27 usable. A /28 in Azure would have only 11 usable, and a /29 only 3. The numbers show why teams that size a subnet "to fit exactly" get caught out: adding a fourth server to a /29 simply fails because the subnet is full, and the only fix is to create a bigger subnet and move the servers, since Azure lets you expand or shrink a subnet only while no VMs or services are deployed in it. Allow generously the first time, and check the platform's current rules on changing a subnet before you promise anyone a quick fix.
 
 ### Zones and where the subnet lives
 
@@ -181,7 +181,7 @@ A second difference is the idea of a public subnet. In AWS, a **public subnet** 
 
 ### Dedicated subnets for platform services
 
-Some Azure services must be deployed into a subnet of their own with a fixed name. A VPN gateway needs a subnet called `GatewaySubnet`. Azure Firewall needs `AzureFirewallSubnet`, and Azure Bastion, a service for connecting to VMs without public addresses, needs `AzureBastionSubnet`. If the name is wrong, the service refuses to deploy. Check the documentation for each service's minimum size too. Planning room for these in the address plan early is why you leave gaps. In Contoso's plan, `10.30.4.0/24` is held back for this reason, so when the office VPN is added there is a block ready and nothing needs renumbering.
+Some Azure services must be deployed into a subnet of their own with a fixed name. A VPN gateway needs a subnet called `GatewaySubnet`. Azure Firewall needs `AzureFirewallSubnet`, and Azure Bastion, a service for connecting to VMs without public addresses, needs `AzureBastionSubnet`. If the name is wrong, the service refuses to deploy. Check the documentation for each service's minimum size too: Azure Firewall asks for a `/26`, and a VPN gateway asks for a `/27` or larger (only the Basic gateway SKU can use a `/29`). Planning room for these in the address plan early is why you leave gaps. In Contoso's plan, `10.30.4.0/24` is held back for this reason, so when the office VPN is added there is a block ready and nothing needs renumbering.
 
 ### In practice
 
@@ -313,7 +313,7 @@ Two ranges **overlap** if any address is in both. This is easy to miss with CIDR
 
 ### Why overlap breaks things
 
-A router decides where to send a packet by looking up the destination address in its table. If two connected networks both claim `10.20.5.9`, the router has no way to know which one is meant. Traffic goes to the wrong place or nowhere. This is why the connection features refuse to work. Azure does not allow virtual network peering when address spaces overlap, and AWS does not allow VPC peering with overlapping ranges either. Overlap also blocks the other ways of joining networks: VPN gateways, and the private lines from the office to the cloud, ExpressRoute in Azure and Direct Connect in AWS.
+A router decides where to send a packet by looking up the destination address in its table. If two connected networks both claim `10.20.5.9`, the router has no way to know which one is meant. Traffic goes to the wrong place or nowhere. This is why the connection features refuse to work. Azure does not allow virtual network peering when address spaces overlap, and AWS does not allow VPC peering with overlapping ranges either. Overlap also causes trouble for the other ways of joining networks: VPN gateways, and the private lines from the office to the cloud, ExpressRoute in Azure and Direct Connect in AWS. Azure's documentation says networks you link to each other or to an on-premises network must not overlap.
 
 ### A failed connection, step by step
 
