@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TerminalWindow } from "@/components/account/terminal-window";
 import { SignupForm } from "@/components/signup-form";
-import { PageHeader } from "@/components/journey/page-header";
-import { Mascot } from "@/components/brand/mascot";
 
 export const metadata: Metadata = {
   title: "Sign up",
@@ -11,18 +10,11 @@ export const metadata: Metadata = {
 
 export default function SignupPage() {
   return (
-    <div className="mx-auto max-w-md">
-      <section className="rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
-        <Mascot mood="wave" size={56} className="mb-4" />
-        <PageHeader
-          eyebrow="Account"
-          title="Sign up"
-          description="Create an account with your email and a password."
-        />
-        <Suspense fallback={<p className="mt-6 text-sm text-muted">Loading sign-up…</p>}>
-          <SignupForm />
-        </Suspense>
-      </section>
-    </div>
+    <TerminalWindow command="signup" title="Create your account." description="Use your email and a password.">
+      {/* As tall as the form, so the window does not jump when it loads. */}
+      <Suspense fallback={<p className="mt-5 min-h-80 text-sm text-muted">Loading sign-up…</p>}>
+        <SignupForm />
+      </Suspense>
+    </TerminalWindow>
   );
 }
