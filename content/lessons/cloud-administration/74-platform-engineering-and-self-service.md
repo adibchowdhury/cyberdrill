@@ -167,7 +167,7 @@ Whatever tool you use, the steps are the same. The developer **asks**, through a
 
 ### Three ways to offer it
 
-The first is a **pull-request workflow**. The developer adds a small file describing the environment to a Git repository, reviewers or automated checks approve it, and a pipeline provisions it (module 55). Everything is recorded in Git, which gives you history and review for free. The second is a **pipeline with inputs**, such as a GitHub Actions workflow that a developer starts from a form using `workflow_dispatch` inputs. The third is a **portal or service**: a catalogue in a developer portal (lesson 4), or a cloud product such as **Azure Deployment Environments** or **AWS Service Catalog**. In Azure Deployment Environments the platform team defines **environment definitions**, templates held in a Git catalogue, and developers in a **project** create environments from them within limits the team sets. Check the current documentation for the template formats and regions it supports, because these services change.
+The first is a **pull-request workflow**. The developer adds a small file describing the environment to a Git repository, reviewers or automated checks approve it, and a pipeline provisions it (module 55). Everything is recorded in Git, which gives you history and review for free. The second is a **pipeline with inputs**, such as a GitHub Actions workflow that a developer starts from a form using `workflow_dispatch` inputs. The third is a **portal or service**: a catalogue in a developer portal (lesson 4), or a cloud product such as **AWS Service Catalog**, where administrators publish approved products that users launch on their own within the constraints the administrators set. Azure had a similar product, **Azure Deployment Environments**, in which the platform team defines **environment definitions** (templates held in a Git catalogue) and developers in a **project** create environments from them. Microsoft has announced that Azure Deployment Environments retires on 22 February 2027 and recommends moving to Bicep or ARM templates, Azure Verified Modules, or CI/CD workflows. So on Azure, build self-service from the first two options, a pull-request workflow or a pipeline with inputs, and check the current documentation before relying on any managed service, because services change and retire.
 
 ### Provision with a safe identity
 
@@ -209,7 +209,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -241,7 +241,7 @@ jobs:
 
 - Self-service lets a developer get a compliant environment without waiting for a person, through an approved route.
 - Every request follows the same four steps: ask, check, provision, report back.
-- Offer it through a pull-request workflow, a pipeline with inputs, or a portal or service such as Azure Deployment Environments or AWS Service Catalog.
+- Offer it through a pull-request workflow, a pipeline with inputs, or a portal or service such as AWS Service Catalog (Azure Deployment Environments retires on 22 February 2027).
 - Provision with workload identity federation and narrow permissions, and treat form input as untrusted.
 - Add a time to live, owner tags, budgets and policy guardrails, and approve only risky requests by hand.
 
@@ -253,7 +253,7 @@ jobs:
 
 ## Lesson 4: Internal developer portals with Backstage
 
-Once a platform has templates and self-service flows, a new problem appears: people cannot find things. A developer joining a team does not know which services exist, who owns them, where the runbook is or which template to use. An **internal developer portal** is a single website where developers find services, documentation, owners and templates. **Backstage** is a widely used open-source framework for building one. It was created at Spotify and is a project of the Cloud Native Computing Foundation. By the end of this lesson you should be able to explain what Backstage's main parts do, how a service gets into it, and why a portal is only as good as its data.
+Once a platform has templates and self-service flows, a new problem appears: people cannot find things. A developer joining a team does not know which services exist, who owns them, where the runbook is or which template to use. An **internal developer portal** is a single website where developers find services, documentation, owners and templates. **Backstage** is a widely used open-source framework for building one. It was created at Spotify and is hosted by the Cloud Native Computing Foundation as an incubation-level project. By the end of this lesson you should be able to explain what Backstage's main parts do, how a service gets into it, and why a portal is only as good as its data.
 
 ### The problem a portal solves
 
@@ -261,7 +261,7 @@ Think about an incident at two in the morning. A service called `orders-api` is 
 
 ### Backstage is a framework, not a product
 
-Backstage is not something you install and finish. It is a framework: your platform team installs it, configures it, adds plugins and runs it like any application, with upgrades and an owner. Some organisations use a hosted distribution to reduce that work. Plan for its upkeep before you choose it, because an unmaintained portal drifts out of date quickly. That means someone owns the upgrades, the plugins and the hosting, and someone can answer a developer who reports that the portal is down. Backstage is written in TypeScript and developed in the open, so teams usually need at least some web development skills to customise it. If your platform team has none, a hosted distribution or a simpler solution may fit better.
+Backstage is not something you install and finish. It is a framework: your platform team installs it, configures it, adds plugins and runs it like any application, with upgrades and an owner. Some organisations use a hosted distribution to reduce that work. Plan for its upkeep before you choose it, because an unmaintained portal drifts out of date quickly. That means someone owns the upgrades, the plugins and the hosting, and someone can answer a developer who reports that the portal is down. Backstage runs on Node.js and is developed in the open, so teams usually need at least some web development skills to customise it. If your platform team has none, a hosted distribution or a simpler solution may fit better.
 
 ### The software catalog
 
