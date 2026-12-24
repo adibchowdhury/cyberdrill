@@ -246,7 +246,7 @@ Collect in **order of volatility**, a principle covered in module 69: things tha
 
 If the attacker controls the account, or can, then evidence left inside it can be deleted or changed. The standard answer is a separate, tightly restricted **forensics account**, used only to hold and examine evidence. You share the snapshot with it, and copy logs into storage there. For stored logs, use write-once protection: S3 Object Lock in compliance mode, or Azure immutable blob storage, the same technique module 65 used for backups.
 
-One detail catches people out. A snapshot encrypted with a customer-managed encryption key can only be used by an account that can also use that key, so share the key permission along with the snapshot. A snapshot you cannot decrypt is useless.
+One detail catches people out. A snapshot encrypted with a customer-managed encryption key can only be used by an account that can also use that key, so share the key permission along with the snapshot. AWS also states that a snapshot encrypted with your default KMS key cannot be shared with other accounts at all, so it has to be copied and re-encrypted with a customer-managed key first. A snapshot you cannot decrypt is useless.
 
 ### Prove nothing changed
 
