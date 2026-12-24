@@ -237,8 +237,8 @@ Updating is also a judgement. Updating each dependency the minute a new version 
 - Generate an SBOM for a project folder or container image and store it with the release. In these examples `syft` creates the SBOM in CycloneDX JSON format and `grype` reads it and lists the known vulnerabilities in the components:
 
 ```bash
-syft dir:. -o cyclonedx-json > sbom.cdx.json
-grype sbom:sbom.cdx.json
+syft . -o cyclonedx-json > sbom.cdx.json
+grype sbom:./sbom.cdx.json
 ```
 
 - Reserve internal package names on the public registry, or set the package manager to fetch internal names only from the internal source.
