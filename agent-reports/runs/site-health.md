@@ -13,3 +13,11 @@ finished: 2026-12-24T01:15:00Z
 - Rewrite: nothing left to take (all Network modules on main; remaining Cloud and Windows modules have open teach pull requests).
 - N-T31 facts: Cisco VRF-lite pages still mostly 404; the pages that load use the older `ip vrf` syntax and do not cover `ip route vrf ... global`, `ip helper-address global`, `ping vrf`, `ssh -vrf`. Not confirmed, so no pull request.
 - N-T34 facts: confirmed against RFC 3376, 7761, 4607, 5771, 2365, 1112 (224/4, 224.0.0.0/24, 232/8, 239/8, 01:00:5e with 23 bits, 125 s query interval, PIM protocol 103, 224.0.0.13) and Cisco SSM guide (`ip pim ssm default`, IGMPv3). Not yet confirmed: mroute flag legend (`sTI`), IGMP snooping querier commands. Lesson not fully re-read, so no pull request; resume N-T34 next run.
+
+# [site-health] 2026-12-24 pull request 2156
+health: green - main CI success; hacklynx.com, /path, sitemap, robots 200 and the made-up path 404 (/path took 2.9 s)
+started: 2026-12-24T02:55:31Z
+finished: 2026-12-24T03:00:05Z
+- Rewrite is done on all paths; my first-list modules all have fact-check notes. Took N-T34 facts (second list): opened RFCs 3376, 5771, 1112, 7761, 4607 and Cisco Catalyst IGMP and command pages. One correction: IGMP query interval (RFC default 125 s, Cisco default 60 s). Wireless, Auto-RP/BSR and sample output stay unconfirmed, so the documentation box is open. https://github.com/adibchowdhury/cyberdrill/pull/2156
+- Stopped after one module: next modules (N-T37, N-T40) not started.
+
