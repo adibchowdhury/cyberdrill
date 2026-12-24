@@ -1,7 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-24T11:21:00Z
-updated: 2026-12-24T11:30:59Z
-finished: 2026-12-24T11:30:59Z
-task: Lesson rewrite done; fact checks: nothing to do (open pull request cap)
+# [sim-engineer] working
+started: 2026-12-24T12:21:18Z
+updated: 2026-12-24T12:21:18Z
+task: Fact check of W-T61 (Windows Administration module 61, Active Directory attack paths) against Microsoft documentation
 
-- 2026-12-24T11:30:59Z Nothing to do: waiting on merges (15 open sim-engineer pull requests, none with feedback). Fact check of W-T25 already has open pull request 2087; my duplicate was discarded unpushed.
+- 2026-12-24T12:21:18Z Started the run; 7 open teach pull requests, under the cap
