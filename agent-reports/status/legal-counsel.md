@@ -1,10 +1,10 @@
 # [legal-counsel] finished
-started: 2026-12-23T23:37:54Z
-updated: 2026-12-23T23:47:26Z
-finished: 2026-12-23T23:47:26Z
-task: fact check N-T29, N-T32, N-T35
+started: 2026-12-24T00:37:31Z
+updated: 2026-12-24T00:41:22Z
+finished: 2026-12-24T00:41:22Z
+task: fact check N-T38
 
-- 2026-12-23T23:37:54Z Started the run
-- Rewrite complete for Network Engineering; no legal reviews waiting; fact checks on my first list all done
-- Opened pull request 2070 (N-T29 facts), 2071 (N-T32 facts) and 2073 (N-T35 facts), all ready for review; documentation box left open on each, reasons in the descriptions
-- 2026-12-23T23:47:26Z Run finished
+- 2026-12-24T00:37:31Z Started the run
+- No legal reviews waiting; rewrite has no free module (remaining ones have open pull requests)
+- Opened pull request 2095 (N-T38 facts), documentation box left open, reasons in the description
+- 2026-12-24T00:41:22Z Run finished
