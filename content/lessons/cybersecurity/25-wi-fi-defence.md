@@ -97,7 +97,7 @@ Northwind's technician opens the router settings for the first time in years and
 
 ### The broken modes: WEP and WPA with TKIP
 
-**WEP** (Wired Equivalent Privacy) was the original Wi-Fi protection. Its design flaws let an attacker recover the key from captured traffic in minutes, with free tools. No amount of key length fixes it. **WPA**, the next version, was a quick patch that kept the same old hardware working by using an encryption method called **TKIP**. TKIP is now deprecated too, because it has known weaknesses, and the Wi-Fi Alliance, the industry group that certifies Wi-Fi products, has retired it from its current security programmes. Neither mode belongs on a network you defend. If a device can only use them, the right answer is to replace the device, or to isolate it on a separate network with no route to anything important.
+**WEP** (Wired Equivalent Privacy) was the original Wi-Fi protection. Its design flaws let an attacker recover the key from captured traffic in minutes, with free tools. No amount of key length fixes it. **WPA**, the next version, was a quick patch that kept the same old hardware working by using an encryption method called **TKIP**. TKIP is now deprecated too, because it has known weaknesses, and WPA3, the current generation certified by the Wi-Fi Alliance (the industry group that certifies Wi-Fi products), disallows outdated legacy protocols like it. Neither mode belongs on a network you defend. If a device can only use them, the right answer is to replace the device, or to isolate it on a separate network with no route to anything important.
 
 ### WPA2: the long-standing standard
 
@@ -123,7 +123,7 @@ Personal modes share one secret among everyone. Staff leave, visitors are told t
 
 Moving a whole office to WPA3 takes time, because some older devices only speak WPA2. **WPA3 transition mode** lets one SSID accept both. It is a sensible migration step, but the network is only as strong as the weakest client allowed, and an attacker can try to steer a client toward the WPA2 path. Plan to switch the mode off when every device supports WPA3, and move devices that cannot to their own network.
 
-**WPS** (Wi-Fi Protected Setup) was designed so a user could join by pressing a button or entering an eight-digit PIN. The PIN check is flawed: it validates the PIN in two halves, so the number of guesses needed collapses from about a hundred million to about eleven thousand. Turn WPS off on every AP.
+**WPS** (Wi-Fi Protected Setup) was designed so a user could join by pressing a button or entering an eight-digit PIN. The PIN check is flawed: the AP's replies reveal whether the first half of the PIN is right, and the last digit is only a checksum, so the number of guesses needed collapses from about a hundred million to about eleven thousand. The US-CERT advisory on this flaw found no practical fix other than turning off the PIN feature, so turn WPS off on every AP.
 
 ### Choosing a mode
 
