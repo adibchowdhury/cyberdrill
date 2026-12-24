@@ -1,9 +1,8 @@
 # [secretary] finished
-started: 2026-12-24T03:03:30Z
-updated: 2026-12-24T03:07:23Z
-finished: 2026-12-24T03:07:23Z
-task: Fact check L-T43, L-T45
+started: 2026-12-24T04:03:30Z
+updated: 2026-12-24T04:08:34Z
+finished: 2026-12-24T04:08:34Z
+task: Fact check L-T47
 
 - No risky pull requests ready to merge.
-- Opened fact check PRs #2157 (L-T43), #2158 (L-T45). Both leave the documentation box open (some pages blocked or 404).
-- L-T47 not started this run.
+- Opened fact check PR #2185 (L-T47). Documentation box left open (lynis show details, Ubuntu Pro for USG, CIS and STIG wording not confirmed).
