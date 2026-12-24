@@ -38,3 +38,6 @@ finished: 2026-12-24T07:44:06Z
 - Fact check after the rewrite (every module is rewritten). Opened A-T54 (#2272), A-T56 (#2274) and A-T58 (#2275), each with a note in docs/agents/fact-checks/ and the documentation box left open with the unchecked items listed.
 - A-T54: corrected the time zone arithmetic and the `WEBSITE_TIME_ZONE` formats, added the five-field NCRONTAB form and Start/Stop VMs v2 status. A-T56: removed the unsupported "read-only token for forks" claim, noted secrets versus variables and the environment plan limit. A-T58: no lesson changes; lessons 3, 4 and part of 5 still need a second pass.
 - Started A-T26 first, then found #2065 already open for it (my open-pull-request list was cut at 100 results); discarded my local work and opened nothing for it.
+
+## Run 2026-12-24T08:28:45Z
+- Fact check A-T60 opened as #2287 (4 corrections; documentation box left open, lessons 3 and 4 fixes not fully checked). A-T62 and A-T64 still free on my line.
