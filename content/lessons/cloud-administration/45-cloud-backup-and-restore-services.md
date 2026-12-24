@@ -93,7 +93,7 @@ AWS Backup has the same ideas with different names. A **backup vault** is the co
 
 ### Keeping the vault itself safe
 
-Backups are only useful if an attacker or a mistake cannot remove them. Azure Backup includes **soft delete**: if backup data is deleted, it is kept for 14 days by default (configurable up to 180) at no extra cost and can be recovered. For stronger protection there are **immutable vaults** and **multi-user authorization** with a **Resource Guard**, and AWS has **Backup Vault Lock**; lesson 6 covers them in depth. Also use role-based access control (module 11) so that the people who run backups are not also the people who can delete them.
+Backups are only useful if an attacker or a mistake cannot remove them. Azure Backup includes **soft delete**: if backup data is deleted, it is kept for 14 days by default (configurable up to 180) and can be recovered. The first 14 days cost nothing extra, and a longer period is charged. For stronger protection there are **immutable vaults** and **multi-user authorization** with a **Resource Guard**, and AWS has **Backup Vault Lock**; lesson 6 covers them in depth. Also use role-based access control (module 11) so that the people who run backups are not also the people who can delete them.
 
 ### In practice
 
@@ -180,7 +180,7 @@ AWS Backup protects many services through one plan: Amazon EC2 instances, EBS vo
 
 ### Watching the results
 
-The most common backup failure is silence. A job fails because of a full disk, a stopped agent or a changed permission, nobody looks, and a month later there is nothing to restore. Check the job list regularly and set up alerts for failures. Azure has a central view in Backup center and vault alerts, and AWS Backup sends notifications for job events. Treat a failed backup as an incident to fix the same day. Encryption matters too: if a VM's disks are encrypted with keys you manage, make sure those keys are available at restore time. Azure Backup also backs up the keys and secrets of VMs encrypted with Azure Disk Encryption, so permitted users can restore them.
+The most common backup failure is silence. A job fails because of a full disk, a stopped agent or a changed permission, nobody looks, and a month later there is nothing to restore. Check the job list regularly and set up alerts for failures. Azure has a central view in Azure Business Continuity Center, which replaces the older Backup center, and vault alerts, and AWS Backup sends notifications for job events. Treat a failed backup as an incident to fix the same day. Encryption matters too: if a VM's disks are encrypted with keys you manage, make sure those keys are available at restore time. Azure Backup also backs up the keys and secrets of VMs encrypted with Azure Disk Encryption, so permitted users can restore them. Microsoft has announced that Azure Disk Encryption is scheduled for retirement in September 2028 and recommends encryption at host for new designs, so check the current guidance when you plan.
 
 ### In practice
 
@@ -252,7 +252,7 @@ A quick way to choose is to ask what is broken. If a few files or a folder are g
 
 When the VM itself is lost or corrupt, Azure offers three options. **Create a new VM** builds a fresh VM from a recovery point in the same region, with a name, resource group and network you choose, and is also the right way to run a restore drill. **Restore disks** recovers only the disks and creates a template, and you then attach the disks to an existing VM or deploy a new VM from them, which is useful when you need special settings such as an availability set. **Replace existing** swaps the disks of the current VM for the ones in the recovery point, but only if the VM still exists; Azure takes a snapshot of the current state first as a safety net.
 
-AWS Backup works differently: a restore always creates a **new** resource, such as a new EBS volume, EC2 instance or RDS database, and you then rename it or swap it in. It never overwrites the original.
+AWS Backup works differently: a restore normally creates a **new** resource, such as a new EBS volume, EC2 instance or RDS database, and you then rename it or swap it in. For nearly every resource type it never overwrites the original. Two exceptions are documented: Amazon Redshift Serverless and SAP HANA on Amazon EC2 restores overwrite existing data, so read the restore notes for those before you start.
 
 ### What to plan around a full restore
 
@@ -292,7 +292,7 @@ The first command shows the dates and names of recovery points. The second resto
 
 - Choose the smallest restore that fixes the problem: a file, then disks, then a whole VM.
 - Recent recovery points sit in the snapshot tier and restore fast (instant restore). Older ones restore from the vault.
-- Azure offers create new VM, restore disks, replace existing and file recovery. AWS restores always create a new resource.
+- Azure offers create new VM, restore disks, replace existing and file recovery. AWS restores create a new resource for almost every resource type.
 - A restored VM may have a new IP and identity, so plan DNS, load balancers and monitoring.
 - Cross-region restore (Azure) and cross-region copy (AWS) cover a regional outage.
 
@@ -330,7 +330,7 @@ The first test of a system almost always finds something, and that is its value.
 
 ### Monitoring between tests
 
-A quarterly test cannot catch a failure in week two. Monitoring fills the gap. In Azure, **Backup center** and vault alerts show failed and missed jobs across vaults, and AWS Backup sends notifications and can produce audit reports for compliance. Send failures to a person or a team that will act, and review the job list regularly even when no alert has fired. Look for patterns as well as single failures: a VM whose backups succeed but take longer every week may be heading for the 24-hour limit, and a protected item that disappears from the list has had its protection stopped by someone.
+A quarterly test cannot catch a failure in week two. Monitoring fills the gap. In Azure, **Azure Business Continuity Center** (the successor to Backup center) and vault alerts show failed and missed jobs across vaults, and AWS Backup sends notifications and can produce audit reports for compliance. Send failures to a person or a team that will act, and review the job list regularly even when no alert has fired. Look for patterns as well as single failures: a VM whose backups succeed but take longer every week may be heading for the 24-hour limit, and a protected item that disappears from the list has had its protection stopped by someone.
 
 ### Writing the result down
 
@@ -370,7 +370,7 @@ Here the recovery point is from 02:00 and the pretend failure at 09:00, which gi
 - **Restore test**: a planned restore used to prove backups work.
 - **Actual RTO / RPO**: the times measured in a test, as opposed to the targets.
 - **Runbook**: written step-by-step instructions for an operational task.
-- **Backup center**: the Azure view for monitoring backups across vaults.
+- **Azure Business Continuity Center**: the Azure view for monitoring backups across vaults.
 
 ## Lesson 6: Immutable vaults and protecting backups from ransomware
 
