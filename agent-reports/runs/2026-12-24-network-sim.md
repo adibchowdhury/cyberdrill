@@ -18,3 +18,10 @@ finished: 2026-12-24T07:14:47Z
 - A-T71: https://github.com/adibchowdhury/cyberdrill/pull/2266 (corrected retired Microsoft DB tools and AWS Snow Family availability)
 - N-T71: https://github.com/adibchowdhury/cyberdrill/pull/2268 (no corrections)
 - N-T33 skipped: PR 2078 already open. Cisco pages often returned 403 to curl, so some commands are listed as unconfirmed.
+
+# [network-sim] 2026-12-24 did work
+started: 2026-12-24T14:07:40Z
+finished: 2026-12-24T14:15:27Z
+- Opened https://github.com/adibchowdhury/cyberdrill/pull/2348 (W-T93 facts)
+- Started N-T39 but found #2132 already open, so I did not open a second pull request
+- Both of my fact-check lists are now covered
