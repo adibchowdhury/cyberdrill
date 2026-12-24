@@ -30,7 +30,7 @@ Each mailbox has one **primary SMTP address**, the address that appears in the F
 
 ### How much it can hold, and the archive
 
-Storage depends on the licence. User mailboxes get 50 GB or 100 GB, depending on the plan (Exchange Online Plan 2 and the Microsoft 365 E3 and E5 plans give 100 GB; the smaller plans give 50 GB, so check the licence in the Microsoft documentation of limits). A mailbox that runs out of room first warns the user and later stops receiving mail, so a full mailbox is a common cause of "my email stopped working". Two things help: the user clears out old items, or you turn on the **archive mailbox**, a second mailbox attached to the first that holds older mail. Users see it in Outlook as an extra folder tree, and a retention policy can move old messages into it automatically. With the right licence the archive can grow well beyond the main mailbox through a feature called auto-expanding archiving.
+Storage depends on the licence. User mailboxes get 50 GB or 100 GB, depending on the plan. In Microsoft's table of limits, Microsoft 365 Business Basic, Standard and Premium, Microsoft 365 E3 and E5 and Office 365 E3 and E5 give 100 GB, Office 365 E1 gives 50 GB, and the frontline F3 plan gives only 2 GB. Standalone Exchange Online Plan 1 gives 50 GB and Plan 2 gives 100 GB. Always check your own licence against the current Exchange Online limits page. A mailbox that runs out of room first warns the user and later stops receiving mail, so a full mailbox is a common cause of "my email stopped working". Two things help: the user clears out old items, or you turn on the **archive mailbox**, a second mailbox attached to the first that holds older mail. Users see it in Outlook as an extra folder tree, and a retention policy can move old messages into it automatically. With the right licence the archive can grow well beyond the main mailbox through a feature called auto-expanding archiving.
 
 ### What happens when something is deleted
 
@@ -38,7 +38,7 @@ Deleting mail does not destroy it at once, and this matters because users ask fo
 
 The same pattern applies to whole mailboxes. If you delete Ali's user account, his mailbox is kept in a soft-deleted state for 30 days. Restore the account in that window and the mailbox comes back with it. After 30 days it is permanently deleted. If the data must outlive that window, for example because of a legal matter, put the mailbox on **litigation hold** or apply a retention policy before the user leaves. A hold tells Exchange never to purge items, and it is what keeps a mailbox of a departed employee available as an **inactive mailbox**.
 
-One more trap: if an employee leaves but their mail is still needed, do not just remove the licence. Convert the mailbox to a shared mailbox first, with `Set-Mailbox -Identity "akhan@contoso.com" -Type Shared`, and then remove the licence. The next lesson explains what a shared mailbox is. A shared mailbox under 50 GB needs no licence, so the data stays and you stop paying for the seat.
+One more trap: if an employee leaves but their mail is still needed, do not just remove the licence. Convert the mailbox to a shared mailbox first, with `Set-Mailbox -Identity "akhan@contoso.com" -Type Shared`, and then remove the licence. Microsoft's guidance is that the user mailbox must still be licensed when you convert it, that you must not delete the user account afterwards because the shared mailbox is anchored to it, and that the old password keeps working on the shared mailbox unless you reset it, so block sign-in for a leaver. The next lesson explains what a shared mailbox is. A shared mailbox under 50 GB needs no licence, so the data stays and you stop paying for the seat.
 
 ### Working with mailboxes in PowerShell
 
@@ -103,7 +103,7 @@ Some mail does not belong to one person. Invoices go to `accounts@contoso.com`, 
 
 ### How a shared mailbox differs from a user mailbox
 
-A shared mailbox has an address and storage like any mailbox, but nobody signs in to it directly. Instead, people who have been given permission open it from their own Outlook, next to their personal mailbox. Microsoft documents that shared mailboxes need no licence, with a limit of 50 GB; a licence (Exchange Online Plan 2) is needed if you want 100 GB, and features such as an online archive or a hold also need one.
+A shared mailbox has an address and storage like any mailbox, but nobody signs in to it directly. Instead, people who have been given permission open it from their own Outlook, next to their personal mailbox. Microsoft documents that a shared mailbox itself needs no licence while it stays under 50 GB, although each person who opens it needs an Exchange Online licence of their own; an Exchange Online Plan 2 licence raises the limit to 100 GB, and features such as litigation hold also need a licence. Creating a shared mailbox also creates a user account with a password nobody knows, so block sign-in for it.
 
 Creating a shared mailbox also creates a user account behind it, with a password nobody knows. To make sure nobody can ever sign in with it, block sign-in for that account. The Microsoft 365 admin center walks you through this; if you create the mailbox only through PowerShell, check it yourself.
 
@@ -119,7 +119,7 @@ Opening a shared mailbox and sending from it are separate rights, which surprise
 | Send As | Send a message that appears to come from the shared address | The recipient sees only `accounts@contoso.com` |
 | Send on Behalf | Send a message in the shared address's name, with the sender shown | The recipient sees "Ali Khan on behalf of accounts" |
 
-Full Access alone does not let a person send from the shared address. A user with only Full Access can read every invoice but cannot reply as Finance, which produces a classic help-desk ticket. In practice you grant Full Access and Send As together. Send on Behalf is the choice when you want recipients to know which person wrote the message. The Exchange admin center can set Full Access and Send As, but Send on Behalf is set only with `Set-Mailbox` and its `-GrantSendOnBehalfTo` parameter.
+Full Access alone does not let a person send from the shared address. A user with only Full Access can read every invoice but cannot reply as Finance, which produces a classic help-desk ticket. In practice you grant Full Access and Send As together. Send on Behalf cannot be granted in the Exchange admin center; you use `Set-Mailbox -GrantSendOnBehalfTo`. It is the choice when you want recipients to know which person wrote the message. The Exchange admin center can set Full Access and Send As, but Send on Behalf is set only with `Set-Mailbox` and its `-GrantSendOnBehalfTo` parameter.
 
 ### Auto-mapping and how long changes take
 
@@ -363,7 +363,7 @@ Get-TransportRule | Format-Table Name, Priority, State, Mode
 
 Every message that enters Exchange Online gets a **message trace ID**, and each step it goes through is logged: it was received, it was checked for spam and malware, rules were applied, and it was delivered, deferred, or failed. A trace is a search of that log. You start from facts the user can give you: who sent it, who it was for, and roughly when. The more you narrow the search, the faster and clearer the result.
 
-The search window is limited. Microsoft documents that Get-MessageTraceV2, the current PowerShell cmdlet, can look back 90 days, but returns only 10 days of data per query, so a long search is done in 10-day pieces. By default it returns the last 48 hours if you give no dates, and up to 1,000 results. Timestamps in the output are in UTC, so if a user says "around 9 a.m." in another time zone, convert before you search or you will look at the wrong hour. The older `Get-MessageTrace` cmdlet is being replaced by the V2 versions, so use `Get-MessageTraceV2` and `Get-MessageTraceDetailV2` in new scripts. In the Exchange admin center the same tool is under Mail flow > Message trace.
+The search window is limited. Microsoft documents that Get-MessageTraceV2, the current PowerShell cmdlet, can look back 90 days, but returns only 10 days of data per query, so a long search is done in 10-day pieces. By default it returns the last 48 hours if you give no dates, and up to 1,000 results; `-ResultSize` raises that to at most 5,000, and the service accepts at most 100 queries in any five minutes. Timestamps in the output are in UTC, so if a user says "around 9 a.m." in another time zone, convert before you search or you will look at the wrong hour. The older `Get-MessageTrace` cmdlet is being replaced by the V2 versions, so use `Get-MessageTraceV2` and `Get-MessageTraceDetailV2` in new scripts. In the Exchange admin center the same tool is under Mail flow > Message trace.
 
 ### Reading the status
 
