@@ -220,7 +220,7 @@ Get-WinEvent -LogName 'DNS Server' -MaxEvents 50
 Get-DnsServerZone
 ```
 
-The first command reads the System log for the last three days, keeping only events of level 1, 2 and 3 (Critical, Error and Warning), and shows the time, the source, the event ID and the message. The second reads the 50 most recent events from the `DNS Server` log. `Get-DnsServerZone` lists the zones the server currently hosts and whether each is running, so a missing or paused zone is visible straight away.
+The first command reads the System log for the last three days, keeping only events of level 1, 2 and 3 (Critical, Error and Warning), and shows the time, the source, the event ID and the message. The second reads the 50 most recent events from the `DNS Server` log. `Get-DnsServerZone` lists the zones the server currently hosts, so a missing zone is visible straight away.
 
 - Compare the event times with the change window. If the DNS Server log shows the zone stopped loading at 02:14 and maintenance ran from 02:00 to 04:00, you have a lead.
 - Test the lead by showing that the missing records explain the failed logins, the failed shares and the broken intranet.
@@ -368,7 +368,7 @@ A short postmortem outline for the Monday outage:
 ```text
 Incident: INC-2083 - Monday morning outage
 Summary: A DNS zone failed to load after weekend maintenance, which stopped logins, file shares and the intranet.
-Impact: about 400 users unable to sign in for 3 hours 10 minutes.
+Impact: about 400 users unable to sign in from the first report at 07:30 until 09:40 (2 hours 10 minutes); the zone had been broken since 02:14.
 Timeline (UTC):
   02:14  Zone stops loading after change step 6.
   07:30  First user reports; service desk opens INC-2083.
@@ -460,13 +460,13 @@ Use a short checklist for the first five minutes of any outage:
 
 ```powershell
 Get-Date; w32tm /query /status
-Get-Service -ComputerName dc01 -Name DNS, NTDS, Netlogon, KDC
+Invoke-Command -ComputerName dc01 -ScriptBlock { Get-Service -Name DNS, NTDS, Netlogon, KDC }
 Get-PSDrive -PSProvider FileSystem | Select-Object Name, Free
 dcdiag /q
 repadmin /replsummary
 ```
 
-The first line prints the local time and the status of the Windows Time service, including the source and the last sync. The second checks that the DNS, Active Directory (`NTDS`), Netlogon and Kerberos Key Distribution Center (`KDC`) services are running on `dc01`. The third lists free space on each drive. `dcdiag /q` runs the domain controller health tests and, with `/q`, prints only the failures, so no output means no failures. `repadmin /replsummary` summarises replication between domain controllers and shows failures and how long since the last success.
+The first line prints the local time and the status of the Windows Time service, including the source and the last sync. The second runs `Get-Service` on `dc01` through PowerShell remoting and checks that the DNS, Active Directory (`NTDS`), Netlogon and Kerberos Key Distribution Center (`KDC`) services are running there. (`Get-Service` has its own `-ComputerName` parameter in Windows PowerShell 5.1 but not in PowerShell 7, so `Invoke-Command` works in both.) The third lists free space on each drive. `dcdiag /q` runs the domain controller health tests and, with `/q`, prints only the failures, so no output means no failures. `repadmin /replsummary` summarises replication between domain controllers and shows failures and how long since the last success.
 
 - Practise this checklist on a lab domain controller after deliberately breaking one item, and see which line shows it.
 - Replay a past incident from its postmortem and see whether your routine would have found the cause faster.
