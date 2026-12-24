@@ -87,7 +87,7 @@ Some failures stop you from logging in at all. The disk is damaged, a bad entry 
 
 ### Boot targets: how far should the system start?
 
-Modern distributions use **systemd**, which starts the system by reaching a **target**, a named group of services. The normal target brings up everything: networking, logins, your applications. Two smaller targets exist for repairs. `rescue.target` starts the basic system and gives you a root shell, with local filesystems mounted but few services running. `emergency.target` is smaller still: it mounts only the root filesystem, read-only, and gives you a shell. Use emergency mode when even rescue mode fails, for example because a bad line in `/etc/fstab` stops the other filesystems from mounting.
+Modern distributions use **systemd**, which starts the system by reaching a **target**, a named group of services. The normal target brings up everything: networking, logins, your applications. Two smaller targets exist for repairs. `rescue.target` starts the basic system and gives you a root shell, with local filesystems mounted but few services running. `emergency.target` is smaller still: it starts no services and mounts nothing beyond what boot has already done, and gives you a shell. The root filesystem may be read-only or read-write depending on how the system was booted, so check with `findmnt /` and remount it read-write with `mount -o remount,rw /` before you edit files. Use emergency mode when even rescue mode fails, for example because a bad line in `/etc/fstab` stops the other filesystems from mounting.
 
 You choose a target at the boot menu. When the **GRUB** menu appears (GRUB is the boot loader, the small program that loads the kernel), highlight the entry you normally boot and press `e` to edit it. Find the line that starts with `linux` and add `systemd.unit=rescue.target` or `systemd.unit=emergency.target` at its end, then press Ctrl+X to boot. The change applies to this one boot only. Next time the menu shows the entry as it was.
 
@@ -143,7 +143,7 @@ sudo umount -R /mnt
 
 ### Key ideas
 
-- systemd targets control how far boot goes; `rescue.target` gives basic services and a root shell, `emergency.target` only a read-only root and a shell.
+- systemd targets control how far boot goes; `rescue.target` gives basic services and a root shell, `emergency.target` only a shell with no services and no extra mounts.
 - Press `e` at GRUB and add `systemd.unit=...` to the `linux` line to choose a target for one boot.
 - Rescue and emergency modes usually ask for the root password.
 - A live ISO boots a separate system so you can repair your own disks while they are not in use.
@@ -153,7 +153,7 @@ sudo umount -R /mnt
 ### Key terms
 
 - **Rescue target**: a systemd state with basic services and a root shell.
-- **Emergency target**: the minimal state, with the root filesystem read-only.
+- **Emergency target**: the minimal state: a shell, with no services and no extra mounts started.
 - **Live ISO**: media that boots a full system without touching the installed disks.
 - **chroot**: runs a command with a different directory as its root.
 - **Bind mount**: makes a directory visible at a second location, used here to share `/dev`, `/proc` and `/sys` with the chroot.
