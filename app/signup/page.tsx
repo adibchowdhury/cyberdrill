@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthForm } from "@/components/auth-form";
+import { SignupForm } from "@/components/signup-form";
 import { PageHeader } from "@/components/journey/page-header";
 import { Mascot } from "@/components/brand/mascot";
 
@@ -20,7 +20,7 @@ export default function SignupPage() {
           description="Create an account with your email and a password."
         />
         <Suspense fallback={<p className="mt-6 text-sm text-muted">Loading sign-up…</p>}>
-          <AuthForm mode="signup" />
+          <SignupForm />
         </Suspense>
       </section>
     </div>
