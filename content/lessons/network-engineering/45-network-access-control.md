@@ -86,7 +86,7 @@ The previous lesson described a gate at every port. The standard that builds tha
 
 ### A port that starts closed
 
-IEEE 802.1X is the standard for port-based network access control. On an 802.1X port, the authenticator treats the port as unauthorized from the moment the link comes up. In that state it drops almost everything the device sends. The only frames it accepts are for the authentication conversation itself, which are called **EAPOL** frames: EAP over LAN. EAP stands for Extensible Authentication Protocol, and the "over LAN" part means the messages travel inside ordinary Ethernet frames between the laptop and the switch, before the laptop has an IP address.
+IEEE 802.1X is the standard for port-based network access control. On an 802.1X port, the authenticator treats the port as unauthorized from the moment the link comes up. In that state it drops almost everything the device sends. On a Cisco switch the only traffic it accepts is the authentication conversation itself, which is carried in **EAPOL** frames (EAP over LAN), plus the CDP and spanning tree frames that the switch needs. EAP stands for Extensible Authentication Protocol, and the "over LAN" part means the messages travel inside ordinary Ethernet frames between the laptop and the switch, before the laptop has an IP address.
 
 That detail explains a lot. Because the laptop is not allowed to send IP traffic yet, it cannot ask for an address, and it cannot reach a server on its own. Everything has to go through the switch, which is why the switch must act as a relay.
 
@@ -244,7 +244,7 @@ On the RADIUS server, the printer with address `00:00:5E:00:53:10` belongs to th
 show authentication sessions interface GigabitEthernet1/0/11
 ```
 
-The method will be listed as `mab`, and the VLAN as 30. If the printer takes a long time to come online after a reboot, the cause is often the 802.1X timeout: the switch spends time waiting for a supplicant that does not exist before it tries MAB. With default timers this can take more than a minute, so tune the timers or put MAB first on ports that serve mainly printers.
+The method will be listed as `mab`, and the VLAN as 30. If the printer takes a long time to come online after a reboot, the cause is often the 802.1X timeout: the switch spends time waiting for a supplicant that does not exist before it tries MAB. With the default timers (30 seconds between requests and two repeats) this can take about 90 seconds, so tune the timers or put MAB first on ports that serve mainly printers.
 
 ### Common mistakes
 
