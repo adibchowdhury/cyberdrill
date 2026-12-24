@@ -28,3 +28,11 @@ health: green. Live site 200s, 404 for unknown path, CI on main green.
 - N-T49 facts: PR 2281 (8 corrections; documentation box open, unconfirmed items listed in PR).
 - N-T34 facts: PR 2156 (5 corrections, added onto the existing branch; documentation box open).
 - N-T31 facts: already open as PR 2128; not duplicated.
+
+# [site-health] 2026-12-24 pull request 2357
+health: green - main CI success; hacklynx.com /, /path, sitemap, robots 200 (/path 2.1 s) and the made-up path 404
+started: 2026-12-24T16:55:00Z
+finished: 2026-12-24T17:02:24Z
+- Rewrite: every module is on main (test:lessons: all five paths complete), so this run did fact checks. N-T34, N-T37, N-T40, N-T43 already have open facts pull requests.
+- W-T88 facts: pull request 2357. Corrected Test-NetConnection (-Port and -TraceRoute are separate forms) and the route persistence option (/p). Checklist documentation box left open: DNS client resolution order, Get-NetAdapter FullDuplex, event provider names and Wireshark filters not confirmed.
+- W-T91 facts: not started; next run.
