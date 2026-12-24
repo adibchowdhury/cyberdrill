@@ -10,7 +10,7 @@ The ticket reads: "app01 has a second network card for the backup network, but t
 
 Run `uname -r` and the system prints the **kernel release**, for example `6.8.0-45-generic` on Ubuntu or `5.14.0-427.el9.x86_64` on RHEL 9. The first numbers are the upstream version, the kernel as the Linux kernel developers published it: major 6, minor 8, then a patch level. Whatever follows is added by the distribution. On Ubuntu `45` is a build number and `generic` is the flavour; on RHEL `427.el9.x86_64` is the build, the release of Enterprise Linux it belongs to and the processor architecture. `uname -a` prints the same release together with the hostname, the build date and the architecture.
 
-Do not compare these numbers between distributions to judge how up to date a server is. A distribution takes the kernel it ships and copies selected security and bug fixes into it from newer versions, which is called **backporting**. RHEL 9 still reports `5.14` years after that version was current upstream, yet it contains fixes written for much newer kernels. So the version string tells you which build is running, not which fixes it has. To learn whether a particular fix is included, read the package changelog (`rpm -q --changelog kernel` on RHEL, `apt changelog linux-image-generic` on Ubuntu) or the distribution's security notices.
+Do not compare these numbers between distributions to judge how up to date a server is. A distribution takes the kernel it ships and copies selected security and bug fixes into it from newer versions, which is called **backporting**. RHEL 9 still reports `5.14` years after that version was current upstream, yet it contains fixes written for much newer kernels. So the version string tells you which build is running, not which fixes it has. To learn whether a particular fix is included, read the package changelog (`rpm -q --changelog kernel` on RHEL, `apt changelog linux-image-$(uname -r)` on Ubuntu) or the distribution's security notices.
 
 ### What is installed and where it lives
 
@@ -20,7 +20,7 @@ Because everything is filed under the release string, several kernels can be ins
 
 ### Updating a kernel safely
 
-The package manager installs new kernels like any other package. On RHEL-family systems `sudo dnf upgrade kernel` fetches the newest build, and `rpm -q kernel` lists every installed one. On Debian and Ubuntu the package is named `linux-image-<flavour>`: `dpkg -l 'linux-image-*'` lists them, and `sudo apt install --only-upgrade linux-image-generic` upgrades the generic one. Both families keep a few old kernels by default and remove the oldest as new ones arrive, which is exactly what you want.
+The package manager installs new kernels like any other package. On RHEL-family systems `sudo dnf upgrade kernel` fetches the newest build, and `rpm -q kernel` lists every installed one. On Debian and Ubuntu the package is named `linux-image-<flavour>`: `dpkg -l 'linux-image-*'` lists them, and `sudo apt install --only-upgrade linux-image-generic` upgrades the generic one. Both families keep a few old kernels and remove the oldest as new ones arrive, which is exactly what you want. On RHEL-family systems the limit is the `installonly_limit` setting in `/etc/dnf/dnf.conf`, which defaults to 3 and never removes the kernel that is running.
 
 Plan the reboot, because it interrupts every service on the machine. On a production server, schedule it in a maintenance window and tell the people who use the server. After the reboot, run `uname -r` again and confirm that the release changed. If the new kernel does not boot, restart the machine, open the GRUB menu and choose the previous entry. That fallback only works if an old kernel is still installed, so never remove every old kernel to "clean up".
 
@@ -117,7 +117,7 @@ Options go in `/etc/modprobe.d/`, in files ending in `.conf`. A line such as `op
 
 Sometimes two drivers claim the same hardware, or a driver is known to be faulty, and you want one never to load. The tool is the `blacklist` line in a file under `/etc/modprobe.d/`, for example `blacklist nouveau` to keep the open-source graphics driver away from a GPU that needs the proprietary one.
 
-Read exactly what it promises. The modprobe.d manual states that a blacklist makes the system ignore the module's own aliases, which are the hardware matches. So hardware detection no longer loads it. It does not stop the module loading when it is requested by name, for example by an administrator or as a dependency of another module. To block it completely, add a line `install nouveau /bin/false`, which replaces the load with a command that fails. The manual describes this older form as discouraged because newer modprobe versions have a `mask` command for the same purpose, but `install ... /bin/false` is still widespread and works on every system.
+Read exactly what it promises. The modprobe.d manual states that a blacklist makes the system ignore the module's own aliases, which are the hardware matches. So hardware detection no longer loads it. It does not stop the module loading when it is requested by name, for example by an administrator or as a dependency of another module. To block it completely, add a line `install nouveau /bin/false`, which replaces the load with a command that fails. The manual calls this older form discouraged and describes a newer `mask nouveau` line that blocks loading directly or through any alias. Whether your system's modprobe understands `mask` depends on its version, while `install ... /bin/false` is still widespread and works on older systems too.
 
 Finally, a module needed during early boot is loaded from the initramfs, not from the disk. If you blacklist or add options for such a module, the initramfs still contains the old settings until you rebuild it: `sudo update-initramfs -u` on Debian and Ubuntu, `sudo dracut -f` on RHEL-family systems. Skipping this is the classic reason a blacklist "does nothing" at boot but works after the system is up.
 
@@ -351,7 +351,7 @@ Many systems restrict `dmesg` to root through the setting `kernel.dmesg_restrict
 
 ### Filtering the output
 
-A full `dmesg` runs to hundreds of lines, and the interesting one is easy to miss, so narrow it down before you read. The option `--level=err,warn` keeps only errors and warnings, and `--level=err+` keeps errors and anything more severe. Piping through `grep -i -E 'enp|igb|firmware'` keeps the lines about your device, its driver and firmware problems. While you are reproducing a problem, `dmesg -w` follows the buffer and prints new messages as they arrive, which is ideal while you load a module or plug a cable in. Finally, `dmesg -H` pages the output and adds colour, which is easier to read at a terminal.
+A full `dmesg` runs to hundreds of lines, and the interesting one is easy to miss, so narrow it down before you read. The option `--level=err,warn` keeps only errors and warnings, and `--level=err+` keeps errors and anything more severe. Piping through `grep -i -E 'enp|igb|firmware'` keeps the lines about your device, its driver and firmware problems. While you are reproducing a problem, `dmesg -w` follows the buffer and prints new messages as they arrive, which is ideal while you load a module or plug a cable in. Finally, `dmesg -H` switches on human-readable output, which at a terminal means a pager, colour and easier-to-read times.
 
 The ring buffer only covers the current boot. To see an earlier one, use the journal: `journalctl -k` shows kernel messages for the current boot, and `journalctl -k -b -1` shows the previous boot. The earlier boot is only available when the system keeps a persistent journal, so on a machine that crashed, check this early.
 
@@ -369,7 +369,7 @@ Third, read `dmesg` for errors from that driver and fix what it reports, such as
 
 ### Back to app01
 
-On app01, `sudo dmesg -T | grep -i igb` shows `igb 0000:03:00.0: Direct firmware load for ... failed`. The card is fine and the driver is right, but a firmware file is missing. You install `linux-firmware` (or the distribution's equivalent), run `sudo modprobe -r igb && sudo modprobe igb`, watch `dmesg -w` report the link coming up, and see `enp3s0` in `ip link`. Then you add a line to the ticket explaining what was missing and that a reboot test passed.
+On app01, `sudo dmesg -T | grep -i igb` shows `igb 0000:03:00.0: Direct firmware load for ... failed`. The card is fine and the driver is right, but a firmware file is missing. (This is a teaching scenario: the `igb` driver normally needs no firmware file, but many other network and storage drivers do, and the steps are the same for them.) You install `linux-firmware` (or the distribution's equivalent), run `sudo modprobe -r igb && sudo modprobe igb`, watch `dmesg -w` report the link coming up, and see `enp3s0` in `ip link`. Then you add a line to the ticket explaining what was missing and that a reboot test passed.
 
 ### In practice
 
