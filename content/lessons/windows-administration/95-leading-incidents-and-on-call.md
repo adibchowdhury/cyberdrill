@@ -163,7 +163,7 @@ New responders often hesitate to escalate because it feels like admitting failur
 
 ### Making sure someone answers
 
-Escalation only works if people can be reached. An **on-call rota** says who is the first responder out of hours. An **escalation policy** says what happens if they do not answer: for example page the primary, then after ten minutes the secondary, then the manager. Paging tools such as PagerDuty or Opsgenie, or alerts through Microsoft Teams and email, carry the message. The names on the list, and the phone numbers behind them, must be correct on the night you need them, so test them.
+Escalation only works if people can be reached. An **on-call rota** says who is the first responder out of hours. An **escalation policy** says what happens if they do not answer: for example page the primary, then after ten minutes the secondary, then the manager. Paging tools such as PagerDuty, or the alerting in Jira Service Management (which is replacing Opsgenie), or alerts through Microsoft Teams and email, carry the message. The names on the list, and the phone numbers behind them, must be correct on the night you need them, so test them.
 
 Security incidents follow the same structure but add obligations. They also start the incident response plan and, depending on the data and the jurisdiction, may require notice to customers, regulators or insurers. Those decisions belong to the people responsible for them, such as the security lead and the legal team. Do not decide them alone.
 
