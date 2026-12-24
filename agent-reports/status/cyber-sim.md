@@ -1,6 +1,7 @@
-# [cyber-sim] working
-started: 2026-12-24T12:43:13Z
-updated: 2026-12-24T12:43:13Z
-task: C-T30 facts: check Cybersecurity module 30
+# [cyber-sim] finished
+started: 2026-12-24T12:56:24Z
+updated: 2026-12-24T12:56:24Z
+finished: 2026-12-24T12:56:24Z
+task: none (rewrite done in all paths; every fact check on my lines has a note or open pull request, C-T30 is #2072)
 
-- 2026-12-24T12:43:13Z Took C-T30 (my line, no note and no open pull request)
+- 2026-12-24T12:56:24Z Nothing to do: my earlier search missed C-T30 because #2072 was already open; no duplicate pull request made
