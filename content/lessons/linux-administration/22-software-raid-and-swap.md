@@ -96,7 +96,7 @@ Install the tool first: `sudo apt install mdadm` on Debian and Ubuntu, or `sudo 
 sudo mdadm --create /dev/md0 --level=1 --raid-devices=2 /dev/sdb1 /dev/sdc1
 ```
 
-The command names the new device, the RAID level and the number of members, then lists the members. The short forms are `-C`, `-l` and `-n`. `mdadm` may warn that the members look like they contain a filesystem and ask you to continue. Read that warning, because `--create` overwrites the superblocks on whatever you name, and creating over disks that hold an array or data can destroy it. Check with `lsblk -f` and `sudo mdadm --examine /dev/sdb1` first. An empty result from `--examine` means no superblock is present.
+The command names the new device, the RAID level and the number of members, then lists the members. The short forms are `-C`, `-l` and `-n`. `mdadm` may warn that the members look like they contain a filesystem and ask you to continue. Read that warning, because `--create` overwrites the superblocks on whatever you name, and creating over disks that hold an array or data can destroy it. Check with `lsblk -f` and `sudo mdadm --examine /dev/sdb1` first. If `--examine` reports that no md superblock was detected, the member holds no array.
 
 The array is usable at once, but the kernel starts an initial **resync**, making both halves identical, which you can watch in `/proc/mdstat`. It runs in the background, and the array is slower until it finishes.
 
@@ -119,7 +119,7 @@ sudo mdadm --detail --scan | sudo tee -a /etc/mdadm/mdadm.conf
 sudo update-initramfs -u
 ```
 
-`--detail --scan` prints an `ARRAY` line naming the device and its UUID. The second command rebuilds the early boot image, the **initramfs**, so the array is known before the root filesystem is mounted. Modern systems often find arrays from the superblocks even without the file, but recording them is good practice, because without it an array can come up named `/dev/md127`.
+`--detail --scan` prints an `ARRAY` line naming the device and its UUID. The second command rebuilds the early boot image, the **initramfs**, so the array is known before the root filesystem is mounted. That command is for Debian and Ubuntu; on Red Hat family systems the equivalent is `sudo dracut --force`. Modern systems often find arrays from the superblocks even without the file, but recording them is good practice, because without it an array can come up named `/dev/md127`.
 
 That is also why `/etc/fstab` should refer to the filesystem by UUID, as you learned in module 20, not by `/dev/md0`. Run `sudo blkid /dev/md0` and use the UUID it prints.
 
@@ -283,7 +283,7 @@ sudo mkswap /swapfile
 sudo swapon /swapfile
 ```
 
-`fallocate -l 2G` reserves 2 GiB of space. The file must not have holes, meaning unallocated gaps, or `swapon` refuses it. Copying or truncating a file can create holes, so use `fallocate`, or `dd if=/dev/zero of=/swapfile bs=1M count=2048` where `fallocate` does not suit the filesystem. Btrfs needs special handling, so check your distribution's documentation there. `chmod 600` makes the file readable by root only. This matters because memory pages can contain passwords and encryption keys, and anyone who can read the file can read those. `mkswap` writes the swap signature, which turns the file into a swap area, and prints the UUID it created. `swapon` starts using it.
+`fallocate -l 2G` reserves 2 GiB of space. The file must not have holes, meaning unallocated gaps, or `swapon` refuses it. Copying or truncating a file can create holes, so use `fallocate`. On some filesystems a file made by `fallocate` can still be treated as having holes, and `swapon` rejects it. The most portable method, which the `swapon` manual page recommends, is `dd if=/dev/zero of=/swapfile bs=1M count=2048`. Btrfs needs special handling: swap files there are supported only on files with the nocow attribute, so check your distribution's documentation. `chmod 600` makes the file readable by root only. This matters because memory pages can contain passwords and encryption keys, and anyone who can read the file can read those. `mkswap` writes the swap signature, which turns the file into a swap area, and prints the UUID it created. `swapon` starts using it.
 
 To use a partition, the steps are the same without the first two: `sudo mkswap /dev/sdb2` followed by `sudo swapon /dev/sdb2`.
 
