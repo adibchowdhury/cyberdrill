@@ -10,7 +10,7 @@ Imagine you are the analyst at Alder & Finch, the accounting firm from the last 
 
 **Zeek** is a network analysis framework. A **sensor**, a computer with Zeek installed, receives a copy of the network's traffic from a **tap** (a device that copies traffic passing along a cable) or a **SPAN port** (a switch setting that sends a copy of chosen ports' traffic to another port). Zeek does not mostly raise alerts. It watches, understands each protocol it sees, and writes a record of what happened: one line for every connection, DNS query, web request, TLS handshake and file transfer.
 
-Those records are compact. A day of traffic that fills hundreds of gigabytes as a packet capture may be a few gigabytes of Zeek logs, which is why teams keep logs for months and full captures for days. The logs hold **metadata**, facts about the activity such as who talked to whom, when and how much, rather than the content itself. A Zeek log line is also not a verdict. A line in `conn.log` is not an alert; you, or a detection rule, decide whether it is suspicious.
+Those records are far smaller than a packet capture of the same traffic, which is why teams can usually keep logs much longer than full captures. The logs hold **metadata**, facts about the activity such as who talked to whom, when and how much, rather than the content itself. A Zeek log line is also not a verdict. A line in `conn.log` is not an alert; you, or a detection rule, decide whether it is suspicious.
 
 ### One connection, one id, many logs
 
@@ -34,7 +34,7 @@ Two limits matter. Zeek reports only what reaches the sensor. Traffic between tw
 
 ### DNS, web, TLS and files
 
-`dns.log` records the name asked for (`query`), the record type (`qtype_name`, such as `A` for an IPv4 address or `TXT`), the response code (`rcode_name`, where `NXDOMAIN` means "no such name") and the `answers`. It turns a bare address in `conn.log` into a name a human can judge. `http.log` records unencrypted web requests: the `method`, `host`, `uri`, `user_agent` and `status_code`. Most web traffic is now encrypted, so this log is smaller than it was. `ssl.log` covers the encrypted handshakes: the server name the client asked for, which appears in an extension called SNI (Server Name Indication), plus the TLS `version` and `cipher`. Certificate details go to `x509.log`. `files.log` records files crossing the network with their type, size and hashes, when Zeek can see them.
+`dns.log` records the name asked for (`query`), the record type (`qtype_name`, such as `A` for an IPv4 address or `TXT`), the response code (`rcode_name`, where `NXDOMAIN` means "no such name") and the `answers`. It turns a bare address in `conn.log` into a name a human can judge. `http.log` records unencrypted web requests: the `method`, `host`, `uri`, `user_agent` and `status_code`. Most web traffic is now encrypted, so this log is smaller than it was. `ssl.log` covers the encrypted handshakes: the server name the client asked for, which appears in an extension called SNI (Server Name Indication), plus the TLS `version` and `cipher` the server chose. Certificate details go to `x509.log`, but only when the certificate is visible: in TLS 1.3 it is encrypted, and Zeek writes no `x509.log` line for it. When Encrypted Client Hello is used, the `server_name` field in `ssl.log` is empty as well. `files.log` records files crossing the network with their type, size and hashes, when Zeek can see them.
 
 ### Working with the logs
 
@@ -42,11 +42,11 @@ By default Zeek writes tab-separated text, which the `zeek-cut` command reads by
 
 ### In practice
 
-Back to the finance laptop. First ask which destinations received the most data from internal hosts. Column 4 below is `orig_bytes`, what the internal side sent, and `sort -k4 -n -r` sorts by that column, biggest first:
+Back to the finance laptop. First ask which destinations received the most data from internal hosts. `zeek-cut` prints the columns in the order they appear in the log, so the example names them in that order. Column 3 below is `orig_bytes`, what the internal side sent, and `sort -k3 -n -r` sorts by that column, biggest first:
 
 ```bash
-cat conn.log | zeek-cut id.orig_h id.resp_h resp_bytes orig_bytes \
-  | sort -k4 -n -r | head -10
+cat conn.log | zeek-cut id.orig_h id.resp_h orig_bytes resp_bytes \
+  | sort -k3 -n -r | head -10
 ```
 
 If the laptop's address tops the list with an unfamiliar destination, look at what it asked for. With JSON logs this lists the names that host looked up, counted:
@@ -99,7 +99,7 @@ When a client starts a TLS connection, its first message is the **ClientHello**.
 
 **JA3** takes five parts of the ClientHello: the TLS version, the list of cipher suites, the list of extensions, the elliptic curves and the elliptic curve point formats. It joins them into one string and hashes it with MD5 (a hash function that turns any text into a fixed-length code) to get a 32-character value. The same client produces the same value wherever it connects. **JA3S** does the same for the server's reply, the ServerHello, and describes the server's behaviour.
 
-JA3 has one big weakness. Chrome and other modern browsers deliberately shuffle the order of their extensions on each connection. Because JA3 hashes the lists in the order they appear, one browser now produces many different JA3 values, and the fingerprint loses much of its value for browsers.
+JA3 has one big weakness. Chrome and other Chromium-based browsers deliberately randomise the order of their extensions. Because JA3 hashes the lists in the order they appear, one browser now produces many different JA3 values, and the fingerprint loses much of its value for browsers.
 
 ### JA4
 
@@ -111,7 +111,7 @@ t13d1516h2_8daaf6152771_b186095e22b6
 
 The first part is a plain description. `t` says TLS over TCP (`q` would mean QUIC, the UDP-based transport used by HTTP/3); `13` is TLS 1.3; `d` says a server name (SNI) was present, where `i` would mean it was not; `15` is the number of cipher suites offered; `16` the number of extensions; and `h2` the first and last characters of the first ALPN value, the extension where a client lists the application protocols it wants, such as `h2` for HTTP/2. The second part is a truncated hash of the sorted cipher list, and the third is a truncated hash of the sorted extensions and signature algorithms. Because the first part is readable, you can often tell a lot without a lookup: an unusually small number of ciphers and extensions suggests a simple tool rather than a browser.
 
-Zeek and Suricata can both record these values. Zeek writes JA3 or JA4 into `ssl.log` when you add a community package for it, and Suricata can write them into its TLS records through a setting. The exact package and setting names depend on your version, so check its documentation before you rely on them.
+Zeek and Suricata can both record these values. Zeek writes JA3 or JA4 into `ssl.log` when you install a package for it, such as `ja3` or the FoxIO `ja4` package, with the Zeek package manager `zkg`. Suricata needs `app-layer.protocols.tls.ja3-fingerprints` or `app-layer.protocols.tls.ja4-fingerprints` set to `yes` in its configuration, and then writes the fingerprints into its `tls` records in `eve.json`. Check the documentation for your versions before you rely on these names.
 
 ### What a fingerprint means, and what it does not
 
@@ -241,7 +241,7 @@ The suspicious laptop connection is HTTPS, so you cannot read a single byte of w
 
 Even when the content is hidden, a lot is left. The **metadata** of the connection is there: addresses, ports, the time it started, how long it lasted and how many bytes went each way. Before the connection, there was usually a DNS lookup that shows the name the client wanted, unless the client used DNS over HTTPS. Then the TLS handshake shows more: the SNI (server name), the offered ciphers and extensions that make up the fingerprint, and the TLS version.
 
-TLS 1.2 also sent the server's certificate in the clear, so you could see who it claimed to be. TLS 1.3 encrypts the certificate, so you learn less from it. A newer feature, **Encrypted Client Hello (ECH)**, can encrypt the server name too, when both the client and the server support it. As ECH spreads, the name will be less available, and the surrounding signals (the DNS lookup, the destination address, the traffic shape) will matter more.
+TLS 1.2 also sent the server's certificate in the clear, so you could see who it claimed to be. TLS 1.3 encrypts the certificate, so you learn less from it. A newer feature, **Encrypted Client Hello (ECH)**, can encrypt the server name too, when both the client and the server support it. The unencrypted outer hello then shows only the shared public name of the provider's front-end server. As ECH spreads, the name will be less available, and the surrounding signals (the DNS lookup, the destination address, the traffic shape) will matter more.
 
 ### Signals worth noticing
 
@@ -251,7 +251,7 @@ None of these proves anything alone. Together they make a story. A connection to
 
 Shape means how the bytes and timing look. Short, regular, equal-sized exchanges suggest a beacon, as in the previous lesson. A long, steady flow with far more data going out than coming in suggests an upload, which may be an approved backup or may be **exfiltration**, the unauthorised transfer of data out of the organisation. The difference lies in the baseline: what does this host usually send, to where, and when? A laptop that has never sent more than 50 megabytes in a day and suddenly sends 2 gigabytes is a finding whatever the encryption.
 
-Where full Zeek logs are too heavy to keep for a long time, **flow data** helps. NetFlow and IPFIX are standard formats in which routers and switches summarise each conversation: endpoints, ports, times and byte counts, with no detail about content. They need much less storage, so you can keep months of them and look for slow, long-term patterns.
+Where full Zeek logs are too heavy to keep for a long time, **flow data** helps. NetFlow (originally a Cisco format) and IPFIX (an Internet standard, RFC 7011) are formats in which routers and switches summarise each conversation: endpoints, ports, times and byte counts, with no detail about content. They need much less storage, so you can keep months of them and look for slow, long-term patterns.
 
 ### When decryption is the right tool
 
@@ -283,7 +283,7 @@ To see which TLS server names received the most connections, count them (JSON `s
 jq -r 'select(.server_name!=null) | .server_name' ssl.log | sort | uniq -c | sort -rn | head
 ```
 
-Then check which process opened the connection, using the endpoint logs from Module 19: on Windows, Sysmon event ID 3 records network connections with the program that made them. Decide with the incident lead whether to isolate the host. In your note, state plainly what you could not see: the payload, the file names, and what was inside the upload.
+Then check which process opened the connection, using the endpoint logs from Module 19: on Windows, Sysmon event ID 3 records network connections with the program that made them, once you have enabled it (it is off by default). Decide with the incident lead whether to isolate the host. In your note, state plainly what you could not see: the payload, the file names, and what was inside the upload.
 
 ### Common mistakes
 
@@ -319,7 +319,7 @@ An alert arrives from Suricata: a rule matched traffic from the finance laptop t
 
 ### Joining records from two tools
 
-You will want Zeek's `conn.log` line for the same traffic, to see size and timing. But Suricata and Zeek keep their own internal identifiers, so the uid from lesson 1 does not appear in Suricata. The solution is the **Community ID**: a standard hash of the connection's **five-tuple** (source address, source port, destination address, destination port and protocol), designed so that different tools compute the same value for the same connection. Suricata can write it into its records by enabling it in its configuration, and Zeek can add it to its logs through a package or, in newer versions, built-in support. Check your versions' documentation for the setting. With the same field in both, a pivot is a one-line search.
+You will want Zeek's `conn.log` line for the same traffic, to see size and timing. But Suricata and Zeek keep their own internal identifiers, so the uid from lesson 1 does not appear in Suricata. The solution is the **Community ID**: a standard hash of the connection's **five-tuple** (source address, source port, destination address, destination port and protocol), designed so that different tools compute the same value for the same connection. Suricata writes it into its records when `community-id` is set to `true` in the `eve-log` section of its configuration. Zeek can add it to `conn.log` by loading the script `policy/protocols/conn/community-id-logging` (or through a package in older versions). Only `conn.log` gets the field, so you find the matching DNS and TLS lines through the uid in that conn line. Check your versions' documentation for the setting. With the same field in both, a pivot is a one-line search.
 
 If a Community ID is not available, fall back to the five-tuple plus a time window: the same addresses and ports within a minute either side of the alert. Keep the window narrow. Too wide pulls in unrelated activity and wastes your time.
 
@@ -343,14 +343,16 @@ List recent Suricata alerts with the rule and hosts, using `jq` on `eve.json` (`
 jq -c 'select(.event_type=="alert") | {t:.timestamp, sig:.alert.signature, src:.src_ip, dst:.dest_ip, id:.community_id}' eve.json | head
 ```
 
-Take the Community ID from one alert and pull everything with that ID from the other logs. The value shown is a placeholder, and the second command assumes Zeek writes JSON with a `community_id` field:
+Take the Community ID from one alert and find the matching `conn.log` line. The value shown is a placeholder, and the second command assumes Zeek writes JSON and has the `community_id` field in `conn.log`:
 
 ```bash
 jq -c 'select(.community_id=="1:abcDEF123EXAMPLEhash=")' eve.json
-jq -c 'select(.community_id=="1:abcDEF123EXAMPLEhash=")' conn.log dns.log ssl.log
+jq -c 'select(.community_id=="1:abcDEF123EXAMPLEhash=")' conn.log
 ```
 
-Now widen out from the destination: which other internal hosts contacted it in the last 30 days? In a SIEM this is a query in the SIEM's own language, for example SPL (Splunk's search language):
+Copy the `uid` from that conn line and search for it in `dns.log` and `ssl.log`, as in lesson 1.
+
+Now widen out from the destination: which other internal hosts contacted it in the last 30 days? In a SIEM this is a query in the SIEM's own language, for example SPL (Splunk's search language). The index and sourcetype names here are placeholders; yours depend on how the logs were loaded:
 
 ```text
 index=zeek sourcetype=zeek:conn id.resp_h=203.0.113.50 earliest=-30d
