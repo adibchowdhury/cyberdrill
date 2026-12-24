@@ -453,7 +453,7 @@ cat /proc/mdstat
 cat /sys/block/md0/md/mismatch_cnt
 ```
 
-`check` reads and compares without changing data. The file `mismatch_cnt` shows how many blocks differed. A small number on a mirror can come from a file or swap being rewritten at that moment, but a large or growing number points to failing disks, a bad cable or a faulty controller. A `repair` request also rewrites mismatches, but a RAID 1 array cannot know which copy is right, so run `check` first and think before repairing.
+`check` reads and compares the copies and does not rewrite a mismatch. The file `mismatch_cnt` counts the sectors that were rewritten, or, for a `check`, would have been rewritten. A small number on a mirror can come from a file or swap being rewritten at that moment, but a large or growing number points to failing disks, a bad cable or a faulty controller. A `repair` request also rewrites mismatches, and it does not use the write-intent bitmap to shorten the work, but a RAID 1 array cannot know which copy is right, so run `check` first and think before repairing.
 
 Many distributions already run a monthly check from a timer or cron job, called `mdcheck` or `checkarray` depending on the system. Confirm that it exists and is enabled, rather than assuming. A check reads every block, so it takes as long as a full pass over the disk and slows other work while it runs, which is why it is usually scheduled for a quiet hour at night or weekend. If a check is taking too long you can stop it by writing `idle` to the same `sync_action` file.
 
@@ -499,7 +499,7 @@ You inherit a server whose array has never been checked. You add an internal bit
 
 - A write-intent bitmap limits a resync to recently written regions, turning hours into minutes.
 - A scrub (`check`) finds unreadable sectors early, while a good copy still exists.
-- `mismatch_cnt` after a check shows how many blocks differed; a growing count is a warning.
+- `mismatch_cnt` after a check counts the sectors that differed; a growing count is a warning.
 - Save arrays in `mdadm.conf` and rebuild the initramfs so they assemble at boot.
 - `--run` starts a degraded array deliberately; fix the failure afterwards.
 - Test alert mail, and remember a mirror is not a backup.
@@ -508,7 +508,7 @@ You inherit a server whose array has never been checked. You add an internal bit
 
 - **Write-intent bitmap**: a record of regions with recent writes that makes resyncs short.
 - **Scrub**: a full read and compare of every member to find errors early.
-- **`mismatch_cnt`**: the number of blocks that differed during the last check.
+- **`mismatch_cnt`**: the number of sectors that differed during the last check.
 - **Degraded array**: an array running with one or more members missing.
 - **`mdadm.conf`**: the file that lists arrays and alert settings for assembly at boot.
 - **Initramfs**: the early boot image that assembles the arrays before the root filesystem is mounted.
