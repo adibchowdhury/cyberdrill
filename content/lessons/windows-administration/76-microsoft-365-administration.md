@@ -22,15 +22,15 @@ Having a tenant does not let anyone use Exchange or Teams. Each user needs a **l
 
 What you buy is called a **SKU**, short for stock-keeping unit: a named product such as Microsoft 365 E3 or Microsoft 365 Business Premium. A SKU is really a bundle. Inside it are several **service plans**, each switching on one service: Exchange Online, SharePoint, Teams and so on. Think of the SKU as a meal deal and the service plans as the items on the tray. Inside a licence you can switch individual service plans off. If Contoso decides that the finance team should not use a particular service, you turn that one plan off for them without changing the rest of the bundle.
 
-Tools use a short technical name for each SKU, called the **SkuPartNumber**. Microsoft 365 E3 shows up as `ENTERPRISEPACK`, for instance. The friendly name in the admin center and the part number in PowerShell are the same product, so learn to translate between them.
+Tools use a short technical name for each SKU, called the **SkuPartNumber**. Office 365 E3 shows up as `ENTERPRISEPACK`, for instance, while Microsoft 365 E3 has a different part number, so do not assume the names match. The friendly name in the admin center and the part number in PowerShell are the same product, so learn to translate between them.
 
 ### Assigning a licence
 
-Assigning a licence to a user creates what the user needs: a mailbox, a OneDrive, access to Teams. One rule catches nearly everyone once. A user must have a **usage location**, a country, before you can assign a licence. Some services and legal terms differ by country and are not offered everywhere, so Microsoft wants to know which set applies. If you try to assign a licence to a user whose usage location is empty, the assignment fails. Set the location first, as part of creating the user.
+Assigning a licence to a user creates what the user needs: a mailbox, a OneDrive, access to Teams. One rule catches nearly everyone once. A user must have a **usage location**, a country, before you can assign a licence. Some services and legal terms differ by country and are not offered everywhere, so Microsoft wants to know which set applies. If you try to assign a licence directly to a user whose usage location is empty, the assignment fails. With group-based licensing, a user without a location inherits the tenant's location instead, which can hide the gap or put the wrong country on a user, so set the location first, as part of creating the user.
 
-There are two ways to assign. **Direct assignment** gives a licence to one user. **Group-based licensing** gives a licence to a group, and everyone who is a member receives it automatically. When someone joins the group they gain the licence, and when they leave they lose it. For a company with a "Sales" group, this is far less work than assigning 40 licences by hand. Group-based licensing needs an Entra ID plan that supports it, such as Entra ID P1, which is included in plans like Microsoft 365 Business Premium and E3. It also has limits: it does not support nested groups, so only users who are direct members of the licensed group receive the licence.
+There are two ways to assign. **Direct assignment** gives a licence to one user. **Group-based licensing** gives a licence to a group, and everyone who is a member receives it automatically. When someone joins the group they gain the licence, and when they leave they lose it. For a company with a "Sales" group, this is far less work than assigning 40 licences by hand. Group-based licensing needs a paid Microsoft Entra ID plan, so check what your own plan includes. It also has limits: you can assign licences to at most 20 groups at a time in the admin center, and it does not support nested groups, so only users in the first-level group receive the licence.
 
-Group assignment is processed in the background, and failures do not appear at once. Instead, the error is recorded against the user and shown later on the product's **Errors & issues** page in the admin center. The common causes are not enough licences left, two licences with overlapping service plans, and a missing or unsupported usage location. After you fix the cause you select **Reprocess** to try again. A user who has the same licence both directly and through a group is not an error, but it makes it harder to see where the licence comes from, so pick one method per licence.
+Group assignment is processed in the background, and failures do not appear at once. Instead, the error is recorded against the user and shown later on the product's **Errors & issues** page in the admin center. The common causes are not enough licences left, a service plan that conflicts with one the user already has (for example Office 365 E1 assigned directly and Office 365 E3 through a group), and a missing or unsupported usage location. After you fix the cause you select **Reprocess**, which handles up to 20 users at a time, to try again. Giving a user the same licence both directly and through a group makes it harder to see where the licence comes from, so pick one method per licence.
 
 ### Reading the numbers
 
@@ -188,7 +188,7 @@ Third, avoid permanent power. **Privileged Identity Management (PIM)**, which re
 
 ### Break-glass accounts
 
-Everything above uses security controls such as Conditional Access policies, which are rules that decide when a sign-in is allowed. A badly written policy, or an outage of the multifactor service, could block every administrator at once, including you. To survive that day, create **break-glass accounts**, also called emergency access accounts. Microsoft recommends two. They are cloud-only, so that they do not depend on on-premises systems, permanently assigned the Global Administrator role, and given long random passwords that are stored securely, for instance sealed in a safe. Because they must work when the normal controls fail, they are excluded from Conditional Access policies that could lock everyone out. In exchange, you monitor them closely and raise an alert on any sign-in at all, since nobody should use them in normal times. Follow Microsoft's published emergency access guidance when setting them up, because the details of excluding them safely matter.
+Everything above uses security controls such as Conditional Access policies, which are rules that decide when a sign-in is allowed. A badly written policy, or an outage of the multifactor service, could block every administrator at once, including you. To survive that day, create **break-glass accounts**, also called emergency access accounts. Microsoft recommends at least two. They are cloud-only accounts on the `onmicrosoft.com` domain, so that they do not depend on on-premises systems, and they are permanently assigned the Global Administrator role (active, not eligible). Microsoft now recommends passwordless, phishing-resistant sign-in for them, preferably a FIDO2 passkey on a security key, using a method different from your normal administrators, with the keys stored in separate secure places. Because they must work when the normal controls fail, they are excluded from Conditional Access policies that block or restrict sign-in; a report-only policy needs no exclusion. In exchange, you monitor them closely and raise an alert on any sign-in at all, since nobody should use them in normal times, and you test that they still work at least every 90 days. Follow Microsoft's published emergency access guidance when setting them up, because the details of excluding them safely matter.
 
 ### Review regularly
 
@@ -242,21 +242,21 @@ When a cloud service breaks, you cannot log in to the server and look. Only the 
 
 ### The Service health page
 
-In the admin center, open **Health > Service health**. It lists the services in your tenant, such as Exchange Online, Microsoft Teams and SharePoint Online, with their current status. Each problem is an event, and there are two kinds. An **incident** is a significant problem that affects users. It has an ID that starts with letters for the service, such as `EX` for Exchange or `TM` for Teams, followed by numbers. An **advisory** is a smaller issue, usually with limited impact or a known workaround.
+In the admin center, open **Health > Service health**. It lists the services in your tenant, such as Exchange Online, Microsoft Teams and SharePoint Online, with their current status. Each problem is an event, and there are two kinds. An **incident** is a significant problem that affects users. It means a service or a major function of it is unavailable, for example nobody can send mail or sign in, and it has an ID you can quote in tickets. An **advisory** means some users are affected but the service is still available, and there is often a workaround. The page's **Issue history** tab shows what was resolved in the last 7 or 30 days.
 
-Opening an event shows its status, which moves through stages such as investigating, service degradation and service restored. It also shows which services and users are affected, any workaround, and a timeline of updates. For major incidents Microsoft later publishes a post-incident report explaining what went wrong. When a user reports a symptom, compare it with the event text. If the symptoms match, tell the user it is a known issue, put the incident ID in the ticket, and stop troubleshooting it locally.
+Opening an event shows its status, which moves through stages such as investigating, service degradation, service interruption, restoring service and service restored. It also shows which services and users are affected, any workaround, and a timeline of updates. For major incidents Microsoft later publishes a post-incident report explaining what went wrong. When a user reports a symptom, compare it with the event text. If the symptoms match, tell the user it is a known issue, put the incident ID in the ticket, and stop troubleshooting it locally.
 
 There is one limit worth remembering. Service health only shows what Microsoft has detected for your tenant. An all-green page does not prove the service is fine for one user or one site. If the page is green and a single user has a problem, carry on with local troubleshooting. Likewise, wait for the status to say the service is restored before you tell users it is fixed. Even then, some users may need to sign out and back in, or restart an app, before they see it working, so confirm with one affected person before you close the ticket.
 
 ### The Message center
 
-Not every change is an outage. Microsoft adds features, changes defaults and retires old ones, and some of those changes need action from you, for example when an old sign-in method is switched off. The **Message center** lists these planned changes, and its message IDs begin with `MC`. Reading it weekly means you learn about a change before users ask about it. When a message needs action, put the date and the task in your calendar or ticket system so it does not get lost.
+Not every change is an outage. Microsoft adds features, changes defaults and retires old ones, and some of those changes need action from you, for example when an old sign-in method is switched off. The **Message center**, under **Health**, lists these planned changes, each with a message ID, and Microsoft tries to give at least 30 days' notice of a change that needs you to act. Planned maintenance appears there rather than in Service health. Reading it weekly means you learn about a change before users ask about it. When a message needs action, put the date and the task in your calendar or ticket system so it does not get lost.
 
 Keep a short record of each incident you meet: the ID, when it started, what users saw and when it ended. After a few months the record shows which services cause you the most trouble, and it gives you facts to use if a manager asks whether the service is reliable enough.
 
 ### Getting told instead of looking
 
-Nobody checks a web page all day. You can set up email notifications for service health and Message center, choosing which services to include, so the right admins hear about incidents as they happen. Many teams send these emails to a shared mailbox or a Teams channel so that the whole team sees them and nothing depends on one person being at their desk. Microsoft also posts about large outages on the Microsoft 365 Status account on X. Treat that as a hint to go and check your tenant, not as the authority for it.
+Nobody checks a web page all day. You can set up email notifications for service health and Message center, choosing which services to include. Each admin sets their own preferences, with up to two email addresses per admin, so many teams point one address at a shared mailbox or a Teams channel so that the whole team sees the notices and nothing depends on one person being at their desk. If you cannot even sign in to the admin center, Microsoft provides a separate service status page, and it posts about large outages on the Microsoft 365 Status account on X. Treat that as a hint to go and check your tenant, not as the authority for it.
 
 ### When there is no event
 
@@ -279,8 +279,8 @@ If the page shows nothing, turn the complaint into facts, which is what you need
 ### Key ideas
 
 - Service health tells you whether a problem is Microsoft's or yours, so check it before local troubleshooting.
-- Incidents are significant problems; advisories are smaller. Event IDs start with a service code.
-- The Message center announces planned changes and retirements, with IDs beginning `MC`.
+- Incidents mean a service or major function is unavailable; advisories affect some users while the service stays up.
+- The Message center announces planned changes and retirements, each with a message ID.
 - A green page does not rule out a local or single-user problem.
 - Set up notifications so the team hears about events without watching a page.
 
@@ -313,7 +313,7 @@ Offboarding has a firm order because the first steps stop further access and the
 5. Move or share Ali's OneDrive files with the manager.
 6. Only then remove the licence, and later delete the account.
 
-The common failure is doing step 6 first. Removing the licence can make the mailbox and OneDrive inaccessible before anybody has taken what they need. Another is skipping step 2. Blocking sign-in stops new sign-ins, but a phone or laptop that is already signed in holds a token, a small proof of sign-in, that can keep working for a while. Revoking sessions forces those devices to prove who they are again, and now they cannot. Many companies also keep the account blocked but undeleted for a set period, such as 30 days, in case a manager needs something, and delete it afterwards.
+The common failure is doing step 6 first. Removing the licence can make the mailbox and OneDrive inaccessible before anybody has taken what they need. Another is skipping step 2. Blocking sign-in stops new sign-ins, but a phone or laptop that is already signed in holds a token, a small proof of sign-in, that can keep working for a while. Revoking sessions forces those devices to prove who they are again, and now they cannot. Many companies also keep the account blocked but undeleted for a set period, such as 30 days, in case a manager needs something, and delete it afterwards. Microsoft keeps a deleted account restorable for 30 days, but a restore needs a free licence and you set a new password.
 
 ### Password resets and self-service
 
@@ -321,13 +321,13 @@ Users forget passwords all the time. You can reset one in the admin center, whic
 
 ### Licence changes, shared resources and reports
 
-When Ali moves from Sales to Finance, you move Ali to the licensing group that matches the new role. When a team needs a **shared mailbox** such as `support@contoso.com`, a Teams team or a Microsoft 365 group, you create it rather than sharing one person's account. Shared mailboxes let several people read and send from a common address without a password.
+When Ali moves from Sales to Finance, you move Ali to the licensing group that matches the new role. Add Ali to the new group first, check that the new licence has arrived on Ali's **Licenses** page, and only then remove Ali from the old group, because removing first leaves Ali unlicensed until processing finishes. When a team needs a **shared mailbox** such as `support@contoso.com`, a Teams team or a Microsoft 365 group, you create it rather than sharing one person's account. Shared mailboxes let several people read and send from a common address without a password.
 
 Reports help you find waste. The admin center **Reports > Usage** shows who uses which service and highlights licences that nobody uses. Review them with managers before you remove anything, since a person on leave looks inactive.
 
 ### Auditing: who did what
 
-Sooner or later someone asks who deleted a file or changed a setting. The **Microsoft Purview audit log** records actions by administrators and users across the tenant, so you can search by user, activity and date range. How long records are kept depends on your licence, so check it before you need it, because an event older than the retention period cannot be found. Pair the audit log with your own tickets: if every change has a ticket noting what was done and why, you can answer most questions without searching at all.
+Sooner or later someone asks who deleted a file or changed a setting. The **Microsoft Purview audit log** records actions by administrators and users across the tenant, so you can search by user, activity and date range. Audit (Standard) keeps records for 180 days, and Audit (Premium) keeps Entra ID, Exchange, OneDrive and SharePoint records for one year, with custom retention policies available. Check which one you have before you need it, because an event older than the retention period cannot be found. Pair the audit log with your own tickets: if every change has a ticket noting what was done and why, you can answer most questions without searching at all.
 
 Finally, any job you do more than a few times is worth scripting with PowerShell and the Graph SDK, with a checklist so the order never varies.
 
