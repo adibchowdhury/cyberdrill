@@ -77,7 +77,7 @@ IPsec has two data-protection protocols. **ESP** (Encapsulating Security Payload
 
 ### IKE: agreeing on keys
 
-Encrypting needs a secret key shared by both ends, but the two routers cannot send it across the internet in plain text. **IKE** (Internet Key Exchange) is the protocol that solves this. It runs over UDP port 500, lets the two devices authenticate each other, and uses a mathematical method called **Diffie-Hellman** to create a shared key without ever sending it. IKEv2 (RFC 7296) is the current version; IKEv1 is older and still common in existing networks.
+Encrypting needs a secret key shared by both ends, but the two routers cannot send it across the internet in plain text. **IKE** (Internet Key Exchange) is the protocol that solves this. It runs over UDP port 500 (and UDP port 4500 when a NAT device is in the way, covered below), lets the two devices authenticate each other, and uses a mathematical method called **Diffie-Hellman** to create a shared key without ever sending it. IKEv2 (RFC 7296) is the current version; IKEv1 is older and still common in existing networks.
 
 The two devices must agree on several parameters before they can talk: the encryption algorithm (such as AES), the integrity algorithm (such as SHA-256), the Diffie-Hellman **group** (which sets the size of the numbers used in the exchange) and how each side proves its identity. If either side offers nothing the other accepts, the negotiation fails.
 
@@ -95,7 +95,7 @@ IPsec has two **modes**. In tunnel mode, the whole original packet, including it
 
 ### NAT, rekeying and forward secrecy
 
-If a NAT device sits between the peers, plain ESP has no port numbers for it to translate, so the traffic breaks. **NAT traversal** solves this by wrapping IKE and ESP in UDP port 4500. Keys are also replaced regularly. A **lifetime** limits how much data one key protects, so a stolen key exposes little. **Perfect forward secrecy (PFS)** creates fresh key material for each rekey, so a stolen key cannot be used on older recorded traffic.
+If a NAT device sits between the peers, plain ESP has no port numbers for it to translate, so the traffic breaks. **NAT traversal** solves this by wrapping IKE and ESP in UDP port 4500. Keys are also replaced regularly. A **lifetime** limits how long (and, on some platforms, how much traffic) one key protects, so a stolen key exposes little. **Perfect forward secrecy (PFS)** creates fresh key material for each rekey, so a stolen key cannot be used on older recorded traffic.
 
 {{visual:ipsec-ike-esp}}
 
