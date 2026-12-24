@@ -102,7 +102,7 @@ This works because domain controllers are **multi-master**. Every writable domai
 
 ### Other types of domain controller
 
-A **read-only domain controller (RODC)** holds a copy of the directory that cannot be changed on it. It is for places with weak physical security, such as a small branch office with no locked server room. If someone steals an RODC, they get a limited copy, and by default it caches few passwords, according to a rule set on the domain. Changes are made on a writable domain controller and flow to the RODC.
+A **read-only domain controller (RODC)** holds a copy of the directory that cannot be changed on it. It is for places with weak physical security, such as a small branch office with no locked server room. If someone steals an RODC, they get a limited copy, because a password replication policy decides which accounts it may keep passwords for. Changes are made on a writable domain controller and flow to the RODC.
 
 A **global catalog server** is a domain controller that also holds a partial copy of every domain in the forest: the objects, but only the most used attributes. It is how a search across the whole forest, or a sign-in that must look up group memberships in another domain, finds its answer without asking every domain. In a single-domain forest, make every domain controller a global catalog server, which is the default for the first one.
 
@@ -216,7 +216,7 @@ Open **Active Directory Domains and Trusts** (`domain.msc`) to see the trusts fo
 Get-ADTrust -Filter *
 ```
 
-For each trust, the output shows the other domain's name, the direction (`BiDirectional`, `Inbound` or `Outbound`) and whether it is transitive. When you build a trust for Bluewater, test it in its Properties dialog after you create it. The Validate option reports whether each side can talk to the other. Read the result before you tell anyone it is ready.
+For each trust, the output shows the other domain's name, the direction (`BiDirectional`, `Inbound` or `Outbound`) and the trust type, and the trust's Properties dialog shows whether it is transitive. When you build a trust for Bluewater, test it in its Properties dialog after you create it. The Validate option reports whether each side can talk to the other. Read the result before you tell anyone it is ready.
 
 A year later, if the Bluewater merger is done and their accounts have been moved into Harborline, remove the trust. A trust with nobody using it is only exposure.
 
@@ -530,7 +530,7 @@ Because of this, the Schema Admins group should be **empty most of the time**. A
 
 ### How a schema upgrade is done
 
-The tool for preparing the forest and domains for a newer Windows Server version is **adprep**. Two parts exist: `adprep /forestprep` extends the schema and prepares the forest, and `adprep /domainprep` prepares each domain. You do not usually run it by hand. When you promote the first domain controller of a newer version, the promotion process runs adprep for you if the account used belongs to **Enterprise Admins**, **Schema Admins** and **Domain Admins**. If you run it yourself, run it from the installation media, on the schema master, with those memberships.
+The tool for preparing the forest and domains for a newer Windows Server version is **adprep**. Two parts exist: `adprep /forestprep` extends the schema and prepares the forest, and `adprep /domainprep` prepares each domain. You do not usually run it by hand. When you promote the first domain controller of a newer version, the promotion process runs adprep for you if the account used belongs to **Enterprise Admins**, **Schema Admins** and **Domain Admins**. If you run it yourself, run it from the installation media with those memberships, on a computer that can reach the schema master (and the infrastructure master for `/domainprep`).
 
 ### The order of a normal upgrade
 
