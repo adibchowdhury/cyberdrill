@@ -86,7 +86,7 @@ To decide, routers send each other **hello** messages. These carry the sender's 
 
 ### Detecting a failure
 
-The active router sends a hello every **3 seconds** by default. The standby router starts a **hold timer**, 10 seconds by default, and resets it each time a hello arrives. If the timer expires without a hello, the standby router assumes the active router is dead and becomes active itself. That is why default HSRP failover can take about 10 seconds. You can shorten both timers (version 2 even accepts millisecond values), but very short timers cause false failovers when a busy router delays one hello. A common rule is to keep the hold time at least three times the hello time.
+The active router sends a hello every **3 seconds** by default. The standby router starts a **hold timer**, 10 seconds by default, and resets it each time a hello arrives. If the timer expires without a hello, the standby router assumes the active router is dead and becomes active itself. That is why default HSRP failover can take about 10 seconds. You can shorten both timers (version 2 even accepts millisecond values), but very short timers cause false failovers when a busy router delays one hello. RFC 2281 says the hold time should be at least three times the hello time.
 
 A router moves through states as it joins: Initial, Learn (it does not yet know the virtual IP), Listen, Speak (it takes part in the election), Standby and Active. You will mostly meet the last two.
 
@@ -133,7 +133,7 @@ For the timers and the virtual MAC, use `show standby`.
 
 ### Common mistakes
 
-- Using different HSRP versions on the two routers. They then never see each other's hellos and both become active.
+- Using different HSRP versions on the two routers. They use different multicast addresses and packet formats, so the routers can fail to see each other's hellos and each decide it is active.
 - Using different group numbers or a different virtual IP on each router.
 - Leaving out `preempt` and then wondering why the intended router does not become active again after a reboot (see lesson 4).
 - Blocking UDP 1985 or the multicast address with an access list.
