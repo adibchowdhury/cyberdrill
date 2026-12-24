@@ -178,13 +178,13 @@ A load balancer that keeps sending visitors to a dead server is worse than none,
 
 ### How a probe works
 
-A **health probe** (AWS calls it a **health check**) is a small test that the load balancer runs against every server in its pool on a schedule. A probe is either a TCP connection to a port or an HTTP or HTTPS request to a path. Each probe has an **interval**, the time between tests, and a **threshold**, the number of results in a row needed to change a server's state.
+A **health probe** (AWS calls it a **health check**) is a small test that the load balancer runs against every server in its pool on a schedule. A probe is either a TCP connection to a port or an HTTP or HTTPS request to a path. Each probe has an **interval**, the time between tests, and a **threshold**, the number of results in a row needed to change a server's state. For a TCP probe the threshold counts every result. An Azure HTTP probe is stricter: an explicit non-200 answer marks the server down at once, and the threshold applies only when the server gives no answer before the timeout.
 
 Follow the diagram. The load balancer probes each server, marks the ones that answer correctly as healthy, and sends new connections only to those. When a server stops answering, the load balancer marks it unhealthy and stops sending it new traffic. When it answers again, it is put back.
 
 {{visual:lb-health-probe}}
 
-For Northwind Shop, `vm-web01` and `vm-web02` are probed every 15 seconds. If `vm-web01`'s web service crashes, its probes start failing. After the configured number of failures, the load balancer treats it as down, and from then on every new visitor goes to `vm-web02`. When the service is restarted and a probe succeeds again, `vm-web01` takes traffic again.
+For Northwind Shop, `vm-web01` and `vm-web02` are probed every 15 seconds. If `vm-web01`'s web service crashes, its probes start failing. Once the failures reach the load balancer's limit, it treats the server as down, and from then on every new visitor goes to `vm-web02`. When the service is restarted and a probe succeeds again, `vm-web01` takes traffic again.
 
 ### TCP and HTTP probes
 
@@ -233,7 +233,7 @@ Stop-Service W3SVC            # run on vm-web01
 1..10 | ForEach-Object { (Invoke-WebRequest http://203.0.113.20/ -UseBasicParsing).StatusCode }
 ```
 
-For the first few seconds some requests may fail, because the load balancer needs the threshold of failed probes before it removes the server. After that, all ten should return 200 from `vm-web02`. Start the service again and confirm that the server rejoins.
+For the first few seconds some requests may fail, because the load balancer needs a failed probe, or several if the server simply stops answering, before it removes the server. After that, all ten should return 200 from `vm-web02`. Start the service again and confirm that the server rejoins.
 
 ### Common mistakes
 
