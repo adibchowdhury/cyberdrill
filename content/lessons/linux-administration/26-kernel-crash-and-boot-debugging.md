@@ -108,7 +108,7 @@ So a working kdump gives you, after every panic, an automatic reboot and a file 
 
 The capture kernel needs memory that the main kernel promises never to touch. You set this aside at boot with the kernel parameter `crashkernel=`, for example `crashkernel=256M`. It reserves that amount of RAM for the capture kernel and nothing else uses it, so the reservation is a real cost on a small server. The reservation is made when the kernel starts, so changing the parameter has no effect until you reboot. This is the most common reason kdump silently does nothing: someone installed the package, never rebooted, and no memory was ever reserved.
 
-How much to reserve depends on the machine. Servers with a lot of RAM, many disks or many network cards need more, because the capture kernel has to start drivers too. If the reservation is too small, the capture kernel fails to start, and you get a plain reboot with no dump. Distributions publish guidance for sizes, and newer Red Hat releases offer `crashkernel=auto`-style defaults, but you should still confirm by testing.
+How much to reserve depends on the machine. Servers with a lot of RAM, many disks or many network cards need more, because the capture kernel has to start drivers too. If the reservation is too small, the capture kernel fails to start, and you get a plain reboot with no dump. Distributions publish guidance for sizes. On RHEL 9 and later, `crashkernel=auto` is no longer supported: the installer sets a default value, `kdumpctl reset-crashkernel --kernel=ALL` restores it, and `kdumpctl estimate` suggests a size for the machine. You should still confirm by testing.
 
 ### Setting it up on each family
 
@@ -120,7 +120,7 @@ On both, the dump directory needs room. In the worst case a dump can be as large
 
 ### Testing it, and reading a dump
 
-A crash dump setup that has never been tested is a hope, not a tool. You can force a panic on purpose using the **sysrq** interface, a debugging channel into the kernel. Writing `c` to `/proc/sysrq-trigger` crashes the kernel immediately. Do this only on a test machine or in an approved maintenance window, because it is exactly as destructive as it sounds. If it works, the machine reboots by itself and a new directory containing a `vmcore` appears under `/var/crash/`.
+A crash dump setup that has never been tested is a hope, not a tool. You can force a panic on purpose using the **sysrq** interface, a debugging channel into the kernel. Writing `c` to `/proc/sysrq-trigger` crashes the kernel immediately, and the kernel documentation says that file accepts commands from an administrator whatever `/proc/sys/kernel/sysrq` is set to. Do this only on a test machine or in an approved maintenance window, because it is exactly as destructive as it sounds. If it works, the machine reboots by itself and a new directory containing a `vmcore` appears under `/var/crash/`.
 
 To read the vmcore you use the **crash** utility, which needs two things: the vmcore, and the kernel's debugging symbols, a file named `vmlinux` that maps raw memory addresses to function and variable names. The symbols must match the exact kernel that crashed, down to the build, or crash refuses to open the file. On RHEL-family systems they come from the `kernel-debuginfo` package; on Ubuntu from the `-dbgsym` package. Inside crash, a few commands cover most first looks: `log` prints the kernel messages up to the crash, `bt` prints the backtrace of the task that failed, `ps` lists processes and `mod` lists loaded modules.
 
@@ -148,14 +148,13 @@ sudo reboot
 kdump-config show
 ```
 
-Prove it on a test server. The first command enables the sysrq interface and the second crashes the machine on the spot:
+Prove it on a test server. This command crashes the machine on the spot:
 
 ```bash
-echo 1 | sudo tee /proc/sys/kernel/sysrq
 echo c | sudo tee /proc/sysrq-trigger
 ```
 
-After the reboot, look under `/var/crash/` for a new directory containing `vmcore`. Open it, with the debug symbols installed for the same kernel:
+After the reboot, look under `/var/crash/` for a new directory containing `vmcore`. Open it, with the debug symbols installed for the same kernel (the path shown is where the RHEL-family `kernel-debuginfo` package puts `vmlinux`; Ubuntu's `-dbgsym` package installs it elsewhere):
 
 ```bash
 sudo crash /usr/lib/debug/lib/modules/$(uname -r)/vmlinux /var/crash/<dir>/vmcore
@@ -301,7 +300,7 @@ SSH needs the network, the SSH service and a working login, and every one of tho
 
 ### Recovery targets
 
-From Module 24 you know that systemd boots to a **target**. Two special targets exist for recovery. **rescue.target** starts the basic system and mounts the local filesystems, then gives you a single-user root shell with no networking services. **emergency.target** is even smaller: it mounts only the root filesystem, read-only, and starts almost nothing. Choose emergency when something as basic as a filesystem mount is broken and rescue itself will not start. Both ask for the root password, unless the root account is locked, in which case you cannot get in.
+From Module 24 you know that systemd boots to a **target**. Two special targets exist for recovery. **rescue.target** starts the basic system and mounts the local filesystems, then gives you a single-user root shell with no networking services. **emergency.target** is even smaller: it starts no other services or mounts, only a shell, and the root filesystem may be read-only or read-write depending on how you arrived there. Choose emergency when something as basic as a filesystem mount is broken and rescue itself will not start. Both ask for the root password, unless the root account is locked, in which case you cannot get in.
 
 You reach them by adding `systemd.unit=rescue.target` or `systemd.unit=emergency.target` to the kernel line at the GRUB menu, or on a running machine with `systemctl rescue` and `systemctl emergency`. systemd also chooses emergency mode itself. If a filesystem listed in `/etc/fstab` cannot be mounted, boot stops there and you land in an emergency shell. The fix is usually correcting the broken line, or adding the `nofail` option for a disk that is allowed to be missing.
 
@@ -338,7 +337,7 @@ systemctl --failed
 findmnt --verify
 ```
 
-`findmnt --verify` checks `/etc/fstab` for mistakes. In emergency mode the root filesystem is read-only, so remount it before you edit, then continue booting:
+`findmnt --verify` checks `/etc/fstab` for mistakes. In emergency mode the root filesystem is often read-only, so check with `findmnt /` and remount it if it shows `ro` before you edit, then continue booting:
 
 ```bash
 mount -o remount,rw /
@@ -361,7 +360,7 @@ systemctl default
 
 - A serial console, often over a BMC or a virtual machine's serial port, shows boot output and gives a login on a machine with no screen; it works even when the network is down.
 - `console=ttyS0,115200n8` sends kernel messages there; GRUB needs its own serial settings.
-- rescue.target gives a single-user shell with local filesystems; emergency.target mounts only a read-only root.
+- rescue.target gives a single-user shell with local filesystems; emergency.target starts only a shell, and root may be read-only.
 - A failed `/etc/fstab` mount drops systemd into emergency mode; fix the line or add `nofail`.
 - `systemd.debug_shell` and `rd.break` are temporary diagnostic tools to remove afterwards.
 
@@ -371,7 +370,7 @@ systemctl default
 - **BMC**: a management controller on the server board that works independently of the operating system.
 - **Out-of-band management**: a separate management path that works when the OS does not.
 - **rescue.target**: single-user mode with local filesystems mounted.
-- **emergency.target**: the minimal target, with only a read-only root filesystem.
+- **emergency.target**: the minimal target: a shell with no other services or mounts, and root possibly read-only.
 - **Debug shell**: an unauthenticated root shell on tty9 for diagnosing boot.
 
 ## Lesson 5: Kernel parameters and /proc/cmdline
