@@ -51,7 +51,7 @@ In the AppLocker node, choose **Configure rule enforcement** and tick the collec
 Get-AppLockerPolicy -Effective | Select-Object -ExpandProperty RuleCollections
 ```
 
-An empty result means no AppLocker rules are in effect, and it is the first place to look when someone says "AppLocker does nothing".
+An empty result means no AppLocker rules are in effect, and it is the first place to look when someone says "AppLocker does nothing". One limit: this cmdlet only sees policy delivered by Group Policy. If you deliver AppLocker policy through Intune (the AppLocker configuration service provider), the cmdlet can return wrong data, so check the device in Intune instead.
 
 ### Common mistakes
 
@@ -177,7 +177,7 @@ Here is how the three types combine for the accounting program and its friends. 
 
 ### In practice
 
-In the AppLocker node, right-click a collection and choose **Create Default Rules**. Then choose **Automatically Generate Rules** to scan a reference machine or a folder of software and build rules from what is found. You can do the same from PowerShell. This example reads the executables under Contoso's folder, builds publisher rules where it can and hash rules for the rest, and merges them into the policy:
+In the AppLocker node, right-click a collection and choose **Create Default Rules**. Then choose **Automatically Generate Rules** to scan a reference machine or a folder of software and build rules from what is found. You can do the same from PowerShell. This example reads the executables under Contoso's folder, builds publisher rules where it can and hash rules for the rest, and merges them into the local policy of this computer (add `-Ldap` with a GPO path to target a Group Policy Object instead):
 
 ```powershell
 $info = Get-ChildItem "C:\Program Files\Contoso" -Recurse -Include *.exe |
@@ -224,7 +224,7 @@ A policy that is wrong blocks real work. If Harborline switched on enforcement o
 
 In audit mode the policy is evaluated for every program that runs. If a program matches an allow rule, it runs and nothing special is logged for it, or an allowed event is. If it would have been blocked, it still runs, and Windows writes an event saying so. The events are your evidence: a list of every program that the draft policy does not yet cover, with the file, the user and the reason.
 
-AppLocker has three settings for each collection: **Not configured**, **Enforce rules** and **Audit only**. App Control for Business has an Audit mode option inside the policy itself. Both give the same result: nothing is blocked, and everything that would have been blocked is recorded.
+AppLocker has three settings for each collection: **Not configured**, **Enforce rules** and **Audit only**. Be careful with the first one: Microsoft's documentation says a collection whose enforcement setting is Not configured is still enforced, so choose **Audit only** on purpose instead of leaving the setting empty. App Control for Business has an Audit mode option inside the policy itself. Both give the same result: nothing is blocked, and everything that would have been blocked is recorded.
 
 ### How long to audit
 
@@ -232,7 +232,7 @@ Audit for long enough to see the whole business cycle. A week is the minimum, be
 
 ### Reading the events
 
-AppLocker writes to **Event Viewer > Applications and Services Logs > Microsoft > Windows > AppLocker**. It has separate logs: **EXE and DLL**, **MSI and Script**, and **Packaged app**. The event IDs to learn are 8002, for a file that was allowed, 8003, a file that would have been blocked in audit mode, and 8004, a file that was blocked in enforce mode.
+AppLocker writes to **Event Viewer > Applications and Services Logs > Microsoft > Windows > AppLocker**. It has separate logs: **EXE and DLL**, **MSI and Script**, and **Packaged app**. In the **EXE and DLL** log the event IDs to learn are 8002, for a file that was allowed, 8003, a file that would have been blocked in audit mode, and 8004, a file that was blocked in enforce mode. The **MSI and Script** log uses 8005, 8006 and 8007 for the same three outcomes.
 
 App Control for Business writes to **Microsoft > Windows > CodeIntegrity > Operational**. Event **3076** is the audit-mode event, meaning the file would have been blocked, and event **3077** means it was blocked in enforce mode.
 
