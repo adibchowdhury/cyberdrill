@@ -213,7 +213,7 @@ aws configure set retry_mode standard
 aws configure set max_attempts 5
 ```
 
-These write to your AWS config file. The `standard` mode backs off with jitter and retries only error types AWS considers retryable.
+These write to your AWS config file. The `standard` mode is already the default in AWS CLI version 2. It retries only transient and throttling errors, and each retry waits exponentially longer, with a base factor of 2 and a maximum wait of 20 seconds. `max_attempts` counts the first call, so `5` means one call plus up to four retries, where the default of `3` means one call plus up to two.
 
 - A hand-written retry for an admin script that checks an API. The `--fail` flag makes curl treat HTTP errors as failures and `--max-time 10` is the timeout. The sleep grows with each attempt and adds up to two random seconds:
 
