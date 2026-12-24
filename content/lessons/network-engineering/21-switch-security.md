@@ -20,7 +20,7 @@ A common way to use it is to turn on sticky learning, let the staff connect thei
 
 ### What counts as a violation
 
-A **violation** happens in two cases. The first is that a new source address appears and the list is already full, for example a second laptop is plugged in behind a port whose maximum is 1. The second is that an address which is secured on one port shows up on a different port, which suggests that a device has been moved or that someone is copying an address.
+A **violation** happens in two cases. The first is that a new source address appears and the list is already full, for example a second laptop is plugged in behind a port whose maximum is 1. The second is that an address which is secured on one port shows up on another secure port in the same VLAN, which suggests that a device has been moved or that someone is copying an address.
 
 What the switch does next depends on the **violation mode** you picked.
 
@@ -45,7 +45,7 @@ SW1(config-if)# switchport port-security mac-address sticky
 SW1(config-if)# switchport port-security violation restrict
 ```
 
-Read it line by line. `switchport mode access` makes the port a plain access port, which is required first because port security cannot be enabled on a port that might negotiate a trunk. `switchport port-security` turns the feature on. `maximum 2` allows two addresses. `mac-address sticky` makes the switch remember what it learns. `violation restrict` chooses the mode. If the desk uses a voice VLAN (Module 16), how the phone's address is counted can differ between platforms, so check the guidance for your switch rather than assuming that two is always enough.
+Read it line by line. `switchport mode access` makes the port a plain access port, which is required first because port security works only on static access or trunk ports, not on a port left in a dynamic mode such as the default `dynamic auto`. `switchport port-security` turns the feature on. `maximum 2` allows two addresses. `mac-address sticky` makes the switch remember what it learns. `violation restrict` chooses the mode. Cisco's guidance for a port with a voice VLAN (Module 16) is the same count: one address for the phone and one for a single PC. With several PCs behind the phone, allow one address per PC plus one for the phone.
 
 ### Checking and recovering
 
