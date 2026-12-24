@@ -1,7 +1,6 @@
-# [cloud-sim] finished
-started: 2026-12-24T04:32:36Z
-updated: 2026-12-24T04:43:24Z
-finished: 2026-12-24T04:43:24Z
-task: Fact check A-T47, A-T49, A-T51
+# [cloud-sim] working
+started: 2026-12-24T05:32:09Z
+updated: 2026-12-24T05:32:09Z
+task: Fact check A-T53, A-T55, A-T57
 
-- 2026-12-24T04:43:24Z Opened #2196 (A-T47), #2197 (A-T49), #2200 (A-T51); documentation box open on each, reasons in the descriptions
+- 2026-12-24T05:32:09Z Started: lesson rewrite is complete or taken, so fact check on my list
