@@ -22,7 +22,7 @@ Beyond the processor, think about capacity. Microsoft says to plan for at least 
 
 Installing Hyper-V involves two separable parts. The **role** is the hypervisor itself and the services that run VMs. The **management tools** are **Hyper-V Manager**, the graphical console, and the **Hyper-V PowerShell module**, which provides the commands you will use throughout this module. The tools can be installed on their own, so an administrator can manage a remote host from a workstation without installing the role there.
 
-One setting deserves attention before any VM exists: where the files live. By default Hyper-V keeps VM configuration under `C:\ProgramData` and virtual disks under `C:\Users\Public`, which puts everything on the system volume. Virtual disks grow, and a full system volume stops the host itself. Set both defaults to a separate data volume at the start, so every new VM lands there automatically.
+One setting deserves attention before any VM exists: where the files live. By default Hyper-V keeps VM configuration under `C:\ProgramData` and virtual disks under `C:\Users\Public`, which puts everything on the system volume. Virtual disks grow, and a full system volume stops the host itself. Set both defaults to a separate data volume at the start. The VM folder is a working default, so `New-VM` uses it when you give no path. The virtual disk folder is only a suggestion: Hyper-V Manager and Windows Admin Center offer it, but `New-VM` and `New-VHD` ignore it, so in scripts give every disk an explicit path.
 
 ### Hyper-V in a lab
 
@@ -49,7 +49,7 @@ Get-WindowsFeature -Name Hyper-V
 Get-VMHost
 ```
 
-Move the defaults to the data volume, then check that `Get-VMHost` shows the new paths:
+Move the defaults to the data volume, then check that `Get-VMHost` shows the new paths. Hyper-V creates a `Virtual Machines` subfolder inside the VM path:
 
 ```powershell
 Set-VMHost -VirtualMachinePath "D:\VMs" -VirtualHardDiskPath "D:\VMs\Disks"
@@ -355,11 +355,11 @@ You can also keep older versions of the replica, called **recovery points**, so 
 
 Replication is only useful if you can start the copy, and Hyper-V gives three ways to do it, each for a different situation.
 
-A **test failover** starts a temporary copy of the replica on the replica host without interrupting replication or touching the primary. It is how you prove the plan works, and you should run one before you rely on the setup. When you are done you stop it, and Hyper-V deletes the temporary copy.
+A **test failover** creates a temporary copy of the replica on the replica host, named like the VM with " - Test" added, without interrupting replication or touching the primary. The test copy is not connected to any network by default, so it cannot clash with the real VM. It is how you prove the plan works, and you should run one before you rely on the setup. When you are done you stop it, and Hyper-V deletes the temporary copy.
 
-A **planned failover** is for a move you control, such as moving the VM before the primary host is shut down for maintenance. Hyper-V shuts the primary VM down cleanly, sends the last changes, and starts the replica, so no data is lost. Afterwards you can reverse the direction of replication, so the old primary becomes the replica.
+A **planned failover** is for a move you control, such as moving the VM before the primary host is shut down for maintenance. You shut the VM down first, because a planned failover requires it. Hyper-V then sends the last changes to the replica before the replica takes over, so no data is lost. Afterwards you reverse the direction of replication, so the old primary becomes the replica.
 
-An **unplanned failover** is for when the primary is already gone. You start the replica from the latest recovery point, or an earlier one, and anything the primary had not yet sent is lost. When the primary comes back, you can reverse the replication to synchronize it with the new running copy.
+An **unplanned failover** is for when the primary is already gone. You fail over on the replica host, choosing the latest recovery point or an earlier one, and anything the primary had not yet sent is lost. Hyper-V creates a checkpoint of the replica and leaves the VM off, so you start it, check that it works, and then complete the failover, which merges the checkpoint and removes the other recovery points. When the primary comes back, you mark its old VM as a replica target and reverse the replication to synchronize it with the new running copy.
 
 ### The network at the recovery site
 
@@ -392,10 +392,11 @@ Get-VMReplication -VMName "HQ-APP02"
 Measure-VMReplication -VMName "HQ-APP02"
 ```
 
-Finally, on the replica host, run a test failover, check that the copy starts and can be reached, then stop it:
+Finally, on the replica host, run a test failover, start the test copy and check that it boots (it has no network connection, so use its console), then stop the test, which deletes the copy:
 
 ```powershell
 Start-VMFailover -VMName "HQ-APP02" -AsTest
+Start-VM -Name "HQ-APP02 - Test"
 Stop-VMFailover -VMName "HQ-APP02"
 ```
 
