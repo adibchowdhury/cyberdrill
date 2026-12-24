@@ -86,7 +86,7 @@ Classifying by port number alone is fragile. Many applications share ports, and 
 
 Classification takes work, and doing it on every device would be slow. So the first device, close to the source, classifies the packet and then **marks** it: it writes a small number into a header field that the packet carries on its journey. Later devices read that number and act on it without inspecting ports or addresses again.
 
-Two fields are used. At layer 2, an 802.1Q VLAN tag (the tag you met in the VLAN module) contains a 3-bit **Class of Service (CoS)** value from 0 to 7, defined by IEEE 802.1p. At layer 3, the IP header has a 6-bit field called the **Differentiated Services Code Point (DSCP)**, a value from 0 to 63, defined in RFC 2474. The DSCP shares a byte with two bits used for congestion notification, which this lesson ignores.
+Two fields are used. At layer 2, an 802.1Q VLAN tag (the tag you met in the VLAN module) contains a 3-bit **Class of Service (CoS)** value from 0 to 7. IEEE 802.1Q calls this field the Priority Code Point (PCP), and it is commonly known by the older name 802.1p. At layer 3, the IP header has a 6-bit field called the **Differentiated Services Code Point (DSCP)**, a value from 0 to 63, defined in RFC 2474. The DSCP shares a byte with two bits used for congestion notification, which this lesson ignores.
 
 The two fields suit different places. CoS exists only on tagged Ethernet frames, and a router removes the layer 2 header when it forwards a packet, so a CoS value does not cross a routed hop. DSCP sits in the IP header, which stays with the packet from end to end. For this reason, DSCP is the marking that matters across a routed network, and switches commonly map CoS to DSCP at the edge so that the intent survives.
 
@@ -179,7 +179,7 @@ The fix is to give each traffic class its own queue and place a **scheduler** in
 
 Different schedulers make different promises. The two you need to know are priority and guaranteed bandwidth. Think of a supermarket with an express till for customers with few items and ordinary tills for everyone else: the express till serves its short line first, but the shop limits who may use it so the other tills are not left idle.
 
-**Priority queuing** serves one queue first, always. If a voice packet is waiting, it is sent next, regardless of what the other queues hold. Voice therefore waits at most for the packet that is already being transmitted, which keeps delay and jitter very low. The danger is starvation: if the priority queue never emptied, the other queues would never be served. To prevent this, a priority queue is limited to a fixed share of the link, and traffic above that share is dropped while the link is congested.
+**Priority queuing** serves one queue first, always. If a voice packet is waiting, it is sent next, regardless of what the other queues hold. Voice therefore waits only for the packet that is already being transmitted and for any voice packets ahead of it, which keeps delay and jitter very low. The danger is starvation: if the priority queue never emptied, the other queues would never be served. To prevent this, a priority queue is limited to a fixed share of the link, and traffic above that share is dropped while the link is congested.
 
 **Class-based weighted fair queuing (CBWFQ)** gives each class a guaranteed minimum share of the bandwidth. During congestion, the scheduler serves the queues in proportion to their shares. A class that is not using its share lets others borrow it, so no bandwidth is wasted. CBWFQ protects the middle classes, such as business applications, but by itself offers no strict low-delay treatment.
 
@@ -187,7 +187,7 @@ Cisco's **low latency queuing (LLQ)** combines both: one strict priority queue f
 
 ### Dropping smartly before the queue is full
 
-Tail drop has a side effect. When a queue overflows, many TCP flows lose packets at the same moment, all slow down together, and the link goes quiet, and then they all speed up and overflow it again. **Weighted random early detection (WRED)** avoids this. As a queue starts to fill, WRED begins to drop a few packets at random, with a higher chance for lower-priority traffic, such as AF drop precedence 3 before drop precedence 1. Individual TCP senders notice the loss and slow down gradually, so the queue never reaches the point of overflow. WRED is used on queues of TCP traffic, and it does not belong on a voice priority queue.
+Tail drop has a side effect. When a queue overflows, many TCP flows lose packets at the same moment, all slow down together, and the link goes quiet, and then they all speed up and overflow it again. **Weighted random early detection (WRED)** avoids this. As a queue starts to fill, WRED begins to drop a few packets at random, with a higher chance for lower-priority traffic, such as AF drop precedence 3 before drop precedence 1. Individual TCP senders notice the loss and slow down gradually, so the queue never reaches the point of overflow. WRED is used on queues of TCP traffic. It does not belong on a voice priority queue, and RFC 4594 says active queue management should not be applied to EF flows, because voice does not slow down when it loses a packet.
 
 ### Where queuing is applied
 
@@ -209,7 +209,7 @@ policy-map WAN-OUT
   fair-queue
 ```
 
-The `priority percent 20` line creates the strict priority queue and limits voice to 20% of the link under congestion. At 20 Mbps that is 4 Mbps, enough for about forty calls at roughly 100 kbps each, which is more than a twenty-person branch needs. Size the share from the number of calls you expect, not from a habit. The `bandwidth percent` lines set the guaranteed minimums, and `fair-queue` shares what remains evenly among the flows in the default class. The total of priority and bandwidth percentages must stay within what the platform allows, and by default it is commonly 75% of the interface bandwidth with the rest reserved for routing traffic and the default class. Check the documentation for your platform.
+The `priority percent 20` line creates the strict priority queue and limits voice to 20% of the link under congestion. At 20 Mbps that is 4 Mbps, enough for about forty calls at roughly 100 kbps each, which is more than a twenty-person branch needs. Size the share from the number of calls you expect, not from a habit. The `bandwidth percent` lines set the guaranteed minimums, and `fair-queue` shares what remains evenly among the flows in the default class. The total of priority and bandwidth percentages must stay within what the platform allows, and on many Cisco IOS releases the default limit is 75% of the interface bandwidth, with the rest kept for unclassified and routing traffic, and some newer releases allow more. Check the documentation for your platform and release.
 
 Attach the policy to the interface in the outbound direction, then check it:
 
@@ -275,7 +275,7 @@ Providers use policers to enforce a contract: traffic above what you bought is d
 
 ### Shaping: hold and send later
 
-A **shaper** uses the same bucket, but when a packet exceeds the rate it is placed in a queue and sent later, when tokens are available. The output is smoothed to the configured rate. Shaping therefore adds delay to the excess traffic, but drops far fewer packets, and TCP flows adapt more gently. Shaping can only be applied to outbound traffic, since a device cannot hold back packets that have not yet reached it.
+A **shaper** uses the same bucket, but when a packet exceeds the rate it is placed in a queue and sent later, when tokens are available. The output is smoothed to the configured rate. Shaping therefore adds delay to the excess traffic, but drops far fewer packets, and TCP flows adapt more gently. On routers, shaping is configured on traffic leaving an interface, which is where a device can hold packets back, and the examples in this lesson apply it outbound only.
 
 The valuable property of shaping is that it moves the queue. When your router shapes to 100 Mbps, the queue builds inside your router, where you have a queuing policy that puts voice first. When it does not, the queue builds inside the provider's equipment, where your policy does not apply.
 
@@ -315,7 +315,7 @@ Remember that providers may measure the rate differently. Some count the layer 2
 
 - Shaping to the port speed instead of the contracted service rate, so the provider does the dropping.
 - Using a policer on loss-sensitive traffic when a shaper would do.
-- Trying to shape inbound traffic. Shaping applies only on the way out.
+- Trying to shape inbound traffic on a router. The shaping in this lesson is applied on the way out.
 - Setting the rate without allowing for layer 2 overhead or for how the provider counts.
 - Setting a very small burst size, so normal traffic that arrives in bursts is dropped even though the average is well below the limit.
 
@@ -324,7 +324,7 @@ Remember that providers may measure the rate differently. Some count the layer 2
 - A link's real limit is often lower than its port speed. Without rate control, the provider's device drops traffic and ignores your priorities.
 - Both tools use a token bucket: tokens arrive at the committed rate, packets spend them, and the bucket size sets the allowed burst.
 - A policer drops or re-marks excess traffic at once and adds no delay. A shaper queues the excess and sends it later, adding delay and avoiding drops.
-- Shaping works only on outbound traffic and moves the queue into your own device.
+- The router shaping in this lesson is applied outbound and moves the queue into your own device.
 - The standard WAN design is a shaper at the contracted rate with the queuing policy nested inside it.
 
 ### Key terms
@@ -344,7 +344,7 @@ Classification, marking, queuing and shaping are tools. A design decides which t
 
 Begin with a list of the applications that cross the network and a ranking by how much the business suffers when each is slow. A dropped phone call to a customer is costly. A backup that takes ten minutes longer costs nothing. Guest Wi-Fi may matter least. This ranking becomes your classes.
 
-Keep the number of classes small. Every class is something the whole team must remember, configure on every device and troubleshoot. Many networks work well with between four and eight. A design with fifteen classes tends to end up with classes nobody can explain, and traffic marked into the wrong ones. When two applications would receive the same treatment, they belong in one class.
+Keep the number of classes small. Every class is something the whole team must remember, configure on every device and troubleshoot. RFC 4594 suggests starting with three or four user classes and adding more only when a real need appears. A design with fifteen classes tends to end up with classes nobody can explain, and traffic marked into the wrong ones. When two applications would receive the same treatment, they belong in one class.
 
 ### Measure a baseline first
 
@@ -425,7 +425,7 @@ A carrier handoff is often a fast port carrying a slower service: a 1 Gbps Ether
 
 ### What the provider does with your markings
 
-A private carrier service such as MPLS, which you met earlier in this path, usually offers a small set of provider classes, often three to six, each with its own treatment. Your DSCP values must be mapped into them. Some providers trust your markings and use them directly. Others re-mark at their edge, based on a mapping agreed in the contract, or according to which class you bought. A provider may also clear DSCP for traffic it does not recognise, so voice leaves your router as EF and arrives as 0, which sends it into the best-effort class.
+A private carrier service such as MPLS, which you met earlier in this path, usually offers a small set of provider classes, each with its own treatment. Your DSCP values must be mapped into them. Some providers trust your markings and use them directly. Others re-mark at their edge, based on a mapping agreed in the contract, or according to which class you bought. A provider may also clear DSCP for traffic it does not recognise, so voice leaves your router as EF and arrives as 0, which sends it into the best-effort class.
 
 Each provider class is typically sold with its own bandwidth share. If you send more into a class than you bought, the excess may be dropped or demoted into a lower class. So the mapping, the class sizes and the behaviour above the limit are all things to get in writing, and to check by capture after the service is installed. Also ask whether the classes apply in both directions, since some services give the real-time class only on traffic sent toward the provider's core.
 
@@ -447,7 +447,7 @@ QoS acts on traffic you send. Traffic arriving from the WAN has already crossed 
 
 ### Tunnels hide the marking
 
-When traffic is carried inside an IPsec tunnel or an SD-WAN overlay, the original packet is wrapped in a new one, and the network between the sites sees only the outer header. If the outer header does not carry the DSCP, the WAN cannot act on it. Most platforms copy the inner DSCP into the outer header by default, but this needs checking. Also, for IPsec, the router should classify before it encrypts, because afterwards the ports and addresses are no longer readable.
+When traffic is carried inside an IPsec tunnel or an SD-WAN overlay, the original packet is wrapped in a new one, and the network between the sites sees only the outer header. If the outer header does not carry the DSCP, the WAN cannot act on it. RFC 4301 has an IPsec tunnel copy the inner DS field into the outer header, but other overlays, including SD-WAN products, behave differently, so check the platform you use. Also, for IPsec, the router should classify before it encrypts, because afterwards the ports and addresses are no longer readable.
 
 ### In practice
 
