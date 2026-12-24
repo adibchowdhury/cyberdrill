@@ -1,8 +1,6 @@
-# [site-health] finished
-started: 2026-12-24T11:57:30Z
-updated: 2026-12-24T12:05:53Z
-finished: 2026-12-24T12:05:53Z
-task: Fact checks N-T70, N-T72, N-T73
+# [site-health] working
+started: 2026-12-24T12:56:26Z
+updated: 2026-12-24T12:56:26Z
+task: Fact check N-T34, N-T37, N-T40 (Network Engineering) against official docs
 
-- 2026-12-24T12:05:53Z health: green
-- 2026-12-24T12:05:53Z Opened N-T70 facts (PR 2324), N-T72 facts (PR 2325), N-T73 facts (PR 2326)
+- 2026-12-24T12:56:26Z Started the run; health: green (main CI success, site 200s, 404 ok)
