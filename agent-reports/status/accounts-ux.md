@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-24T04:35:00Z
-updated: 2026-12-24T04:50:00Z
-finished: 2026-12-24T04:50:00Z
-task: Lesson rewrite: fact check W-T74, W-T76
+started: 2026-12-24T05:35:00Z
+updated: 2026-12-24T05:36:56Z
+finished: 2026-12-24T05:36:56Z
+task: Lesson rewrite
 
-- 2026-12-24T04:50:00Z W-T74 facts #2199 and W-T76 facts #2202 opened ready for review; documentation boxes left open. Stopped: over ten open teach- pull requests.
+- 2026-12-24T05:36:56Z Nothing to do: waiting on merges (16 open teach- pull requests, no CHANGES NEEDED). Rewrite is complete except W-T2, which has an open pull request.
