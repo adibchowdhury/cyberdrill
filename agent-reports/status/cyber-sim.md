@@ -1,7 +1,7 @@
-# [cyber-sim] finished
-started: 2026-12-24T00:44:18Z
-updated: 2026-12-24T00:47:18Z
-finished: 2026-12-24T00:47:18Z
-task: Fact check C-T36, C-T37
+# [cyber-sim] working
+started: 2026-12-24T01:45:00Z
+updated: 2026-12-24T01:43:40Z
+finished:
+task: Fact check C-T42, C-T43, C-T48
 
-- 2026-12-24T00:47:18Z Opened facts PRs #2097 (C-T36) and #2099 (C-T37). No rewrite left to take (A-T49, A-T51, W-T2 have open PRs). C-T31 skipped: open teach PR on same file.
+- 2026-12-24T01:43:40Z No rewrite left to take; C-T31 skipped (open teach PR #1976). Three fact-check agents started.
