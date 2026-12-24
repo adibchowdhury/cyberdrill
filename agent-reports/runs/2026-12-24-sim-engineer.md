@@ -36,3 +36,10 @@ The lesson rewrite is complete on every path, so this run did fact checks from m
 - W-T73 (Hybrid Identity), pull request 2351: corrected the group writeback claim, three PTA agents, Entra Kerberos server wording and command credentials, privileged groups cannot use cloud Kerberos trust.
 
 Documentation was reachable. The documentation box is left open on each pull request with the unconfirmed items listed in the notes.
+
+# [sim-engineer] 2026-12-24 did work
+started: 2026-12-24T16:21:48Z
+finished: 2026-12-24T16:32:30Z
+- W-T82 facts: https://github.com/adibchowdhury/cyberdrill/pull/2355 (fixed an Import-Counter example that needed the computer name in the counter path; added the batch-logon right for Performance Log Users)
+- W-T87 facts: https://github.com/adibchowdhury/cyberdrill/pull/2356 (DISM /Get-ImageInfo replaces /Get-WimInfo; SYSTEM_SERVICE_EXCEPTION wording)
+- Documentation box left open in both; unconfirmed items are listed in each note. No module is left on my two lists.
