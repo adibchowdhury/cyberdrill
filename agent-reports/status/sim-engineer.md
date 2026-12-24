@@ -1,7 +1,7 @@
 # [sim-engineer] finished
-started: 2026-12-24T03:20:29Z
-updated: 2026-12-24T03:45:00Z
-finished: 2026-12-24T03:45:00Z
-task: Fact check W-T49, W-T54, W-T55
+started: 2026-12-24T04:20:19Z
+updated: 2026-12-24T04:26:42Z
+finished: 2026-12-24T04:26:42Z
+task: Lesson rewrite
 
-- 2026-12-24T03:45:00Z Opened PRs 2165 (W-T49), 2166 (W-T54), 2167 (W-T55), documentation boxes open with unchecked items listed.
+- 2026-12-24T04:26:42Z Nothing to do: at the open pull request cap (15 open teach- and facts pull requests, none with CHANGES NEEDED or conflicts). W-T2 and W-T19 facts already have open pull requests (1485, 2030).
