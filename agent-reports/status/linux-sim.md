@@ -1,7 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-24T03:14:54Z
-updated: 2026-12-24T03:22:43Z
-finished: 2026-12-24T03:22:43Z
-task: Fact check L-T36, L-T38, L-T40
+started: 2026-12-24T04:13:31Z
+updated: 2026-12-24T04:21:17Z
+finished: 2026-12-24T04:21:17Z
+task: Fact check L-T42, L-T44, L-T46
 
-- 2026-12-24T03:22:43Z Opened fact-check pull requests 2161 (L-T36), 2162 (L-T38), 2164 (L-T40).
+- 2026-12-24T04:21:17Z Opened fact-check pull requests 2189 (L-T42), 2190 (L-T44), 2191 (L-T46).
