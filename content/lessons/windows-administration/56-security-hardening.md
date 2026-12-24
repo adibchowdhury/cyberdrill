@@ -41,7 +41,7 @@ Get-SmbServerConfiguration | Select-Object EnableSMB1Protocol, EnableSMB2Protoco
 auditpol /get /category:*
 ```
 
-`EnableSMB1Protocol : True` on a server nobody has reviewed is exactly the kind of finding a baseline exists to catch. Keep a simple record for each server: the baseline name and version, the date applied, and a list of exceptions with reasons.
+`EnableSMB1Protocol : True` on a server nobody has reviewed is exactly the kind of finding a baseline exists to catch. Windows Server 2019 through 2025 do not install SMBv1 by default, so a server of those versions that still has it was either set up that way on purpose or upgraded from an older build. Keep a simple record for each server: the baseline name and version, the date applied, and a list of exceptions with reasons.
 
 ### Common mistakes
 
@@ -203,9 +203,9 @@ A baseline download contains documentation, a spreadsheet that lists every setti
 
 The Windows Server baselines have separate GPOs for **Domain Controller**, **Member Server** and **Domain Security** settings. Domain Security covers settings such as account lockout and password policy, which are defined once per domain and so apply at the domain level, while the other two apply to the servers by role. The same warning as in the CIS lesson applies: use the one for the role and never the other.
 
-### The three tools in the toolkit
+### The tools in the toolkit
 
-The toolkit includes tools that make the baselines practical. **Policy Analyzer** compares sets of GPOs, or a GPO against a computer's current local policy and registry, and shows where they differ or conflict, and it can export the result to Excel. Run it before you change anything: it shows how far the server is from the baseline and which settings an existing GPO already sets. **LGPO.exe**, the Local Group Policy Object utility, applies or exports policy on one computer, including one that is not joined to a domain. **GPO to Policy Rules** converts GPOs so they can be used with other tools.
+The toolkit includes four tools that make the baselines practical. Three matter most here; the fourth, **Set Object Security**, sets the security descriptor on files, registry keys, services and other objects, and you will rarely need it for baselines. **Policy Analyzer** compares sets of GPOs, or a GPO against a computer's current local policy and registry, and shows where they differ or conflict, and it can export the result to Excel. Run it before you change anything: it shows how far the server is from the baseline and which settings an existing GPO already sets. **LGPO.exe**, the Local Group Policy Object utility, applies or exports policy on one computer, including one that is not joined to a domain. **GPO to Policy Rules** is a command-line tool, included with the Policy Analyzer download, that converts GPO backups into the `.PolicyRules` files Policy Analyzer reads, so you can skip the graphical steps.
 
 ### A worked comparison
 
@@ -302,7 +302,7 @@ Set-SmbServerConfiguration -EnableSMB1Protocol $false -Confirm:$false
 Get-SmbServerConfiguration | Select-Object EnableSMB1Protocol
 ```
 
-Before disabling it on a server that old devices reach, turn on SMBv1 access auditing for a while and read the log:
+Before disabling it on a server that old devices reach, turn on SMBv1 access auditing for a while. Each time a client connects with SMBv1, the server writes event ID 3000 to the `Microsoft-Windows-SMBServer/Audit` log, which tells you which devices still depend on it:
 
 ```powershell
 Set-SmbServerConfiguration -AuditSmb1Access $true -Confirm:$false
