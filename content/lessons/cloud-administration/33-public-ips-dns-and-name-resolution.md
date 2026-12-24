@@ -18,7 +18,7 @@ A **public IP address** is routable on the internet. In Azure it is a resource o
 
 Azure's current type is the **Standard** SKU. A Standard public IPv4 address is static, meaning it does not change for as long as the resource exists, and it is secure by default: it accepts no inbound traffic until a network security group explicitly allows it (module 31). Microsoft retired the older Basic SKU on 30 September 2025, so new designs use Standard. If you meet an old estate that still has Basic addresses, treat upgrading them as a task.
 
-One more behaviour deserves mention. A VM with no public address can still reach the internet outbound, because Azure assigns it a shared address for outgoing connections. That address is not yours, is not dedicated to the VM and can change over time. It is never the right thing to put in a DNS record or in a partner's allow-list.
+One more behaviour deserves mention. A VM with no public address can still reach the internet outbound, because Azure assigns it a shared address for outgoing connections. That address is not yours, is not dedicated to the VM and can change over time. It is never the right thing to put in a DNS record or in a partner's allow-list. Azure is also phasing this behaviour out: for the API version released after 31 March 2026, subnets in new virtual networks are private by default, so VMs there need an explicit outbound method (a NAT gateway, a public IP on the NIC, or a load balancer with outbound rules) before they can reach the internet. Existing networks are not changed.
 
 ### Static or dynamic, and why DNS cares
 
@@ -98,13 +98,13 @@ Registering a domain and hosting its zone are different jobs, and they can be do
 
 ### Delegation: the step people forget
 
-When you create a zone in Azure DNS or Route 53, the service gives you a set of name servers, four in each, with names such as `ns1-01.azure-dns.com`. At that moment the zone exists, but the internet does not know it. The `.com` servers still say that the registrar's name servers handle `example.com`, and those know nothing about your new records.
+When you create a zone in Azure DNS or Route 53, the service gives you a set of four name servers. Azure's look like `ns1-37.azure-dns.com`, `ns2-37.azure-dns.net`, `ns3-37.azure-dns.org` and `ns4-37.azure-dns.info`, so they end in four different top-level domains. At that moment the zone exists, but the internet does not know it. The `.com` servers still say that the registrar's name servers handle `example.com`, and those know nothing about your new records.
 
-You fix this with **delegation**. At the registrar you replace the domain's **NS records** (name server records) with the four name servers your cloud service gave you. From then on the chain of questions described above ends at your zone. The cloud console cannot do this for you when the domain is registered elsewhere, because the registrar is the only place that can change what `.com` says about your domain. A new zone with correct records that "does not work" is almost always a zone that was never delegated, or that was delegated to the servers of a different copy of the same zone.
+You fix this with **delegation**. At the registrar you replace the domain's **NS records** (name server records) with the four name servers your cloud service gave you. Use all four, exactly as given. From then on the chain of questions described above ends at your zone. The cloud console cannot do this for you when the domain is registered elsewhere, because the registrar is the only place that can change what `.com` says about your domain. A new zone with correct records that "does not work" is almost always a zone that was never delegated, or that was delegated to the servers of a different copy of the same zone.
 
 ### What a zone contains from the start
 
-Every zone is created with two kinds of record that you did not write. The **SOA** (start of authority) record holds administrative data about the zone, and the **NS** records list its name servers. Leave both alone: deleting them breaks the zone.
+Every zone is created with two kinds of record that you did not write. The **SOA** (start of authority) record holds administrative data about the zone, and the **NS** records list its name servers. Leave both alone: you cannot delete the SOA record or the NS records at the apex, and you cannot remove or change the name servers Azure put there.
 
 Every record also has a **TTL**, or time to live, a number of seconds. It tells resolvers how long they may keep the answer before asking again. Many records default to 3600 seconds, one hour. A long TTL reduces load and speeds up lookups; a short TTL makes changes take effect sooner. Lesson 3 uses this to plan a safe change.
 
@@ -185,7 +185,7 @@ A CNAME says "this name is an alias for that one", so it cannot coexist with any
 
 ### Alias records
 
-Both Azure DNS and Route 53 offer an **alias record** to solve this. An alias record looks like an A or AAAA record to the outside, so it can sit at the apex, but instead of a fixed address it points at a cloud resource: an Azure Standard public IP, a Traffic Manager profile, a CDN endpoint, or in Route 53 a load balancer or CloudFront distribution. When the resource's address changes, the alias follows it automatically, and if the resource is deleted the record does not keep pointing at an old address. Use an alias record for apex names that point to cloud resources.
+Both Azure DNS and Route 53 offer an **alias record** to solve this. An alias record looks like an A or AAAA record to the outside, so it can sit at the apex, but instead of a fixed address it points at a cloud resource: an Azure Standard public IP, a Traffic Manager profile, a CDN endpoint, an Azure Front Door endpoint, or in Route 53 a load balancer, a CloudFront distribution or an S3 website. When the resource's address changes, the alias follows it automatically, and if an Azure resource is deleted the alias record set becomes empty instead of pointing at an old address. Route 53 does not let you set a TTL on an alias that points at an AWS resource; it uses the resource's own. Use an alias record for apex names that point to cloud resources.
 
 ### Changing a record safely
 
@@ -241,7 +241,7 @@ aws route53 change-resource-record-sets --hosted-zone-id Z0123456789EXAMPLE \
 Test the answer straight from one of the zone's own name servers, which ignores every cache between you and the zone. Use a name server from your own zone's list:
 
 ```bash
-dig @ns1-01.azure-dns.com shop.example.com A +short
+dig @ns1-37.azure-dns.com shop.example.com A +short
 ```
 
 ### Common mistakes
@@ -274,7 +274,7 @@ Contoso Shop's web servers need to reach the database at `db01.corp.example.inte
 
 A **private DNS zone** looks like a public zone, with the same record types, but it answers only for the virtual networks that are linked to it. From any other place, including the internet, the names simply do not exist. In Azure the zone is a Private DNS zone, and in AWS it is a **private hosted zone** in Route 53.
 
-A zone has no effect until it is connected. In Azure you add a **virtual network link** from the zone to each network that should use it. In AWS you associate the private hosted zone with each VPC. A VM in a network that has no link asks the cloud's resolver for `db01.corp.example.internal` and is told it does not exist.
+The zone name needs at least two labels, so `corp.example.internal` is fine but `internal` alone is not. A zone has no effect until it is connected. In Azure you add a **virtual network link** from the zone to each network that should use it. In AWS you associate the private hosted zone with each VPC. A VM in a network that has no link asks the cloud's resolver for `db01.corp.example.internal` and is told it does not exist.
 
 ### Who answers inside the network
 
@@ -288,11 +288,11 @@ Typing a record for every VM is tedious. Azure offers **auto-registration** as a
 
 ### Links and peering
 
-Peering joins networks for routing, but it does not share DNS links. If `vnet-core` is linked to the zone and `vnet-apps` is peered with it, the VMs in `vnet-apps` still cannot resolve the zone's names until `vnet-apps` has a link of its own. A single zone can be linked to many networks, so the fix is to add the link, not to copy the zone. The same is true across subscriptions and regions: a zone is global within Azure, and a link only needs permission on both the zone and the network.
+Peering joins networks for routing, but it does not share DNS links. If `vnet-core` is linked to the zone and `vnet-apps` is peered with it, the VMs in `vnet-apps` still cannot resolve the zone's names until `vnet-apps` has a link of its own. A single zone can be linked to many networks, so the fix is to add the link, not to copy the zone. A private zone is a global Azure resource, so one zone can serve networks in several regions.
 
 ### Same name inside and out
 
-Sometimes a company wants one name to mean different things depending on where you stand. `shop.example.com` should lead customers to the public front door but lead the company's own servers straight to the internal address. This pattern is called split-horizon DNS. You build it with a public zone for `example.com` and a private zone with the same name linked to the virtual networks. Inside those networks the private zone answers, and by default a name missing from it does not fall through to the public zone, so you must copy every name the internal machines need into the private zone. People who forget this find that a name that works from their laptop fails on the servers.
+Sometimes a company wants one name to mean different things depending on where you stand. `shop.example.com` should lead customers to the public front door but lead the company's own servers straight to the internal address. This pattern is called split-horizon DNS. You build it with a public zone for `example.com` and a private zone with the same name linked to the virtual networks. Inside those networks the private zone answers. In Route 53, a name missing from the private zone returns "does not exist" and is not retried against public DNS unless you turn on public DNS fallback for that zone, so by default you must copy every name the internal machines need into the private zone. Azure has a similar option, a resolution policy of `NxDomainRedirect` on the virtual network link, but Microsoft documents it only for links to privatelink zones, so for an ordinary private zone plan on copying the names. People who forget this find that a name that works from their laptop fails on the servers.
 
 ### Private endpoints
 
