@@ -120,7 +120,7 @@ Start by sorting what you write into three kinds. A **fact** is something observ
 
 ### Words for likelihood
 
-People use words like "likely" and "probably" to mean very different numbers. Studies of such words have found that readers' interpretations of a single term can vary widely. The remedy is to agree on a scale of **estimative language** and use the words only as defined. A typical scale runs: almost no chance, very unlikely, unlikely, roughly even chance, likely, very likely, almost certain. Government intelligence bodies publish their own, with probability ranges attached to each word, for example in the UK's Probability Yardstick. Whichever scale you choose, define it in the report or link to it, and use "may", "could" and "possibly" sparingly, because they claim nothing.
+People use words like "likely" and "probably" to mean very different numbers. Studies of such words have found that readers' interpretations of a single term can vary widely. The remedy is to agree on a scale of **estimative language** and use the words only as defined. A typical scale runs: almost no chance, very unlikely, unlikely, roughly even chance, likely, very likely, almost certain. This is the first of the sets of terms in the United States Intelligence Community Directive 203, which attaches a range to each word, such as 55 to 80 percent for "likely". That directive also asks analysts not to mix confidence and likelihood in one sentence, so write "We assess it is likely that finance staff will receive it. Confidence: moderate." as two statements. Government intelligence bodies publish their own, with probability ranges attached to each word, for example in the UK's Probability Yardstick. Whichever scale you choose, define it in the report or link to it, and use "may", "could" and "possibly" sparingly, because they claim nothing.
 
 ### Confidence is a separate judgement
 
@@ -175,7 +175,7 @@ Northwind's advisory names the group behind the campaign "Silver Falcon". A seco
 
 The practical unit of tracking is the **cluster**: a set of related activity, including infrastructure, tools, targets and methods, grouped because it appears connected. Clusters usually start as a temporary label for "this campaign we saw". With more evidence a cluster may be merged with another, split in two or linked to a long-tracked group. Starting with a cluster is honest about what you know: you can see that five intrusions share a malware family and a hosting provider, and you do not yet claim to know who is behind them.
 
-Naming adds to the confusion. Different organisations give the same actor different names, and sometimes use one name for several. Do not assume that two names mean the same group unless a source explains the overlap. The MITRE ATT&CK knowledge base keeps group pages with listed aliases, which is a useful public starting point; read them as one source's view and note where the mapping is uncertain.
+Naming adds to the confusion. Different organisations give the same actor different names, and sometimes use one name for several. Do not assume that two names mean the same group unless a source explains the overlap. The MITRE ATT&CK knowledge base keeps group pages with listed associated groups (formerly called aliases), which is a useful public starting point; read them as one source's view and note where the mapping is uncertain.
 
 ### Levels of attribution
 
@@ -250,7 +250,7 @@ A report that ends with "be vigilant" has failed. Recommend specific, proportion
 
 ### Handling labels and indicators
 
-Reports often contain information that sources have shared in confidence. The **Traffic Light Protocol (TLP)** is a set of labels that tells readers how far a report may be shared. Under the current version, TLP:RED is for named recipients only, TLP:AMBER (and AMBER+STRICT) for the recipient's organisation and its need-to-know partners, TLP:GREEN for the wider community but not publicly, and TLP:CLEAR for unrestricted sharing. Always respect the label on a report you receive, and label your own. Put indicators in a machine-readable list or attachment so tools can ingest them, and keep the explanation in plain language in the report itself.
+Reports often contain information that sources have shared in confidence. The **Traffic Light Protocol (TLP)** is a set of labels that tells readers how far a report may be shared. Under the current version, TLP:RED is for the individual recipients only, TLP:AMBER for the recipient's organisation and its clients on a need-to-know basis (AMBER+STRICT narrows that to the organisation alone), TLP:GREEN for peers and partners in the wider community but not through public channels, and TLP:CLEAR for unrestricted sharing. Always respect the label on a report you receive, and label your own. Put indicators in a machine-readable list or attachment so tools can ingest them, and keep the explanation in plain language in the report itself.
 
 ### Check it works
 
