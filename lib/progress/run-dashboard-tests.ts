@@ -8,7 +8,7 @@ const { learningPaths } = await jiti.import<typeof import("@/lib/path/paths")>("
 const { catalogProjects } = await jiti.import<typeof import("@/lib/projects/catalog")>("../projects/catalog");
 const { curriculumLessons } = await jiti.import<typeof import("./curriculum-lessons")>("./curriculum-lessons");
 const { unpublishedLessonKeys } = await jiti.import<typeof import("./published")>("./published");
-const { activeProject, continueLesson, lessonsCompleted, pathActivityAt, recentActivity, relativeTime, weekActivity, withSavedCompletions } =
+const { activeProject, continueItem, continueLesson, lessonsCompleted, pathActivityAt, percentComplete, recentActivity, relativeTime, weekActivity, withSavedCompletions } =
   await jiti.import<typeof import("./summary")>("./summary");
 
 const paths = learningPaths.map((path) => ({ slug: path.slug, lessons: curriculumLessons(path.slug) }));
@@ -60,6 +60,19 @@ assert.equal(weekActivity(empty, new Date(2026, 11, 27)).today, 6, "Sunday close
 
 assert.equal(pathActivityAt(paths.find((path) => path.slug === "cybersecurity")!, opened), iso(23));
 assert.equal(pathActivityAt(paths.find((path) => path.slug === "linux-administration")!, opened), "");
+
+// The page learners go back to: the project or the lesson, whichever came last
+assert.equal(continueItem(paths, empty), null);
+assert.deepEqual(continueItem(paths, opened), { lesson: cyber[4], kind: "resume" });
+const project = { kind: "project", project: first };
+const both = { ...opened, lastVisited: null, projectStarts: { [first.slug]: iso(21) } };
+assert.deepEqual(continueItem(paths, { ...empty, projectStarts: both.projectStarts }), project);
+assert.equal(continueItem(paths, both)?.kind, "resume", "a newer lesson wins");
+assert.deepEqual(continueItem(paths, { ...both, projectStarts: { [first.slug]: iso(23) } }), project, "a newer project wins");
+assert.deepEqual(continueItem(paths, { ...both, lastVisited: { ...visited, href: first.href! } }), project, "the open project wins");
+assert.equal(continueItem(paths, { ...both, lastVisited: visited, projectStarts: { [first.slug]: iso(24) } })?.kind, "resume", "the open lesson wins");
+
+assert.deepEqual([[0, 400], [1, 400], [83, 400], [399, 400], [400, 400], [0, 0]].map(([done, total]) => percentComplete(done, total).label), ["0%", "Less than 1%", "20%", "99%", "100%", "0%"]);
 
 const now = Date.parse(iso(23));
 assert.deepEqual([0, 5, 120, 60 * 50].map((minutes) => relativeTime(new Date(now - minutes * 60000).toISOString(), now)), ["just now", "5m ago", "2h ago", "2d ago"]);

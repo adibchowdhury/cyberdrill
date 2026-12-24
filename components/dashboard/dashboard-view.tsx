@@ -2,13 +2,10 @@
 
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { pathHref } from "@/lib/path/data";
 import type { PathIllustration } from "@/lib/path/paths";
-import { getPathProgress, type PathProgress } from "@/lib/path/progress";
-import { currentOwner } from "@/lib/progress/account";
 import { curriculumLessons } from "@/lib/progress/curriculum-lessons";
-import { subscribeLessons } from "@/lib/progress/lessons";
 import {
   activeProject,
   continueLesson,
@@ -18,13 +15,13 @@ import {
   recentActivity,
   relativeTime,
   weekActivity,
-  withSavedCompletions,
   type ActivityEvent,
 } from "@/lib/progress/summary";
 import { CubeArt, DoneArt, FlameArt, PathArt } from "./dashboard-icons";
 import styles from "./dashboard.module.css";
 import { LynxScene } from "./lynx-scene";
 import { ProjectRoom } from "./project-room";
+import { useProgress } from "./use-progress";
 
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const eyebrow = "text-xs font-semibold tracking-[0.09em] text-accent uppercase";
@@ -42,44 +39,6 @@ export type DashboardPath = {
   /** Keys of lessons that have no text yet, so they are not counted. */
   unpublished: string[];
 };
-
-/** This browser's saves for a project, whichever simulator made them. */
-function readProjectSaves(projectSlug: string): string[] {
-  const owner = `:${currentOwner()}:`;
-  const ending = new RegExp(`:${projectSlug}:v\\d+$`);
-  try {
-    return Object.keys(localStorage)
-      .filter((key) => key.startsWith("cyberdrill:sim") && key.includes(owner) && ending.test(key))
-      .map((key) => localStorage.getItem(key) ?? "");
-  } catch {
-    return [];
-  }
-}
-
-function useProgress() {
-  const [loaded, setLoaded] = useState<{ progress: PathProgress; now: Date } | null>(null);
-  useEffect(() => {
-    let current = true;
-    const load = () => {
-      void getPathProgress().then((progress) => {
-        if (current) setLoaded({ progress: withSavedCompletions(progress, readProjectSaves), now: new Date() });
-      });
-    };
-    load();
-    const unsubscribe = subscribeLessons(load);
-    // Coming back to an open tab: new day, new "ago" times, and work done in another tab.
-    const onShow = () => {
-      if (document.visibilityState === "visible") load();
-    };
-    document.addEventListener("visibilitychange", onShow);
-    return () => {
-      current = false;
-      unsubscribe();
-      document.removeEventListener("visibilitychange", onShow);
-    };
-  }, []);
-  return loaded;
-}
 
 function Skeleton({ className }: { className: string }) {
   return <div className={`animate-pulse rounded-lg bg-raised motion-reduce:animate-none ${className}`} aria-hidden="true" />;

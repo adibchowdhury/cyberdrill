@@ -78,6 +78,29 @@ export function activeProject(progress: PathProgress): CatalogProject | null {
   return open.find((project) => project.href === visited) ?? open.sort((a, b) => started(b).localeCompare(started(a)))[0] ?? null;
 }
 
+/** What to offer first: the project or the lesson, whichever the learner was on last. Null for a new learner or a finished path. */
+export function continueItem(
+  paths: PathLessons[],
+  progress: PathProgress,
+): { kind: "project"; project: CatalogProject } | { kind: "resume" | "next"; lesson: PublishedLesson } | null {
+  const project = activeProject(progress);
+  const lesson = continueLesson(paths, progress);
+  if (!project || !lesson) return project ? { kind: "project", project } : lesson;
+  const visited = progress.lastVisited?.href.split(/[?#]/)[0];
+  const last = lastLesson(paths, progress);
+  if (visited === project.href) return { kind: "project", project };
+  if (!last || visited === last.href) return lesson;
+  const finished = lessonCompletedAt(progress, last.pathSlug, last.moduleNumber, last.lessonNumber) ?? "";
+  const viewed = lessonViewedAt(progress, last);
+  return (progress.projectStarts[project.slug] ?? "") > (finished > viewed ? finished : viewed) ? { kind: "project", project } : lesson;
+}
+
+/** A share of the lessons as a percentage. It only says 100% when all are done, and never 0% once one is. */
+export function percentComplete(done: number, total: number): { value: number; label: string } {
+  const value = total > 0 ? (done / total) * 100 : 0;
+  return { value, label: value > 0 && value < 1 ? "Less than 1%" : `${Math.floor(value)}%` };
+}
+
 export function recentActivity(paths: PathLessons[], progress: PathProgress, limit = 5): ActivityEvent[] {
   const events: ActivityEvent[] = [];
   for (const { lessons } of paths) {
