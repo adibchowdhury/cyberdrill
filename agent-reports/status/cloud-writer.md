@@ -1,6 +1,5 @@
-# [cloud-writer] finished
-started: 2026-12-24T20:26:30Z
-updated: 2026-12-24T20:26:30Z
-finished: 2026-12-24T20:26:30Z
+# [cloud-writer] working
+started: 2026-12-24T21:26:43Z
+updated: 2026-12-24T21:26:43Z
 
-- 2026-12-24T20:26:30Z Nothing to do: lesson rewrite is done and every module on my lines has a fact-check note or an open facts pull request.
+- 2026-12-24T21:26:43Z Lesson rewrite is on main; taking fact checks A-T48, A-T50, A-T52 (no note, no open pull request).
