@@ -38,7 +38,7 @@ function RoundButton({ label, tone, children }: { label: string; tone: "neutral"
       aria-label={label}
       title="Coming soon"
       className={`grid h-11 w-11 place-items-center rounded-full text-white outline-none cursor-default disabled:cursor-default disabled:opacity-100 ${
-        tone === "end" ? "bg-[#dc2626]" : "bg-[#2a2d35]"
+        tone === "end" ? "bg-[#dc2626]" : "bg-[#1e2938]"
       }`}
     >
       {children}
@@ -61,7 +61,7 @@ function InterviewerPortrait({ name, title, photo }: { name: string; title: stri
       alt={`${name}, ${title}`}
       width={100}
       height={100}
-      className="h-[100px] w-[100px] rounded-full border-2 border-[#2d3039] object-cover"
+      className="h-[100px] w-[100px] rounded-full border-2 border-[#1e2938] object-cover"
       onError={() => setFailed(true)}
     />
   );
@@ -102,7 +102,7 @@ export function InterviewRoom({
           .interview-room-wave-bar { animation: none; }
         }
       `}</style>
-      <section className="rounded-[16px] border border-[#26282e] bg-[#111214] p-4">
+      <section className="rounded-[16px] border border-[#1e2938] bg-[#0d1421] p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <Video className="h-5 w-5 shrink-0 text-[#4a78c2]" strokeWidth={1.75} aria-hidden="true" />
@@ -112,12 +112,12 @@ export function InterviewRoom({
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="flex h-[190px] flex-col items-center justify-center rounded-xl bg-[#1e2027] px-4 text-center">
+          <div className="flex h-[190px] flex-col items-center justify-center rounded-xl bg-[#121a2a] px-4 text-center">
             <InterviewerPortrait name={interview.interviewer.name} title={interview.interviewer.title} photo={interview.interviewer.photo} />
             <p className="mt-3 text-base font-semibold text-white">{firstName(interview.interviewer.name)}</p>
             <p className="mt-1 text-sm text-[#9ca3af]">{interview.interviewer.title}</p>
           </div>
-          <div className="flex h-[190px] flex-col items-center justify-center rounded-xl bg-[#1e2027] px-4 text-center">
+          <div className="flex h-[190px] flex-col items-center justify-center rounded-xl bg-[#121a2a] px-4 text-center">
             <User className="h-8 w-8 text-[#9ca3af]" strokeWidth={1.75} aria-hidden="true" />
             <p className="mt-3 text-base font-semibold text-white">You</p>
             <p className="mt-1 text-sm text-[#9ca3af]">{roleLabel}</p>
@@ -131,11 +131,11 @@ export function InterviewRoom({
           </p>
         </div>
         <div className="relative mt-2 h-[2px]" aria-hidden="true">
-          <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-[#34363d]" />
+          <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-[#2a3850]" />
           <div className="absolute top-0 left-0 h-[2px] bg-[#9ca3af]" style={{ width: `${progress}%` }} />
         </div>
 
-        <div className="mt-4 rounded-xl bg-[#1c1f28] p-4">
+        <div className="mt-4 rounded-xl bg-[#121a2a] p-4">
           <p className="text-[13px] font-normal text-[#9ca3af] uppercase">Interviewer</p>
           <p className="mt-2 text-[17px] leading-relaxed text-white">&ldquo;{interview.sampleQuestion}&rdquo;</p>
         </div>

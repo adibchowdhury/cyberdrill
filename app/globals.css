@@ -7,15 +7,15 @@
 /* One dark theme. `surface` is cards, inputs, and menus. `raised` is the hover surface, because existing components use hover:bg-raised and chips need to stay distinct from cards. */
 
 @theme inline {
-  --color-background: #18181b;
+  --color-background: #080d18;
   --color-foreground: #f4f4f5;
   --color-muted: #a1a1aa;
-  --color-surface: #27272a;
-  --color-raised: #232327;
-  --color-hover: #232327;
-  --color-band: #1c1c1f;
-  --color-sidebar: #27272a;
-  --color-line: #2e2e33;
+  --color-surface: #111827;
+  --color-raised: #1a2436;
+  --color-hover: #1a2436;
+  --color-band: #0d1421;
+  --color-sidebar: #111827;
+  --color-line: #1e2938;
   --color-selected: #1e2a44;
   --color-accent: #60a5fa;
   --color-accent-hover: #93c5fd;
@@ -71,7 +71,7 @@ html {
   z-index: 1;
   /* 86% rather than 70%: this video is a light illustration, and #3B82F6
      sits under 3:1 on a 70% scrim. 86% clears large-text AA on a white frame. */
-  background: rgb(24 24 27 / 86%);
+  background: rgb(8 13 24 / 86%);
 }
 
 .hero-noise {
@@ -84,7 +84,7 @@ html {
 
 .hero-fade {
   z-index: 5;
-  background: linear-gradient(to bottom, transparent 58%, #18181b 100%);
+  background: linear-gradient(to bottom, transparent 58%, var(--color-background) 100%);
 }
 
 @keyframes hero-rise {
@@ -190,12 +190,12 @@ html {
 
 /* /dashboard (components/dashboard/) */
 .dash-chrome {
-  background: #030818;
+  background: var(--color-background);
 }
 
 .dash-chrome > header {
   border-bottom-color: #1d3472;
-  background-color: #040a1e;
+  background-color: var(--color-background);
 }
 
 .home-chrome > header {
@@ -211,8 +211,8 @@ html {
 
 .home-chrome.is-solid > header {
   position: fixed;
-  border-bottom-color: #2e2e33;
-  background-color: #18181b;
+  border-bottom-color: var(--color-line);
+  background-color: var(--color-background);
   animation: none;
   opacity: 1;
   transform: none;
@@ -548,7 +548,7 @@ html {
 
 /* /projects showcase for signed-out visitors */
 .pshow {
-  background: #070c15;
+  background: var(--color-background);
   color: #fff;
 }
 
