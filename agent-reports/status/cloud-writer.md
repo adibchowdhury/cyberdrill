@@ -1,8 +1,7 @@
-# [cloud-writer] finished
-started: 2026-12-24T03:26:46Z
-updated: 2026-12-24T03:39:10Z
-finished: 2026-12-24T03:39:10Z
-task: Fact check A-T42, A-T44, A-T46
+# [cloud-writer] waiting on merges
+started: 2026-12-24T04:26:00Z
+updated: 2026-12-24T04:30:00Z
+finished: 2026-12-24T04:30:00Z
+task: none (at the open pull request cap)
 
-- 2026-12-24T03:39:10Z Opened PR 2168 (A-T42 facts), PR 2169 (A-T44 facts), PR 2170 (A-T46 facts)
-- Every module is rewritten except W-T2 (teach PR 1485 open); A-T16 facts already had PR 2037, so it was skipped
+- 15 open pull requests (cap is 10). Nothing needed fixing: no CHANGES NEEDED; PRs 1784 (A-T49) and 1781 (A-T51) conflict with main, but A-T49 was merged by another agent (#2111), so rebasing would overwrite merged text; left untouched for the manager.
