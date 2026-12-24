@@ -361,7 +361,7 @@ podman run -d --name safe --read-only --cap-drop=ALL \
   -p 8080:8080 docker.io/nginxinc/nginx-unprivileged
 ```
 
-This image is built to run as an ordinary user and to listen on port 8080, so it works with the read-only file system, no capabilities, and temporary writable folders.
+This image is built to run as an ordinary user and to listen on port 8080, so it works with the read-only file system, no capabilities, and temporary writable folders. Podman also mounts temporary file systems on `/tmp` and a few other paths by default when `--read-only` is used (the `--read-only-tmpfs` option, on by default), so `--tmpfs /tmp` only makes that explicit; `/var/cache/nginx` is the folder nginx really needs.
 
 Keep a rootless service alive after logout:
 
