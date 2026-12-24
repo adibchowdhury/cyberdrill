@@ -22,7 +22,7 @@ Where the data lives matters, because it decides how you query it. A new Applica
 
 An application needs code that notices each request, times each database call and sends the result somewhere. Writing that code is called **instrumentation**. Years ago every monitoring vendor shipped its own library, so changing vendor meant re-instrumenting every app. **OpenTelemetry**, often written OTel, is an open standard that fixes this. It defines how telemetry is created and a common format, OTLP, for sending it. You instrument once with OpenTelemetry, and the data can go to Azure Monitor, to Prometheus, to AWS or to another backend by changing where it is exported, not the code.
 
-Microsoft packages OpenTelemetry for Azure as a **distro**, a distribution: the standard OpenTelemetry pieces, an exporter that talks to Azure Monitor, and sensible defaults so it works with little setup. Microsoft Learn now recommends the Microsoft OpenTelemetry Distro for new .NET, Node.js and Python applications, and the Azure Monitor OpenTelemetry Distro for Java. The earlier Azure Monitor OpenTelemetry Distro keeps working for apps already using it, and Microsoft says those need no action. Do not initialise both distros in the same application. In every case, the distro collects requests, dependency calls and logs from common libraries such as web frameworks and HTTP clients without you writing a line per call.
+Microsoft packages OpenTelemetry for Azure as a **distro**, a distribution: the standard OpenTelemetry pieces, an exporter that talks to Azure Monitor, and sensible defaults so it works with little setup. Microsoft Learn now recommends the Microsoft OpenTelemetry Distro for new .NET, Node.js and Python applications, and the Azure Monitor OpenTelemetry Distro for Java. The earlier Azure Monitor OpenTelemetry Distro keeps working for apps already using it, and Microsoft says those need no action. Do not initialise both distros in the same application. The Python distro needs Python 3.10 or later and the Node.js distro needs Node.js 22 or later. Browser code is the exception: page views from a web page use the Application Insights JavaScript SDK, which does not use OpenTelemetry. In every case, the distro collects requests, dependency calls and logs from common libraries such as web frameworks and HTTP clients without you writing a line per call.
 
 Some hosts go one step further with **auto-instrumentation**: you switch on a setting, for example on Azure App Service, and the platform attaches the instrumentation with no code change. This is the quickest start, and good when you cannot or do not want to touch the code. **Code-based instrumentation**, where you add the distro to the app, takes more effort but lets you add your own detail, such as tagging every request with the customer's plan.
 
@@ -32,7 +32,7 @@ An app knows where to send telemetry through a **connection string**, a value th
 
 For Contoso Shop's Python API the steps are: create the resource, install the distro, start it before the app handles requests, set the environment variable, deploy, and send some traffic. After a few minutes the **Overview** page shows requests and response times, and **Live metrics** shows requests within seconds. If nothing appears, the usual causes are a wrong or missing connection string, or an app that initialised the distro after its libraries had already loaded.
 
-If two or more services send to the same Application Insights resource, you must give each a **cloud role name**, otherwise they merge into one blob on the Application Map. The next lesson returns to this.
+If two or more services send to the same Application Insights resource, you must give each a **cloud role name**, otherwise they merge into one blob on the Application Map. If you set none, the role name defaults to the name of the Application Insights resource, and the role instance to the machine name. The next lesson returns to this.
 
 On AWS, the matching pieces are **AWS X-Ray** for traces, the **AWS Distro for OpenTelemetry** (ADOT) for collecting OTel data, and **CloudWatch Application Signals** for service-level views.
 
@@ -129,7 +129,7 @@ For the map to be readable, each service needs a **cloud role name**, the label 
 
 ### Sampling: keeping the cost under control
 
-Tracing every request in a busy system produces a great deal of data, and you pay for what you ingest. **Sampling** keeps only a share of the traces, for example one in ten. What matters is how you sample. If each service flips its own coin for each span, a trace may keep its front-end span and lose its database span, which leaves holes that make it useless. Good sampling decides once per trace, at the start, and every service follows that decision. It is also worth keeping every trace that contains an error, because failures are what you will search for later.
+Tracing every request in a busy system produces a great deal of data, and you pay for what you ingest. **Sampling** keeps only a share of the traces, for example one in ten. The Azure Monitor distros support fixed-percentage sampling, which keeps a set share, and rate-limited sampling, which keeps up to a set number of requests per second. The Java agent uses rate-limited sampling by default, at five requests per second, so telemetry can be missing above that rate. What matters is how you sample. If each service flips its own coin for each span, a trace may keep its front-end span and lose its database span, which leaves holes that make it useless. Good sampling decides once per trace, at the start, and every service follows that decision. It is also worth keeping every trace that contains an error, because failures are what you will search for later.
 
 Sampling changes the counts in your data. If only one trace in ten is stored, counting rows undercounts requests by ten. Application Insights keeps an item count on sampled telemetry so that totals can be corrected, and lesson 5 shows where this matters.
 
@@ -278,7 +278,7 @@ One danger to know early is **cardinality**, the number of distinct time series 
 
 ### In practice
 
-You are asked to get cluster metrics onto a dashboard. Enable managed Prometheus on the existing cluster. This creates or uses an Azure Monitor workspace and installs the collector:
+You are asked to get cluster metrics onto a dashboard. Enable managed Prometheus on the existing cluster. With no workspace named, this creates an Azure Monitor workspace and installs the collector. Add `--azure-monitor-workspace-resource-id` to use an existing workspace, and `--grafana-resource-id` to link a Grafana instance in the same step:
 
 ```bash
 az aks update \
