@@ -112,7 +112,7 @@ The worst case is a device that can be reached from the internet. This happens w
 
 ### Choosing better devices
 
-NIST publishes guidance for manufacturers in NISTIR 8259. Its list of baseline capabilities is also a useful buying checklist: can the device be identified, can its settings be changed, does it protect its data, can access be limited, can its software be updated, and can it report on its own state? A product that fails the update or credential questions will cost you more later. Put these questions into purchasing, because it is far cheaper to refuse a poorly designed device before it is installed than to defend it for ten years. Ask the vendor how it handles reports of new flaws, how long it promises updates, and whether the device can run without any connection to the vendor's cloud. Their answers tell you as much as the data sheet. A written answer also gives you something to point to later if the vendor drops support earlier than promised.
+NIST publishes guidance for manufacturers of IoT products: NISTIR 8259, Foundational Cybersecurity Activities for IoT Product Manufacturers (revised in April 2026), and NISTIR 8259A, the IoT Device Cybersecurity Capability Core Baseline. Their themes also make a useful buying checklist: can the device be identified, can its settings be changed, does it protect its data, can access be limited, can its software be updated, and can it report on its own state? A product that fails the update or credential questions will cost you more later. Put these questions into purchasing, because it is far cheaper to refuse a poorly designed device before it is installed than to defend it for ten years. Ask the vendor how it handles reports of new flaws, how long it promises updates, and whether the device can run without any connection to the vendor's cloud. Their answers tell you as much as the data sheet. A written answer also gives you something to point to later if the vendor drops support earlier than promised.
 
 ### In practice
 
@@ -153,7 +153,7 @@ This camera offers Telnet and an HTTP-only web page and has no HTTPS. Disable Te
 - A CVE number identifies a known flaw. The KEV catalogue lists the ones attackers are using. Old firmware leaves them open.
 - Telnet, FTP, plain HTTP and SNMP with a default community string are services to switch off or restrict.
 - A device reachable from the internet, through a port forward or UPnP, is found quickly by search engines such as Shodan.
-- Scan only what you are authorised to scan. NISTIR 8259 is a good checklist for buying devices.
+- Scan only what you are authorised to scan. NIST's IoT guidance (NISTIR 8259 and 8259A) is a good source for a buying checklist.
 
 ### Key terms
 
