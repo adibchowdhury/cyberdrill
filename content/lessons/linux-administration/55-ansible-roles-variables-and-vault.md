@@ -51,7 +51,7 @@ The playbook is now identical for production and staging. Only the data differs,
 
 ### Which value wins
 
-Ansible lets you define a variable in many places, and sooner or later you will define the same name twice. Ansible gathers every definition it finds and then applies a fixed **precedence** order, where the higher source overrides the lower. You do not need to memorise the full list, which has more than twenty entries in the documentation. Remember the shape of it:
+Ansible lets you define a variable in many places, and sooner or later you will define the same name twice. Ansible gathers every definition it finds and then applies a fixed **precedence** order, where the higher source overrides the lower. You do not need to memorise the full list, which has about twenty entries in the documentation. Remember the shape of it:
 
 | From lowest to highest | Typical use |
 | --- | --- |
@@ -163,7 +163,7 @@ The task that renders and installs the file looks like this:
     mode: "0644"
 ```
 
-`src` is the template, `dest` is where it lands on the server. Always set `owner`, `group` and `mode` explicitly, so the permissions do not depend on whatever the server happened to default to. Quote the mode as a string: unquoted `0644` can be read by YAML as a number and silently turn into a different permission. A role looks for `src` in its own `templates/` folder; a plain playbook looks next to itself or in a `templates/` folder beside it.
+`src` is the template, `dest` is where it lands on the server. Always set `owner`, `group` and `mode` explicitly, so the permissions do not depend on whatever the server happened to default to. Quote the mode as a string. The Ansible documentation explains that modes are octal numbers and that a leading zero, as in an unquoted `0644`, works sometimes but can fail in loops and some other cases, whereas a quoted string lets Ansible do the conversion itself. A role looks for `src` in its own `templates/` folder; a plain playbook looks next to itself or in a `templates/` folder beside it.
 
 This task is **idempotent**, meaning running it again changes nothing if nothing needs to change. Ansible renders the file, compares the result with what is on the server, and reports `ok` if they match. Only a real difference produces `changed`, and that is what makes handlers (the next lesson) possible.
 
@@ -215,7 +215,7 @@ ansible-playbook site.yml --check --diff
 
 - Editing the generated file on the server instead of the template. The next run overwrites it.
 - Using `copy` for a file that needs per-host values. Use `template`.
-- Writing `mode: 0644` without quotes. Quote it as a string, such as `"0644"`, so YAML does not read it as a number.
+- Writing `mode: 0644` without quotes. Quote it as a string, such as `"0644"`, so Ansible does the conversion and gives the same result every time.
 - Forgetting that the template runs on the control node, so it can only use variables and facts Ansible already has.
 - Using `default` to silence every undefined variable, which hides real mistakes.
 
@@ -335,7 +335,7 @@ By now the intranet playbook installs nginx, deploys two templates, keeps variab
 A role is a directory with sub-folders that Ansible knows how to find. You create the structure with a command and then fill it in:
 
 ```bash
-ansible-galaxy role init roles/webserver
+ansible-galaxy role init webserver --init-path roles
 ls roles/webserver
 ```
 
@@ -447,7 +447,7 @@ The intranet needs a database, so the role now sets a database password. If you 
 
 ### What Vault does and does not do
 
-Vault uses AES-256, a strong standard encryption algorithm, to turn readable text into a block that begins with a header such as `$ANSIBLE_VAULT;1.1;AES256`. Without the password, the block is unreadable. With it, Ansible decrypts the data in memory when the play needs it, and does not keep a plaintext copy of it on the control node.
+Vault uses AES-256, a strong standard encryption algorithm, to turn readable text into a block that begins with a header such as `$ANSIBLE_VAULT;1.1;AES256`. Without the password, the block is unreadable. With it, Ansible decrypts the data in memory when the play needs it, so you never have to save a decrypted copy yourself.
 
 You can encrypt two things. A whole file is encrypted with `ansible-vault create`, `encrypt` or `edit`. A single value is encrypted with `encrypt_string`, which gives you text to paste into an ordinary YAML file. Whole-file encryption hides the variable names as well as the values and makes the password easy to rotate with `ansible-vault rekey`, but nobody can read the file in a code review. Single-value encryption leaves the file readable, and the names visible, but you cannot rekey those values in place. Choose the one that suits how your team reviews changes.
 
