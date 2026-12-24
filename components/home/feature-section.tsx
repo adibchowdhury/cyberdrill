@@ -119,7 +119,6 @@ export function HomeFeatures() {
                 </div>
                 <div className={`relative min-w-0 ${reverse ? "order-2 min-[1024px]:order-1" : ""}`}>
                   <div className="relative" aria-hidden={feature.id === "learn" ? undefined : true}>
-                    <div className="pointer-events-none absolute inset-8 rounded-full bg-accent/25 blur-3xl" />
                     <div className="relative">
                       <FeatureVisual id={feature.id} />
                     </div>

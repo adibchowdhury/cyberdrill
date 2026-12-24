@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 type NodeId = "pc" | "laptop" | "phone" | "ap" | "sw" | "file" | "router" | "fw" | "net" | "web";
 
@@ -200,12 +200,12 @@ function Icon({ id }: { id: NodeId }) {
   return <path d="M-16 6h28a8 8 0 0 0 1-16 11 11 0 0 0-20-2 7 7 0 0 0-9 18z" />;
 }
 
-function NodeShape({ id, glow }: { id: NodeId; glow?: (node: SVGCircleElement | null) => void }) {
+function NodeShape({ id, outline }: { id: NodeId; outline?: (node: SVGRectElement | null) => void }) {
   const node = nodes[id];
   return (
     <g>
-      <circle ref={glow} cx={node.x} cy={node.y} r="34" className="fill-accent" opacity="0" />
       <rect x={node.x - node.w / 2} y={node.y - node.h / 2} width={node.w} height={node.h} rx="12" className="fill-surface stroke-line" strokeWidth="1.25" />
+      <rect ref={outline} x={node.x - node.w / 2} y={node.y - node.h / 2} width={node.w} height={node.h} rx="12" fill="none" className="stroke-accent" strokeWidth="2" opacity="0" />
       <g
         transform={`translate(${node.x} ${node.y})`}
         className="stroke-accent"
@@ -224,10 +224,9 @@ function NodeShape({ id, glow }: { id: NodeId; glow?: (node: SVGCircleElement | 
 }
 
 export function NetworkTraffic() {
-  const filterId = useId().replace(/:/g, "");
   const rootRef = useRef<SVGSVGElement>(null);
   const slotRefs = useRef<Array<SVGCircleElement | null>>([]);
-  const glowRefs = useRef<Partial<Record<NodeId, SVGCircleElement | null>>>({});
+  const outlineRefs = useRef<Partial<Record<NodeId, SVGRectElement | null>>>({});
   const slots = useRef<Slot[]>([null, null, null]);
   const nextLaunch = useRef(0);
   const clock = useRef(0);
@@ -246,7 +245,7 @@ export function NetworkTraffic() {
   useEffect(() => {
     if (reduced) {
       slotRefs.current.forEach((dot) => dot?.setAttribute("opacity", "0"));
-      (Object.keys(nodes) as NodeId[]).forEach((id) => glowRefs.current[id]?.setAttribute("opacity", "0"));
+      (Object.keys(nodes) as NodeId[]).forEach((id) => outlineRefs.current[id]?.setAttribute("opacity", "0"));
       return;
     }
     if (!active || !visible) return;
@@ -292,8 +291,8 @@ export function NetworkTraffic() {
         }
       }
       (Object.keys(nodes) as NodeId[]).forEach((id) => {
-        const halo = glowRefs.current[id];
-        if (halo) halo.setAttribute("opacity", (highlights[id] ?? 0).toFixed(3));
+        const outline = outlineRefs.current[id];
+        if (outline) outline.setAttribute("opacity", (highlights[id] ?? 0).toFixed(3));
       });
       frame = window.requestAnimationFrame(loop);
     };
@@ -307,18 +306,6 @@ export function NetworkTraffic() {
     <div>
       <p className="sr-only">{description}</p>
       <svg ref={rootRef} viewBox="0 0 640 380" className="h-auto w-full" aria-hidden="true">
-        <defs>
-          <filter id={filterId} x="-80%" y="-80%" width="260%" height="260%">
-            <feGaussianBlur stdDeviation="1.1" result="blur" />
-            <feComponentTransfer in="blur" result="soft">
-              <feFuncA type="linear" slope="0.5" />
-            </feComponentTransfer>
-            <feMerge>
-              <feMergeNode in="soft" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
         {links.map(([from, to]) => {
           const start = edgePoint(from, to);
           const end = edgePoint(to, from);
@@ -328,8 +315,8 @@ export function NetworkTraffic() {
           <NodeShape
             key={id}
             id={id}
-            glow={(node) => {
-              glowRefs.current[id] = node;
+            outline={(node) => {
+              outlineRefs.current[id] = node;
             }}
           />
         ))}
@@ -343,7 +330,6 @@ export function NetworkTraffic() {
               cy={parked ? parked.y : 0}
               r="2.25"
               className={flow.response ? "fill-success" : "fill-accent"}
-              filter={`url(#${filterId})`}
               opacity={parked ? 1 : 0}
             />
           );
@@ -355,7 +341,6 @@ export function NetworkTraffic() {
               slotRefs.current[index] = node;
             }}
             r="2.25"
-            filter={`url(#${filterId})`}
             opacity="0"
           />
         ))}

@@ -60,8 +60,6 @@ html {
 }
 
 .hero-overlay,
-.hero-glow-layer,
-.hero-vignette,
 .hero-noise,
 .hero-fade {
   position: absolute;
@@ -74,61 +72,6 @@ html {
   /* 86% rather than 70%: this video is a light illustration, and #3B82F6
      sits under 3:1 on a 70% scrim. 86% clears large-text AA on a white frame. */
   background: rgb(24 24 27 / 86%);
-}
-
-.hero-glow-layer {
-  z-index: 0;
-  overflow: hidden;
-}
-
-.hero-glow-primary,
-.hero-glow-secondary {
-  position: absolute;
-  width: 36rem;
-  height: 36rem;
-  border-radius: 9999px;
-  filter: blur(90px);
-}
-
-.hero-glow-primary {
-  top: 8%;
-  left: 12%;
-  background: #2563eb;
-  opacity: 0.72;
-}
-
-@media (min-width: 1024px) {
-  #hero .hero-glow-primary {
-    top: 16%;
-    left: auto;
-    right: 4%;
-  }
-
-  #hero .hero-glow-secondary {
-    top: 42%;
-    right: 18%;
-  }
-}
-
-.hero-glow-secondary {
-  top: 18%;
-  right: 8%;
-  background: #14b8a6;
-  opacity: 0.6;
-}
-
-.hero-glow-quiet {
-  top: 35%;
-  left: 50%;
-  width: 28rem;
-  height: 16rem;
-  opacity: 0.22;
-  transform: translateX(-50%);
-}
-
-.hero-vignette {
-  z-index: 3;
-  background: radial-gradient(ellipse at center, transparent 32%, rgb(0 0 0 / 62%) 100%);
 }
 
 .hero-noise {
@@ -166,19 +109,8 @@ html {
 .hero-d4 { animation-delay: 300ms; }
 .hero-d5 { animation-delay: 400ms; }
 
-@keyframes hero-glow-pulse {
-  0%,
-  100% {
-    text-shadow: 0 0 12px rgb(59 130 246 / 45%);
-  }
-  50% {
-    text-shadow: 0 0 28px rgb(59 130 246 / 80%);
-  }
-}
-
 .hero-headline-accent {
   color: #3b82f6;
-  animation: hero-glow-pulse 2.8s ease-in-out infinite;
 }
 
 .hero-subhead {
@@ -209,15 +141,6 @@ html {
   .hero-monitor-frame {
     animation: hero-slide 700ms ease-out 520ms backwards;
   }
-}
-
-.hero-monitor-glow {
-  position: absolute;
-  z-index: 0;
-  inset: 8% 6% -6%;
-  background: radial-gradient(ellipse at center, rgb(37 99 235 / 50%), rgb(37 99 235 / 0%) 68%);
-  filter: blur(28px);
-  pointer-events: none;
 }
 
 .hero-bezel {
@@ -267,10 +190,7 @@ html {
 
 /* /dashboard (components/dashboard/) */
 .dash-chrome {
-  background:
-    radial-gradient(ellipse 50% 40% at 40% 100%, #0b2a9a80, transparent),
-    radial-gradient(ellipse 40% 50% at 100% 60%, #0a237a66, transparent),
-    #030818;
+  background: #030818;
 }
 
 .dash-chrome > header {
@@ -314,10 +234,6 @@ html {
     animation: none;
     opacity: 1;
     transform: none;
-  }
-
-  .hero-headline-accent {
-    text-shadow: 0 0 16px rgb(59 130 246 / 45%);
   }
 
   .hero-monitor-frame {
@@ -475,7 +391,6 @@ html {
 .sroom-rack:is(:hover, :focus-visible) .sroom-tag {
   transform: translateY(-6px);
   border-color: var(--c);
-  box-shadow: 0 0 28px color-mix(in srgb, var(--c) 24%, transparent);
 }
 
 .sroom-rack:focus-visible {
@@ -640,7 +555,6 @@ html {
 /* Same footprint as the home hero: a page-width grid, copy in 2 parts and the screen in 3. */
 .pshow-section {
   border-top: 1px solid #253043;
-  background: radial-gradient(ellipse at var(--pos) 50%, color-mix(in srgb, var(--c) 14%, transparent), transparent 60%);
   padding: clamp(64px, 11vh, 112px) 56px;
 }
 
@@ -757,15 +671,6 @@ html {
   margin: 0;
 }
 
-.sshow-glow {
-  position: absolute;
-  z-index: 0;
-  inset: 8% 6% -6%;
-  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--c) 45%, transparent), transparent 68%);
-  filter: blur(28px);
-  pointer-events: none;
-}
-
 .sshow-pause {
   display: inline-flex;
   align-items: center;
@@ -795,9 +700,7 @@ html {
   left: 0;
   overflow: hidden;
   transform-origin: top left;
-  background:
-    radial-gradient(ellipse at 30% 20%, color-mix(in srgb, var(--c) 30%, transparent), transparent 60%),
-    linear-gradient(160deg, #0d1b30, #060b14 70%);
+  background: linear-gradient(160deg, #0d1b30, #060b14 70%);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -1082,7 +985,6 @@ html {
 .pshow-cta {
   --c: #66aeff;
   border-top: 1px solid #253043;
-  background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--c) 14%, transparent), transparent 60%);
   padding: clamp(72px, 13vh, 128px) 6vw;
   text-align: center;
 }

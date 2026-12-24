@@ -84,7 +84,6 @@ export function HeroDemo() {
   return (
     <figure className="hero-monitor-frame">
       <div ref={sceneRef}>
-        <div className="hero-monitor-glow" aria-hidden="true" />
         <div className="hero-bezel">
           <div ref={slotRef} className="hero-screen">
             <Image

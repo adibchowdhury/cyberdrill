@@ -38,7 +38,6 @@ export function MarketingHero({
   primary,
   secondary,
   visual,
-  glow = false,
 }: {
   variant?: "home" | "page";
   sectionId?: string;
@@ -52,20 +51,8 @@ export function MarketingHero({
   primary: { href: string; label: string };
   secondary: { href: string; label: string };
   visual?: ReactNode;
-  glow?: boolean;
 }) {
   const home = variant === "home";
-  const visualNode = glow ? (
-    <div className="relative min-w-0">
-      <div
-        className="pointer-events-none absolute top-1/2 left-1/2 h-[calc(100%-4rem)] w-[calc(100%-4rem)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/25 blur-3xl"
-        aria-hidden="true"
-      />
-      <div className="relative">{visual}</div>
-    </div>
-  ) : (
-    visual
-  );
 
   return (
     <section
@@ -76,11 +63,6 @@ export function MarketingHero({
       {home ? (
         <>
           <div className="hero-overlay" aria-hidden="true" />
-          <div className="hero-glow-layer" aria-hidden="true">
-            <div className="hero-glow-primary" />
-            <div className="hero-glow-secondary" />
-          </div>
-          <div className="hero-vignette" aria-hidden="true" />
           <div className="hero-noise" aria-hidden="true" />
           <div className="hero-fade" aria-hidden="true" />
         </>
@@ -114,7 +96,7 @@ export function MarketingHero({
               </ActionLink>
             </div>
           </div>
-          {visualNode}
+          {visual}
         </div>
       </PageContainer>
     </section>

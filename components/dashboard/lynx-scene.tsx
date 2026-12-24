@@ -27,14 +27,13 @@ type Scene = {
 };
 
 const SCENES: Record<string, Scene> = {
-  // Low behind an open laptop, lit by its screen
+  // Low behind an open laptop
   cybersecurity: {
     x: 0,
     y: 8,
     tilt: 0,
     cover: (id) => (
       <>
-        <ellipse cx="360" cy="296" rx="190" ry="34" fill={`url(#${id("glow")})`} />
         <path d="M206 290H514Q524 290 526 300L544 398H176L194 300Q196 290 206 290Z" fill={`url(#${id("panel")})`} stroke={EDGE} strokeWidth="2" />
         <path d="M206 290H514" stroke="#b9d3ff" strokeWidth="2.5" strokeLinecap="round" />
         <path d="M150 398H570L560 412H160Z" fill="#0d1838" stroke={EDGE} strokeWidth="1.5" />
@@ -138,15 +137,6 @@ export function LynxScene({ theme, className }: { theme: string; className?: str
   return (
     <svg viewBox="60 0 550 410" className={className} aria-hidden="true" data-pose={name} preserveAspectRatio="xMidYMax meet">
       <defs>
-        <radialGradient id={id("moon")} cx=".5" cy=".5" r=".5">
-          <stop offset="0" stopColor="#1650de" />
-          <stop offset=".6" stopColor="#0f3aa6" stopOpacity=".75" />
-          <stop offset="1" stopColor="#0a1f63" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={id("glow")}>
-          <stop offset="0" stopColor="#5c9bff" stopOpacity=".9" />
-          <stop offset="1" stopColor="#0057ff" stopOpacity="0" />
-        </radialGradient>
         <linearGradient id={id("panel")} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#101c42" />
           <stop offset="1" stopColor="#060b1c" />
@@ -160,12 +150,7 @@ export function LynxScene({ theme, className }: { theme: string; className?: str
           <stop offset="0" stopColor="#4d8dff" />
           <stop offset="1" stopColor="#0057ff" stopOpacity=".15" />
         </linearGradient>
-        <filter id={id("blur")} x="-60%" y="-120%" width="220%" height="340%">
-          <feGaussianBlur stdDeviation="7" />
-        </filter>
       </defs>
-
-      <circle cx="360" cy="206" r="204" fill={`url(#${id("moon")})`} />
 
       <g data-lurk>
         <g transform={`translate(${360 + x} ${y})`}>
@@ -180,7 +165,6 @@ export function LynxScene({ theme, className }: { theme: string; className?: str
               <g key={side} transform={flip}>
                 <path d={INNER_EAR} fill="#fff" />
                 <path d={MUZZLE} fill="#fff" />
-                <path data-glow d={EYE} fill="#9cc6ff" filter={`url(#${id("blur")})`} />
                 <path data-eye d={EYE} fill="#fff" />
               </g>
             ))}
