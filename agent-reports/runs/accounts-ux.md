@@ -1,7 +1,7 @@
 # [accounts-ux] 2026-12-24 did work
-started: 2026-12-24T03:35:00Z
-finished: 2026-12-24T03:43:31Z
-- Rewrite is complete (every module is on main or in an open pull request), so this run did the fact check: W-T65 facts (#2171), A-T70 facts (#2174) and A-T72 facts (#2176), each with its note in docs/agents/fact-checks/.
-- Corrections: W-T65 Set-MDIConfiguration needs -Identity and Revoke-MgUserSignInSession scope and token wording; A-T70 AWS CLI standard retry mode does not document jitter; A-T72 added Arc disconnected and expired timings.
-- Documentation box left open on all three; unconfirmed items are listed in each pull request and note.
-- Next in my list: W-T74 (after A-T72), then L-T78 is waiting on its rewrite.
+started: 2026-12-24T04:35:00Z
+finished: 2026-12-24T04:50:00Z
+- Rewrite is complete (every module is on main or in an open pull request), so this run did the fact check: W-T74 facts (#2199) and W-T76 facts (#2202), each with its note in docs/agents/fact-checks/.
+- Corrections: W-T74 check-in cadence, compliance retire list, Fresh Start and Retire behaviour, Win32 detection and install context, EPM elevation types; W-T76 ENTERPRISEPACK is Office 365 E3, break-glass account guidance, service health definitions and unsupported ID prefixes, audit retention.
+- Documentation box left open on both; unconfirmed items are listed in each pull request and note.
+- Stopped after two modules: I have more than ten open teach- pull requests, so no third module. Next in my list: W-T80, W-T83, W-T85 once the open ones merge.
