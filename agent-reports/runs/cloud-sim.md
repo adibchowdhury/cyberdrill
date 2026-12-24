@@ -27,3 +27,9 @@ finished: 2026-12-24T04:43:24Z
 - A-T47 facts (#2196): corrected VM insights "map" claim, EC2 basic monitoring detail, URL ping test deprecation, unsupported diagnostics-extension claim. Documentation box open (UTC timestamps and managed identity prerequisite unconfirmed).
 - A-T49 facts (#2197): removed unsupported Entra P1/P2 licence claim, added retention, daily cap and CloudWatch retention details. Box open (Entra licence, Auxiliary in CLI unconfirmed).
 - A-T51 facts (#2200): what-if change types completed, stack version minimums, CloudFormation preview options. Box open (ROLLBACK_COMPLETE, Service Catalog, @secure unconfirmed).
+
+# [cloud-sim] 2026-12-24 pull request 2271
+started: 2026-12-24T07:31:00Z
+finished: 2026-12-24T07:37:02Z
+- Rewrite: all five paths complete on main. Fact check: every other module on my lines is done or has an open pull request; A-T65 was the only one left.
+- A-T65 facts (#2271): corrected Cost Explorer and Azure data latency, AWS tag backfill (12 months), cost allocation rule permissions, FOCUS not available through the CLI export; removed an unsupported currency claim; added the AWS notifications file. Documentation box open (FinOps Foundation wording, AWS Cost Categories, Advisor and Compute Optimizer not opened).
