@@ -66,7 +66,7 @@ az role assignment create \
   --scope /subscriptions/<SUBSCRIPTION_ID>/resourceGroups/rg-app-prod
 ```
 
-In the workflow, `id-token: write` lets the job request the OIDC token, and the `azure/login` action does the exchange. The client, tenant and subscription IDs are identifiers, not secrets, so they can live in ordinary repository variables:
+In the workflow, `id-token: write` lets the job request the OIDC token, and the `azure/login` action does the exchange. The client, tenant and subscription IDs are identifiers, not passwords. GitHub's own Azure guide stores them as repository secrets, which is fine; this example uses variables because nothing in them can sign in by itself:
 
 ```yaml
 permissions:
@@ -131,7 +131,7 @@ Not every reviewer is qualified to judge every file. A **CODEOWNERS** file in th
 
 ### Environments as gates in front of production
 
-A branch rule protects the code. An **environment** protects the act of deploying. In GitHub, an environment such as `prod` is a named deployment target. You can attach **required reviewers**, a wait timer, and a limit on which branches may deploy to it. A job that declares `environment: prod` pauses before it starts and shows a banner asking the reviewers to approve or reject. Until someone approves, the job has no access to the environment's secrets and variables, which are stored per environment, so the production client ID is simply not visible to a job that has not passed the gate.
+A branch rule protects the code. An **environment** protects the act of deploying. (GitHub Free accounts can use environments only in public repositories; private repositories need a paid plan such as Team or Pro.) In GitHub, an environment such as `prod` is a named deployment target. You can attach **required reviewers**, a wait timer, and a limit on which branches may deploy to it. A job that declares `environment: prod` pauses before it starts and shows a banner asking the reviewers to approve or reject. Until someone approves, the job has no access to the environment's secrets and variables, which are stored per environment, so the production client ID is simply not visible to a job that has not passed the gate.
 
 This connects to the previous lesson. When a job uses an environment, GitHub puts the environment name in the OIDC subject, giving `repo:contoso/infra:environment:prod`. If your Entra federated credential for production accepts only that subject, then Azure itself refuses a production sign-in from any job that did not go through the approval gate. Even someone who edits a workflow to skip the approval cannot obtain a production token without it. The two controls lock each other in place.
 
@@ -207,7 +207,7 @@ The pattern splits the pipeline in two. On a **pull request**, a plan job runs c
 
 This matters because pull request code is not yet trusted. Whoever opens the pull request can change the workflow file in their branch, so the job runs whatever they wrote. If that job could sign in with a write-capable identity, review would come too late to help. With a read-only identity, the worst a malicious pull request can do is read. In the previous lessons you saw how to enforce this: the plan identity trusts the `pull_request` subject, and the apply identity trusts only `environment:prod`.
 
-Pull requests from forks, copies of your repository made by outsiders, are treated more strictly by GitHub: they receive no repository secrets, and the token they get is read-only. Be careful with the `pull_request_target` trigger, which runs with higher privileges. GitHub's guidance is never to check out and run untrusted pull request code in a workflow that uses it.
+Pull requests from forks, copies of your repository made by outsiders, are treated more strictly by GitHub: with the exception of the `GITHUB_TOKEN`, repository secrets are not passed to a workflow triggered from a fork, and that token is restricted too. Be careful with the `pull_request_target` trigger, which runs with higher privileges. GitHub's guidance is never to check out and run untrusted pull request code in a workflow that uses it.
 
 ### Applying the plan that was reviewed
 
