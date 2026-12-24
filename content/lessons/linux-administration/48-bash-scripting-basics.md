@@ -16,7 +16,7 @@ Because it is the same as typing, a script has the same effect as the commands w
 
 Running a file raises a question: which program should read it? A file of Bash commands needs Bash, but a file written for Python needs Python. The answer is in the first line of the file, called the **shebang**: the two characters `#!` followed by the full path of the program to use. For Bash this is `#!/bin/bash`. When you run the file, the Linux kernel reads this line and starts that program, passing it the script as input.
 
-A variant, `#!/usr/bin/env bash`, asks the `env` program to find `bash` by searching your `PATH` instead of using a fixed location. It is useful when Bash may be installed in a different place on different systems. The shebang must be the very first line, with no space or blank line before it. Anywhere else, the line is just a comment. The reason this matters is that an incorrect shebang produces confusing errors: if the path does not exist, the shell reports that the file itself is missing, even though the file is plainly there.
+A variant, `#!/usr/bin/env bash`, asks the `env` program to find `bash` by searching your `PATH` instead of using a fixed location. It is useful when Bash may be installed in a different place on different systems. The shebang must be the very first line, with no space or blank line before it. Anywhere else, the line is just a comment. The reason this matters is that an incorrect shebang produces confusing errors: if the path does not exist, the shell reports an error such as `bad interpreter: No such file or directory` or, in newer Bash versions, `cannot execute: required file not found`, even though the script file is plainly there.
 
 ### Comments
 
@@ -80,7 +80,7 @@ file healthcheck.sh
 - Forgetting `chmod +x` and getting `Permission denied`.
 - Typing `healthcheck.sh` instead of `./healthcheck.sh` and getting `command not found` (Lesson 5 explains why).
 - Putting a space or a blank line before `#!`, so the shebang is not on the first line and is treated as a comment.
-- Saving the file with Windows line endings. The shebang then names `/bin/bash` followed by a carriage return, and the error is `bad interpreter`. Fix it with `dos2unix` or `sed -i 's/\r$//' file`.
+- Saving the file with Windows line endings. The shebang then names `/bin/bash` followed by a carriage return, and the error is `bad interpreter` or, in newer Bash versions, `cannot execute: required file not found`. Fix it with `dos2unix` or `sed -i 's/\r$//' file`.
 - Writing a script for Bash features but starting it with `#!/bin/sh`. On some systems `sh` is a smaller shell that does not support them.
 
 ### Key ideas
@@ -129,7 +129,7 @@ A variable belongs to the shell that created it. A script runs in its own shell 
 
 ### A warning about empty variables
 
-Quoting protects against many accidents, but not against empty values. If `dir` is unset and the script runs `rm -rf $dir/`, the shell expands it to `rm -rf /`. Quote the expansion, and check the variable is not empty before using it for anything destructive. Module 50 shows how to make Bash stop on unset variables. Until then, build the habit of testing before you destroy: `[ -n "$dir" ]` is true only when the variable has some text in it, so wrapping the dangerous command in an `if` that uses it means a missing value produces a harmless message and not a catastrophe. The more destructive the command, the more you should distrust the variable.
+Quoting protects against many accidents, but not against empty values. If `dir` is unset and the script runs `rm -rf $dir/*`, the shell expands it to `rm -rf /*`, which tries to delete everything under the root directory. (GNU `rm` refuses a bare `rm -rf /` by default, but it gives no such protection to `/*`, because the shell has already turned that into a list of top-level directories.) Quote the expansion, and check the variable is not empty before using it for anything destructive. Module 50 shows how to make Bash stop on unset variables. Until then, build the habit of testing before you destroy: `[ -n "$dir" ]` is true only when the variable has some text in it, so wrapping the dangerous command in an `if` that uses it means a missing value produces a harmless message and not a catastrophe. The more destructive the command, the more you should distrust the variable.
 
 ### In practice
 
@@ -177,7 +177,7 @@ printenv | head
 - Leaving variables unquoted, so a file name with a space becomes two arguments, or an empty variable disappears and changes the meaning of the command.
 - Using single quotes when you wanted the value to expand.
 - Setting a variable in a script and expecting it to still exist in your terminal afterwards. Each script runs in its own shell process.
-- Writing `rm -rf $dir/` with an empty `dir`, which can expand to `rm -rf /`. Quote the value and check it is not empty before using it.
+- Writing `rm -rf $dir/*` with an empty `dir`, which expands to `rm -rf /*`. Quote the value and check it is not empty before using it.
 
 ### Key ideas
 
@@ -324,7 +324,7 @@ Think about where a script will run before adding a prompt. If `cron` or a syste
 
 ### Pipes and subshells
 
-A pipeline such as `grep ... | while read -r line; do ... done` looks neat, but in Bash each part of a pipeline runs in a **subshell**, a child copy of the shell. Variables you change inside the loop are lost when it ends, so a counter that you add to appears to stay at zero. Feeding the loop with a redirect (`done < file`) or with process substitution (`< <(command)`) keeps the loop in the main shell, so its changes persist. This surprises many beginners, because the same code works in other shells and the script runs without any error. If a counter or a list ends up empty after a loop that read from a pipe, this is the first thing to check.
+A pipeline such as `grep ... | while read -r line; do ... done` looks neat, but in Bash each part of a pipeline runs in a **subshell**, a child copy of the shell. Variables you change inside the loop are lost when it ends, so a counter that you add to appears to stay at zero. Feeding the loop with a redirect (`done < file`) or with process substitution (`< <(command)`) keeps the loop in the main shell, so its changes persist. This surprises many beginners, because the script runs without any error and some other shells, such as zsh, keep the last part of a pipeline in the main shell. If a counter or a list ends up empty after a loop that read from a pipe, this is the first thing to check.
 
 ### In practice
 
