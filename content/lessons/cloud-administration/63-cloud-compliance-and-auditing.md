@@ -159,13 +159,13 @@ An auditor's most common question is "show me who did what, to which resource, a
 
 Think of the events in your environment in layers. Each layer has its own record.
 
-The first layer is changes to the cloud itself: someone creates a virtual machine, edits a network rule or deletes a storage account. These management actions go through the control plane, the layer used to create and change resources. In Azure, the **activity log** records them for every subscription, showing who made the call, what the operation was and whether it succeeded. It is on by default and keeps 90 days of history. If you ask "who deleted that resource group last Thursday?", the activity log is where you look.
+The first layer is changes to the cloud itself: someone creates a virtual machine, edits a network rule or deletes a storage account. These management actions go through the control plane, the layer used to create and change resources. In Azure, the **activity log** records them for every subscription, showing who made the call, what the operation was and whether it succeeded. It is on by default and keeps 90 days of history. It records changes (create, update, delete) and actions, not ordinary reads, and a request that Azure Resource Manager rejects at sign-in or authorisation before the operation starts leaves no entry, so it is not a complete record of everything attempted. If you ask "who deleted that resource group last Thursday?", the activity log is where you look.
 
 The second layer is what happens inside a resource: someone reads a blob from a storage account, a query runs against a database, an application reads a secret. These are recorded in **resource logs**, and the important thing is that they are not collected until you create a **diagnostic setting** that sends them to a destination such as a Log Analytics workspace (module 49) or a storage account. A beginner who looks for last month's storage reads and finds nothing has usually just never turned the log on.
 
 The third layer is identity. **Microsoft Entra ID** keeps **sign-in logs** (who signed in, from where, and whether multifactor authentication was used) and **audit logs** (who changed users, groups, roles and policies). Its own retention is short: about 7 days on a free tenant and 30 days with a paid licence. For longer, you must export them with a diagnostic setting.
 
-The fourth layer, on AWS, is **CloudTrail**, which records API calls made in an account, whether from the console, the command line or code. Event history shows the last 90 days of management events by default. To keep them longer, you create a **trail**, which delivers the events to an S3 bucket for as long as you choose.
+The fourth layer, on AWS, is **CloudTrail**, which records API calls made in an account, whether from the console, the command line or code. Event history shows the last 90 days of management events, separately for each Region, without any set-up. To keep them longer, you create a **trail**, which delivers the events to an S3 bucket for as long as you choose.
 
 ### Making a log trustworthy
 
@@ -179,7 +179,7 @@ Use integrity features. **CloudTrail log file validation** creates signed digest
 
 ### Cover every Region
 
-A trail that only logs one Region misses everything done in the others, and an attacker will happily use the Region you did not watch. Create a **multi-Region trail** on AWS so that all Regions are recorded in one place, and on Azure export the subscription-level activity log, which covers resources whatever their Region. Do the same for every subscription or account, not just production: attackers often start in a forgotten test subscription with weaker controls and move sideways. If the organisation has many AWS accounts, an organisation trail created from the management account records every member account automatically, so a new account cannot be created without being logged.
+A trail that only logs one Region misses everything done in the others, and an attacker will happily use the Region you did not watch. Create a **multi-Region trail** on AWS so that all Regions are recorded in one place, and on Azure export the subscription-level activity log, which covers resources whatever their Region. Do the same for every subscription or account, not just production: attackers often start in a forgotten test subscription with weaker controls and move sideways. If the organisation has many AWS accounts, an organisation trail created from the management account (or a delegated administrator account) records every member account automatically, so a new account cannot be created without being logged.
 
 ### Reading them together
 
@@ -332,13 +332,13 @@ Write the decision down. For each kind of record, such as audit logs, backups an
 
 A **retention policy** sets a minimum time you must keep data. A **lifecycle rule** automates what happens as the data ages: for example, move logs to a cheaper access tier after 90 days and delete them after seven years (module 40). The two work together: retention is the promise, and the lifecycle rule carries it out as cheaply as possible.
 
-Log Analytics shows how a service handles this. A workspace keeps data for 30 days by default and can be set to keep it interactively for up to two years, so you can still query it quickly. Older data can be moved to cheaper archive retention, which is slower and costs more to search but keeps the data for the full period. On AWS, CloudWatch log groups have their own retention setting, and an S3 lifecycle configuration moves or expires files.
+Log Analytics shows how a service handles this. A workspace keeps data for 30 days by default and can be set to keep it interactively for up to two years, so you can still query it quickly. Older data stays in the table as cheaper long-term retention, which is slower and costs more to search, and the total retention of a table can be set up to 12 years. On AWS, CloudWatch log groups have their own retention setting, and an S3 lifecycle configuration moves or expires files.
 
 ### Making records unchangeable
 
-Keeping a record is not enough if an administrator, or an attacker with stolen administrator rights, can delete it. **Immutable storage** prevents that. Azure Blob Storage offers time-based retention policies and legal holds on a container, so that data can be added and read but not edited or deleted until the period ends. S3 has **Object Lock**, which provides the same write-once, read-many protection and requires versioning on the bucket.
+Keeping a record is not enough if an administrator, or an attacker with stolen administrator rights, can delete it. **Immutable storage** prevents that. Azure Blob Storage offers time-based retention policies and legal holds on a container, so that data can be added and read but not edited or deleted until the period ends. S3 has **Object Lock**, which provides the same write-once, read-many protection and requires versioning on the bucket. It has two modes: in governance mode people with a special permission can still change or remove the lock, while in compliance mode nobody can, not even the account's root user, until the retention date passes.
 
-Take care before you lock anything. A locked policy can usually be extended but not shortened. If you lock a container for ten years by mistake, you will pay for ten years of storage whatever happens, so confirm the number with the compliance lead before you lock it.
+Take care before you lock anything. A locked policy can be extended but never shortened or deleted, and for a policy set on a whole container the number of extensions is limited to five. If you lock a container for ten years by mistake, you will pay for ten years of storage whatever happens, so confirm the number with the compliance lead before you lock it.
 
 A **legal hold** is a separate mechanism. When a legal case or investigation begins, the organisation must keep relevant data even if its normal retention period would have ended. A legal hold overrides deletion until someone releases it, and it should be applied to the specific data in question rather than everything.
 
