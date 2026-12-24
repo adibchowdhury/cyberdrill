@@ -214,7 +214,7 @@ import {
 
 Here `to` is the address of your resource block and `id` is the Azure resource ID. Run `terraform plan`. If your code describes the real resource exactly, the plan shows an import and no changes. If it differs, the plan shows what would change, and you adjust the code until the plan is clean before applying.
 
-A resource should no longer be managed by this configuration, though it must keep running. `terraform state rm azurerm_storage_account.abandoned` removes it from state without touching Azure. Remember that the resource is now unmanaged: it still exists, still costs money, and no longer appears in any plan.
+A resource should no longer be managed by this configuration, though it must keep running. `terraform state rm azurerm_storage_account.abandoned` removes it from state without touching Azure. Terraform's documentation also offers `removed` blocks as a code-based alternative to this command. Remember that the resource is now unmanaged: it still exists, still costs money, and no longer appears in any plan.
 
 Last, `terraform state list` shows every address in the state and `terraform state show <address>` displays one resource's recorded attributes, which is the first thing to check when you suspect a mismatch.
 
@@ -377,7 +377,7 @@ Continue with Northwind's storage module from lesson 1. The first three layers n
 
 ### Syntax, linting and security scanning
 
-Start with the formatters and validators. `terraform fmt -check -recursive` reports files that are not in Terraform's standard layout, and fails if any are. `terraform validate` checks that the configuration is internally consistent: attribute names exist, types match, referenced variables are declared. It needs providers downloaded, so run `terraform init -backend=false` first, which prepares providers and modules while skipping the remote state, since a test run should not touch state. For Bicep, `bicep build main.bicep` compiles the file and fails on syntax errors, and `bicep lint main.bicep` applies a set of rules that flag problems such as unused parameters or hard-coded locations.
+Start with the formatters and validators. `terraform fmt -check -recursive` reports files that are not in Terraform's standard layout, and fails if any are. `terraform validate` checks that the configuration is internally consistent: attribute names exist, types match, referenced variables are declared. It needs providers downloaded, so run `terraform init -backend=false` first, which prepares providers and modules while skipping the remote state, since a test run should not touch state. For Bicep, `bicep build main.bicep` compiles the file and fails on syntax errors, and `bicep lint main.bicep` applies a set of rules that flag problems such as unused parameters, unused variables or hard-coded environment URLs.
 
 Validation means "this is legal code", not "this is safe". A storage account that allows public access passes `validate` perfectly. Linters go further. **Linting** is automatic checking of code for common mistakes. TFLint knows the details of the Azure provider and catches things `validate` cannot, such as a virtual machine size that does not exist.
 
@@ -489,7 +489,7 @@ az stack group create \
   --deny-settings-mode denyDelete
 ```
 
-`--name` names the stack, `--resource-group` says where it lives, and `--template-file` and `--parameters` are the same Bicep file and parameter file you would pass to a normal deployment. The last two options are the new part, and the next two sections explain them.
+`--name` names the stack, `--resource-group` says where it lives, and `--template-file` and `--parameters` are the same Bicep file and parameter file you would pass to a normal deployment. The last two options are the new part, and the next two sections explain them. The Azure CLI requires both options on every `az stack` create command, so there is no default to fall back on: you always choose what happens to removed resources and whether to protect the managed ones.
 
 ### Deciding what happens to removed resources
 
@@ -497,11 +497,11 @@ az stack group create \
 
 | Value | Effect |
 | --- | --- |
-| `detachAll` | Leave the resources and resource groups in Azure, but stop managing them. This is the default. |
+| `detachAll` | Leave the resources and resource groups in Azure, but stop managing them. |
 | `deleteResources` | Delete the resources, but keep any resource groups. |
 | `deleteAll` | Delete the resources and the resource groups. |
 
-When Northwind's team removes the database block and updates the stack with `deleteResources`, the database is deleted by the same command, with no cleanup step to forget. With `detachAll` it would remain, as with a plain deployment, but it would now be an unmanaged leftover that you can find. Because `deleteAll` removes resource groups together with everything inside them, use it only when the stack owns the whole group. Even then, anything in the group that the stack does not manage prevents the group from being deleted.
+When Northwind's team removes the database block and updates the stack with `deleteResources`, the database is deleted by the same command, with no cleanup step to forget. With `detachAll` it would remain, as with a plain deployment, but the stack would stop managing it and it would be a leftover you can find. Because `deleteAll` removes resource groups together with everything inside them, use it only when the stack owns the whole group. Even then, anything in the group that the stack does not manage prevents the group from being deleted.
 
 Before you update a stack, preview the result with the stack what-if feature, which reports which resources would be created, changed, detached or deleted. A deletion setting is only safe if you have seen what it will delete.
 
