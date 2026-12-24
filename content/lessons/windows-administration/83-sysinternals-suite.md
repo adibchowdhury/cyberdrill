@@ -284,7 +284,7 @@ With the capture from ProcMon and the autostart entry from Autoruns, you open TC
 
 ## Lesson 5: PsTools
 
-So far you have worked on one machine at a time with windows and menus. Administrators often need to look at or change another computer, or many, without opening a remote desktop to each. **PsTools** is a set of Sysinternals command-line utilities that manage processes and systems, locally or remotely. Microsoft's description is that they all allow you to manage remote systems as well as the local one, and none needs special software installed on the remote machine first. By the end of this lesson you should know the main tools, how PsExec works and what it needs, why security teams watch it, and when PowerShell remoting is the better choice.
+So far you have worked on one machine at a time with windows and menus. Administrators often need to look at or change another computer, or many, without opening a remote desktop to each. **PsTools** is a set of Sysinternals command-line utilities that manage processes and systems, locally or remotely. Microsoft's description is that they all allow you to manage remote systems as well as the local one, and PsExec in particular needs no client software installed on the remote machine first. By the end of this lesson you should know the main tools, how PsExec works and what it needs, why security teams watch it, and when PowerShell remoting is the better choice.
 
 ### The tools
 
