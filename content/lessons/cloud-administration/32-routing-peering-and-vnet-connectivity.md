@@ -24,7 +24,7 @@ Azure creates **system routes** in every subnet. You cannot delete them, althoug
 
 The first row is created for each address range in the network's address space. The second row, `0.0.0.0/0`, is called the **default route**: it matches every address, so it is used only when nothing more specific does. Traffic to an Azure service's public address still stays on Microsoft's own backbone rather than crossing the public internet, even though the next hop says Internet.
 
-The third group is the surprise. Azure also drops traffic for the big private ranges, so a packet to `10.50.0.9` goes nowhere if nothing in your setup covers it. The next hop type **None** means "discard". The moment you add a range that falls inside one of them, such as `10.20.0.0/16`, Azure replaces the matching drop rule with a route for your range. Azure also drops a few other special ranges, such as `127.0.0.0/8`, in the same way.
+The third group is the surprise. Azure also drops traffic for the big private ranges, so a packet to `10.50.0.9` goes nowhere if nothing in your setup covers it. The next hop type **None** means "discard". When you add a range such as `10.20.0.0/16` to your network, it gets its own Virtual network route, which is longer than the `10.0.0.0/8` drop rule and so wins for your addresses. The drop rule stays in place for every other address in `10.0.0.0/8`. Only if your range is exactly one of the reserved ranges does Azure change that rule to Virtual network, and if your range contains a reserved one, Azure removes the drop rule and adds yours. Azure also drops a few other special ranges, such as `127.0.0.0/8`, in the same way.
 
 More system routes appear when you use a feature. Peering a network (lesson 3) adds a route for each address range of the other network, with next hop type **Virtual network peering**. Adding a VPN or ExpressRoute gateway adds routes toward the on-premises network, with next hop type **Virtual network gateway**. A service endpoint adds routes for a service's public addresses to the subnets that enable it.
 
@@ -62,7 +62,7 @@ Read the output for the prefix covering `10.10.0.0/16`. If it is missing, no pee
 Get-AzEffectiveRouteTable -ResourceGroupName rg-net -NetworkInterfaceName nic-web01 | Format-Table
 ```
 
-- Ask Network Watcher where one packet would go next. The VM must be running, and the answer names the next hop type, its address and the route table involved:
+- Ask Network Watcher where one packet would go next. Network Watcher must be enabled in the VM's region, which happens automatically when you create or update a virtual network there. The answer names the next hop type, its address and the route table involved:
 
 ```bash
 az network watcher show-next-hop --resource-group rg-net --vm vm-web01 \
@@ -215,7 +215,7 @@ Routing needs every address to mean one place. If `vnet-fin` and `vnet-shared` b
 
 ### Two links, one in each direction
 
-A peering is not one object but a pair. Each network has its own peering object that points at the other. Traffic flows only when both objects exist and the state of each is **Connected**. The portal creates both when you ask for a peering and fills in both. With the CLI or PowerShell you run one command per side, and the first side waits in the state **Initiated** until the second exists. Anyone who sees `Initiated` knows one side is still missing. If a network is later removed on one side, the other side shows **Disconnected**.
+A peering is not one object but a pair. Each network has its own peering object that points at the other. Traffic flows only when both objects exist and the state of each is **Connected**. The portal creates both when you ask for a peering and fills in both. With the CLI or PowerShell you run one command per side, and the first side waits in the state **Initiated** until the second exists. Anyone who sees `Initiated` knows one side is still missing. In the portal, deleting a peering from one network also deletes the one in the remote network. With the CLI or PowerShell you remove each side with its own command.
 
 Each side also has options. **Allow access to the remote network** is on by default and is what makes the networks reach each other. **Allow forwarded traffic** is off by default. Forwarded traffic is traffic that did not start in the peered network, for example a packet that a firewall in the other network passes on. You need it where an appliance relays traffic (lessons 4 and 6). Gateway transit settings, covered in lesson 4, are off by default.
 
@@ -409,7 +409,7 @@ Azure Network Watcher is a set of diagnostic tools for network problems, and it 
 
 **IP flow verify** asks whether the security rules would allow or deny a described packet, and names the rule that decides. This is the filtering check.
 
-**Connection troubleshoot** tests a path between a source (such as a VM) and a destination (such as another VM, a name or an address) at that moment, and shows where it fails. Use it when you want one test that covers several layers. Network Watcher also has **effective security rules**, which lists every rule that applies to a network interface after combining the subnet's and the interface's groups. For traffic that has already gone, **flow logs** record what the network accepted or rejected.
+**Connection troubleshoot** tests a path between a source (such as a VM) and a destination (such as another VM, a name or an address) at that moment, and shows where it fails. Use it when you want one test that covers several layers. Network Watcher also has **effective security rules**, which lists every rule that applies to a network interface after combining the subnet's and the interface's groups. For traffic that has already gone, **flow logs** record what the network accepted or rejected. Microsoft is retiring network security group flow logs on 30 September 2027 and asks you to use virtual network flow logs instead.
 
 ### Reading a next hop
 
