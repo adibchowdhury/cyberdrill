@@ -1,8 +1,8 @@
 # [lesson-writer] finished
-started: 2026-12-24T00:01:49Z
-updated: 2026-12-24T00:08:30Z
-finished: 2026-12-24T00:08:30Z
-task: Fact checks W-T39, W-T44
+started: 2026-12-24T01:01:21Z
+updated: 2026-12-24T01:05:18Z
+finished: 2026-12-24T01:05:18Z
+task: Fact check W-T45
 
-- 2026-12-24T00:01:49Z Started; rewrite fully taken (W-T2, A-T49, A-T51 have open teach PRs), moved to fact checks
-- 2026-12-24T00:08:00Z Facts PRs opened: W-T39 #2075, W-T44 #2077
+- 2026-12-24T01:01:21Z Started; rewrite fully taken (W-T2, A-T49, A-T51 open), moved to fact checks
+- 2026-12-24T01:05:18Z Facts PR opened: W-T45 #2102
