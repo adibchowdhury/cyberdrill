@@ -161,7 +161,7 @@ promtool check config /etc/prometheus/prometheus.yml
 sudo systemctl reload prometheus
 ```
 
-`promtool` ships with Prometheus and reports success when the file is valid, or prints the error and its line when it is not. Prometheus reloads its configuration when it receives a `SIGHUP` signal (or an HTTP request to `/-/reload`, which works only if it was started with `--web.enable-lifecycle`). The `systemctl reload` command used here works only if the service's unit file maps reload to `SIGHUP`, as the Debian and Ubuntu package does; if it reports that reload is not supported, restart the service instead, or send the signal yourself. Then open `http://monitoring-host:9090/targets`. Each target should show state `UP`. If one shows `DOWN`, the page gives the error, which is usually a firewall rule or a wrong address. Finally open the **Graph** tab and run `up`; you should see a 1 for each target.
+`promtool` ships with Prometheus and reports success when the file is valid, or prints the error and its line when it is not. Prometheus reloads its configuration when it receives a `SIGHUP` signal (or an HTTP request to `/-/reload`, which works only if it was started with `--web.enable-lifecycle`). The `systemctl reload` command used here works only if the service's unit file maps reload to `SIGHUP`; if it reports that reload is not supported, restart the service instead, or send the signal yourself. Then open `http://monitoring-host:9090/targets`. Each target should show state `UP`. If one shows `DOWN`, the page gives the error, which is usually a firewall rule or a wrong address. Finally open the **Graph** tab and run `up`; you should see a 1 for each target.
 
 ### Common mistakes
 
