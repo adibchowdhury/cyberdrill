@@ -131,7 +131,7 @@ gpupdate /force
 Invoke-GPUpdate -Computer ACC-PC07 -RandomDelayInMinutes 0
 ```
 
-The first runs on the computer itself, and `/force` makes it reapply every setting instead of only the ones that changed. The second runs from an administrator's PC and asks a remote computer to refresh by scheduling the `gpupdate` command there. By default the cmdlet adds a random delay, so a refresh you expect at once can take several minutes. `-RandomDelayInMinutes 0` removes the delay. If `gpupdate` reports that a restart or sign-out is needed, do it.
+The first runs on the computer itself, and `/force` makes it reapply every setting instead of only the ones that changed. The second runs from an administrator's PC and asks a remote computer to refresh by scheduling the `gpupdate` command there. Because it works through a scheduled task, the cmdlet can add a random delay to spare the network, so a refresh you expect at once may not start straight away. `-RandomDelayInMinutes 0` makes the refresh run as soon as the task is scheduled. For this to work, the remote computer's firewall must allow Remote Scheduled Tasks Management (RPC and RPC-ERMAP) and Windows Management Instrumentation (WMI-IN). In GPMC you can also right-click an OU and choose Group Policy Update to do the same for its computers. If `gpupdate` reports that a restart or sign-out is needed, do it.
 
 Before you link a new GPO to a large OU, link it first to a small test OU that holds one or two computers, check the result, and only then widen it.
 
@@ -509,7 +509,7 @@ Change a GPO the way you would change any production system: back up, copy to a 
 
 ### In practice
 
-Back up every GPO in the domain before a change, with a comment saying why:
+Back up every GPO in the domain before a change, with a comment saying why. The backup folder must already exist, so create it first:
 
 ```powershell
 Backup-GPO -All -Path D:\GpoBackups\2026-12-18 -Comment "Before screen lock change"
@@ -543,7 +543,7 @@ Import-GPO -BackupGpoName "Workstation Baseline TEST" -TargetName "Workstation B
 Restore-GPO -Name "Workstation Baseline" -Path D:\GpoBackups\2026-12-18
 ```
 
-`Import-GPO` replaces the settings of the target GPO with those in the backup. `Restore-GPO` needs the GPO to still exist in the domain. Each command reads a backup folder, so check which folder holds the version you mean before you run it. To start a clean-up, list GPOs that are not linked anywhere. Review each one before you remove it:
+`Import-GPO` replaces the settings of the target GPO with those in the backup. `Restore-GPO` needs the original domain and the GPO to still exist; if the GPO was deleted, the cmdlet fails and `Import-GPO -CreateIfNeeded` is the way back. Each command reads a backup folder, so check which folder holds the version you mean before you run it. To start a clean-up, list GPOs that are not linked anywhere. Review each one before you remove it:
 
 ```powershell
 Get-GPO -All | Where-Object { ([xml](Get-GPOReport -Guid $_.Id -ReportType Xml)).GPO.LinksTo -eq $null } |
