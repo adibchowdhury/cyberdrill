@@ -81,14 +81,31 @@ function heavens() {
   return { group, clouds };
 }
 
+/** The skyline stops when `TRIAL` frames take longer than this many seconds. */
+const TRIAL_SECONDS = 1.8;
+const TRIAL = 30;
+
+/** False when the browser draws 3D without a graphics card, which would leave little time for the form. */
+function hasGraphicsCard() {
+  const context = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+  if (!context) return false;
+  // Some browsers do not admit to it above, but the name of the renderer gives it away.
+  const names = context.getExtension("WEBGL_debug_renderer_info");
+  const name = String(context.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : context.RENDERER));
+  context.getExtension("WEBGL_lose_context")?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
 /** Puts a position along the trip into the half-loop on either side of the view. */
 const around = (value: number, length: number) => ((((value + length / 2) % length) + length) % length) - length / 2;
 
 /**
  * The skyline behind the account pages: Dallas, Chicago and New York at night, sliding past from right to left.
- * Throws when the browser has no WebGL. `still` draws one picture and never moves.
+ * Throws when the browser has no WebGL. `still` draws one picture and never moves. The same happens without a graphics
+ * card, and the skyline stops where it is when the computer cannot keep up, so typing in the form is never slow.
  */
 export function startSkyline(canvas: HTMLCanvasElement, still: boolean) {
+  let moving = !still && hasGraphicsCard();
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
   const scene = new Scene();
   scene.background = sky();
@@ -129,9 +146,13 @@ export function startSkyline(canvas: HTMLCanvasElement, still: boolean) {
     renderer.render(scene, camera);
   }
 
+  let size = "";
   function resize() {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
+    // The observer also reports the size it starts with, which is already drawn.
+    if (size === `${width}x${height}`) return;
+    size = `${width}x${height}`;
     const ratio = Math.min(window.devicePixelRatio, 1.5);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
@@ -142,9 +163,25 @@ export function startSkyline(canvas: HTMLCanvasElement, still: boolean) {
   }
 
   let last: number | null = null;
+  let frames = 0;
+  let spent = 0;
   function tick(now: number) {
-    // A long gap means the tab was hidden: carry on from where it stopped.
-    if (last !== null) time += Math.min((now - last) / 1000, 0.1);
+    if (last !== null) {
+      const gap = (now - last) / 1000;
+      // A long gap means the tab was hidden: carry on from where it stopped.
+      time += Math.min(gap, 0.1);
+      frames += 1;
+      spent += Math.min(gap, 0.5);
+      if (spent > TRIAL_SECONDS) {
+        moving = false;
+        renderer.setAnimationLoop(null);
+        return;
+      }
+      if (frames === TRIAL) {
+        frames = 0;
+        spent = 0;
+      }
+    }
     last = now;
     draw();
   }
@@ -155,7 +192,7 @@ export function startSkyline(canvas: HTMLCanvasElement, still: boolean) {
   // Nothing is drawn while the skyline is scrolled out of view.
   const views = new IntersectionObserver(([entry]) => {
     last = null;
-    renderer.setAnimationLoop(entry.isIntersecting && !still ? tick : null);
+    renderer.setAnimationLoop(entry.isIntersecting && moving ? tick : null);
   });
   views.observe(canvas);
 
