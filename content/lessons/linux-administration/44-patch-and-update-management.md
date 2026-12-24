@@ -200,7 +200,7 @@ The first line means "refresh the package lists every 1 day", and the second mea
 
 What it is allowed to install is set in `/etc/apt/apt.conf.d/50unattended-upgrades`. The `Allowed-Origins` block lists the repositories it may take updates from. By default that is the main Ubuntu release and its security pocket, plus Ubuntu's extended security repositories if you have them. Uncommenting the `-updates` line lets it install ordinary bug-fix updates too. The **origin** is a field in the repository's own description, which is why simply adding a new repository does not make the tool use it: you must also add that repository's origin to the block.
 
-The same file contains a block called `Unattended-Upgrade::Package-Blacklist`. Each line is a pattern matched against package names; matching packages are never upgraded automatically. Be careful, because blocking a package can prevent other updates that depend on it. It also controls mail reports (`Unattended-Upgrade::Mail` and `MailReport`) and reboots, which Lesson 4 covers. Every run writes a log under `/var/log/unattended-upgrades/`.
+The same file contains a block called `Unattended-Upgrade::Package-Blacklist`. Each line is a Python regular expression matched against package names; matching packages are never upgraded automatically. Be careful, because blocking a package can prevent other updates that depend on it. It also controls mail reports (`Unattended-Upgrade::Mail` and `MailReport`) and reboots, which Lesson 4 covers. Every run writes a log under `/var/log/unattended-upgrades/`.
 
 ### dnf-automatic on RHEL-family systems
 
