@@ -14,3 +14,15 @@ Fact checks against official documentation, one pull request each:
 - W-T67 (Compliance management): PR 2334. Group Policy refresh interval corrected.
 
 Documentation box left open in all three; what could not be confirmed is listed in each pull request and in docs/agents/fact-checks/.
+
+# [sim-engineer] 2026-12-24 did work
+started: 2026-12-24T13:21:46Z
+finished: 2026-12-24T13:30:12Z
+- Lesson rewrite is complete on main, so this was the fact-check phase: W-T43, W-T48, W-T49.
+- W-T48: found real errors (scan source, Configuration Manager, Get-HotFix); pushed to the branch of PR 2143, which now has the corrected commit.
+- W-T43: fuller check on branch agent/sim-engineer/teach-W-T43-facts-v2; PR 2141 (older, thinner check) is still open on the old commit.
+- W-T49: fuller check on branch agent/sim-engineer/teach-W-T49-facts-v2; PR 2165 (older, thinner check) is still open.
+- Overwriting the old branches of 2141 and 2165 was blocked, so no new pull requests were opened for these modules.
+
+## For the owner
+Decide for W-T43 and W-T49: let me force-push the -v2 commits onto the old branches, or close 2141 and 2165 and open pull requests from the -v2 branches.
