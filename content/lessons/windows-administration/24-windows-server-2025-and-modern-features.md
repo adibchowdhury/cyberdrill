@@ -24,7 +24,7 @@ Active Directory gains several things. The database has always used an 8 KB page
 
 ### Hyper-V, clustering and management
 
-Hyper-V, the built-in hypervisor that runs virtual machines, gains **GPU partitioning**, which gives each virtual machine a fraction of a physical graphics card. Failover clusters can now be built from servers that are not joined to a domain (**workgroup clusters**). The desktop takes on the look of Windows 11, with Windows Terminal and WinGet available, and the **Azure Arc setup** app is pinned so that connecting a server to Azure takes a few clicks. The Azure connection is what enables **hotpatching**, the subject of the next lesson.
+Hyper-V, the built-in hypervisor that runs virtual machines, gains **GPU partitioning**, which gives each virtual machine a fraction of a physical graphics card. Hyper-V failover clusters can now be built from servers that are not joined to a domain (**workgroup clusters**), and virtual machines can still be live migrated between the nodes. The desktop takes on the look of Windows 11, with Windows Terminal and WinGet available, and the **Azure Arc setup** app is pinned so that connecting a server to Azure takes a few clicks. The Azure connection is what enables **hotpatching**, the subject of the next lesson.
 
 ### Planning the move
 
