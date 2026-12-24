@@ -17,9 +17,9 @@ async function skipBrowserValidation(page: Page) {
 test.describe("log in form", () => {
   test("has labelled email and password fields and links", async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByRole("heading", { level: 1, name: "Welcome back." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Log in" })).toBeVisible();
     await expect(page.getByLabel("Email")).toHaveAttribute("type", "email");
-    await expect(page.getByLabel("Password:")).toHaveAttribute("type", "password");
+    await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("type", "password");
     await expect(page.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
     await expect(page.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/signup");
   });
@@ -27,16 +27,16 @@ test.describe("log in form", () => {
   test("browser validation blocks an empty or malformed submit", async ({ page }) => {
     await page.goto("/login");
     const email = page.getByLabel("Email");
-    const password = page.getByLabel("Password:");
+    const password = page.getByLabel("Password", { exact: true });
     await expect(email).toHaveJSProperty("required", true);
     await expect(password).toHaveJSProperty("required", true);
 
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Log in" }).click();
     await expect(email).toHaveJSProperty("validity.valueMissing", true);
 
     await email.fill("not-an-email");
     await password.fill("whatever1");
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Log in" }).click();
     await expect(email).toHaveJSProperty("validity.typeMismatch", true);
     await expect(page).toHaveURL(/\/login$/);
   });
@@ -44,13 +44,13 @@ test.describe("log in form", () => {
   test("the server asks for both fields when the browser check is skipped", async ({ page }) => {
     await page.goto("/login");
     await skipBrowserValidation(page);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Log in" }).click();
     await expect(page.locator("main [role=alert]")).toHaveText("Enter your email and password.");
   });
 
   test("the password can be shown, and a refused submit keeps the email", async ({ page }) => {
     await page.goto("/login");
-    const password = page.getByLabel("Password:");
+    const password = page.getByLabel("Password", { exact: true });
     await password.fill("whatever1");
     await page.getByRole("button", { name: "Show password" }).click();
     await expect(password).toHaveAttribute("type", "text");
@@ -60,7 +60,7 @@ test.describe("log in form", () => {
     await skipBrowserValidation(page);
     await page.getByLabel("Email").fill("someone@example.com");
     await password.fill("");
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Log in" }).click();
     await expect(page.locator("main [role=alert]")).toBeVisible();
     await expect(page.getByLabel("Email")).toHaveValue("someone@example.com");
   });
@@ -83,7 +83,7 @@ test.describe("sign up form", () => {
     await page.goto("/signup");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByLabel("Email")).toHaveAttribute("type", "email");
-    await expect(page.getByLabel("Password:")).toHaveAttribute("autocomplete", "new-password");
+    await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("autocomplete", "new-password");
     await expect(page.getByRole("link", { name: "Log in" }).last()).toHaveAttribute("href", "/login");
   });
 
@@ -97,7 +97,7 @@ test.describe("sign up form", () => {
 
   test("browser validation requires a password of at least 8 characters", async ({ page }) => {
     await page.goto("/signup");
-    const password = page.getByLabel("Password:");
+    const password = page.getByLabel("Password", { exact: true });
     await expect(password).toHaveAttribute("minlength", "8");
     await page.getByLabel("Email").fill("someone@example.com");
     await password.fill("short");
@@ -110,7 +110,7 @@ test.describe("sign up form", () => {
     await page.goto("/signup");
     await skipBrowserValidation(page);
     await page.getByLabel("Email").fill("someone@example.com");
-    await page.getByLabel("Password:").fill("short");
+    await page.getByLabel("Password", { exact: true }).fill("short");
     await page.getByRole("button", { name: "Sign up" }).click();
     await expect(page.locator("main [role=alert]")).toHaveText("Password must be at least 8 characters.");
   });
@@ -165,18 +165,18 @@ test.describe("reset password page", () => {
 test.describe("accessible form messages", () => {
   test("sign up states the password rule and links it to the field", async ({ page }) => {
     await page.goto("/signup");
-    await expect(page.getByLabel("Password:")).toHaveAccessibleDescription("At least 8 characters.");
+    await expect(page.getByLabel("Password", { exact: true })).toHaveAccessibleDescription("At least 8 characters.");
   });
 
   test("a server error is linked to the fields it concerns", async ({ page }) => {
     await page.goto("/login");
     await skipBrowserValidation(page);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Log in" }).click();
     const alert = page.locator("main [role=alert]");
     await expect(alert).toHaveText("Enter your email and password.");
     await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
     await expect(page.getByLabel("Email")).toHaveAccessibleDescription("Enter your email and password.");
-    await expect(page.getByLabel("Password:")).toHaveAccessibleDescription("Enter your email and password.");
+    await expect(page.getByLabel("Password", { exact: true })).toHaveAccessibleDescription("Enter your email and password.");
   });
 
   test("forgot password links its error to the email field", async ({ page }) => {
