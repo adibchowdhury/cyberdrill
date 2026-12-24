@@ -102,7 +102,7 @@ Profiles are stored in files. On RHEL 9 and recent Fedora they are **keyfiles** 
 
 `nmcli connection modify` edits a saved profile. It does not touch the running interface, which surprises many beginners. The change takes effect only when you re-activate the profile with `nmcli connection up <name>`. Because the edit goes into the saved file, it is **persistent**: it survives a reboot, which is the opposite of changes made with `ip`.
 
-Settings are named by property. The ones you need most are `ipv4.method`, which is `auto` for DHCP or `manual` for a static address, `ipv4.addresses` for the address with its prefix length, `ipv4.gateway`, and `ipv4.dns` for the name servers. A static configuration needs `ipv4.method manual` as well as the address, because with `auto` NetworkManager ignores or conflicts with the manual address. Give db01 the address `192.168.10.20/24`, the gateway `192.168.10.1` and the DNS server `192.168.10.2`:
+Settings are named by property. The ones you need most are `ipv4.method`, which is `auto` for DHCP or `manual` for a static address, `ipv4.addresses` for the address with its prefix length, `ipv4.gateway`, and `ipv4.dns` for the name servers. A static configuration needs `ipv4.method manual` as well as the address, because with `auto` NetworkManager still asks a DHCP server for an address, so the profile does not describe a static setup. Give db01 the address `192.168.10.20/24`, the gateway `192.168.10.1` and the DNS server `192.168.10.2`:
 
 ```bash
 sudo nmcli connection modify "ens33" ipv4.method manual \
