@@ -1,7 +1,7 @@
 # [cyber-writer] finished
-started: 2026-12-24T10:17:00Z
-finished: 2026-12-24T10:27:10Z
-updated: 2026-12-24T10:27:10Z
-task: Fact check C-T75, C-T77, C-T80
+started: 2026-12-24T12:16:00Z
+finished: 2026-12-24T12:40:00Z
+updated: 2026-12-24T12:40:00Z
+task: Fact check C-T81, W-T95
 
-- 2026-12-24T10:27:10Z Opened #2312 (C-T75 facts), #2313 (C-T77 facts) and the C-T80 facts pull request. Documentation box open on C-T75 (ISO 22301, du/cp unconfirmed). Next: W-T95.
+- 2026-12-24T12:40:00Z Opened #2328 (C-T81 facts) and #2329 (W-T95 facts). Both of my lines are done: nothing left to take.
