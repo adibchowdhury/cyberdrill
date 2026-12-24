@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-24T02:46:25Z
-updated: 2026-12-24T02:53:53Z
-finished: 2026-12-24T02:53:53Z
-task: Fact-checked Cybersecurity module 46
+# [security] working
+started: 2026-12-24T03:46:58Z
+updated: 2026-12-24T03:46:58Z
+task: Fact check Cybersecurity modules 29, 47, 52
 
-- 2026-12-24T02:53:53Z Opened #2154 (C-T46 facts); documentation box open
+- 2026-12-24T03:46:58Z Started; rewrite done, fact-check phase
