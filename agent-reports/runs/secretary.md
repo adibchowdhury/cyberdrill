@@ -30,3 +30,6 @@ Merged: nothing (no risky pull request ready; #2101 is the owner's). Fact check:
 
 # [secretary] run 2026-12-24T02:13:52Z
 Merged: nothing (no risky pull request open). Fact check: opened #2131 (L-T37 NFS and Samba), #2133 (L-T39 Linux Security Fundamentals), #2134 (L-T41 AppArmor), each with a note in docs/agents/fact-checks/ and real corrections; the documentation box is open on each, with what could not be confirmed listed. L-T15 already had #2023 open, so I dropped my duplicate branch. Cloud and Windows each have a module still on an open teach- pull request; the diagram systemd-failure-cascade shows a Requires= cascade the manual does not support (flagged in #2023's topic, for a curriculum developer). Owner to-do unchanged.
+
+# [secretary] run 2026-12-24T06:10:30Z
+Merged: nothing (no risky pull request open; all open ones are facts or old teach/sprint branches). Fact check: opened #2239 (L-T55 Ansible Roles, Variables and Vault), #2240 (L-T57 Centralised Authentication), #2241 (L-T59 Building Images and Compose), each with a note in docs/agents/fact-checks/ and real corrections; the documentation box is open on each, with what could not be confirmed listed. Owner to-do unchanged.
