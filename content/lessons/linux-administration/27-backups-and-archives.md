@@ -101,7 +101,7 @@ sudo tar -czf /backup/home-$(date +%F).tar.gz --exclude='*/.cache' -C / home
 
 `$(date +%F)` inserts today's date, such as `2026-12-23`, so each night produces a new file. `--exclude` leaves out files that match a pattern, here caches that can be rebuilt, and `--one-file-system` stops `tar` from crossing into other mounted filesystems, which keeps a backup of `/` from swallowing `/proc` or a network share.
 
-You will notice that `tar` prints `Removing leading '/' from member names`. This is deliberate. Storing a path as `home/...` instead of `/home/...` means an archive extracts into whatever directory you choose and cannot silently overwrite the system's real files. List an archive with `tar -tzf`, and restore it into a scratch directory with `-C`:
+The command above names `home` relative to `-C /`, so the stored paths already start with `home/`. If you give `tar` an absolute path instead, as in `tar -cJf /backup/etc.tar.xz /etc`, it prints `Removing leading '/' from member names` and stores `etc/...`. This is deliberate: `-P` (`--absolute-names`) is the option that keeps leading slashes, and you rarely want it. Storing a path as `home/...` instead of `/home/...` means an archive extracts into whatever directory you choose and cannot silently overwrite the system's real files. List an archive with `tar -tzf`, and restore it into a scratch directory with `-C`:
 
 ```bash
 tar -tzf /backup/home-2026-12-23.tar.gz | head
@@ -168,7 +168,7 @@ A nightly `tar` of web01's home directories copies all 80 GB every time, though 
 
 ### How rsync decides what to copy
 
-When you run `rsync`, it lists the files on both sides and compares them, by default using size and modification time. Files that match are skipped. For files that differ, `rsync` sends only the changed parts of the file, not the whole file, which is why a second run of the same command is much faster than the first. It works between two local directories, and between two machines over SSH, which the next lesson uses.
+When you run `rsync`, it lists the files on both sides and compares them, by default using size and modification time. Files that match are skipped. For files that differ, `rsync` can send only the changed parts of the file using its delta-transfer algorithm, which is why a second run of the same command is much faster than the first. That saving matters most between two machines over SSH, which the next lesson uses. When both the source and the destination are local paths, `rsync` copies each changed file whole by default (`--whole-file`), because reading a local disk is usually faster than comparing blocks; it still skips files that did not change.
 
 The option you will use almost every time is `-a`, **archive mode**. It is shorthand for a set of flags: recurse into directories and preserve symbolic links, permissions, modification times, owner and group, and device files. Root is needed to preserve other owners. Hard links, ACLs and extended attributes are not part of `-a`; add `-H`, `-A` and `-X` when your data uses them.
 
