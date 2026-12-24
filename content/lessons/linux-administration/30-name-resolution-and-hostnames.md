@@ -171,7 +171,7 @@ The last lesson described a world with one list of DNS servers for the whole mac
 
 ### What the service does
 
-`systemd-resolved` is a DNS service that runs on the machine itself. Applications send their questions to it, it forwards them to the right upstream DNS servers, and it caches the answers so that repeated lookups are instant. Ubuntu and Fedora run it by default. RHEL and Rocky Linux use NetworkManager to write `/etc/resolv.conf` and do not enable it unless you choose to, so check before you assume it is there: `systemctl status systemd-resolved` tells you.
+`systemd-resolved` is a DNS service that runs on the machine itself. Applications send their questions to it, it forwards them to the right upstream DNS servers, and it caches the answers so that repeated lookups are instant. Ubuntu and Fedora run it by default. On RHEL, NetworkManager writes `/etc/resolv.conf` by default, and `systemd-resolved` is an optional package you install and enable yourself (`dnf install systemd-resolved`), so check before you assume it is there: `systemctl status systemd-resolved` tells you.
 
 To make applications reach it, the service listens on a local address, `127.0.0.53`, called the **stub listener**, and `/etc/resolv.conf` points at that address. This catches people out. When you see `nameserver 127.0.0.53`, that is not your DNS server. It is the local service, and the real servers are behind it.
 
@@ -179,13 +179,13 @@ To make applications reach it, the service listens on a local address, `127.0.0.
 
 The key difference from the older model is that DNS servers are configured **per link**, meaning per network interface. The server that DHCP handed out on `eth0` belongs to `eth0`, and a VPN interface can have its own, with its own domains. When a lookup arrives, the service decides which links to ask according to the name. This is called **split DNS**: names in `corp.example.com` go to the company servers over the VPN, and everything else goes to the ordinary servers.
 
-Because of this, there is no single list of servers to edit. The addresses come from the network configuration itself, whether that is DHCP, NetworkManager or Netplan (Module 29). The file `/etc/systemd/resolved.conf` only sets global defaults, and the usual way to change them is a small file in the `/etc/systemd/resolved.conf.d/` directory, which overrides the main one. After you change a file, restart the service with `sudo systemctl restart systemd-resolved`. Check the result with `resolvectl status` rather than assuming the edit was read, because a mistake in the file may only be reported as a warning in the journal.
+Because of this, there is no single list of servers to edit. The addresses come from the network configuration itself, whether that is DHCP, NetworkManager or Netplan (Module 29). The file `/etc/systemd/resolved.conf` only sets global defaults, and the usual way to change them is a small file in the `/etc/systemd/resolved.conf.d/` directory, which overrides the main one. After you change a file, restart the service with `sudo systemctl restart systemd-resolved`. Check the result with `resolvectl status` rather than assuming the edit was read, because a mistake in the file is not always obvious from the command that restarted the service.
 
 ### Looking at it
 
 The tool for everything is `resolvectl`. `resolvectl status` prints the global settings and then each link with its servers and search domains, which is the first thing to look at when lookups behave oddly. `resolvectl query db01.corp.example.com` resolves a name through the service and reports which link and protocol answered, whether the answer came from the cache and which record it used. That makes it far more informative than `getent` for a problem involving several interfaces.
 
-Which file `/etc/resolv.conf` links to also matters. When it points to `/run/systemd/resolve/stub-resolv.conf`, applications use the stub listener. When it points to `/run/systemd/resolve/resolv.conf`, it lists the real upstream servers directly, and applications bypass the local cache. Replacing the link with a hand-written file also bypasses the service, and with it the split DNS behaviour.
+Which file `/etc/resolv.conf` links to also matters. When it points to `/run/systemd/resolve/stub-resolv.conf`, applications use the stub listener. When it points to `/run/systemd/resolve/resolv.conf`, it lists the real upstream servers directly, and programs that read the file themselves bypass the local cache and the per-link rules. Replacing the link with a hand-written file also bypasses the service, and with it the split DNS behaviour.
 
 ### Caches and testing a fix
 
@@ -332,13 +332,13 @@ Linux keeps up to three hostnames at once, and they can differ. The **static** h
 
 ### Setting the name
 
-Use `hostnamectl set-hostname`. It writes `/etc/hostname` and applies the new name immediately, with no reboot. The older method of editing `/etc/hostname` by hand works at the next boot but does not change the running system, which is why people end up with a file that says one thing and a prompt that says another. Choose between a short name, `app01`, and the FQDN, `app01.corp.example.com`. Many sites keep the short name in `/etc/hostname` and let `/etc/hosts` and DNS supply the domain. Red Hat's documentation recommends the FQDN form. The important thing is to choose one convention and use it on every server.
+Use `hostnamectl set-hostname`. It writes `/etc/hostname` and applies the new name immediately, with no reboot. The older method of editing `/etc/hostname` by hand works at the next boot but does not change the running system, which is why people end up with a file that says one thing and a prompt that says another. Choose between a short name, `app01`, and the FQDN, `app01.corp.example.com`. Many sites keep the short name in `/etc/hostname` and let `/etc/hosts` and DNS supply the domain. The important thing is to choose one convention and use it on every server.
 
-A hostname is made of **labels** separated by dots. A label may contain letters, digits and hyphens, and cannot be longer than 63 characters. The whole name is limited to 253 characters. Avoid underscores and capital letters. Some software rejects them, and DNS names are not case sensitive anyway.
+A hostname is made of **labels** separated by dots. A label may contain letters, digits and hyphens, may not start or end with a hyphen, and cannot be longer than 63 characters. DNS limits the whole name to 253 characters, but Linux limits the hostname it stores to 64, so `hostnamectl` refuses a longer name. Avoid underscores and capital letters. Some software rejects them, and DNS names are not case sensitive anyway.
 
 ### Making the machine resolve its own name
 
-A hostname is only useful if it resolves. `hostname -f` prints the FQDN, and it finds it by looking the machine's name up through `/etc/hosts` and DNS. If it fails, or prints only the short name, then the machine cannot resolve its own name, and services that start by looking themselves up will complain or hang. The simplest repair is a line in `/etc/hosts` that maps the machine's address to its FQDN and short name. On Debian and Ubuntu you will often see `127.0.1.1 app01.corp.example.com app01`, an old convention that works. A server with a fixed address should map its name to that real address instead, so that other software sees a consistent answer.
+A hostname is only useful if it resolves. `hostname -f` prints the FQDN, and it finds it by looking the machine's name up the same way a program would, through the order in `/etc/nsswitch.conf`, usually `/etc/hosts` and then DNS. If it fails, or prints only the short name, then the machine cannot resolve its own name, and services that start by looking themselves up will complain or hang. The simplest repair is a line in `/etc/hosts` that maps the machine's address to its FQDN and short name. On Debian and Ubuntu you will often see `127.0.1.1 app01.corp.example.com app01`, an old convention that works. A server with a fixed address should map its name to that real address instead, so that other software sees a consistent answer.
 
 On cloud images, a tool called **cloud-init** configures the machine at boot, and by default it may set the hostname again, undoing a manual change. Setting `preserve_hostname: true` in `/etc/cloud/cloud.cfg` tells it to leave the name alone.
 
@@ -385,7 +385,7 @@ cat /etc/hostname
 
 - The static hostname is in `/etc/hostname`; the transient one is what the kernel uses now; the pretty one is a label.
 - `hostnamectl set-hostname` saves and applies a name without a reboot.
-- Use letters, digits and hyphens, with at most 63 characters per label and 253 in total.
+- Use letters, digits and hyphens, with at most 63 characters per label; DNS allows 253 in total but Linux stores at most 64.
 - `hostname -f` shows whether the machine can resolve its own FQDN; fix it with a line in `/etc/hosts` or a DNS record.
 - cloud-init can reset the name; renames also mean updating DNS, monitoring and certificates.
 
