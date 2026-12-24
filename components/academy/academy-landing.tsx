@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, GraduationCap, ShieldCheck, Users } from "lucide-react";
 import { InterviewRoom } from "@/components/academy/interview-room";
+import { Enter } from "@/components/layout/enter";
 import { ComingSoonBadge } from "@/components/journey/coming-soon";
 import { SectionBand } from "@/components/home/section";
 import { MarketingHero, marketingPrimaryButton } from "@/components/marketing/marketing-hero";
@@ -73,14 +74,14 @@ export function AcademyLanding({
       <SectionBand id="academy-stages" tone="white" labelledBy="academy-stages-title">
         <SectionHeading id="academy-stages-title" title="Six stages, one interview at a time" />
         <ol className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {stages.map((stage) => (
-            <li key={stage.number}>
+          {stages.map((stage, index) => (
+            <Enter as="li" key={stage.number} order={index % 3}>
               <article className="h-full rounded-xl border border-line bg-surface p-5 shadow-sm md:p-6">
                 <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary text-sm font-semibold text-on-accent">{stage.number}</span>
                 <h3 className="mt-4 text-lg font-semibold text-foreground">{stage.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">{stage.summary}</p>
               </article>
-            </li>
+            </Enter>
           ))}
         </ol>
       </SectionBand>
@@ -88,10 +89,10 @@ export function AcademyLanding({
       <SectionBand id="academy-how" tone="gray" labelledBy="academy-how-title">
         <SectionHeading id="academy-how-title" title="How it works" />
         <ol className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-3">
-          {steps.map((step) => {
+          {steps.map((step, index) => {
             const Icon = step.icon;
             return (
-              <li key={step.title}>
+              <Enter as="li" key={step.title} order={index}>
                 <article className="h-full rounded-xl border border-line bg-surface p-5 shadow-sm md:p-6">
                   <Icon className="h-6 w-6 text-accent" strokeWidth={1.75} aria-hidden="true" />
                   <h3 className="mt-4 text-lg font-semibold text-foreground">{step.title}</h3>
@@ -102,7 +103,7 @@ export function AcademyLanding({
                     </p>
                   ) : null}
                 </article>
-              </li>
+              </Enter>
             );
           })}
         </ol>
@@ -111,8 +112,8 @@ export function AcademyLanding({
       <SectionBand id="academy-roles" tone="white" labelledBy="academy-roles-title">
         <SectionHeading id="academy-roles-title" title="Built for the roles we train" />
         <ul className="mx-auto mt-12 grid max-w-4xl gap-4 md:grid-cols-2">
-          {roles.map((role) => (
-            <li key={role.href}>
+          {roles.map((role, index) => (
+            <Enter as="li" key={role.href} order={index}>
               <Link
                 href={role.href}
                 className="block h-full rounded-xl border border-line bg-surface p-6 shadow-sm outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
@@ -124,13 +125,13 @@ export function AcademyLanding({
                   <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </p>
               </Link>
-            </li>
+            </Enter>
           ))}
         </ul>
       </SectionBand>
 
       <SectionBand id="academy-cta" tone="gray" labelledBy="academy-cta-title">
-        <div className="mx-auto max-w-2xl text-center">
+        <Enter className="mx-auto max-w-2xl text-center">
           <h2 id="academy-cta-title" className="font-display text-4xl leading-none tracking-wide text-foreground sm:text-5xl lg:text-6xl">
             Start preparing for your next interview.
           </h2>
@@ -138,7 +139,7 @@ export function AcademyLanding({
             Get Started
             <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Link>
-        </div>
+        </Enter>
       </SectionBand>
     </div>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/journey/page-header";
 import { OPERATOR, SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
+import { Enter } from "@/components/layout/enter";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -21,9 +22,11 @@ const topics = [
 export default function ContactPage() {
   return (
     <div className="max-w-3xl space-y-10">
-      <PageHeader title="Contact" description="Questions, problems or requests: email us and a person will reply." />
+      <Enter>
+        <PageHeader title="Contact" description="Questions, problems or requests: email us and a person will reply." />
+      </Enter>
 
-      <section aria-labelledby="email" className="space-y-3">
+      <Enter as="section" order={1} aria-labelledby="email" className="space-y-3">
         <h2 id="email" className="text-xl font-semibold tracking-tight">
           Email
         </h2>
@@ -35,26 +38,26 @@ export default function ContactPage() {
         <p className="text-sm leading-6 text-muted">
           Please include the email address you use for HackLynx, and never send your password or card details.
         </p>
-      </section>
+      </Enter>
 
       <section aria-labelledby="topics" className="space-y-4">
-        <h2 id="topics" className="text-xl font-semibold tracking-tight">
+        <Enter as="h2" order={2} id="topics" className="text-xl font-semibold tracking-tight">
           What to write about
-        </h2>
+        </Enter>
         <ul className="grid gap-4 sm:grid-cols-2">
-          {topics.map((t) => (
-            <li key={t.title} className="rounded-lg border border-line p-4">
+          {topics.map((t, index) => (
+            <Enter as="li" key={t.title} order={index + 2} className="rounded-lg border border-line p-4">
               <h3 className="text-sm font-semibold">{t.title}</h3>
               <p className="mt-1 text-sm leading-6 text-muted">{t.body}</p>
               <a href={supportMailto(t.subject)} className={`${link} mt-2 inline-block text-sm`}>
                 Email about this
               </a>
-            </li>
+            </Enter>
           ))}
         </ul>
       </section>
 
-      <p className="text-sm leading-6 text-muted">
+      <Enter as="p" order={3} className="text-sm leading-6 text-muted">
         {OPERATOR.name} is run by {OPERATOR.description}. See the{" "}
         <Link href="/terms" className={link}>
           Terms of Service
@@ -64,7 +67,7 @@ export default function ContactPage() {
           Privacy Policy
         </Link>
         .
-      </p>
+      </Enter>
     </div>
   );
 }

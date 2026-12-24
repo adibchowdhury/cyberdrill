@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/journey/page-header";
+import { Enter } from "@/components/layout/enter";
 import { EVERYTHING_FREE } from "@/lib/access-rules";
 import { PRO_PLAN } from "@/lib/pricing";
 import { OPERATOR, SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
@@ -15,27 +16,29 @@ const link = "font-medium text-accent underline underline-offset-2 outline-none 
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="space-y-3">
+    <Enter as="section" aria-labelledby={id} className="space-y-3">
       <h2 id={id} className="text-xl font-semibold tracking-tight">
         {title}
       </h2>
       <div className="space-y-3 text-sm leading-6 text-foreground">{children}</div>
-    </section>
+    </Enter>
   );
 }
 
 export default function TermsPage() {
   return (
     <div className="max-w-3xl space-y-10">
-      <PageHeader
-        title="Terms of Service"
-        description="These terms are the agreement between you and HackLynx. Please read them before you create an account or subscribe."
-      />
-      <p className="text-sm text-muted">Last updated December 17, 2026.</p>
-      <p className="rounded-lg border border-line p-4 text-sm leading-6">
+      <Enter>
+        <PageHeader
+          title="Terms of Service"
+          description="These terms are the agreement between you and HackLynx. Please read them before you create an account or subscribe."
+        />
+      </Enter>
+      <Enter as="p" order={1} className="text-sm text-muted">Last updated December 17, 2026.</Enter>
+      <Enter as="p" order={2} className="rounded-lg border border-line p-4 text-sm leading-6">
         <strong>Please note:</strong> section 10 says that most disputes are settled by binding individual arbitration instead of in court, and that you
         give up the right to bring or join a class action. It also explains how to opt out of arbitration within 30 days.
-      </p>
+      </Enter>
 
       <Section id="service" title="1. What HackLynx is">
         <p>

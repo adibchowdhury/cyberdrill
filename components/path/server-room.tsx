@@ -202,10 +202,10 @@ export function ServerRoom({ paths }: { paths: RoomPath[] }) {
       <div className="sroom-shade" aria-hidden="true" />
 
       <div className={`sroom-top ${hideRoomUi ? "sroom-hidden" : ""}`}>
-        <h1 id="paths-title" className="text-[clamp(28px,5.4vh,56px)] leading-none font-bold tracking-[-0.05em]">
+        <h1 id="paths-title" className="enter text-[clamp(28px,5.4vh,56px)] leading-none font-bold tracking-[-0.05em]">
           Learning paths
         </h1>
-        <p className="text-[clamp(13px,1.9vh,17px)] text-[#b1c2d9]">{failed ? "3D is unavailable on this device. Choose a path below." : "Select a rack to explore a path."}</p>
+        <p className="enter [--order:1] text-[clamp(13px,1.9vh,17px)] text-[#b1c2d9]">{failed ? "3D is unavailable on this device. Choose a path below." : "Select a rack to explore a path."}</p>
       </div>
 
       <div className={`sroom-racks ${hideRoomUi ? "sroom-hidden" : ""}`} role="list" aria-label="Learning paths">

@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { ShowcaseScreen } from "@/components/path/showcase-screen";
 import { showcases } from "@/lib/path/showcase";
 import type { RoomPath } from "@/lib/path/room";
+import { Enter } from "@/components/layout/enter";
 
 /**
  * Sample projects, shown on /path below the server room: one section per path with an
@@ -26,7 +27,7 @@ export function ProjectsShowcase({ paths }: { paths: RoomPath[] }) {
             style={{ "--c": item.color, "--pos": index % 2 === 0 ? "69%" : "31%" } as CSSProperties}
           >
             <div className="pshow-inner">
-              <div className="pshow-copy">
+              <Enter from={index % 2 === 0 ? "left" : "right"} className="pshow-copy">
                 {path ? <p className="pshow-label">{path.title}</p> : null}
                 <h2 id={`pshow-${item.id}`}>
                   {item.lead} <span>{item.accent}</span>
@@ -53,13 +54,15 @@ export function ProjectsShowcase({ paths }: { paths: RoomPath[] }) {
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 ) : null}
-              </div>
-              <ShowcaseScreen item={item} />
+              </Enter>
+              <Enter from={index % 2 === 0 ? "right" : "left"} order={1} className="min-w-0">
+                <ShowcaseScreen item={item} />
+              </Enter>
             </div>
           </section>
         );
       })}
-      <section aria-labelledby="pshow-cta" className="pshow-cta">
+      <Enter as="section" aria-labelledby="pshow-cta" className="pshow-cta">
         <h2 id="pshow-cta">
           {EVERYTHING_FREE ? "Every project" : "Your first project"} <span>is free.</span>
         </h2>
@@ -79,7 +82,7 @@ export function ProjectsShowcase({ paths }: { paths: RoomPath[] }) {
             </Link>
           )}
         </div>
-      </section>
+      </Enter>
     </div>
   );
 }

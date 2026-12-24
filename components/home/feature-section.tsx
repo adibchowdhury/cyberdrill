@@ -5,6 +5,7 @@ import { NetworkTraffic } from "@/components/home/network-traffic";
 import { ComingSoonBadge } from "@/components/journey/coming-soon";
 import { PageContainer } from "@/components/layout/page-container";
 import { features } from "@/lib/home-content";
+import { Enter } from "@/components/layout/enter";
 
 const featureButton =
   "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors";
@@ -79,7 +80,7 @@ export function HomeFeatures() {
             key={feature.id}
             id={feature.id}
             aria-labelledby={`${feature.id}-title`}
-            className={`section-reveal ${index === 1 ? "bg-background" : "bg-band"}`}
+            className={`overflow-x-clip ${index === 1 ? "bg-background" : "bg-band"}`}
           >
             <PageContainer className="py-24 md:py-32">
               <div
@@ -89,7 +90,7 @@ export function HomeFeatures() {
                     : "min-[1024px]:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]"
                 }`}
               >
-                <div className={`min-w-0 ${reverse ? "min-[1024px]:order-2" : ""}`}>
+                <Enter from={reverse ? "right" : "left"} className={`min-w-0 ${reverse ? "min-[1024px]:order-2" : ""}`}>
                   <p className="text-sm font-semibold tracking-wide text-accent">{feature.label}</p>
                   <h2
                     id={`${feature.id}-title`}
@@ -116,14 +117,14 @@ export function HomeFeatures() {
                       <ComingSoonBadge />
                     </div>
                   )}
-                </div>
-                <div className={`relative min-w-0 ${reverse ? "order-2 min-[1024px]:order-1" : ""}`}>
+                </Enter>
+                <Enter from={reverse ? "left" : "right"} order={1} className={`relative min-w-0 ${reverse ? "order-2 min-[1024px]:order-1" : ""}`}>
                   <div className="relative" aria-hidden={feature.id === "learn" ? undefined : true}>
                     <div className="relative">
                       <FeatureVisual id={feature.id} />
                     </div>
                   </div>
-                </div>
+                </Enter>
               </div>
             </PageContainer>
           </section>

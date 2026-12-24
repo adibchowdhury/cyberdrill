@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/journey/page-header";
+import { Enter } from "@/components/layout/enter";
 import { PRO_PLAN } from "@/lib/pricing";
 import { OPERATOR, SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 
@@ -14,23 +15,25 @@ const link = "font-medium text-accent underline underline-offset-2 outline-none 
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="space-y-3">
+    <Enter as="section" aria-labelledby={id} className="space-y-3">
       <h2 id={id} className="text-xl font-semibold tracking-tight">
         {title}
       </h2>
       <div className="space-y-3 text-sm leading-6 text-foreground">{children}</div>
-    </section>
+    </Enter>
   );
 }
 
 export default function PrivacyPage() {
   return (
     <div className="max-w-3xl space-y-10">
-      <PageHeader
-        title="Privacy Policy"
-        description="What HackLynx collects, why, who it is shared with, and the choices you have. We keep it short and we collect as little as we can."
-      />
-      <p className="text-sm text-muted">Last updated December 22, 2026.</p>
+      <Enter>
+        <PageHeader
+          title="Privacy Policy"
+          description="What HackLynx collects, why, who it is shared with, and the choices you have. We keep it short and we collect as little as we can."
+        />
+      </Enter>
+      <Enter as="p" order={1} className="text-sm text-muted">Last updated December 22, 2026.</Enter>
 
       <Section id="summary" title="1. In short">
         <ul className="list-disc space-y-2 pl-5">
