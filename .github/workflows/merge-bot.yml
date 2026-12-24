@@ -1,17 +1,14 @@
 name: Merge bot
 
-# Merges project sprint pull requests as soon as they are ready, so they do not
-# wait for the manager's hourly run, and rebases the ones that conflict only
-# because they add to the same shared files. It is a plain script, not an AI
-# agent: see "Merge bot" in docs/agents/conventions.md. Anything it skips is
-# left for the author or the manager.
+# Merges lesson fact checks (agent/<agent>/teach-<id>-facts) that pass every
+# rule in scripts/agents/merge-facts.mjs, and nothing else. It is a plain
+# script, not an AI agent: see "Merge bot" in docs/agents/conventions.md.
+# To stop it, disable this workflow on GitHub or turn the agents off in
+# Agent HQ.
 
 on:
   schedule:
     - cron: '*/10 * * * *'
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
   workflow_dispatch:
 
 concurrency:
@@ -22,170 +19,27 @@ permissions:
   contents: write
   pull-requests: write
   actions: write
+  checks: read
+  statuses: read
 
 jobs:
   merge:
-    name: Merge ready sprint pull requests
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    name: Merge ready fact checks
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
     steps:
+      # Always main's copy of the rules, never one from a pull request.
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: main
+          persist-credentials: false
 
-      - name: Merge and rebase
-        shell: bash
-        run: |
-          # Actions runs bash with -e; this script checks each command's result itself (a grep that finds
-          # nothing is the normal case), so turn it off.
-          set +e
-          set -uo pipefail
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
-          # main must be green: the latest finished CI run on main (cancelled runs aside) must not have failed.
-          # A red main is the manager's to fix (or re-run, if flaky) first.
-          main_ci=$(gh run list --workflow ci.yml --branch main --limit 20 \
-            --json status,conclusion \
-            --jq '[.[] | select(.status == "completed" and .conclusion != "cancelled")][0].conclusion // "none"')
-          echo "Latest finished CI on main: $main_ci"
-          if [ "$main_ci" = "failure" ] || [ "$main_ci" = "timed_out" ]; then
-            echo "main is red, so nothing merges until it is fixed."
-            exit 0
-          fi
-
-          # Only pull requests from a branch in this repository, opened by the owner's account (which the agents
-          # use), are considered. The repository is public: anyone can open a pull request from a fork and name
-          # its branch like an agent's, and CI runs on it, so a branch name alone proves nothing.
-
-          # Files a sprint pull request may change and the bot may merge. Anything else waits for the manager.
-          allowed='^(lib/sims/|components/sims/|lib/sim/|components/sim/|lib/path/curricula/(windows-administration|network-engineering|linux-administration|cybersecurity|cloud-administration)\.json$)'
-          risky='(pay|checkout|subscri|stripe|billing)'
-
-          ci_of() {
-            gh api "repos/$GH_REPO/commits/$1/check-runs?check_name=Lint,%20test%20and%20build" \
-              --jq '.check_runs | sort_by(.started_at) | last | .conclusion // "pending"'
-          }
-          mergeable_of() {
-            local m
-            for try in 1 2 3 4; do
-              m=$(gh pr view "$1" --json headRefOid,mergeable --jq '"\(.headRefOid) \(.mergeable)"')
-              case "$m" in *UNKNOWN) sleep 5 ;; *) break ;; esac
-            done
-            echo "$m"
-          }
-
-          gh pr list --base main --state open --limit 200 \
-            --json number,headRefName,title,createdAt,isDraft,isCrossRepository,author \
-            --jq 'sort_by(.createdAt) | .[] | select(.isDraft | not)
-                  | select(.isCrossRepository | not) | select(.author.login == "adibchowdhury")
-                  | select(.headRefName | test("^agent/[a-z-]+/sprint-[A-Z]-[PHF][0-9]+$"))
-                  | "\(.number)\t\(.headRefName)\t\(.title)"' > "$RUNNER_TEMP/prs.tsv"
-          echo "Open sprint pull requests: $(wc -l < "$RUNNER_TEMP/prs.tsv")"
-
-          merged=0
-          busy=" "        # paths with a mergeable pull request still waiting for CI
-          : > "$RUNNER_TEMP/candidates"  # conflicting pull requests whose own CI passed, oldest first
-          while IFS=$'\t' read -r n branch title; do
-            agent=$(echo "$branch" | cut -d/ -f2)
-            path=$(echo "$branch" | sed -E 's/.*sprint-([A-Z])-[PHF].*/\1/')
-            case "$title" in
-              "[$agent] "*) ;;
-              *) echo "#$n: title does not start with [$agent], skipped"; continue ;;
-            esac
-
-            files=$(gh pr view "$n" --json files --jq '.files[].path')
-            bad=$( (echo "$files" | grep -Ev "$allowed"; echo "$files" | grep -Ei "$risky") | sort -u)
-            if [ -n "$bad" ]; then
-              echo "#$n: changes files the bot does not merge ($(echo $bad)), left for the manager"
-              continue
-            fi
-            # A curriculum change may set a project's status, never a module's access tier.
-            if gh api "repos/$GH_REPO/pulls/$n/files" --paginate \
-                 --jq '.[] | select(.filename | startswith("lib/path/curricula/")) | .patch // ""' \
-               | grep -E '^[+-]' | grep -qE '"tier"[[:space:]]*:'; then
-              echo "#$n: changes a tier, left for the manager"
-              continue
-            fi
-
-            read -r sha mergeable <<< "$(mergeable_of "$n")"
-            ci=$(ci_of "$sha")
-
-            if [ "$mergeable" = "CONFLICTING" ] && [ "$ci" = "success" ]; then
-              printf '%s\t%s\t%s\t%s\t%s\n' "$n" "$branch" "$path" "$sha" "$title" >> "$RUNNER_TEMP/candidates"
-              echo "#$n: conflicting, may be rebased"
-              continue
-            fi
-            if [ "$mergeable" != "MERGEABLE" ]; then
-              echo "#$n: $mergeable with CI $ci, left for its author or the manager"
-              continue
-            fi
-            if [ "$ci" != "success" ]; then
-              echo "#$n: CI is $ci, waiting"
-              [ "$ci" = "pending" ] && busy="$busy$path "
-              continue
-            fi
-
-            if gh pr merge "$n" --squash --delete-branch --match-head-commit "$sha"; then
-              echo "#$n: merged ($title)"
-              merged=$((merged + 1))
-            else
-              echo "#$n: merge refused, skipped"
-            fi
-          done < "$RUNNER_TEMP/prs.tsv"
-
-          # Rebase the oldest conflicting pull request on each path, when nothing on that path is already
-          # waiting for CI. Every project adds to the end of the same shared lists, so once one merges the
-          # others conflict. scripts/agents/sprint-rebase.py (main's copy) replays the pull request's
-          # changes onto main as one commit: git's own merge where it is clean, and otherwise only blocks of
-          # added lines put back at the same place. Anything else leaves the pull request to its author.
-          # CI must pass on the new head before a later run merges it.
-          cp scripts/agents/sprint-rebase.py "$RUNNER_TEMP/sprint-rebase.py"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch -q origin main
-
-          rebased=0
-          for p in W N L C A; do
-            case "$busy" in *" $p "*) echo "Path $p: a pull request is waiting for CI, no rebase this run"; continue ;; esac
-            tries=0
-            while IFS=$'\t' read -r n branch path sha title; do
-              [ "$path" = "$p" ] || continue
-              tries=$((tries + 1)); [ "$tries" -gt 3 ] && break
-              read -r now state <<< "$(mergeable_of "$n")"
-              [ "$now" = "$sha" ] && [ "$state" = "CONFLICTING" ] || continue
-              git fetch -q origin "$branch" || continue
-              base=$(git merge-base "origin/$branch" origin/main)
-              git checkout -q -B work origin/main
-              if ! python3 "$RUNNER_TEMP/sprint-rebase.py" "$base" "origin/$branch" HEAD; then
-                git checkout -q -- . && git clean -fdq
-                echo "#$n: conflicts that are not just added lines, left for its author"
-                continue
-              fi
-              git add -A
-              if [ "$(git diff --cached --name-only origin/main | sort)" != "$(git diff --name-only "$base" "origin/$branch" | sort)" ]; then
-                git reset -q --hard origin/main
-                echo "#$n: the replay changed different files, left for its author"
-                continue
-              fi
-              git commit -q --author="$(git log -1 --format='%an <%ae>' "origin/$branch")" \
-                -m "$title" -m "Replayed onto main by the merge bot (scripts/agents/sprint-rebase.py)."
-              if git push -q --force-with-lease="$branch:$sha" origin "HEAD:$branch"; then
-                gh pr comment "$n" --body "[merge-bot] Replayed onto main as one commit, keeping both sides of the shared project lists. CI is running on the new head; the bot merges it once CI passes." >/dev/null
-                gh workflow run ci.yml --ref "$branch"
-                echo "#$n: replayed onto main, CI started"
-                rebased=$((rebased + 1))
-                break
-              fi
-              echo "#$n: push refused (the author may have pushed), skipped"
-            done < "$RUNNER_TEMP/candidates"
-          done
-          git checkout -q --detach origin/main
-
-          echo "Merged $merged, rebased $rebased."
-          # Merges made with this workflow's token do not start CI on main by themselves, so start it.
-          if [ "$merged" -gt 0 ]; then
-            gh workflow run ci.yml --ref main
-          fi
+      - name: Merge
+        run: node scripts/agents/merge-facts.mjs
