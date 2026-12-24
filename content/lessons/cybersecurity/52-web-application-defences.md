@@ -77,7 +77,7 @@ Suppose a visitor types `portal.example.com` into a café's Wi-Fi network. The b
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 ```
 
-`max-age` is how long the browser remembers, in seconds, and 31536000 is one year. `includeSubDomains` applies the rule to every subdomain too, so it is safe only when all of them work over HTTPS. The `preload` option asks browsers to ship your domain in a built-in list, which protects even the first visit, but it requires a max-age of at least a year and is hard to undo, so use it only when you are certain. Start with a short max-age such as 300 seconds and raise it once you have seen that everything works.
+`max-age` is how long the browser remembers, in seconds, and 31536000 is one year. `includeSubDomains` applies the rule to every subdomain too, so it is safe only when all of them work over HTTPS. The `preload` option asks browsers to ship your domain in a built-in list, which protects even the first visit, but it requires a max-age of at least a year, `includeSubDomains` and the `preload` word itself, and it is hard to undo, so use it only when you are certain. Start with a short max-age such as 300 seconds and raise it once you have seen that everything works.
 
 ### CSP: say where content may come from
 
@@ -222,7 +222,7 @@ The first line matches requests whose path starts with `/admin`. `chain` ties it
 
 ### Rate limiting and logs
 
-**Rate limiting** restricts how many requests a client may make in a period. It slows password guessing on login forms (module 6), scraping and some denial-of-service. A refused request should return status **429 Too Many Requests**, with a `Retry-After` header saying when to try again. Limit by account as well as by address, because attackers spread requests across many addresses.
+**Rate limiting** restricts how many requests a client may make in a period. It slows password guessing on login forms (module 6), scraping and some denial-of-service. A refused request should return status **429 Too Many Requests**. The response may also carry a `Retry-After` header saying how long to wait before trying again. Limit by account as well as by address, because attackers spread requests across many addresses.
 
 Send WAF logs to the SIEM (module 34). Repeated blocked requests from one client make a useful alert (module 36), and the logs show which attacks your site actually faces. A WAF also gives you information for free. Every blocked request shows what attackers try against your site: which pages, which payloads and from where. If the same address tries a hundred injection strings in a minute, that is both a reason to block it at the edge and a reason to ask the developers whether any of those strings might work against the real code. Treat the log as a source of intelligence, not as noise. Document every exception with who asked for it and why, in the same way as vulnerability exceptions (module 47), and keep the rule set updated, because new releases track new attack patterns.
 
@@ -273,7 +273,7 @@ curl -sI https://portal.example.com/ | grep -i -E "strict-transport|content-secu
 
 The `grep` keeps only the lines you care about. `-i` ignores upper and lower case, because header names are not case sensitive, and `-E` allows the `|` to mean "or". If a header you expect is missing from the output, it is missing from the response. The same command also shows any `Set-Cookie` lines, so you can confirm `Secure`, `HttpOnly` and `SameSite` are present on the session cookie. Reading the output matters as much as running the command. A header can be present but wrong, for example a `max-age=0`, which switches HSTS off, or a CSP containing `*`, which allows content from anywhere. Compare each value with what you intended, not just with whether the line exists. Be careful to check more than the home page: run it against the login page, an error page and an API address, because a header applied in one place may be missing in another.
 
-For a quick grade, online and built-in checkers such as Mozilla Observatory list what is missing, and the browser's developer tools show CSP violations. To go further, a scanner (module 48) such as OWASP ZAP can run a **baseline scan**. It watches a site passively and reports problems such as missing headers and cookie flags without attacking it, which makes it safe to run in a build pipeline. Run it against a test copy of your own site first.
+For a quick grade, online and built-in checkers such as Mozilla Observatory list what is missing, and the browser's developer tools show CSP violations. To go further, a scanner (module 48) such as OWASP ZAP can run a **baseline scan**. It crawls the site for a short time (one minute by default), then reports what passive checks found, such as missing headers and cookie flags. It sends no attacks, which makes it suitable for a build pipeline. Run it against a test copy of your own site first.
 
 ### Checking the WAF and the rate limit
 
