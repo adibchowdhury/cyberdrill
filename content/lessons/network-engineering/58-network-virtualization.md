@@ -20,7 +20,7 @@ Take `web01` sending a frame to `web02`, both on `kvm-east-01`. The frame leaves
 
 Now `web01` sends a frame to the default gateway, a router somewhere in the data center. The virtual switch does not have the gateway's MAC address on any of its VM ports, so it sends the frame out of an uplink. The physical switch receives it on the port connected to that uplink and treats it as any other frame. Replies come back in through the same uplink and the virtual switch delivers them to `web01`'s port.
 
-A virtual switch differs from a physical one in how it learns addresses. A hypervisor already knows every vNIC MAC address, because it created them, so it does not need to discover local VMs by watching traffic. It only needs to treat everything else as "somewhere out of the uplink". That also explains how it avoids loops without Spanning Tree Protocol, the loop-prevention protocol from the switching modules. A virtual switch follows a simple rule: a frame that arrives from an uplink is never sent back out of another uplink. Frames only travel between a VM and the outside, or between two VMs, so a loop cannot form through the host. If you cable two uplinks of one host into two physical switches, the physical switches still need to run their own loop protection between themselves.
+A virtual switch differs from a physical one in how it learns addresses. A hypervisor already knows every vNIC MAC address, because it created them, so it does not need to discover local VMs by watching traffic. It only needs to treat everything else as "somewhere out of the uplink". That also explains how many virtual switches avoid loops without Spanning Tree Protocol, the loop-prevention protocol from the switching modules. They follow a simple rule: a frame that arrives from an uplink is never sent back out of another uplink. Not every implementation works this way: the Linux bridge, for example, has a Spanning Tree option you can switch on, so check how the platform you use behaves. Frames only travel between a VM and the outside, or between two VMs, so a loop cannot form through the host. If you cable two uplinks of one host into two physical switches, the physical switches still need to run their own loop protection between themselves.
 
 ### VLANs and why the physical port is a trunk
 
@@ -72,13 +72,13 @@ Get-VMNetworkAdapterVlan -VMName web01
 - Plugging a host uplink into an access port when the virtual switch sends tagged frames.
 - Assuming traffic between two VMs on the same host and VLAN passes through the physical firewall. It does not.
 - Cloning a VM and leaving the same MAC address on both copies, which causes intermittent connectivity.
-- Expecting a virtual switch to run Spanning Tree like a physical switch.
+- Assuming every virtual switch handles loops the same way. Many do not run Spanning Tree, while the Linux bridge can.
 
 ### Key ideas
 
 - A virtual switch connects the vNICs of VMs to each other and, through uplinks, to the physical network.
 - Frames between VMs on the same host and VLAN are switched in memory and never leave the host.
-- The hypervisor knows its VMs' MAC addresses, and a virtual switch avoids loops by never forwarding a frame from one uplink to another.
+- The hypervisor knows its VMs' MAC addresses, and many virtual switches avoid loops by never forwarding a frame from one uplink to another.
 - VLAN tags are added and removed at the virtual switch, so the physical switch port must be a trunk that allows the same VLANs.
 - Troubleshoot from the VM outward: vNIC, virtual switch VLAN, uplink, physical port.
 
