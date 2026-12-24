@@ -8,7 +8,7 @@ Picture Harborline, a company with 400 laptops and desktops and 30 servers. A ne
 
 ### The server side: a site and its roles
 
-Configuration Manager is organised around a **site**: one installation of the product, identified by a three-character **site code** such as `HQ1`. A site has a **site server**, the Windows Server that runs the Configuration Manager services, and a **database** in SQL Server where it stores everything it knows: the list of devices, their inventory, the software you can deploy and the results that come back. Most organisations need a single **primary site**, which is the kind of site that manages clients directly. Larger designs add more sites, but starting with one is the usual advice, because every extra site adds work.
+Configuration Manager is organised around a **site**: one installation of the product, identified by a three-character **site code** (letters and digits) such as `HQ1`. A site has a **site server**, the Windows Server that runs the Configuration Manager services, and a **database** in SQL Server where it stores everything it knows: the list of devices, their inventory, the software you can deploy and the results that come back. Most organisations need a single **primary site**, which is the kind of site that manages clients directly. Larger designs add more sites, but starting with one is the usual advice, because every extra site adds work.
 
 A site does not do everything on one machine's single process. It is split into **site system roles**, each a job that a server can be given. Three of them matter from the first day. The **management point** is the role clients contact to receive instructions and to send back reports. The **distribution point** stores the files that clients download, such as installers, so that the site server is not the one serving every download. The **software update point** connects to WSUS, which Module 48 covered, so Configuration Manager can deploy Windows updates. At Harborline, a single server called `HQ-CM01` could hold all of these roles. A bigger company would place distribution points in each office so that a branch laptop downloads a 2 GB installer from the server down the hall instead of across the WAN.
 
@@ -16,7 +16,7 @@ A site does not do everything on one machine's single process. It is split into 
 
 A device is managed only when it runs the **Configuration Manager client**, an agent installed on the machine. The client's main service is `CcmExec`, shown in the Services list as SMS Agent Host. The client works by **pulling**: it periodically asks its management point, "is there anything new for me?" The answer is called **policy**, meaning the list of things this device has been told to do, such as install an application, run an inventory scan or check a setting. By default the client asks for new policy every 60 minutes. It then carries out what the policy says, downloading files from a distribution point when needed, and reports the outcome to the management point, which stores it in the database.
 
-This pull design has two consequences you should remember. First, nothing happens instantly: a deployment you create at 9:00 may not reach a laptop until the next policy check. Second, the client has to be able to find and reach a management point. Clients usually discover theirs through information published in Active Directory, which is why broken DNS or a wrong Active Directory site setup stops clients from working even though the server is perfectly healthy.
+This pull design has two consequences you should remember. First, nothing happens instantly: a deployment you create at 9:00 may not reach a laptop until the next policy check. Second, the client has to be able to find and reach a management point. A client can be told which management point to use when you install it, or it can locate one automatically. Automatic site assignment relies on **boundary groups**, which describe which network locations belong to which site, and clients look for them in information the site publishes to Active Directory, which needs the Active Directory schema extended for Configuration Manager. If that fails, clients can get the boundary group information from a management point. So an unextended schema, a workgroup computer or boundaries that do not cover the client's network can leave a client unable to find the site even though the server is perfectly healthy.
 
 ### Finding your way around the console
 
@@ -40,24 +40,24 @@ Get-Service -Name CcmExec
 
 The `Status` column should say `Running`. If the service is missing, the client is not installed. If it is stopped, it cannot fetch policy.
 
-Then ask the site about the device. The console includes a PowerShell module. Open it from the console (Connect via Windows PowerShell), or load it yourself and move into the site's drive, which is named after the site code:
+Then ask the site about the device. The console includes a PowerShell module. Open it from the console (Connect via Windows PowerShell), or load it yourself and move into the site's drive, which is named after the site code (if the drive does not exist the first time, create it with `New-PSDrive -Name "HQ1" -PSProvider "CMSite" -Root "HQ-CM01.corp.contoso.com"`):
 
 ```powershell
 Import-Module "$($env:SMS_ADMIN_UI_PATH)\..\ConfigurationManager.psd1"
 Set-Location HQ1:
-Get-CMDevice -Name "HQ-PC014" | Select-Object Name, ClientVersion, IsClient
+Get-CMDevice -Name "HQ-PC014" -Fast | Select-Object Name, ClientVersion, IsClient
 ```
 
-`IsClient` returning `True` and a real `ClientVersion` means the site sees a working client. If they are empty, the device is only discovered.
+`-Fast` tells the cmdlet not to refresh slow "lazy" properties; without it the cmdlet prints a warning. `IsClient` returning `True` and a real `ClientVersion` means the site sees a working client. If they are empty or `False`, the device is only discovered.
 
-To avoid waiting an hour for policy while you test, open **Configuration Manager** in Control Panel on the client, choose the **Actions** tab, and run **Machine Policy Retrieval & Evaluation Cycle**.
+To avoid waiting an hour for policy while you test, open **Configuration Manager** in Control Panel on the client, choose the **Actions** tab, select **Machine Policy Retrieval & Evaluation Cycle** and choose **Run Now**.
 
 ### Common mistakes
 
 - Assuming a device in the console is managed. It can be discovered but have no working client.
 - Putting every role on one server in production with no plan for growth or failure.
 - Changing the default client settings for everyone when one group needs a different setting. Use a custom setting for that group.
-- Forgetting that clients find their management point through published information in Active Directory, so broken DNS or an incorrect AD site setup breaks clients.
+- Forgetting that a client must be able to find a site and a management point. Missing Active Directory publishing, workgroup computers, or boundaries that do not cover the client's network can leave a client unmanaged.
 
 ### Key ideas
 
@@ -83,9 +83,9 @@ Harborline needs its new VPN client on all 300 workstations before Monday. Email
 
 The modern unit of software distribution is the **application**. An application is a description of a product, such as "Contoso VPN Client 5.2", not the installer itself. Inside it sit one or more **deployment types**. A deployment type is one way of installing the product: for example, an MSI for 64-bit Windows 11, or a different one for older machines. The client chooses which deployment type fits the device, using rules called requirements. This is why one application can cover a mixed fleet.
 
-Each deployment type carries a **detection method**: a rule that answers "is this software already installed?" The client evaluates detection before installing, and again after. If detection says the software is present, nothing is installed. This prevents repeat installs and it is also how the client knows whether an install really worked. For an MSI installer Configuration Manager reads the product code and builds the rule for you. For an `.exe` installer you write one yourself, usually by checking for a file and its version, or for a registry key that the installation creates.
+Each deployment type carries a **detection method**: a rule that answers "is this software already installed?" The client evaluates detection before installing, and again after. If detection says the software is present, nothing is installed. This prevents repeat installs and it is also how the client knows whether an install really worked. For an MSI installer Configuration Manager can read the MSI product code from the file and use it as the detection rule. For an `.exe` installer you write one yourself, usually by checking for a file and its version, or for a registry key that the installation creates.
 
-The older model, a **package and program**, is just files plus a command line with no detection. It still exists, but for new work you should use applications, because without detection the client cannot tell success from failure.
+The older model, a **package and program**, is just files plus a command line with no detection method. Configuration Manager still supports it, but applications are the newer model and add detection, requirements and state-based reporting, so use applications for new work.
 
 ### Content and distribution points
 
@@ -95,7 +95,7 @@ An application's files are its **content**. Before any client can install it, yo
 
 A **deployment** assigns an application to a **collection**, which is a group of devices or users that Lesson 4 covers in detail. Every deployment has a **purpose**. When the purpose is **Available**, the application appears in **Software Center**, the client program users open from the Start menu, and the user installs it when they want it. When the purpose is **Required**, the client installs it by itself at the **deadline** you set, whether or not the user asks. Choose Available for optional tools and Required for software everyone must have, such as the VPN client or a security agent.
 
-Installation normally runs under the computer's system account, so it works even if no one is signed in and even if the user is not an administrator. That is also why an installer command must not rely on a user's profile folder or mapped drive: those do not exist for the system account.
+Each deployment type has an **installation behavior**. **Install for system** installs the application once, for all users of the device, while **Install for user** installs it only for the user it is deployed to. A separate **logon requirement** says when the install may run: **Only when a user is logged on** (the default), **Whether or not a user is logged on**, or **Only when no user is logged on**. So for software that must arrive on a laptop that nobody is using, choose Install for system together with Whether or not a user is logged on. An installer that runs for the system should not rely on one user's profile folder or mapped drives, because it is not tied to a particular signed-in user.
 
 ### Roll out in rings
 
@@ -103,9 +103,9 @@ Even a correct installer can fail on a particular model of laptop. Deploy first 
 
 ### What a client does with a deployment
 
-It helps to follow one device through the whole process, because most troubleshooting is finding the step where it stopped. Take the laptop `HQ-PC014`. First, at its next policy check, the client learns from the management point that a Required application is assigned to it. Second, it checks the requirements, such as the operating system, to pick a deployment type. Third, it runs the detection method. The VPN client is not found, so the client continues. Fourth, it asks the management point which distribution points hold the content, picks a nearby one and downloads the installer into its cache. Fifth, at the deadline, it runs the install command as the system account. Sixth, it runs detection again, which now finds the product, and reports success to the management point. The deployment's counts in **Monitoring** change after that report, which can lag by several minutes.
+It helps to follow one device through the whole process, because most troubleshooting is finding the step where it stopped. Take the laptop `HQ-PC014`. First, at its next policy check, the client learns from the management point that a Required application is assigned to it. Second, it checks the requirements, such as the operating system, to pick a deployment type. Third, it runs the detection method. The VPN client is not found, so the client continues. Fourth, it asks the management point which distribution points hold the content, picks a nearby one and downloads the installer into its cache. Fifth, at the deadline, it runs the install command. Sixth, it runs detection again, which now finds the product, and reports success to the management point. The deployment's counts in **Monitoring** change after that report, which can lag behind the install.
 
-When a deployment fails, the client logs each of these steps in text files in the `C:\Windows\CCM\Logs` folder. `AppEnforce.log` records the installer's command line and exit code, and `AppDiscovery.log` records detection results, so you can see whether it was the install or the detection check that went wrong.
+When a deployment fails, the client logs each of these steps in text files in the `C:\Windows\CCM\Logs` folder. `AppEnforce.log` records the enforcement actions (installs and uninstalls) the client took, including the installer's command line and exit code, and `AppDiscovery.log` records how the client discovered or detected the application, so you can see whether it was the install or the detection check that went wrong.
 
 ### In practice
 
@@ -121,7 +121,7 @@ New-CMApplicationDeployment -Name "Contoso VPN Client" -CollectionName "All Work
     -DeployAction Install -DeployPurpose Required
 ```
 
-The first command creates the application. The second adds an MSI deployment type from a file on a network share, installing for the system rather than for one user. The third copies the content to the distribution point. The fourth creates the deployment to the `All Workstations` collection with the Required purpose.
+The first command creates the application. The second adds an MSI deployment type from a file on a network share, installing for the system rather than for one user. The backtick at the end of a line only continues the command on the next line. The third copies the content to the distribution point. The fourth creates the deployment to the `All Workstations` collection with the Required purpose.
 
 Afterwards, open **Monitoring**, then **Deployments**, and select the deployment. You will see how many devices succeeded, are still in progress, have errors or have unknown status. Click a category to see the devices in it and their error text.
 
@@ -130,14 +130,14 @@ Afterwards, open **Monitoring**, then **Deployments**, and select the deployment
 - Deploying before content reaches the distribution point, then seeing "content not available" errors.
 - Writing a weak detection rule, so the app reinstalls every cycle or is reported as failed when it worked.
 - Deploying Required to a large group with no pilot and no maintenance window.
-- Hard-coding a user's profile or drive in an installer command that runs as the system account.
+- Hard-coding one user's profile folder or mapped drive in an installer command that installs for the system.
 
 ### Key ideas
 
 - An application holds deployment types and a detection method. Detection decides whether to install and whether it worked.
 - Content must be on a distribution point before the deployment can succeed.
 - Available lets users install from Software Center. Required installs at the deadline.
-- Installs usually run as the system account, so installers must not depend on a user's profile.
+- Install for system installs once for all users, and the logon requirement decides whether a user must be signed in. Installers must not depend on one user's profile.
 - Deploy to a pilot first, then widen.
 
 ### Key terms
@@ -154,13 +154,13 @@ The auditor's question, "how many of your PCs have less than 8 GB of memory, and
 
 ### Hardware inventory
 
-**Hardware inventory** is the main collector. The client reads **WMI**, Windows Management Instrumentation, the built-in interface that exposes details about the machine. From it the client records the computer's model, memory, disks, operating system, BIOS, network adapters and the **installed programs** list. That list comes from the uninstall entries that programs register in Windows, which is where the Programs and Features page gets its data.
+**Hardware inventory** is the main collector. The client reads **WMI**, Windows Management Instrumentation, the built-in interface that exposes details about the machine. From it the client records details such as the computer's model, memory, disks, operating system and network adapters, and a list of installed programs. Which classes are collected is configurable in client settings. The installed programs list covers software registered in Programs and Features (Add Remove Programs), and Configuration Manager has reports for exactly that list.
 
-The first report from a client is a full one. After that the client sends only the differences, called a **delta**, so inventory stays light on the network. The schedule is set in client settings and runs every seven days by default. This is the number that explains most confusion: if an engineer installs a program on Tuesday, the console may not show it until the next cycle.
+The first report from a client is a full one. After that the client sends only the differences, called a **delta**, so inventory stays light on the network. The schedule is set in client settings and runs every seven days by default, with a random delay of up to 240 minutes (4 hours) by default so that thousands of clients do not report at the same moment. This is the number that explains most confusion: if an engineer installs a program on Tuesday, the console may not show it until the next cycle.
 
 ### Software inventory
 
-**Software inventory** looks at files instead of the registry. You tell the client which folders and file types to scan, such as `.exe` files, and it records each file's name, size and version. This is more targeted than the installed programs list and finds portable software that never registered an uninstall entry. It is also noisier, because a scan of every drive produces a lot of data, so scan only the places and file types you need. A typical use is finding an old tool that staff copied into a folder by hand: you scan for that file name and version in the folders where it might sit, then list the devices that returned it.
+**Software inventory** looks at files instead of the registry. You tell the client which folders and file types to scan, such as `.exe` files, and it records each file's name, size and version. This is more targeted than the installed programs list and finds portable software that never registered an uninstall entry. It is also noisier, because a scan of every drive produces a lot of data, so scan only the places and file types you need. A typical use is finding an old tool that staff copied into a folder by hand: you scan for that file name and version in the folders where it might sit, then list the devices that returned it. Software inventory runs on its own schedule, every seven days by default.
 
 ### Discovery is not inventory
 
@@ -168,7 +168,7 @@ Discovery and inventory are often mixed up. **Discovery** finds that a device or
 
 ### Reading the data
 
-You can read inventory in three ways. **Resource Explorer** shows one device's complete record, with hardware and software categories and the time each was last reported. The console's device list shows chosen columns for many devices. **Reports** answer fleet questions, such as which devices have a given program. Reports need a reporting services point, which uses SQL Server Reporting Services. You can also use inventory to build query-based collections, such as "all devices with less than 8 GB of memory", which Lesson 4 explains.
+You can read inventory in three ways. **Resource Explorer** shows one device's complete record, with hardware and software categories and the time each was last reported. The console's device list shows chosen columns for many devices. **Reports** answer fleet questions, such as which devices have a given program. Reports need a reporting services point, a site system role that runs on a server with SQL Server Reporting Services. You can also use inventory to build query-based collections, such as "all devices with less than 8 GB of memory", which Lesson 4 explains.
 
 Because inventory is a snapshot, a report is only as fresh as the last time each device reported. Check that date before you trust a result, especially for security decisions.
 
@@ -180,19 +180,19 @@ A second example is a security alert about a vulnerable version of a PDF reader.
 
 ### In practice
 
-Inventory settings live in **Administration**, **Client Settings**, **Hardware Inventory**. Create a custom setting rather than editing the default.
+Inventory settings live in **Administration**, **Client Settings**. In the default settings, the **Hardware Inventory** group has **Enable hardware inventory on clients** (on by default) and the schedule. Create a custom setting rather than editing the default when only some devices need a change.
 
-To avoid waiting a week while you test, run the cycle on a client yourself: open the **Configuration Manager** item in Control Panel, choose **Actions**, then run **Hardware Inventory Cycle**. The data appears in the console after the site processes it, usually within minutes.
+To avoid waiting a week while you test, run the cycle on a client yourself: open the **Configuration Manager** item in Control Panel, choose **Actions**, then run **Hardware Inventory Cycle**. The data appears in the console after the site processes it.
 
 To read one device's record from PowerShell:
 
 ```powershell
-Get-CMDevice -Name "HQ-PC014" -Fast | Select-Object Name, DeviceOS, LastActiveTime
+Get-CMDevice -Name "HQ-PC014" -Fast | Select-Object Name, DeviceOS, LastActiveTime, LastHardwareScan
 ```
 
-`LastActiveTime` tells you when the device was last seen, which helps you spot machines that are offline and therefore stale in the data.
+`LastActiveTime` tells you when the device was last seen, and `LastHardwareScan` when its hardware inventory last arrived, which helps you spot machines that are offline and therefore stale in the data.
 
-To answer "who has this program?", use a built-in report such as **Software 08A**, or build a collection of devices with that program. Export the report to Excel or CSV from the report viewer for management.
+To answer "who has this program?", use a built-in report such as **Software 02D - Computers with specific software installed** (it lists computers by software registered in Programs and Features), or build a collection of devices with that program. Export the report to Excel or CSV from the report viewer for management.
 
 ### Common mistakes
 
@@ -235,7 +235,7 @@ Membership rules decide who is in. A **direct rule** names specific devices. It 
 
 ### How collections update
 
-A collection's membership is not live. It is recalculated when the collection is evaluated. A **full update** re-evaluates every rule and by default runs every seven days. **Incremental updates** look only for new or changed resources, and run at five-minute intervals, so a new device appears quickly. Incremental updates cost site performance, so turn them on for a few collections that need speed, such as the ones used for operating system deployment. Some queries cannot be used with incremental updates, for example those that use certain inventory classes.
+A collection's membership is not live. It is recalculated when the collection is evaluated. A **full update** re-evaluates every rule and runs on a schedule you set on the collection (or manually with **Update Membership**). **Incremental updates** look only for new or changed resources, and run at five-minute intervals, so a new device appears quickly. Incremental updates add work for the site, so turn them on only for the few collections that need speed. Some queries cannot be used with incremental updates, for example those that use certain inventory classes.
 
 This explains the classic puzzle: you build a new device, expect it in a collection, and it is not there. Either the device has not been discovered, or it matches the rule but the collection has not been evaluated yet.
 
@@ -249,18 +249,20 @@ Harborline wants new software to reach the finance department first, then everyo
 
 ### In practice
 
-Create a self-updating collection of all workstations:
+Create a collection of all workstations that re-evaluates itself on a schedule:
 
 ```powershell
+$schedule = New-CMSchedule -RecurInterval Days -RecurCount 7
 New-CMDeviceCollection -Name "All Workstations" `
     -LimitingCollectionName "All Systems" `
-    -RefreshType Periodic
+    -RefreshType Periodic `
+    -RefreshSchedule $schedule
 Add-CMDeviceCollectionQueryMembershipRule -CollectionName "All Workstations" `
     -RuleName "Workstation OS" `
     -QueryExpression "select SMS_R_System.ResourceId from SMS_R_System where SMS_R_System.OperatingSystemNameandVersion like '%Workstation%'"
 ```
 
-The first command creates the collection under `All Systems` with a periodic refresh. The second adds a query rule: `SMS_R_System` is the class that holds discovered devices, and the query returns the ID of every device whose operating system text contains `Workstation`.
+The first line builds a schedule object (every 7 days) with `New-CMSchedule`. The second command creates the collection under `All Systems` with `-RefreshType Periodic`, which means a full update on that schedule and no incremental updates (`Continuous` is incremental only, and `Both` combines the two). The third adds a query rule: `SMS_R_System` is the class that holds discovered devices, and the query returns the ID of every device whose operating system text contains `Workstation`.
 
 Check how many devices joined:
 
@@ -282,7 +284,7 @@ After deploying to the collection, open **Monitoring**, **Deployments**, and con
 - A collection is the group of devices or users that an action targets.
 - The limiting collection bounds what a collection can contain.
 - Direct rules are static. Query rules keep membership current. Include and exclude rules reuse other collections.
-- Full updates run weekly by default. Incremental updates run every five minutes but cost performance.
+- Full updates run on a schedule you set. Incremental updates run every five minutes by default but add load to the site, so use them sparingly.
 - Name collections clearly and keep their number under control.
 
 ### Key terms
@@ -303,13 +305,13 @@ The smallest piece is a **configuration item**, or CI. A CI is one setting to lo
 
 ### Configuration baselines
 
-CIs are grouped into a **configuration baseline**, a set of CIs that you deploy to a collection like software. Baselines are what clients actually evaluate. A "Laptop security baseline" might contain the BitLocker CI, a firewall CI and a screen lock CI. You choose the evaluation schedule, for example daily. After each evaluation the client reports one of **Compliant**, **Non-compliant**, **Error** or **Unknown**. Error means the check itself failed to run, for example because a script crashed. That is different from non-compliant, which means the check ran and the answer was wrong.
+CIs are grouped into a **configuration baseline**, a set of CIs that you deploy to a collection like software. Baselines are what clients actually evaluate. A "Laptop security baseline" might contain the BitLocker CI, a firewall CI and a screen lock CI. You choose the evaluation schedule, for example daily. In the console, the deployment status for a baseline sorts devices into **Compliant**, **Non-compliant**, **Error** and **Unknown**. Error means the check hit an error, for example because a script crashed. That is different from non-compliant, which means the check ran and the answer was wrong. Unknown means the device has not reported compliance for that baseline. The Configuration Manager item in a client's Control Panel shows the state of each baseline on that device as Compliant, Non-Compliant or Unknown.
 
-Compliance evaluation has to be turned on in client settings for baselines to run. It is on by default.
+**Enable compliance evaluation on clients** has to be set to Yes in client settings for baselines to run, and the same group of settings holds the default schedule for baseline deployments, which you can override for each baseline when you deploy it.
 
 ### Detecting versus fixing
 
-A rule can also **remediate**: when it finds the wrong value, the client writes the correct one back. That is powerful, because drift fixes itself, and risky for the same reason, because it changes machines. Turn remediation on only for settings you have tested on a pilot collection.
+A rule can also **remediate**: for registry, WMI and script settings, you can choose **Remediate noncompliant rules when supported** when you deploy the baseline, and then the client sets the value back when it finds it wrong. That is powerful, because drift fixes itself, and risky for the same reason, because it changes machines. Turn remediation on only for settings you have tested on a pilot collection.
 
 Compliance settings are mainly a way to measure. If you need a setting applied everywhere as a standing rule, Group Policy (Module 28) or Intune is the better tool, and a baseline then verifies that the policy took effect. The two work well together.
 
@@ -319,9 +321,9 @@ Results appear per device and rolled up across the collection in the console and
 
 ### One check from start to finish
 
-Follow the BitLocker check across the whole path. You write the script that returns `True` or `False` and put it in a CI as a script-based setting, with the rule "must equal True". You add the CI to a baseline called `Laptop security`. You deploy the baseline to `All Workstations` and set a daily schedule. The next time each client fetches policy, it learns about the baseline and records the schedule. When the time comes, the client runs the script on the device, compares the result with the rule and stores the answer locally. It then sends the state, compliant or not, to the management point in a state message. The site database counts the messages, and the baseline's deployment page in the console shows the totals: for example 360 compliant, 31 non-compliant, 6 unknown and 3 errors.
+Follow the BitLocker check across the whole path. You write the script that returns `True` or `False` and put it in a CI as a script-based setting, with the rule "must equal True". You add the CI to a baseline called `Laptop security`. You deploy the baseline to `All Workstations` and set a daily schedule. The next time each client fetches policy, it learns about the baseline and records the schedule. Devices on which a rule is not detected or not applicable are counted as compliant for that rule, so read the rules carefully. When the time comes, the client runs the script on the device, compares the result with the rule and stores the answer locally. It then reports the state back to the site, which stores it in the database, and the baseline's deployment status page in the console shows the totals: for example 360 compliant, 31 non-compliant, 6 unknown and 3 errors.
 
-Now you can act on specifics. The 31 non-compliant devices have encryption off, and you pass the list to whoever owns that policy. The 3 errors are probably a script problem, such as a machine on an older Windows build where a cmdlet is missing, so you test the script on one of them. The 6 unknown devices have not reported since the baseline was deployed, perhaps because they are powered off. A week later you read the page again, and the numbers show whether the work is progressing. This repeating loop of measure, act, measure again is what compliance settings are for.
+Now you can act on specifics. The 31 non-compliant devices have encryption off, and you pass the list to whoever owns that policy. The 3 errors are probably a script problem, such as a machine where a cmdlet in the script is missing, so you test the script on one of them. The 6 unknown devices have not reported since the baseline was deployed, perhaps because they are powered off. A week later you read the page again, and the numbers show whether the work is progressing. This repeating loop of measure, act, measure again is what compliance settings are for.
 
 ### In practice
 
@@ -331,11 +333,11 @@ A simple BitLocker check can use a script in a CI that returns `True` when prote
 (Get-BitLockerVolume -MountPoint "C:").ProtectionStatus -eq "On"
 ```
 
-`Get-BitLockerVolume` reports the encryption state of a drive, and `ProtectionStatus` is `On` when protection is active. The comparison gives `True` or `False`, which the compliance rule can test.
+`Get-BitLockerVolume` (from the BitLocker module) reports the encryption state of a drive, and `ProtectionStatus` is `On` when protection is active. The comparison gives `True` or `False`, which the compliance rule can test.
 
 In the console, go to **Assets and Compliance**, **Compliance Settings**, **Configuration Items**, and create the CI with a script-based setting and a rule that the result must equal `True`. Add it to a **Configuration Baseline**, then **Deploy** the baseline to `All Workstations` with a daily schedule.
 
-Read the result under the baseline's **Deployments** tab. On a client, open the Configuration Manager item in Control Panel, go to the **Configurations** tab and click **Evaluate** to check right away. Then send the owner of the policy the count of non-compliant devices and the list that needs follow-up.
+Read the result under **Monitoring**, **Deployments**, and select the baseline deployment (**View Status** shows the Compliant, Error, Non-Compliant and Unknown tabs). On a client, open the Configuration Manager item in Control Panel, go to the **Configurations** tab, select the baseline and click **Evaluate** to check right away. The client caches evaluation results for 15 minutes, so a re-evaluation inside that window returns the cached answer. Then send the owner of the policy the count of non-compliant devices and the list that needs follow-up.
 
 ### Common mistakes
 
@@ -366,21 +368,21 @@ Harborline's laptops now spend most days at home. They cannot always reach `HQ-C
 
 ### What a co-managed device is
 
-A co-managed device has the Configuration Manager client and is also **enrolled in Intune**. To enrol in Intune it must be known to Microsoft Entra ID, the cloud identity service. That happens either because the device is **hybrid joined** (joined to the on-premises domain and also registered with Entra ID) or because it is Entra joined. The people using it need Intune licences. You switch co-management on in the Configuration Manager console, using the cloud attach settings.
+A co-managed device has the Configuration Manager client and is also **enrolled in Intune**. To enrol in Intune it must be known to Microsoft Entra ID, the cloud identity service. That happens either because the device is **hybrid joined** (joined to the on-premises domain and also registered with Entra ID) or because it is Entra joined. Co-management also has licensing prerequisites: Microsoft's documentation lists Microsoft Entra ID P1 or P2 and an Intune licence for the administrator, and points to its licensing FAQ for what users need. Devices that are only registered with Entra ID are not supported. You switch co-management on in the Configuration Manager console with the **Cloud Attach Configuration Wizard** (version 2111 and later).
 
-Do not confuse co-management with **tenant attach**. Tenant attach uploads your Configuration Manager devices to the Intune admin center so you can see them there and run some actions remotely, but the devices are not enrolled in Intune. Co-management enrols them and lets Intune take over work.
+Do not confuse co-management with **tenant attach**. Tenant attach uploads your Configuration Manager devices to the Microsoft Intune admin center so you can see them there and run some actions remotely, and you can use it without enabling automatic enrollment or switching any workloads. Co-management enrols them and lets Intune take over work.
 
 ### Workloads and sliders
 
-The work is divided into **workloads**. The ones Microsoft documents are compliance policies, Windows Update policies, device configuration, endpoint protection, Office Click-to-Run apps and client apps, plus a resource access policies workload that newer Configuration Manager versions have removed (its settings are now part of device configuration). For each workload a slider sets who is in charge: **Configuration Manager**, **Pilot Intune** or **Intune**. Switching device configuration also moves endpoint protection with it.
+The work is divided into **workloads**. Microsoft documents these workloads: compliance policies, Windows Update policies, resource access policies, endpoint protection, device configuration, Office Click-to-Run apps and client apps. Resource access policies (VPN, Wi-Fi, email and certificate settings) are no longer supported from Configuration Manager version 2203, and from 2403 the slider is fixed to Intune. For each workload a slider sets who is in charge: **Configuration Manager**, **Pilot Intune** or **Intune**. Switching device configuration also moves the resource access and endpoint protection workloads.
 
 **Pilot Intune** hands a workload to Intune only for devices in a pilot collection, so you can test with a few machines before moving everyone. A workload has one owner at a time. Moving it does not delete what the old tool did. The device follows the new owner's policy from then on.
 
-What happens on the device is worth picturing. Suppose compliance policies are with Configuration Manager. The device evaluates baselines and reports to the site. You move the slider to Pilot Intune and the device is in the pilot collection. Within a short time the Configuration Manager client receives the new setting and stops being the authority for that workload, and the device starts taking its compliance rules from Intune and reporting its compliance there. If you move the slider back, the authority returns to Configuration Manager the same way. This reversibility is why a pilot is cheap. Before you move a workload, compare the two tools' versions of the same policy. A compliance rule that exists in a Configuration Manager baseline needs an equivalent in Intune first, or the device will quietly stop being checked for it. Microsoft's documentation notes that you can keep a specific baseline running on co-managed devices when Intune cannot yet express the setting, and you should write down every such exception, so that nobody assumes Intune covers it.
+What happens on the device is worth picturing. Suppose compliance policies are with Configuration Manager. The device evaluates baselines and reports to the site. You move the slider to Pilot Intune and the device is in the pilot collection. The device picks up the new setting and starts taking its compliance rules from Intune and reporting its compliance there. If you move the slider back, the authority returns to Configuration Manager, although Microsoft notes there can be side effects, for example Windows and Office versions that Intune installed stay at the later version. A pilot is still the cheap way to find out. Before you move a workload, compare the two tools' versions of the same policy. A compliance rule that exists in a Configuration Manager baseline needs an equivalent in Intune first, or the device will quietly stop being checked for it. Microsoft's documentation describes an exception for device configuration: on a baseline you can enable **Always apply this baseline even for co-managed clients**, which keeps it running when Intune cannot yet express the setting. Write down every such exception, so that nobody assumes Intune covers it.
 
 ### Reaching devices outside the office
 
-A co-managed laptop on a home network cannot contact an on-premises management point. Configuration Manager clients on the internet need extra infrastructure, usually a **cloud management gateway**, which lets them reach the site. A gateway is not required for co-management, but without one, anything still owned by Configuration Manager only works on the corporate network. Moving workloads to Intune removes this dependency for those workloads, since Intune is reached over the internet. Many companies decide which workloads to move first by asking what hurts most for remote staff: if updates and compliance reports stall at home, those go first, while software that is deployed only in the office can stay with Configuration Manager.
+A co-managed laptop on a home network cannot contact an on-premises management point. Microsoft states that co-management by itself is not a solution for managing remotely connected systems, because the Configuration Manager client still needs to communicate with its assigned site. To reach the site from the internet you enable a **cloud management gateway** (CMG). A CMG is not required for co-management, and co-management is not required for a CMG, but they can be used together. Without a CMG, anything still owned by Configuration Manager only works when the device can reach the site. Moving workloads to Intune removes this dependency for those workloads, since Intune is reached over the internet. Many companies decide which workloads to move first by asking what hurts most for remote staff: if updates and compliance reports stall at home, those go first, while software that is deployed only in the office can stay with Configuration Manager.
 
 ### Planning the move
 
@@ -388,9 +390,9 @@ Co-management is a path, not a deadline, and many teams stay co-managed for a lo
 
 ### In practice
 
-In the console, open **Administration**, **Cloud Services**, **Co-management** and run the configuration wizard. Choose the pilot collection first, for example `Pilot Intune Devices`, and leave every workload on Configuration Manager at the start.
+In the console, open **Administration**, **Cloud Services**, **Cloud Attach** and choose **Configure Cloud Attach** to run the wizard (once co-management is enabled, edit its properties to move workloads). On the **Enablement** page, set automatic enrollment to **Pilot**, so that only members of the **Intune Auto Enrollment** collection enrol, and put a few test devices in it. Do not switch any workloads yet.
 
-Move one slider, for example compliance policies, to **Pilot Intune**. Wait for the pilot devices to pick up the change, then check them in both consoles.
+Before you move any slider, configure the matching policy in Intune. Then edit the co-management properties and move one slider, for example compliance policies, to **Pilot Intune**, with a pilot collection chosen on the **Staging** page. Wait for the pilot devices to pick up the change, then check them in both consoles.
 
 On a pilot device, confirm it shows both kinds of management:
 
@@ -399,7 +401,7 @@ dsregcmd /status | Select-String "AzureAdJoined|DomainJoined"
 Get-Service CcmExec
 ```
 
-`dsregcmd /status` prints the device's join state. `AzureAdJoined` and `DomainJoined` show whether it is Entra joined or domain joined, and a hybrid joined device shows `DomainJoined: YES`, along with registration information for Entra ID. `CcmExec` running proves the Configuration Manager client is present.
+`dsregcmd /status` prints the device's join state. `AzureAdJoined : YES` with `DomainJoined : NO` means Microsoft Entra joined, `AzureAdJoined : NO` with `DomainJoined : YES` means only domain joined, and both `YES` means Microsoft Entra hybrid joined, which is what co-management of existing clients usually needs. `CcmExec` running proves the Configuration Manager client is present.
 
 After a clean pilot, move the slider to **Intune** for all, and record the date and reason in your change log.
 
@@ -413,11 +415,11 @@ After a clean pilot, move the slider to **Intune** for all, and record the date 
 
 ### Key ideas
 
-- A co-managed device runs the Configuration Manager client and is enrolled in Intune, which needs a Microsoft Entra ID identity for the device.
+- A co-managed device runs the Configuration Manager client and is enrolled in Intune, which needs the device to be Microsoft Entra joined or hybrid joined.
 - Work is split into workloads. A slider chooses Configuration Manager, Pilot Intune or Intune for each.
 - Pilot Intune tests a workload on a few devices first.
-- Tenant attach only shows devices in Intune. Co-management enrols them.
-- Devices off the network need a cloud management gateway to reach Configuration Manager.
+- Tenant attach uploads devices to the Intune admin center. Co-management enrols them in Intune.
+- Devices off the network need a cloud management gateway to reach Configuration Manager. Co-management alone does not provide this.
 
 ### Key terms
 
