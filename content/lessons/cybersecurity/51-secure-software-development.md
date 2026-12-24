@@ -73,7 +73,7 @@ Where do requirements come from? Three sources cover most of them. The data the 
 
 ### Asking what can go wrong
 
-Requirements written from a checklist cover the known problems. **Threat modelling** finds the ones specific to this design. It is a structured way of asking four questions before building: what are we building, what can go wrong, what are we going to do about it, and did we do a good enough job? It does not need special software. A whiteboard and thirty minutes with a developer, a tester and someone from security will do.
+Requirements written from a checklist cover the known problems. **Threat modelling** finds the ones specific to this design. It is a structured way of asking four questions before building: what are we working on, what can go wrong, what are we going to do about it, and did we do a good enough job? It does not need special software. A whiteboard and thirty minutes with a developer, a tester and someone from security will do.
 
 Start with a **data flow diagram**, a simple picture of the feature. For the return feature it has four parts: the customer's browser, the web application, the database that stores orders and a mail service that sends the return label. Draw an arrow for each way data moves between them: the browser sends a return request to the web application, the application reads and writes the database, and the application asks the mail service to send an email. Then mark each **trust boundary**, a line where data crosses from one level of trust to another. The line between the internet and the web application is one: the application cannot trust anything that arrives from a browser. The line between the web application and the database is another. Trust boundaries are where most attacks happen, so they are where you look hardest.
 
@@ -210,7 +210,7 @@ Its weaknesses are as clear as its strengths. A tool reading code cannot know ho
 semgrep scan --config auto .
 ```
 
-This scans the current folder (`.`) using a set of rules the tool picks automatically from the languages it finds. The `--config` option names the rules to use, and `auto` lets the tool choose them for the languages it finds. A team that wants fixed, reviewed rules can instead point `--config` at rule files it keeps in its own repository.
+This scans the current folder (`.`) using a set of rules the tool fetches for your project from the Semgrep Registry, its online library of rules. The `--config` option names the rules to use, and `auto` lets the tool choose them. Because `auto` contacts the registry, Semgrep sends usage metrics by default; `--metrics=off` turns that off, which matters if your policy limits what leaves the network. A team that wants fixed, reviewed rules can instead point `--config` at rule files it keeps in its own repository.
 
 ### Testing the running application: DAST
 
@@ -309,7 +309,7 @@ The pipeline has the power to change what runs in production, and it holds secre
 
 ### An example workflow
 
-Here is a minimal example for GitHub Actions, a pipeline service built into GitHub, that runs two checks on every pull request. The version numbers are placeholders; pin the versions your team has approved:
+Here is a minimal example for GitHub Actions, a pipeline service built into GitHub, that runs two checks on every pull request. The version numbers are examples (`actions/checkout` has newer major versions than `v4`, and `latest` image tags change without warning); pin the versions your team has approved:
 
 ```yaml
 name: security-checks
