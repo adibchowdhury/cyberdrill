@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { expect, test, type Page } from "@playwright/test";
 import { asViewer } from "./viewer";
 
-const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const DARK = "rgb(8, 13, 24)";
 const LIGHT = "rgb(242, 245, 250)";
 const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -35,6 +34,7 @@ test.describe("signed out", () => {
   });
 
   test("a change-of-email link ends in Settings, other links as before", async ({ request }) => {
+    test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, "this route needs the sign-in service settings");
     const target = async (query: string) => (await request.get(`/auth/confirm?${query}`, { maxRedirects: 0 })).headers().location;
     const next = `next=${encodeURIComponent("/account?notice=email-changed")}`;
     expect(await target(next)).toContain("/account?notice=email-changed");
