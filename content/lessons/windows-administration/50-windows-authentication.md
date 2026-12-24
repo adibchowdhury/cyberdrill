@@ -119,7 +119,7 @@ A related problem is not about policy at all: if a member computer's machine pas
 
 Find out which protocol a logon used. In the Security log on the server, event **4624** (successful logon) has an **Authentication Package** field that reads `Kerberos` or `NTLM`. Event **4776** is logged on the domain controller when it validates an NTLM credential.
 
-Check a computer's secure channel to the domain. `Test-ComputerSecureChannel` returns `True` when the channel works, and `nltest /sc_verify` asks the domain directly:
+Check a computer's secure channel to the domain. `Test-ComputerSecureChannel` returns `True` when the channel works. It is meant for domain member computers, not domain controllers, where it can report false errors. `nltest /sc_verify` asks the domain directly:
 
 ```powershell
 Test-ComputerSecureChannel -Verbose
@@ -248,7 +248,7 @@ Two further logon types matter for administrators. A Windows service that starts
 
 Because every flow starts on the client and moves outward, troubleshoot in the same direction: the client, then DNS, then the domain controller, then the server. Starting at the server is the usual mistake, because the failure may have happened before the client ever reached it. At each step ask a single question. Did the client get a ticket? Did DNS return the right name and address? Did the domain controller log the request, and what code did it give? Did the server log the logon, and which package did it use? The next lesson gives you the codes that answer the last two questions.
 
-A worked example shows the value of the order. Priya says the Finance share "does not work" but every other share does. The client holds a TGT, so sign-in is fine, and DNS resolves the server. Event 4769 on the domain controller shows failure code `0x7` for `cifs/HQ-FS01.corp.example.com`, so the problem is neither her password nor the server's permissions: the name of the service is not registered, perhaps because the server was rebuilt. Following the order located the fault in minutes, and nobody touched her account.
+A worked example shows the value of the order. Priya says the Finance share "does not work" but every other share does. The client holds a TGT, so sign-in is fine, and DNS resolves the server. Event 4769 on the domain controller shows failure code `0x7` for `cifs/HQ-FS01.corp.example.com` (the domain controller logs unknown-SPN failures only when its `KdcExtraLogLevel` registry value includes the flag `0x01`), so the problem is neither her password nor the server's permissions: the name of the service is not registered, perhaps because the server was rebuilt. Following the order located the fault in minutes, and nobody touched her account.
 
 ### In practice
 
@@ -293,7 +293,7 @@ Failures are recorded in two places, and they use different numbers. On a domain
 
 The most common failure is still the wrong password. On the domain controller it appears as event 4771 with failure code `0x18`, meaning the pre-authentication information was invalid. On the server it appears as event 4625 with sub status `0xC000006A`, a bad password for a valid user name (`0xC0000064` is a user name that does not exist). Before you reset anything, ask where the wrong password is stored. Often a service, a mapped drive or a scheduled task still holds an old saved password, and it keeps failing every few minutes, which can lock the account.
 
-The account itself may be the problem. Event 4625 sub status `0xC0000234` means the account is locked out, `0xC0000072` means it is disabled, and a password that has passed its maximum age appears in event 4771 as `0x17`, the key-expired error. You check these in Active Directory rather than in the log.
+The account itself may be the problem. In event 4625, the code `0xC0000234` means the account is locked out and `0xC0000072` means it is disabled. Either can appear in the **Status** or the **Sub Status** field, so read both. A password that has passed its maximum age appears in event 4771 as `0x17`, the key-expired error. You check these in Active Directory rather than in the log.
 
 ### Clock skew
 
@@ -301,7 +301,7 @@ If the clock of the client and the domain controller differ by more than 5 minut
 
 ### Service names
 
-Two failures involve SPNs. A request for a service name the directory does not know produces event 4769 with failure code `0x7` (`KDC_ERR_S_PRINCIPAL_UNKNOWN`): the SPN is not registered, perhaps because the service was moved or the user typed an alias that the directory has no record of. The fix is to register the missing name on the right account, or to connect using the real server name. The opposite problem is a **duplicate SPN**, the same name registered on two accounts. The KDC encrypts the ticket with the wrong account's key, so the service cannot read it and returns `KRB_AP_ERR_MODIFIED`. `setspn -X` finds these.
+Two failures involve SPNs. A request for a service name the directory does not know produces a Kerberos error with failure code `0x7` (`KDC_ERR_S_PRINCIPAL_UNKNOWN`), which the domain controller records in event 4769 when it is set to audit unknown SPNs: the SPN is not registered, perhaps because the service was moved or the user typed an alias that the directory has no record of. The fix is to register the missing name on the right account, or to connect using the real server name. The opposite problem is a **duplicate SPN**, the same name registered on two accounts. The KDC encrypts the ticket with the wrong account's key, so the service cannot read it and returns `KRB_AP_ERR_MODIFIED` (`0x29`). The domain controller may also log `KDC_ERR_PRINCIPAL_NOT_UNIQUE` (`0x8`), which Microsoft's event reference says helps you find duplicate SPNs quickly. `setspn -X` finds these.
 
 ### Broken secure channel and DNS
 
@@ -371,7 +371,7 @@ Names are another trap. The client asks for the SPN that matches the name the us
 
 ### Accounts that must not be delegated
 
-Some accounts should never have their identity passed along. An account marked **"Account is sensitive and cannot be delegated"**, and every member of the **Protected Users** group, is refused delegation by the KDC. Use this for administrator accounts. When delegation does not work for one account but works for others, check for this setting before looking elsewhere. It is the intended behaviour, not a fault. If a front end really must act for such a user, the answer is a different design rather than weakening the protection, because the whole point of the setting is that a compromised server cannot misuse that identity.
+Some accounts should never have their identity passed along. An account marked **"Account is sensitive and cannot be delegated"**, and every member of the **Protected Users** group, is refused delegation by the KDC. Members of Protected Users are also refused NTLM, and their TGTs last only 240 minutes with no renewal beyond that, so test sign-in before adding anyone to the group. Use this for administrator accounts. When delegation does not work for one account but works for others, check for this setting before looking elsewhere. It is the intended behaviour, not a fault. If a front end really must act for such a user, the answer is a different design rather than weakening the protection, because the whole point of the setting is that a compromised server cannot misuse that identity.
 
 ### Testing without the old ticket in the way
 
