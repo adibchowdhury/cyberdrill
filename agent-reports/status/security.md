@@ -1,7 +1,7 @@
 # [security] finished
-started: 2026-12-24T04:46:30Z
-updated: 2026-12-24T04:57:26Z
-finished: 2026-12-24T04:57:26Z
-task: Fact-checked Cybersecurity modules 58, 59
+started: 2026-12-24T05:46:30Z
+updated: 2026-12-24T05:59:21Z
+finished: 2026-12-24T05:59:21Z
+task: Fact-checked Cybersecurity modules 64, 65 and Linux module 67
 
-- 2026-12-24T04:57:26Z Opened #2206 (C-T58) and #2207 (C-T59); documentation boxes open
+- 2026-12-24T05:59:21Z Opened #2231 (C-T64), #2232 (C-T65), #2233 (L-T67); documentation boxes open (listed under Unsure about)
