@@ -32,7 +32,7 @@ Teams often try to autoscale an application that was never built for it, and are
 
 ### Limits that surprise people
 
-Two facts decide how much autoscale can help. The first is boot time. A new instance takes minutes to be created, start, install or load the application and pass its health check, so autoscale reacts to load that has already arrived. It cannot save you from a spike that arrives faster than instances can start, which is why schedules (Lesson 3) exist. The second is quota. Each subscription has a limit on the number of vCPUs it may run in each region. A rule that asks for more capacity than the quota allows simply fails to scale, and it does so exactly when you need it. Check the quota, and ask for an increase, well before a big event.
+Two facts decide how much autoscale can help. The first is boot time. A new instance takes minutes to be created, start, install or load the application and pass its health check, so autoscale reacts to load that has already arrived. It cannot save you from a spike that arrives faster than instances can start, which is why schedules (Lesson 3) exist. The second is quota. Azure enforces vCPU quotas for each subscription in each region, at two levels: a total regional vCPU quota and a quota for each VM family, such as the D-series. A request must fit under both. A rule that asks for more capacity than the quota allows simply fails to scale, and it does so exactly when you need it. Check the quota, and ask for an increase, well before a big event.
 
 ### In practice
 
@@ -49,13 +49,14 @@ To scale out by hand in a scale set (a group of identical VMs, Module 22), chang
 az vmss scale --resource-group rg-prod-shop --name vmss-shop-web --new-capacity 5
 ```
 
-Before an event, check how much of the vCPU quota you have used. The query keeps only the lines about cores:
+Before an event, check how much of each vCPU quota you have used. The query shows the name, current use and limit of every quota in the region:
 
 ```bash
-az vm list-usage --location westeurope --query "[?contains(name.value,'cores')]" --output table
+az vm list-usage --location westeurope \
+  --query "[].{name:name.localizedValue,used:currentValue,limit:limit}" --output table
 ```
 
-If `currentValue` is close to `limit` in the output, request a higher quota before the sale.
+Look at the total regional vCPU line and the line for your VM family. If `used` is close to `limit`, request a higher quota before the sale.
 
 ### Common mistakes
 
@@ -95,7 +96,7 @@ A scale-out rule on its own makes the group grow and never shrink, so you keep p
 
 ### Thresholds, windows and flapping
 
-The gap between the two thresholds is important. Suppose the shop scales out above 70 percent CPU and in below 60 percent. With four instances at 72 percent, autoscale adds two, giving six, and the load is spread so each instance now sits at about 48 percent. That is below 60, so autoscale removes one, and load rises again, and the cycle repeats. This back-and-forth is called **flapping**, and it wastes money and causes needless instance starts and stops. Azure's autoscale engine detects it and may refuse a scale action that would just undo itself, recording the event in the activity log, but a better design avoids it. A common pattern is to scale out at 70 percent and in below 30 percent, and to think about what the metric will be after the change, not before it.
+The gap between the two thresholds is important. Suppose the shop scales out above 70 percent CPU and in below 60 percent. With four instances at 72 percent, autoscale adds two, giving six, and the load is spread so each instance now sits at about 48 percent. That is below 60, so autoscale removes one, and load rises again, and the cycle repeats. This back-and-forth is called **flapping**, and it wastes money and causes needless instance starts and stops. Azure's autoscale engine checks each pending scale-in before it acts. If the scale-in would trigger a scale-out straight away, the engine may skip it and look again on the next run, or remove fewer instances than the rule says, and it writes a flapping entry to the activity log. It does not hold back scale-out, so availability comes first. A better design avoids the situation in the first place. A common pattern is to scale out at 70 percent and in below 30 percent, and to think about what the metric will be after the change, not before it.
 
 The **time window** smooths the number. Averaging CPU over 10 minutes ignores a 30-second burst; a window of one minute reacts fast but fires often. Longer windows suit scale in, because you want to be sure the quiet is real. As a rule, scale out in larger steps than you scale in: adding two instances and removing one is a safe default, because running short of capacity costs customers and running over costs a little money.
 
@@ -189,7 +190,7 @@ Schedules and metric rules cooperate. The schedule sets the floor and the ceilin
 
 ### The AWS equivalents
 
-AWS has the same ideas under other names. **Scheduled actions** set a group's minimum, maximum or desired capacity at a time given as a cron expression, a compact text pattern for dates and times, evaluated in UTC unless you choose a time zone. The **default cooldown** is 300 seconds, and applies to simple scaling policies; AWS notes that it is not used for target tracking and step scaling, which use **instance warmup** instead. Instance warmup tells those policies to leave a new instance's metrics out of the average until it has had time to start, so that its early, lightly loaded readings do not hide how busy the rest are. AWS also offers **predictive scaling**, which studies the group's past patterns and scales ahead of the load without you writing a schedule.
+AWS has the same ideas under other names. **Scheduled actions** set a group's minimum, maximum or desired capacity at a time given as a cron expression, a compact text pattern for dates and times, evaluated in UTC unless you choose a time zone. The **default cooldown** is 300 seconds, and applies to simple scaling policies; AWS recommends target tracking or step scaling instead of simple scaling, and these two do not use the cooldown. They use **instance warmup** instead, which AWS recommends you set because it is not enabled by default. Instance warmup tells those policies to leave a new instance's metrics out of the average until it has had time to start, so that its early, lightly loaded readings do not hide how busy the rest are. AWS also offers **predictive scaling**, which studies the group's past patterns and scales ahead of the load without you writing a schedule.
 
 ### Putting it together for the sale
 
@@ -225,7 +226,7 @@ aws autoscaling put-scheduled-update-group-action --auto-scaling-group-name asg-
 - Using the same short cool-down for scale-in as for scale-out, so capacity drops during a brief lull and has to be rebuilt.
 - Writing a schedule in the wrong time zone, so the peak arrives before the capacity does.
 - Relying only on a schedule and having no metric rules when traffic differs from the forecast.
-- Forgetting that a scheduled action overrides the manual count until the next one.
+- Forgetting that a scheduled action sets the capacity again when it runs, so a count you changed by hand earlier is replaced.
 
 ### Key ideas
 
@@ -257,13 +258,13 @@ A **load balancer** spreads requests across the instances, and a **health probe*
 
 ### Zones and removing instances
 
-If the scale set is spread across availability zones (Module 22), each scale-out also adds resilience, because the platform spreads new instances across the zones. On scale in, a **scale-in policy** chooses which instances are removed. In Azure the default policy balances instances across zones first, then across fault domains as best it can, and then removes the instance with the highest ID. Other options remove the newest or the oldest VM. AWS offers termination policies in the same spirit. If one instance is doing something that must not be interrupted, such as a long report, you can mark it protected from scale in. AWS calls this instance protection, and Azure has an equivalent setting for scale set instances.
+If the scale set is spread across availability zones (Module 22), each scale-out also adds resilience, because the platform spreads new instances across the zones. On scale in, a **scale-in policy** chooses which instances are removed. In Azure the default policy balances instances across zones first, then across fault domains as best it can, and then removes the instance with the highest ID. Other options remove the newest or the oldest VM. AWS offers termination policies in the same spirit. If one instance is doing something that must not be interrupted, such as a long report, you can mark it protected from scale in. Azure calls this "protect from scale-in" and AWS calls it instance scale-in protection. Neither one stops you deleting the instance yourself, and in AWS it does not stop a failed health check from replacing the instance.
 
 Removal should also be gentle. **Connection draining** means the load balancer stops sending new requests to an instance that is about to be removed and lets the requests already in progress finish. Without it, a customer in the middle of paying can see an error because the instance was deleted under them.
 
 ### What it costs, and what it can scale
 
-Autoscale does not add a charge of its own for scale sets, as far as the pricing pages show, though you should confirm that on the current pricing page; you pay for the instances while they exist, along with their disks and any licences. So the minimum, the maximum and how long the group spends between them decide the bill. Azure's autoscale also scales services other than scale sets, such as App Service plans (Module 27), using the same rule model, so what you learn here carries over. Whatever you scale, make sure the parts behind it can cope. Twenty web servers that each open fifty database connections can overwhelm a database sized for ten, so the maximum is limited by the weakest part of the system.
+Azure states there is no extra cost for using scale sets, and in AWS you pay for the EC2 instances you use; in both you pay for the instances while they exist, along with their disks and any licences. So the minimum, the maximum and how long the group spends between them decide the bill. Azure's autoscale also scales services other than scale sets, such as App Service plans (Module 27), using the same rule model, so what you learn here carries over. Whatever you scale, make sure the parts behind it can cope. Twenty web servers that each open fifty database connections can overwhelm a database sized for ten, so the maximum is limited by the weakest part of the system.
 
 When you design the template, think about what happens at the very first moment of an instance's life. It must get its network address, mount whatever storage it needs, fetch its settings, start the application and only then report healthy. Walk through that sequence on paper and ask of each step what it needs from outside, such as a package source or a key vault, and what happens if that dependency is slow. Most "autoscale made things worse" stories come from one of these steps failing under load.
 
@@ -329,11 +330,11 @@ The load must move the metric your rule watches. For a CPU rule, use a tool that
 
 ### What to watch
 
-Watch three things at once: the metric itself, the instance count and the **scale activity log**, which records what autoscale did and why. In Azure the activity log shows autoscale actions, including when the engine decided not to act because of flapping or a cool-down. In AWS the group's scaling history records each activity with its cause. Watching all three lets you see not only that the group scaled but why it did so at that moment. If the count did not change, the log usually says why: a cool-down was still running, the group was already at its maximum, the quota was exhausted or the engine judged that the action would cause flapping.
+Watch three things at once: the metric itself, the instance count and the **scale activity log**, which records what autoscale did and why. In Azure the activity log shows autoscale actions, including when the engine detected flapping. In AWS the group's scaling history records each activity with its cause. Watching all three lets you see not only that the group scaled but why it did so at that moment. If the count did not change, look for the reason: a cool-down was still running, the group was already at its maximum, the quota was exhausted or the engine judged that the action would cause flapping. In Azure the activity log records flapping and failed scale actions, the setting's Run history tab lists recent scale actions, and the autoscale resource logs (Autoscale Evaluations and Autoscale Scale Actions) record each evaluation and whether it led to a scale action, once you send them to a Log Analytics workspace.
 
 ### Test the whole cycle and the edges
 
-Do not stop at scale out. Remove the load and check scale in: are instances removed in the order and at the speed you intended, and did the cool-down hold? Then test the limits. Push enough load to reach the **maximum**, and confirm that the group stops there and the shop degrades gracefully, becoming slower or showing a polite waiting page instead of failing completely, and that the bill does not keep growing. Finally test a failure while scaling: stop one instance by hand and confirm that the health probe notices and the group replaces it. A group that scales well but cannot replace a failed instance is not ready.
+Do not stop at scale out. Remove the load and check scale in: are instances removed in the order and at the speed you intended, and did the cool-down hold? Then test the limits. Push enough load to reach the **maximum**, and confirm that the group stops there and the shop degrades gracefully, becoming slower or showing a polite waiting page instead of failing completely, and that the bill does not keep growing. Finally test a failure while scaling: stop one instance by hand and confirm that the health probe notices and the group replaces it. A group that scales well but cannot replace a failed instance is not ready. An AWS group replaces an instance that fails its health check by itself. An Azure scale set does so only if automatic instance repairs are enabled and the scale set has health monitoring from the Application Health extension or a load balancer health probe.
 
 ### Keep a record that others can repeat
 
