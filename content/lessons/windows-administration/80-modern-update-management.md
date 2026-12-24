@@ -90,7 +90,7 @@ The policies in the last lesson give you the controls, but someone still has to 
 
 ### What it manages
 
-Autopatch automates updates for Windows, Microsoft 365 Apps for enterprise, Microsoft Edge and Microsoft Teams. For Windows it covers quality updates, feature updates and also drivers and firmware. It aims to keep most devices current: Microsoft's documentation states an objective of at least 95% of up-to-date devices on the latest quality update, and at least 90% of eligible devices on a supported Microsoft 365 Apps channel. Those figures are goals of the service, not a promise for each customer, and a device that is switched off still misses updates.
+Autopatch automates updates for Windows, Microsoft 365 Apps for enterprise, Microsoft Edge and Microsoft Teams. For Windows it covers quality updates, feature updates and also drivers and firmware. It aims to keep most devices current: Microsoft's documentation states an objective of at least 95% of up-to-date devices on the latest quality update, and at least 90% of eligible devices on a supported version of the Monthly Enterprise Channel for Microsoft 365 Apps. Those figures are goals of the service, not a promise for each customer, and a device that is switched off still misses updates.
 
 Contoso's laptops are all managed by Intune, so they qualify. If Contoso still approved updates by hand on WSUS, a person would read each month's list, approve some, and then find out later which laptops missed them. With Autopatch, devices are sorted into groups, and the service moves each update through them in order.
 
@@ -162,7 +162,7 @@ For an urgent fix, a **one-time update** installs chosen updates on chosen machi
 
 A maintenance window is a limit, not a promise. The longest window the portal allows is 3 hours 55 minutes. Update Manager does not install an update unless enough time remains: for a Windows update it needs about 15 minutes left, for a service pack 20 minutes, and a reboot needs 10 minutes. If the window ends before everything is done, in-progress updates continue but the rest wait for the next run. That is why you choose a window with room to spare.
 
-Update Manager does not manage driver updates. Servers get operating system and application updates through it, and drivers are handled separately, usually by the hardware vendor's tools. Also note that restart behaviour can come from outside Update Manager: Microsoft warns that registry settings for Windows Update can restart a machine even when the schedule says never to reboot, so check those settings on servers where an unplanned restart would hurt.
+Update Manager can show driver updates during assessment, but it does not install them. Servers get operating system and application updates through it, and drivers are handled separately, usually by the hardware vendor's tools. Also note that restart behaviour can come from outside Update Manager: Microsoft warns that registry settings for Windows Update can restart a machine even when the schedule says never to reboot, so check those settings on servers where an unplanned restart would hurt.
 
 ### Choosing machines with dynamic scopes
 
@@ -304,7 +304,7 @@ Error codes are your best clue. Microsoft publishes a list of Windows Update err
 
 ### Repairing, then retrying
 
-Repair in order, from the least to the most invasive. First free disk space and restart the device, which clears a pending restart. Run the Windows Update troubleshooter if the problem is the update client itself. If system files are damaged, `DISM /Online /Cleanup-Image /RestoreHealth` repairs the component store by fetching good copies, and `sfc /scannow` then checks protected system files against that store. Run DISM before SFC, because SFC repairs files from the store DISM just repaired. Restart, then ask the device to check for updates again and watch the result. For clients, a sync with the management service can clear a stuck state; for servers, check the maintenance window and reboot settings first.
+Repair in order, from the least to the most invasive. First free disk space and restart the device, which clears a pending restart. Run the Windows Update troubleshooter if the problem is the update client itself. If system files are damaged, `DISM /Online /Cleanup-Image /RestoreHealth` repairs the component store by fetching good copies, and `sfc /scannow` then checks protected system files against that store. Microsoft offers `sfc /scannow` as a quick check and DISM for repairing the store itself. Running DISM first and SFC afterwards is a common order, because SFC takes its good copies from that store. Restart, then ask the device to check for updates again and watch the result. For clients, a sync with the management service can clear a stuck state; for servers, check the maintenance window and reboot settings first.
 
 If the update itself is the problem, do not uninstall it from devices one by one. Pause the rollout or use the ring's uninstall action, and wait for Microsoft's fix.
 
