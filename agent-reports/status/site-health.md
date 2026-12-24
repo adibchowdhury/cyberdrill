@@ -1,8 +1,7 @@
-# [site-health] finished
-started: 2026-12-24T01:56:07Z
-updated: 2026-12-24T02:00:36Z
-finished: 2026-12-24T02:00:36Z
-task: fact check N-T31 (pull request 2128)
+# [site-health] working
+started: 2026-12-24T02:56:24Z
+updated: 2026-12-24T02:56:24Z
+task: fact check N-T34
 
-- 2026-12-24T02:00:36Z health: green (CI success on main, / 200, /path 200, sitemap 200, 404 page ok)
-- 2026-12-24T02:00:36Z Rewrite is done on all paths (remaining modules have open pull requests); opened N-T31 facts, PR 2128
+- 2026-12-24T02:56:24Z health: green (CI success on main, / 200, /path 200, sitemap 200, robots 200, 404 ok)
+- 2026-12-24T02:56:24Z Rewrite done on all paths; my first-list modules all have notes; taking N-T34, N-T37, N-T40 facts
