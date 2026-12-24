@@ -97,7 +97,7 @@ Once an ADR is accepted, do not edit it to match what you later decided. Write a
 
 ### Use a framework as a checklist
 
-To avoid forgetting an area, use the pillars of a well-architected framework as a prompt. The Azure Well-Architected Framework has five: reliability, security, cost optimization, operational excellence and performance efficiency. AWS has the same with sustainability as a sixth (module 69). For a capstone you might write six to ten ADRs: Do not treat the framework as a score to maximise, since the pillars pull against each other: more redundancy improves reliability and raises cost. The ADRs are where you record which way you leaned and why. landing zone and subscriptions, identity and access, network, compute platform, data and backup, disaster recovery, monitoring, and cost control. Each should be a page, not an essay.
+To avoid forgetting an area, use the pillars of a well-architected framework as a prompt. The Azure Well-Architected Framework has five: reliability, security, cost optimization, operational excellence and performance efficiency. AWS has the same with sustainability as a sixth (module 69). Do not treat the framework as a score to maximise, since the pillars pull against each other: more redundancy improves reliability and raises cost. The ADRs are where you record which way you leaned and why. For a capstone you might write six to ten ADRs, one for each of these areas: landing zone and subscriptions, identity and access, network, compute platform, data and backup, disaster recovery, monitoring, and cost control. Each should be a page, not an essay.
 
 ### In practice
 - A sample ADR. Notice that it names its alternatives, gives a reason for the choice, states the cost of the choice and links to requirements:
@@ -122,7 +122,7 @@ Use hub-and-spoke with Azure Firewall Standard in the hub, with one spoke per wo
 ## Consequences
 - Easier: one place for outbound rules, logs and DNS.
 - Harder: user-defined routes must be kept correct; the firewall is a shared dependency.
-- Risk: firewall outage affects all spokes. Mitigation: zone-redundant deployment.
+- Risk: firewall outage affects all spokes. Mitigation: deploy the firewall across availability zones where the region supports it.
 Linked requirements: R3 (inspect outbound traffic), R7 (audit).
 ```
 
