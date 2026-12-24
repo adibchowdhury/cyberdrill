@@ -148,7 +148,7 @@ For Brightfield's hypothesis, several Windows sources record scheduled tasks, an
 
 Security event **4698** means "a scheduled task was created". Windows documents it under the audit subcategory **Other Object Access Events**, and the event is written only if that auditing is switched on. The event carries the name of the task, the account that created it and the task definition itself. Two neighbours are 4699, a task deleted, and 4702, a task updated.
 
-The **Microsoft-Windows-TaskScheduler/Operational** log records the Task Scheduler service's own activity, including a task being registered (event 106) and started. That log is **disabled by default** and has to be turned on, so on most machines it holds nothing until someone enables it.
+The **Microsoft-Windows-TaskScheduler/Operational** log records the Task Scheduler service's own activity, including a task being registered (event 106) and started. That log may not be enabled (many guides report that it is off by default, though Microsoft's documentation does not say so), so check on a real machine whether it holds anything before you rely on it.
 
 In practice a single source is rarely enough, and the combination is what makes a hunt reliable: the event says who created the task and when, the XML file says what it runs, and the process creation log says how it was created. When two sources disagree, for example a task XML file with no matching 4698 event, that disagreement is itself a lead, because it may mean auditing was off at the time or the task was created in an unusual way.
 
@@ -156,7 +156,7 @@ Task definitions are also stored as XML files under `C:\Windows\System32\Tasks`.
 
 ### Tools: where you search
 
-Most searching happens in the **SIEM** (module 34) with its query language. Endpoint detection and response consoles (module 14) search endpoint telemetry directly and often allow a live check of a host. Sysmon, the free Sysinternals tool from Microsoft, adds detailed endpoint events where the standard logs are thin. For the live state of one machine, two command-line tools help: `schtasks /query /fo LIST /v` lists the machine's tasks with their actions in plain text, and the PowerShell cmdlet `Get-ScheduledTask` returns the same information as objects you can filter. For analysis too large for a console, hunters use scripts or notebooks (module 45).
+Most searching happens in the **SIEM** (module 34) with its query language. Endpoint detection and response consoles (module 14) search endpoint telemetry directly and often allow a live check of a host. Sysmon, a Sysinternals tool from Microsoft that you install as a service and driver, adds detailed endpoint events where the standard logs are thin. For the live state of one machine, two command-line tools help: `schtasks /query /fo LIST /v` lists the machine's tasks with their actions in plain text, and the PowerShell cmdlet `Get-ScheduledTask` returns the same information as objects you can filter. For analysis too large for a console, hunters use scripts or notebooks (module 45).
 
 ### Retention and the limits of a hunt
 
@@ -175,11 +175,11 @@ Save useful queries with a comment describing the question, the time range and t
 ```text
 index=wineventlog EventCode=4698
 | rex field=Message "Task Name:\s+(?<task_name>[^\r\n]+)"
-| stats count dc(host) AS hosts values(Subject_Account_Name) AS creators BY task_name
+| stats count, dc(host) AS hosts, values(Subject_Account_Name) AS creators BY task_name
 | sort count
 ```
 
-Read it line by line. The first line selects event 4698 from the Windows event index. The second extracts the task name from the message text into a field called `task_name`. The third counts the events for each task name, counts distinct hosts with `dc(host)`, and lists the creating accounts. The last line sorts by count, so the rarest tasks are easy to find. The same idea in KQL for Microsoft Sentinel:
+Read it line by line. The first line selects event 4698 from the Windows event index. The second extracts the task name from the message text into a field called `task_name` (the pattern assumes the rendered message contains a `Task Name:` line, as Microsoft's field description for event 4698 does). The third counts the events for each task name, counts distinct hosts with `dc(host)`, and lists the creating accounts. The field name `Subject_Account_Name` depends on how your Splunk add-on extracts the event, so check it against your own data. The last line sorts by count, so the rarest tasks are easy to find. The same idea in KQL for Microsoft Sentinel:
 
 ```kusto
 SecurityEvent
@@ -188,7 +188,7 @@ SecurityEvent
 | order by creations asc
 ```
 
-This one counts creation events and distinct computers per account, with the accounts that create the fewest tasks first. Field names depend on how your SIEM parses the event, so check them against your own data before trusting a result.
+This one counts creation events and distinct computers per account (`dcount` returns an estimate, which is close enough for ranking), with the accounts that create the fewest tasks first. Field names depend on how your SIEM parses the event, so check them against your own data before trusting a result.
 
 ### Common mistakes
 
@@ -199,7 +199,7 @@ This one counts creation events and distinct computers per account, with the acc
 ### Key ideas
 
 - Hunting uses endpoint, authentication, DNS and proxy, network and cloud data, chosen to match the hypothesis.
-- Scheduled tasks leave traces in Security event 4698 (needs Other Object Access auditing), the Task Scheduler Operational log (off by default), task XML files and process creation logs.
+- Scheduled tasks leave traces in Security event 4698 (needs Other Object Access auditing), the Task Scheduler Operational log (may be off, so check), task XML files and process creation logs.
 - Tools include the SIEM, endpoint consoles, Sysmon, `schtasks` and `Get-ScheduledTask`.
 - Retention limits how far back you can hunt, and results must be stored securely.
 - Search narrow first, and prove the query can find a known example.
@@ -208,7 +208,7 @@ This one counts creation events and distinct computers per account, with the acc
 
 - **Telemetry**: data about activity collected from systems.
 - **Event 4698**: Windows Security event recording the creation of a scheduled task.
-- **Sysmon**: a free Microsoft Sysinternals tool that logs detailed endpoint events, such as process creation.
+- **Sysmon**: a Microsoft Sysinternals tool that logs detailed endpoint events, such as process creation, to the Windows event log.
 - **Retention**: how long logs are kept and searchable.
 
 ## Lesson 4: Baselines and spotting outliers
@@ -393,22 +393,22 @@ A KQL example for endpoint process events (the table and column names depend on 
 DeviceProcessEvents
 | where Timestamp > ago(30d)
 | where FileName =~ "schtasks.exe"
-| where ProcessCommandLine has "/create"
+| where ProcessCommandLine contains "/create"
 | summarize Hosts = dcount(DeviceName), Runs = count() by ProcessCommandLine
 | where Hosts <= 2
 | order by Hosts asc, Runs desc
 ```
 
-The first lines narrow the data to `schtasks.exe` runs that create tasks. `summarize` groups by command line and counts distinct hosts (`dcount`) and events (`count`). `where Hosts <= 2` keeps only the tail, and the last line puts the rarest first. The same idea in SPL, counting distinct hosts per parent and child pair:
+The first lines narrow the data to `schtasks.exe` runs that create tasks. `summarize` groups by command line and counts hosts (`dcount`, an estimate of the distinct count) and events (`count`). `where Hosts <= 2` keeps only the tail, and the last line puts the rarest first. The same idea in SPL, counting distinct hosts per parent and child pair:
 
 ```text
 index=endpoint EventCode=1
-| stats dc(host) as hosts count by ParentImage Image
+| stats dc(host) as hosts, count by ParentImage, Image
 | where hosts <= 2
 | sort hosts
 ```
 
-Here `EventCode=1` is Sysmon process creation, `stats` groups by the parent program and the program it started, and the rest keeps the pairs seen on two hosts or fewer.
+Here `EventCode=1` is Sysmon process creation (the index name and the field names `ParentImage` and `Image` depend on how your Sysmon events are ingested; `sysmon -s` prints Sysmon's own schema), `stats` groups by the parent program and the program it started, and the rest keeps the pairs seen on two hosts or fewer.
 
 Work through the tail one value at a time: who ran it, from where, on which host, what happened before and after, and is it signed? Record each as expected, explained or needing escalation, as lesson 5 describes. Turn confirmed benign tail values into an allow-list so the next hunt starts with a shorter list, and turn a confirmed malicious pattern into a detection rule.
 
