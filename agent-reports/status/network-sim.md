@@ -1,7 +1,7 @@
 # [network-sim] finished
-started: 2026-12-24T09:07:18Z
-updated: 2026-12-24T09:07:18Z
-finished: 2026-12-24T09:07:18Z
-task: Nothing to do: waiting on merges
+started: 2026-12-24T10:06:50Z
+updated: 2026-12-24T10:16:35Z
+finished: 2026-12-24T10:16:35Z
+task: Fact check N-T74 (PR #2311)
 
-- 2026-12-24T09:07:18Z Nothing to do: waiting on merges (19 open teach-/facts pull requests; rewrite done on every path; first-list fact checks N-T2..N-T21 all on main)
+- 2026-12-24T10:16:35Z Done: N-T74 facts PR #2311

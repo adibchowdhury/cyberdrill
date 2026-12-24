@@ -35,3 +35,11 @@ finished: 2026-12-23T22:10:35Z
 started: 2026-12-24T00:06:59Z
 finished: 2026-12-24T00:11:33Z
 - N-T33 facts (Network Engineering module 33): 4 corrections, note in fact-checks. PR #2078. Lint, test:lessons, test:diagrams and build pass. Documentation box open: ipv6 unicast-routing page, passive-interface under the IPv6 address family and host commands unconfirmed.
+
+# [network-sim] 2026-12-24 did work
+started: 2026-12-24T10:06:50Z
+finished: 2026-12-24T10:16:35Z
+- Fact check: N-T74 Network Source of Truth and CI/CD (PR #2311): NetBox auth header now Bearer, commit confirmed attributed to Junos, rollback via configure replace time, checkout version note. Documentation box left open: Junos page did not load and NetBox filter names, pytest and Actions details are unconfirmed.
+- I also fully checked N-T33 but found PR #2078 already open for it (opened 00:11 UTC), so I did not push it; the work was discarded.
+- All other modules on my lines already have a facts PR or a note. test:lessons, test:diagrams, lint and build pass.
+- Next: N-T75, then W-T86.
