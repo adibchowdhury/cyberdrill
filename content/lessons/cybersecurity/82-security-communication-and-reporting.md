@@ -155,7 +155,7 @@ A **risk report**, or an entry in the **risk register**, is the forward-looking 
 
 Keep the report short and layered. A one-page summary on top, with detail underneath, lets each reader stop at the depth they need. Mark the report with a **handling level**, such as internal or confidential, share it only with those who need it, and keep credentials and personal data out of it: refer to "one customer record" and not to the record itself.
 
-Legal and regulatory duties can affect what you write and when. Notification deadlines (module 79) may be running, and statements to customers or regulators may need review by legal counsel first. Involve the right people before anything leaves the organisation.
+Legal and regulatory duties can affect what you write and when. Notification deadlines (module 74) may be running, and statements to customers or regulators may need review by legal counsel first. Involve the right people before anything leaves the organisation.
 
 ### In practice
 
@@ -225,7 +225,7 @@ Avoid 3D effects, decorative shading and pie charts with more than a few slices,
 
 ### Use colour without relying on it
 
-Red, amber and green are familiar and useful, but they cannot be the only signal. Roughly one in twelve men and a smaller share of women have a colour vision deficiency, and red and green are exactly the pair many of them cannot tell apart. Add words or symbols as well: "On target", "At risk", "Overdue", or an arrow. This also helps anyone looking at the screen in poor light or a black-and-white printout, so it is a design gain for everyone.
+Red, amber and green are familiar and useful, but they cannot be the only signal. Roughly one in twelve men and a much smaller share of women have a colour vision deficiency, and red and green are exactly the pair many of them cannot tell apart. Add words or symbols as well: "On target", "At risk", "Overdue", or an arrow. This also helps anyone looking at the screen in poor light or a black-and-white printout, so it is a design gain for everyone.
 
 ### Be honest in the details
 
