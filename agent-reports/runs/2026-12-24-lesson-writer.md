@@ -20,3 +20,11 @@ finished: 2026-12-24T06:06:51Z
 - W-T69 facts: https://github.com/adibchowdhury/cyberdrill/pull/2237
 - W-T71 facts: https://github.com/adibchowdhury/cyberdrill/pull/2238
 - Documentation box left open on all three; unconfirmed items are listed in each note.
+
+# [lesson-writer] 2026-12-24 did work
+started: 2026-12-24T07:02:32Z
+finished: 2026-12-24T07:16:47Z
+- Fact check L-T73: https://github.com/adibchowdhury/cyberdrill/pull/2263
+- Fact check W-T75: https://github.com/adibchowdhury/cyberdrill/pull/2265
+- Fact check W-T77: https://github.com/adibchowdhury/cyberdrill/pull/2269
+- Documentation box left open in all three: some commands were not on the pages opened (listed in each pull request and note)
