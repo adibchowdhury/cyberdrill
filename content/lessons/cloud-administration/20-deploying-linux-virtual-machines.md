@@ -32,7 +32,7 @@ Pick the smallest size that fits the job. For Jamal's test web server, a small b
 
 Add **tags** while you create the VM, not afterwards. Tags are name and value pairs attached to a resource, and a tag such as `owner=jamal.okafor` or `costcentre=DEV-210` means the cost of this server has an owner from the first hour (Module 7 covers tag design). Without them, a forgotten server turns up months later on the bill with nobody who admits to it.
 
-Finally, think about exposure. By default the machine gets a public IP address, and the NSG that Azure creates allows SSH on port 22 from anywhere. A key protects the login, but an open port still exposes the service to scanning and to any future flaw in the SSH program. For anything that is not a throwaway, remove the public address and reach the VM another way, as Lesson 5 describes, or at least restrict port 22 to your own address.
+Finally, think about exposure. By default the machine gets a public IP address, and the NSG that Azure creates allows SSH on port 22 from anywhere. A key protects the login, but an open port still exposes the service to scanning and to any future flaw in the SSH program. For anything that is not a throwaway, remove the public address and reach the VM another way, as Lesson 5 describes, or at least restrict port 22 to your own address. In the CLI, `--public-ip-address ""` creates the VM without a public IP address, and `--nsg-rule NONE` skips the default rule that opens SSH.
 
 ### The AWS equivalent
 
@@ -112,7 +112,7 @@ This is why the two halves are treated so differently. The public key is safe to
 
 ### Key types and where the key goes in the cloud
 
-The two common key types are **Ed25519** and **RSA**. Ed25519 keys are short, fast and a good default. If you need RSA, for example for an older system, use at least 3072 bits. Azure's documentation lists the key types and sizes it accepts, so check it if you use anything unusual.
+The two common key types are **Ed25519** and **RSA**. Ed25519 keys are short, fast and a good default. If you need RSA, for example for an older system, use a long key such as 4096 bits. Azure accepts RSA keys of at least 2048 bits and Ed25519 keys, and it does not accept other types such as ECDSA, so a key made with `ssh-keygen -t ecdsa` cannot be used on an Azure VM.
 
 In Azure you supply the public key when you create the VM, and Azure writes it into the administrator's `~/.ssh/authorized_keys` file. On AWS you choose a key pair when you launch an EC2 instance, and AWS places the public key on the image's default user. Either way, the private key stays with you.
 
@@ -208,13 +208,13 @@ Cloud-config is declarative: you describe the end state and cloud-init chooses t
 
 ### Walking through the example
 
-Jamal's server needs nginx, a web server program, and a page that says what the machine is. The file in the examples below does this in three steps. It refreshes the package lists and installs updates, then installs the `nginx` package, and then writes the text of the test page into `/var/www/html/index.html`. When the VM boots, cloud-init runs these in a fixed order of stages, and when it finishes the machine is a working web server. Nobody typed anything on it.
+Jamal's server needs nginx, a web server program, and a page that says what the machine is. The file in the examples below does three things. It refreshes the package lists and installs updates, it installs the `nginx` package, and it writes the text of the test page into `/var/www/html/index.html`. You describe what you want, and when the VM boots cloud-init works through its own fixed order of stages to do it, so you do not control the order of items across keys. When it finishes, the machine is a working web server. Nobody typed anything on it.
 
 Because the file is plain text, it can be stored in source control, reviewed by a colleague and reused for the next server. That is the first step towards **infrastructure as code**, which means describing your infrastructure in files that people can read, compare and rerun, rather than in a series of clicks that nobody recorded.
 
 ### Limits and risks
 
-Custom data is passed to the VM as encoded text, and Azure caps it at about 64 KB, so large jobs should have the file download and run a script instead. More important is that custom data is **not a safe place for secrets**. Anyone who can read the VM's configuration in Azure can read it, and in some cases any user on the VM can too. Do not put a password, a token or a private key in it. Give the VM a managed identity and let it fetch secrets from a key vault instead (Module 14).
+Custom data is passed to the VM as Base64-encoded text (the Azure CLI encodes your file for you), and it cannot exceed 64 KB, so large jobs should have the file download and run a script instead. For a single VM you also cannot change the custom data after the VM exists. More important is that custom data is **not a safe place for secrets**: Microsoft advises against storing sensitive data in it, and a copy is kept on the VM itself (on Linux under `/var/lib/waagent`), so treat it as readable by anyone who can reach the VM. Do not put a password, a token or a private key in it. Give the VM a managed identity and let it fetch secrets from a key vault instead (Module 14).
 
 Finally, a mistake in the file may not stop the VM from being created. Azure reports the VM as running even if a package name was misspelled or a command failed, because the VM did boot. Cloud-init's own logs say what actually happened, so check them every time. Microsoft's documentation notes, for example, that if a `runcmd` script fails, cloud-init still reports that provisioning succeeded, because the module itself ran.
 
@@ -310,7 +310,7 @@ On Ubuntu and Debian the package manager is `apt`, and updating is two steps tha
 
 ### Automating updates
 
-Typing updates by hand does not scale. **Unattended upgrades** is an Ubuntu feature that installs security updates automatically in the background. For fleets, Azure has **Azure Update Manager**, which assesses what is missing on many Windows and Linux VMs and can schedule installation from one place. AWS offers **Systems Manager Patch Manager** for the same purpose. Lesson 6 returns to this.
+Typing updates by hand does not scale. **Unattended upgrades** is an Ubuntu feature that installs security updates automatically in the background. It is installed by default on Ubuntu Server, runs daily, applies only the security sources unless you change its configuration in `/etc/apt/apt.conf.d/50unattended-upgrades`, and does not reboot the machine by default, so a pending reboot still needs a person or a setting. For fleets, Azure has **Azure Update Manager**, which assesses what is missing on many Windows and Linux VMs and can schedule installation from one place. AWS offers **Systems Manager Patch Manager** for the same purpose. Lesson 6 returns to this.
 
 Automation does not remove the need for care. Test updates on a non-production server first, schedule production updates in an agreed **maintenance window** when a restart will not hurt users, and take a snapshot of the disks before a large change so you can go back (Module 21).
 
@@ -382,13 +382,13 @@ You manage Linux from the laptop you already have, and for many administrators t
 
 ### The tools Windows already has
 
-Current versions of Windows 10, Windows 11 and Windows Server include the **OpenSSH client**. In PowerShell or Windows Terminal, the `ssh` command works as it does on Linux, with the same options. If the command is missing, the client is an optional feature that you add under **Optional features**, or with PowerShell. The same package provides `ssh-keygen` to make keys, `scp` and `sftp` to copy files over SSH, and `ssh-agent`.
+Windows 10 (build 1809 and later), Windows 11 and Windows Server 2019 and later provide the **OpenSSH client** as an optional feature that is often already installed. In PowerShell or Windows Terminal, the `ssh` command works as it does on Linux, with the same options. If the command is missing, add the client under **Optional features**, or from an elevated PowerShell with `Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0`. The same package provides `ssh-keygen` to make keys, `scp` and `sftp` to copy files over SSH, and `ssh-agent`.
 
 Your keys live in a hidden folder named `.ssh` in your user profile, which PowerShell refers to as `$env:USERPROFILE\.ssh`. You make a key pair with `ssh-keygen` exactly as in Lesson 2, and you connect by naming the key with `-i`, the user and the address: `ssh -i <key> azureuser@10.30.1.4`. Older tools are still around: **PuTTY**, a long-standing Windows SSH program, uses its own `.ppk` key format, and you convert keys to move them in and out of it. For new work, Windows Terminal with OpenSSH is simpler, because the instructions you read for Linux apply unchanged.
 
 ### Typing the passphrase once
 
-A key with a passphrase is safer, but typing the passphrase for every connection and every file copy is tiring. The **ssh-agent** service solves this: you load the key into it once, with `ssh-add`, it keeps the unlocked key in memory, and the SSH programs ask it for signatures. The service is disabled by default on Windows, so you set it to start manually and start it from an elevated PowerShell, because changing a service needs administrator rights. The agent never exposes the key itself, only signatures, so the key stays protected.
+A key with a passphrase is safer, but typing the passphrase for every connection and every file copy is tiring. The **ssh-agent** service solves this: you load the key into it once, with `ssh-add`, it keeps the unlocked key in memory, and the SSH programs ask it for signatures. The service is disabled by default on Windows, so from an elevated PowerShell, because changing a service needs administrator rights, you set it to start automatically and start it. Microsoft's guidance uses the automatic start type so that the agent is back after a restart. The agent never exposes the key itself, only signatures, so the key stays protected.
 
 ### When the connection fails
 
@@ -400,7 +400,7 @@ A subtle trap is testing with a password after password sign-in was turned off. 
 
 Opening port 22 to the whole internet gets you connected fastest and is the worst answer. There are better routes, in this order of preference.
 
-**Azure Bastion** is a managed service in your virtual network that lets you open an SSH session from the Azure portal or, on supported tiers, from your own SSH client, without giving the VM a public IP address at all. A **VPN** to the virtual network gives your laptop an address inside the network, so you connect to the VM's private address, as with `10.30.1.4` in the examples. Both keep the SSH port off the internet. The last choice is a public IP address with an NSG rule that allows port 22 only from your own address. It works, but your address can change, and the rule needs removing when the job is done.
+**Azure Bastion** is a managed service in your virtual network that lets you open an SSH session from the Azure portal or, on the Standard tier or higher with native client support turned on, from your own SSH client with `az network bastion ssh`, without giving the VM a public IP address at all. The VM still needs its SSH port open to the Bastion subnet. If you sign in to Bastion with a private key from a local file, Microsoft says the key must be in the older format that begins `-----BEGIN RSA PRIVATE KEY-----`, so check the key format if Bastion rejects an Ed25519 key. A **VPN** to the virtual network gives your laptop an address inside the network, so you connect to the VM's private address, as with `10.30.1.4` in the examples. Both keep the SSH port off the internet. The last choice is a public IP address with an NSG rule that allows port 22 only from your own address. It works, but your address can change, and the rule needs removing when the job is done.
 
 **Windows Subsystem for Linux (WSL)** is something else: it runs a real Linux environment on your laptop, which is a good place to practise commands and to run tools such as `cloud-init schema`, but it is not a server.
 
@@ -413,7 +413,7 @@ Finish the work by checking each requirement from the ticket and writing down th
 - Check that the OpenSSH client is available, and see its version:
 
 ```powershell
-Get-WindowsCapability -Online -Name 'OpenSSH.Client*'
+Get-WindowsCapability -Online | Where-Object Name -like 'OpenSSH*'
 ssh -V
 ```
 
@@ -433,7 +433,7 @@ Test-NetConnection -ComputerName 10.30.1.4 -Port 22
 - Start the agent and load your key (this needs an elevated PowerShell to change the service):
 
 ```powershell
-Set-Service -Name ssh-agent -StartupType Manual
+Get-Service ssh-agent | Set-Service -StartupType Automatic
 Start-Service ssh-agent
 ssh-add $env:USERPROFILE\.ssh\id_ed25519
 ```
@@ -475,7 +475,7 @@ Jamal's test went well, and the company now wants the same design for ten produc
 
 Microsoft Entra ID is the identity service you met in Module 10. **Entra sign-in for Linux VMs** lets people connect over SSH using their Entra identity instead of a local account and a per-server key. Behind the scenes it uses OpenSSH certificates: after you sign in to Entra, Azure issues you a short-lived SSH certificate, which the VM accepts because it trusts Entra. There is nothing to copy onto the servers and nothing long-lived to steal.
 
-Access is decided by Azure roles (Module 11). Two built-in roles control who may sign in. **Virtual Machine Administrator Login** lets a person sign in with administrator rights and use sudo without any further prompt. **Virtual Machine User Login** lets them sign in as a regular user without sudo. You assign a role at the VM, resource group or subscription scope, and Microsoft recommends the resource group or higher, which avoids hitting the limit on role assignments per subscription. When an engineer leaves and their account is disabled, or when you remove them from the group that holds the role, access disappears from every server at once.
+Access is decided by Azure roles (Module 11). Two built-in roles control who may sign in. **Virtual Machine Administrator Login** lets a person sign in with administrator rights and use sudo without any further prompt. **Virtual Machine User Login** lets them sign in as a regular user without sudo. You assign a role at the VM, resource group, subscription or management group scope. Microsoft recommends the resource group or higher, which avoids hitting the limit on role assignments per subscription, and its steps assign the role on the resource group that holds the VM and its network interface, public IP address and similar resources. When an engineer leaves and their account is disabled, or when you remove them from the group that holds the role, access disappears from every server at once.
 
 An important detail is that being Owner or Contributor on a VM does not allow you to sign in to it. Microsoft separates the people who control machines from the people who can log in to them on purpose, and the separation is audited.
 
@@ -483,7 +483,7 @@ Because the sign-in goes through Entra, the policies from Module 13 apply to SSH
 
 ### What the VM needs
 
-The feature needs three things on the VM. A **system-assigned managed identity** (Module 14), the VM extension called **AADSSHLoginForLinux**, which installs the software that checks the certificate, and outbound access over port 443 to the Microsoft endpoints it uses, including the sign-in service and the Azure instance metadata address. If the VM sits behind a restrictive firewall, outbound rules must allow them. Microsoft publishes the list of supported distributions, which covers current Ubuntu, Debian, Red Hat, SUSE and others, so check it before relying on the feature. A client needs the Azure CLI with its `ssh` extension, which you add with `az extension add --name ssh`. The portal option **Login with Microsoft Entra ID** on the Management tab sets up the identity and the extension for you.
+The feature needs three things on the VM. A **system-assigned managed identity** (Module 14), the VM extension called **AADSSHLoginForLinux**, which installs the software that checks the certificate, and outbound access over port 443 to the Microsoft endpoints it uses, including the sign-in service and the Azure instance metadata address. If the VM sits behind a restrictive firewall, outbound rules must allow them. Microsoft publishes the list of supported distributions, which covers current Ubuntu, Debian, Red Hat, SUSE and others, so check it before relying on the feature. A client needs the Azure CLI with its `ssh` extension, which you add with `az extension add --name ssh`. The portal option **Login with Microsoft Entra ID** on the Management tab sets up the identity and the extension for you. On an existing VM the extension needs a running VM agent and at least 1 GB of memory, or its installation fails.
 
 Keep a fallback. Leave one local administrator account with an SSH key stored securely, because if sign-in breaks, for example when the identity is disabled, you still need a way in. Removing the local account in the same change that enables Entra sign-in is a classic way to lock yourself out.
 
@@ -491,9 +491,9 @@ Keep a fallback. Leave one local administrator account with an SSH key stored se
 
 For updates, **automatic VM guest patching** lets Azure assess and install critical and security patches for you. When you set the VM's **patch mode** to `AutomaticByPlatform`, Azure checks the VM for missing patches every few days and installs them during the VM's off-peak hours, in its own time zone. The point of the word orchestration is the order: Azure follows availability-first rules, so VMs in different availability zones are not patched at the same time, and VMs in one availability set are patched one update domain at a time. A bad update therefore cannot take down every server simultaneously, because health is checked as it goes.
 
-There are limits worth knowing. It works only for VMs created from supported platform images, not custom images, and it installs only patches classified as critical or security. If you need other classes of patches, or a schedule of your own with a fixed maintenance window, use **Azure Update Manager**, which also reports on missing patches across a fleet. Assessment, which is looking for what is missing, and installation are separate: you can assess every day and install only inside a window. Some patches need a reboot, so choose a window that your users can tolerate and test on a small group first.
+There are limits worth knowing. It works only for VMs created from the platform images on Microsoft's supported list, not custom images, and it installs only patches classified as critical or security. The Ubuntu 24.04 `server` image used in this module is on that list, but always check the list for the exact publisher, offer and SKU you deploy. If you need other classes of patches, or a schedule of your own with a fixed maintenance window, use **Azure Update Manager**, which also reports on missing patches across a fleet. Assessment, which is looking for what is missing, and installation are separate: you can assess every day and install only inside a window. Some patches need a reboot, so choose a window that your users can tolerate and test on a small group first.
 
-On AWS the same goals are reached with different services. **EC2 Instance Connect** and **Systems Manager Session Manager** replace long-lived key distribution for sign-in: Instance Connect pushes a temporary public key to the instance, and Session Manager opens a shell through the Systems Manager service without opening port 22 at all. **Systems Manager Patch Manager** schedules and reports patching across many instances in the same spirit as Azure Update Manager. The names differ, but the design question is the same: tie access to a central identity, and patch in controlled groups.
+On AWS the same goals are reached with different services. **EC2 Instance Connect** and **Systems Manager Session Manager** replace long-lived key distribution for sign-in: Instance Connect pushes a temporary public key to the instance metadata, where it stays for 60 seconds, and Session Manager opens a shell through the Systems Manager service without opening port 22 at all. **Systems Manager Patch Manager** schedules and reports patching across many instances in the same spirit as Azure Update Manager. The names differ, but the design question is the same: tie access to a central identity, and patch in controlled groups.
 
 ### In practice
 
