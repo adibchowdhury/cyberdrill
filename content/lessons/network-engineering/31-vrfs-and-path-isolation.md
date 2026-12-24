@@ -28,7 +28,7 @@ On IOS and IOS XE, the current syntax is `vrf definition`. Creating the VRFs for
 2. Enter the interface and apply the VRF with `vrf forwarding`.
 3. Only then give the interface its IP address.
 
-The order in step 2 and 3 matters. Applying a VRF to an interface removes any IP address already configured on it, because the address belonged to the global table and is not valid in the new one. The router prints a warning, and the interface stays up with no address. So always apply the VRF first.
+The order in step 2 and 3 matters. Applying a VRF to an interface removes any IP address already configured on it, because the address belonged to the global table and is not valid in the new one. On IOS and IOS XE the router prints a message saying the address was removed, and the interface is left with no address. So always apply the VRF first.
 
 ### Giving each VRF its routes
 
