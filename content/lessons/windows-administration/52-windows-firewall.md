@@ -30,7 +30,7 @@ When something does not connect, the quick test is "turn the firewall off and se
 
 ### Seeing what was dropped
 
-A firewall that drops traffic silently is hard to troubleshoot, because from the client's side a dropped connection looks like a timeout. Windows can write dropped and allowed connections to a log file. The default file is `%systemroot%\system32\LogFiles\Firewall\pfirewall.log`. Logging is off by default, so you turn it on per profile. Start with dropped packets only. Logging allowed connections as well records everything the computer does and can fill the disk quickly. You can read the file in Notepad or with `Get-Content -Tail 20`. Each line gives the date and time, the action (`DROP` or `ALLOW`), the protocol, the source and destination addresses, and the ports, which is enough to name the rule you are missing.
+A firewall that drops traffic silently is hard to troubleshoot, because from the client's side a dropped connection looks like a timeout. Windows can write dropped and allowed connections to a log file. The default file is `%systemroot%\system32\LogFiles\Firewall\pfirewall.log`. Logging is off by default, and when you turn it on the log is capped at 4,096 KB unless you change it (the setting accepts 1 to 32,767 KB), so you turn it on per profile and choose the size. The Windows Firewall service account, `NT SERVICE\mpssvc`, must have write access to the folder if you move the log. Start with dropped packets only. Logging allowed connections as well records everything the computer does and can fill the disk quickly. You can read the file in Notepad or with `Get-Content -Tail 20`. Each line gives the date and time, the action (`DROP` or `ALLOW`), the protocol, the source and destination addresses, and the ports, which is enough to name the rule you are missing.
 
 ### In practice
 
@@ -124,10 +124,10 @@ To turn on a predefined group instead of writing rules yourself:
 Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
 ```
 
-To audit what is open, list the enabled inbound allow rules:
+To audit what is open, list the enabled inbound allow rules. `-PolicyStore ActiveStore` matters: without it, `Get-NetFirewallRule` reads only the rules created on the computer itself and leaves out any that arrive from Group Policy (Lesson 5 explains the stores):
 
 ```powershell
-Get-NetFirewallRule -Direction Inbound -Enabled True -Action Allow |
+Get-NetFirewallRule -PolicyStore ActiveStore -Direction Inbound -Enabled True -Action Allow |
     Select-Object DisplayName, Profile
 ```
 
@@ -289,7 +289,7 @@ New-NetIPsecRule -DisplayName "Request auth for HQ servers" `
     -InboundSecurity Request -OutboundSecurity Request -Profile Domain
 ```
 
-`-InboundSecurity Request` and `-OutboundSecurity Request` mean "authenticate when possible" in each direction. Without an authentication method specified, check which method the rule uses, because it must be one both sides support.
+`-InboundSecurity Request` and `-OutboundSecurity Request` mean "authenticate when possible" in each direction. Unless you name an authentication method, main mode negotiation uses Kerberos version 5 for computer and user authentication, which suits domain members and fails for computers outside the domain. The combinations of security settings the cmdlet accepts include `Request` with `Request`, and `Require` inbound with `Request` outbound, which is the usual choice for domain isolation. Once you are ready to enforce, a rule can use `-InboundSecurity Require -OutboundSecurity Request`.
 
 Then see whether SAs are being created:
 
@@ -340,7 +340,7 @@ You can click rules into a GPO, but PowerShell is better for repeatable work. Th
 
 ### Checking what is really in force
 
-A GPO describes what should happen. What a server actually uses is the **active store**, the combined set of rules from policy and local sources that are in effect now. After you change a policy, run `gpupdate /force` on a test server and read the active store. Comparing it with your intent catches mistakes such as a rule linked to the wrong OU, a rule that arrives disabled, or a policy not yet applied. You can also ask the other direction: `Get-NetFirewallRule -PolicyStore ActiveStore` lists the rule's `PolicyStoreSourceType`, which tells you whether it came from Group Policy or from the local computer, so a stray local rule stands out.
+A GPO describes what should happen. What a server actually uses is the **active store**, the combined set of rules from policy and local sources that are in effect now. After you change a policy, run `gpupdate /force` on a test server and read the active store. Comparing it with your intent catches mistakes such as a rule linked to the wrong OU, a rule that arrives disabled, or a policy not yet applied. You can also ask the other direction: adding `-TracePolicyStore` to `Get-NetFirewallRule -PolicyStore ActiveStore` fills in each rule's `PolicyStoreSource` and `PolicyStoreSourceType`, which tells you whether it came from Group Policy (`GroupPolicy`) or from the local computer (`Local`), so a stray local rule stands out.
 
 ### Why policy beats typing
 
@@ -362,14 +362,14 @@ Set-NetFirewallProfile -Profile Domain -LogBlocked True -GPOSession $gpo
 Save-NetGPO -GPOSession $gpo
 ```
 
-`Open-NetGPO` loads the policy into a session named `$gpo`. The next two commands add a rule and a logging setting to that session, and `Save-NetGPO` writes it back. Nothing changes in the GPO until the save.
+`Open-NetGPO` loads the policy into a session named `$gpo`. It needs domain administrator rights, and if you do not name a domain controller with `-DomainController` it may pick a read-only one and lose the saved changes, so name a writable domain controller in a real run. The next two commands add a rule and a logging setting to that session, and `Save-NetGPO` writes it back. Nothing changes in the GPO until the save.
 
 On a server, refresh policy and read what is in force:
 
 ```powershell
 gpupdate /force
-Get-NetFirewallRule -PolicyStore ActiveStore | Where-Object Enabled -eq True |
-    Select-Object DisplayName, Direction, Action
+Get-NetFirewallRule -PolicyStore ActiveStore -TracePolicyStore | Where-Object Enabled -eq True |
+    Select-Object DisplayName, Direction, Action, PolicyStoreSourceType
 ```
 
 Back up and, if needed, restore the whole configuration:
