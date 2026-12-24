@@ -151,7 +151,7 @@ PowerShell is excellent when your fleet is all Windows, but many organizations a
 
 ### How Ansible works
 
-Ansible is **agentless**. You do not install Ansible software on each server. It runs on one machine, called the **control node**, and connects out to the managed machines, which for Windows means over WinRM (or SSH). The control node must be Linux or macOS, or Linux running inside WSL (the Windows Subsystem for Linux) on a Windows computer. Windows is supported as the **managed node**, the machine being configured, but not as the control node.
+Ansible is **agentless**. You do not install Ansible software on each server. It runs on one machine, called the **control node**, and connects out to the managed machines, which for Windows means over WinRM (or SSH). The control node must be Linux or macOS. Ansible cannot run natively on Windows. On a Windows computer you can run it inside WSL (the Windows Subsystem for Linux) or a container to learn, but Ansible's documentation says WSL is not supported for production use. Windows is supported as the **managed node**, the machine being configured, but not as the control node.
 
 Three pieces make up a typical project. The **inventory** is a list of machines, grouped, for example a `[webservers]` group with two servers. Group variables hold connection details such as `ansible_connection=winrm`. A **playbook** is a YAML file, a simple indented text format, containing one or more **plays**. Each play names a group of hosts and a list of **tasks** to carry out on them. Each task calls a **module**, the unit of work, such as `ansible.windows.win_feature` to install a Windows role or `ansible.windows.win_service` to manage a service.
 
