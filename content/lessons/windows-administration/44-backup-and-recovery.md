@@ -316,7 +316,7 @@ The third question protects you from your own restore. If you restore over the o
 
 This is the most common restore. In the Windows Server Backup console you choose **Recover**, pick the server, the date and time of the backup, the type (**Files and folders**) and the items. On the options page you decide whether to restore to the original location or another, what to do when a file already exists, and whether to restore the **access control list (ACL) permissions** with the files.
 
-Keep the permissions on, which is the default with `wbadmin` and a choice in the console and in PowerShell. An ACL (Module 13) says who may open a file. If you leave it out, the restored files take the permissions of the folder they land in, and the people who had access may not be able to open them. For a finance folder, restoring the data without its permissions can even expose it to people who should not see it.
+Keep the permissions on, which is the default with `wbadmin` and `Start-WBFileRecovery` (both have a switch to turn it off) and a choice in the console. An ACL (Module 13) says who may open a file. If you leave it out, the restored files take the permissions of the folder they land in, and the people who had access may not be able to open them. For a finance folder, restoring the data without its permissions can even expose it to people who should not see it.
 
 When a file with the same name exists, you choose between keeping both copies, skipping the existing one or overwriting it. Keeping both is the safe default when you are unsure.
 
@@ -352,13 +352,13 @@ Restore the deleted folder to an alternate location, with its subfolders and per
 wbadmin start recovery -version:12/16/2026-21:00 -itemType:File -items:D:\Finance\Budgets -recoveryTarget:D:\Restore -recursive -quiet
 ```
 
-`wbadmin` restores the original ACLs along with the files by default. Adding `-notRestoreAcl` would turn that off, so the files would inherit permissions from the destination folder, which you rarely want. In PowerShell the setting is explicit, as the next command shows with `-RestoreAllPermissions`. Use `-overwrite:CreateCopy` to keep both copies when a name clashes, or `-overwrite:Skip` to leave existing files alone.
+`wbadmin` restores the original ACLs along with the files by default. Adding `-notRestoreAcl` would turn that off, so the files would inherit permissions from the destination folder, which you rarely want. `Start-WBFileRecovery` also restores ACLs by default and has the matching switch `-NoRestoreAcl` to turn that off, so the next command leaves it out. Use `-overwrite:CreateCopy` to keep both copies when a name clashes, or `-overwrite:Skip` to leave existing files alone.
 
 The same job in PowerShell takes the newest backup set and starts a file recovery:
 
 ```powershell
 $set = Get-WBBackupSet | Sort-Object BackupTime | Select-Object -Last 1
-Start-WBFileRecovery -BackupSet $set -SourcePath "D:\Finance\Budgets" -TargetPath "D:\Restore" -Recursive -RestoreAllPermissions -Option CreateCopyIfExists
+Start-WBFileRecovery -BackupSet $set -SourcePath "D:\Finance\Budgets" -TargetPath "D:\Restore" -Recursive -Option CreateCopyIfExists
 ```
 
 Check the restored folder, then copy it to its original location or tell the owner where it is.
