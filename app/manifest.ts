@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Learn IT and cybersecurity by doing the work.",
     start_url: "/",
     display: "standalone",
-    background_color: "#18181b",
+    background_color: "#080d18",
     theme_color: "#0057FF",
     icons: [
       { src: "/HackLynx-Logo-Kit/Icons/favicon-192.png", sizes: "192x192", type: "image/png" },

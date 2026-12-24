@@ -24,7 +24,7 @@ export function renderShareImage({ eyebrow, title, subtitle }: ShareImage) {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          background: "#18181b",
+          background: "#080d18",
           color: "#fafafa",
           borderLeft: "16px solid #60a5fa",
         }}
