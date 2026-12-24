@@ -38,7 +38,7 @@ Do not choose Virtual WAN for three small networks just because it sounds more e
 
 ### Planning the address space first
 
-Whichever pattern you pick, address ranges are the decision that is hardest to change later. Give the hub a range that does not overlap any spoke, any office or any other hub. A virtual hub needs its own range, and the Microsoft guidance is to give it a generous block such as a /23, because gateways and other services inside it use addresses, so reserve more than you think you need. Check the current minimum when you plan. Overlapping ranges cannot be peered and cannot be routed together, and fixing an overlap usually means rebuilding a network. Write the plan down as a table of ranges, owners and purposes before the first deployment, and keep it where every team can read it.
+Whichever pattern you pick, address ranges are the decision that is hardest to change later. Give the hub a range that does not overlap any spoke, any office or any other hub. A virtual hub needs its own range that cannot be changed after the hub is created. Microsoft sets the minimum at a /24 and recommends a /23 or larger, because gateways and other services inside the hub use addresses. If you will put Azure Firewall in the hub, as lesson 2 describes, the minimum is a /22. Reserve more than you think you need. Overlapping ranges cannot be peered and cannot be routed together, and fixing an overlap usually means rebuilding a network. Write the plan down as a table of ranges, owners and purposes before the first deployment, and keep it where every team can read it.
 
 ### In practice
 
@@ -123,7 +123,7 @@ Attachment is per subnet, so a new subnet without the route table bypasses the f
 
 ### What the firewall does to the traffic
 
-For internet-bound traffic, the firewall performs **source NAT**, or SNAT: it replaces the private source address with its own public address, so the internet sees every outbound connection coming from the same place. This is convenient for allow-listing, and it has one limit. Each connection to the same destination address and port through one public address needs a different source port, and each public address has a limited supply of them. A busy estate making many connections to the same service can run out, which shows up as random connection failures. The remedies are to give the firewall more public addresses or to attach a **NAT gateway**, which provides many more ports.
+For internet-bound traffic, the firewall performs **source NAT**, or SNAT: it replaces the private source address with its own public address, so the internet sees every outbound connection coming from the same place. This is convenient for allow-listing, and it has one limit. Each connection to the same destination address and port through one public address needs a different source port, and each public address has a limited supply of them. Microsoft documents 2,496 SNAT ports per public IP address for each firewall instance, so a busy estate making many connections to the same service can run out, which shows up as random connection failures. The remedies are to give the firewall more public addresses or to attach a **NAT gateway**, which provides 64,512 ports per public IP address and allocates them dynamically.
 
 Return traffic must go back through the same firewall, because a stateful firewall drops a reply to a connection it never saw. If a route sends the reply another way, you get **asymmetric routing**, which module 32 introduced. It is the usual cause of "the firewall allows it but it still fails".
 
