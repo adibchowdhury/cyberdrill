@@ -26,7 +26,7 @@ To survive a failure, every switch connects to two switches in the layer above. 
 
 Take one example through the lesson. A web server in rack A, with the address 10.20.1.10, needs to query a database in rack F, with the address 10.20.6.15. The two racks are on different access switches and in different VLANs. The packet leaves the web server and reaches the rack A access switch. Because the destination is in another VLAN, it goes up to the aggregation pair for rack A's row, where it is routed. If rack F sits under a different aggregation pair, the packet goes up again to the core, crosses to the other aggregation pair, goes down to the rack F access switch and finally to the database. The reply makes the same trip back.
 
-That is up to six switch hops for two machines that might be a few metres apart. Each hop adds a small delay, and each uplink on the way is shared with all the other traffic using it.
+That is five switches and six links for two machines that might be a few metres apart. Each hop adds a small delay, and each uplink on the way is shared with all the other traffic using it.
 
 ### Where the design runs out of room
 
@@ -91,7 +91,7 @@ This is the practical benefit: the delay between any two racks is the same, so y
 
 ### Using every link with ECMP
 
-In Lesson 1, STP kept links idle. A spine-leaf fabric avoids that by routing at layer 3 between leaves and spines instead of switching at layer 2. Each leaf-to-spine link is a routed link with its own IP addresses, and the leaves and spines learn routes from a routing protocol. Large designs often use BGP, the protocol that runs the internet, for this, with OSPF as another common choice. RFC 7938, an industry description of large data center routing, explains the BGP approach.
+In Lesson 1, STP kept links idle. A spine-leaf fabric avoids that by routing at layer 3 between leaves and spines instead of switching at layer 2. Each leaf-to-spine link is a routed link with its own IP addresses, and the leaves and spines learn routes from a routing protocol. Large designs often use BGP, the protocol that runs the internet, for this, and link-state protocols such as OSPF are an alternative. RFC 7938, an industry description of large data center routing, explains the BGP approach.
 
 Routing gives each leaf a useful property. To reach a network behind another leaf, a leaf learns one route through each spine, and those routes have the same cost. **Equal-cost multipath (ECMP)** lets the leaf keep all of them and send traffic over all of them at once. Nothing is blocked, because there are no layer 2 loops to prevent.
 
