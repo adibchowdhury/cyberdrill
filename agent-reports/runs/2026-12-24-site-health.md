@@ -36,3 +36,10 @@ finished: 2026-12-24T06:59:03Z
 health: green. main CI success; /, /path, /sitemap.xml, /robots.txt 200 (/path 1.3s), made-up path 404.
 - Fact check N-T52: PR 2295 (3 small corrections; documentation box left open, unconfirmed Cisco output wording and MEF listed).
 - Open fact-check PRs from earlier runs: N-T31 (2128), N-T34 (2156), N-T37, N-T40, N-T43, N-T46, N-T49 (2281).
+
+# [site-health] 2026-12-24 did work (second run)
+started: 2026-12-24T09:56:08Z
+finished: 2026-12-24T10:04:07Z
+- health: green. Latest main status success, CI green; /, /path, /sitemap.xml, /robots.txt return 200 (under 2 s) and a made-up path returns 404.
+- The rewrite is done on all five paths, so I did fact checks on my line: N-T55 (PR 2308, two corrections), N-T58 (PR 2309, one correction), N-T61 (PR 2310, note only).
+- Cisco documentation refused automated requests, and parts of the AWS user guide loaded incompletely; what could not be confirmed is listed in each note and PR.
