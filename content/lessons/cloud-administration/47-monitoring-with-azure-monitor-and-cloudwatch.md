@@ -87,7 +87,7 @@ Two kinds of logs behave differently, and confusing them causes many "where is m
 
 ### Tools you meet in Azure Monitor
 
-**Metrics Explorer** in the portal charts a metric, filters it and splits it by dimension. **Application Insights** watches the performance of applications and can run availability tests from outside. **VM insights** adds guest metrics and a map of what a VM connects to. You will see these names in the portal, and all of them are parts of Azure Monitor and use the same stores. When a feature name is unfamiliar, ask two questions: where does its data end up (Metrics or a Log Analytics workspace), and does it need anything installed or switched on. Platform metrics and the activity log need nothing. Resource logs need a diagnostic setting, and guest data from a VM needs an agent.
+**Metrics Explorer** in the portal charts a metric, filters it and splits it by dimension. **Application Insights** watches the performance of applications and can run availability tests from outside. **VM insights** collects guest performance data from your VMs and presents it in prebuilt views. You will see these names in the portal, and all of them are parts of Azure Monitor and use the same stores. When a feature name is unfamiliar, ask two questions: where does its data end up (Metrics or a Log Analytics workspace), and does it need anything installed or switched on. Platform metrics and the activity log need nothing. Resource logs need a diagnostic setting, and guest data from a VM needs an agent.
 
 ### CloudWatch in AWS
 
@@ -188,7 +188,7 @@ AMA replaced the older Log Analytics agent, which Microsoft retired on 31 August
 
 AWS uses the **CloudWatch agent**. It is configured with a JSON file, which can be stored on the instance or in a parameter in Systems Manager Parameter Store, listing the metrics and log files to send. It also needs permission: the EC2 instance must have an **IAM role** that allows writing to CloudWatch, otherwise the agent runs but cannot publish anything.
 
-Be aware of what EC2 sends without an agent. By default, EC2 reports its host metrics every 5 minutes (called basic monitoring). If you turn on detailed monitoring, the interval becomes 1 minute, at extra cost. Memory and disk space are not in the default set either way. They need the agent.
+Be aware of what EC2 sends without an agent. By default, EC2 reports its host metrics every 5 minutes (called basic monitoring), except the status check metrics, which are already one-minute. If you turn on detailed monitoring, the default instance metrics come every 1 minute, and CloudWatch charges for each metric at its standard price. Memory and disk space are not in the default set either way. They need the agent.
 
 ### Checking that the agent works
 
@@ -384,7 +384,7 @@ Use two levels. **Warning** means "look at this soon" and **critical** means "ac
 
 ### The user's view and the monitoring system itself
 
-Host metrics can all look healthy while users cannot use the application, perhaps because a certificate has expired or a dependency is down. An **availability test**, a synthetic check that requests a page or an endpoint from outside every few minutes, catches this. In Azure these are provided by Application Insights; in AWS you can use CloudWatch Synthetics.
+Host metrics can all look healthy while users cannot use the application, perhaps because a certificate has expired or a dependency is down. An **availability test**, a synthetic check that requests a page or an endpoint from outside every few minutes, catches this. In Azure these are provided by Application Insights, which now offers Standard tests (the older URL ping tests are deprecated and scheduled for removal on 30 September 2028, so build new checks as Standard tests); in AWS you can use CloudWatch Synthetics, which runs scripts called canaries on a schedule.
 
 Also watch the monitoring itself: the heartbeat, the amount of data being ingested, and its cost. A monitoring system that has silently stopped is worse than none, because it reassures people falsely. Treat missing data as a warning and not as good news.
 
@@ -444,7 +444,7 @@ Lesson 3 introduced the Azure Monitor Agent and its data collection rules in out
 
 ### What the agent covers
 
-The Azure Monitor Agent runs on Azure VMs, virtual machine scale sets and servers outside Azure that are connected through Azure Arc, which brings them under Azure management. It collects performance counters, Windows event logs and Linux syslog (the standard Linux log messages) from inside the machine. The older Log Analytics agent and the legacy diagnostics extension are the agents it replaces. The agent authenticates to Azure with a **managed identity** (module 14), so no workspace key has to be stored on the VM.
+The Azure Monitor Agent runs on Azure VMs, virtual machine scale sets and servers outside Azure that are connected through Azure Arc, which brings them under Azure management. It collects performance counters, Windows event logs and Linux syslog (the standard Linux log messages) from inside the machine. It replaces the older Log Analytics agent, which Microsoft deprecated as of 31 August 2024. The agent authenticates to Azure with a **managed identity** (module 14), so no workspace key has to be stored on the VM.
 
 ### Inside a data collection rule
 
