@@ -209,7 +209,7 @@ Then generate a remediation script from the results, and read it before doing an
 
 ```bash
 sudo oscap xccdf generate fix \
-  --profile xccdf_org.ssgproject.content_profile_cis_server_l1 \
+  --result-id xccdf_org.open-scap_testresult_xccdf_org.ssgproject.content_profile_cis_server_l1 \
   --fix-type bash --output ~/remediate.sh ~/scan-before.xml
 less ~/remediate.sh
 ```
