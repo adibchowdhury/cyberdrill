@@ -152,7 +152,7 @@ Several different jobs fall under this name. You might replace old **domain cont
 
 The safe order for replacing a domain controller is always add before you remove. First, check that the current domain is healthy, because migrating onto a broken replication topology just moves the problem. Then add the new domain controllers and let them replicate. Move the five **FSMO roles** (flexible single master operations, special jobs that only one domain controller holds at a time, such as issuing new account identifiers) to a new controller. Update DNS and DHCP settings so that clients and servers point at the new controllers, confirm replication is healthy again, and only then demote and remove the old ones. If you remove a controller first, clients that were pointed at it by address will fail to sign in, and you may find roles with no holder.
 
-Raise the functional level last, and only when every domain controller supports it. In practice, treat it as a one-way step. Microsoft allows lowering a level in some limited cases, but you should not plan on it, and raising it means you can never add an older domain controller again.
+Raise the functional level last, and only when every domain controller supports it. In practice, treat it as a one-way step that you do not plan to undo, and raising it means you can never add an older domain controller again.
 
 ### Moving users and computers between domains
 
