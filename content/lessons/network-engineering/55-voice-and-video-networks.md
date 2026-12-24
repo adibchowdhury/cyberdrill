@@ -35,7 +35,7 @@ You can see the cost of a call on a switch or router interface by watching count
 show interfaces GigabitEthernet0/1 | include rate
 ```
 
-The output includes the input and output rate in bits per second, averaged over a short period (30 seconds by default on Cisco IOS). Make one test call on an otherwise quiet port, and the figure should rise by roughly 80 kbps in each direction for G.711.
+The output includes the input and output rate in bits per second, averaged over a window set by the interface's load interval, so a very short call may barely move the figure. Make a test call that lasts a few minutes on an otherwise quiet port, and the rate should rise by roughly 80 kbps in each direction for G.711. Check your platform's documentation for its default load interval.
 
 ### Common mistakes
 - Planning with the codec rate alone and forgetting header overhead.
@@ -130,7 +130,7 @@ Brightwater's pilot calls connect, and the firewall is fixed. But some users on 
 
 ### Latency: the delay
 
-**Latency** is the time a packet takes to get from sender to receiver. For a call, the figure that matters is one-way delay: how long after you speak the other person hears it. Up to about 150 ms one way, most people hold a normal conversation without noticing. Beyond that, people begin to talk over each other, because each waits for a pause that has not yet arrived. ITU-T recommendation G.114 gives 150 ms one way as the limit for most uses, and Cisco's design guidance uses the same target. Latency comes from distance (signals travel at a fixed speed), from slow links where a packet takes time to be sent, from each device along the way and from queues. A call that routes over a satellite link or takes an unexpected long path, for example through another continent, is the classic case.
+**Latency** is the time a packet takes to get from sender to receiver. For a call, the figure that matters is one-way delay: how long after you speak the other person hears it. Up to about 150 ms one way, most people hold a normal conversation without noticing. Beyond that, people begin to talk over each other, because each waits for a pause that has not yet arrived. ITU-T recommendation G.114, which covers one-way transmission time, is the usual source of the 150 ms figure. Latency comes from distance (signals travel at a fixed speed), from slow links where a packet takes time to be sent, from each device along the way and from queues. A call that routes over a satellite link or takes an unexpected long path, for example through another continent, is the classic case.
 
 ### Jitter: uneven delay
 
