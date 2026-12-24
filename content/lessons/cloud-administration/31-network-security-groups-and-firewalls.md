@@ -14,7 +14,7 @@ An NSG is a separate resource. You create it in a resource group, give it rules,
 
 ### Anatomy of a rule
 
-Every rule describes a kind of traffic and says what to do with it. The description is made of five parts, which together are called the five-tuple: the **source** address, the **source port**, the **destination** address, the **destination port** and the **protocol**. The protocol is TCP, UDP, ICMP or Any. The source and destination can be a single IP address, a range written in CIDR notation such as `10.30.1.0/24`, or the word Any. In later lessons you will meet two friendlier alternatives, service tags and application security groups.
+Every rule describes a kind of traffic and says what to do with it. The description is made of five parts, which together are called the five-tuple: the **source** address, the **source port**, the **destination** address, the **destination port** and the **protocol**. The protocol is TCP, UDP, ICMP or Any (ESP and AH, two protocols used by IPsec VPNs, can also be chosen in templates, though not in the portal). The source and destination can be a single IP address, a range written in CIDR notation such as `10.30.1.0/24`, or the word Any. In later lessons you will meet two friendlier alternatives, service tags and application security groups.
 
 Then come three more settings. The **direction** is Inbound (traffic arriving at the resource) or Outbound (traffic leaving it). The **action** is Allow or Deny. The **priority** is a number that decides which rule is checked first, which the next lesson covers in detail.
 
@@ -30,7 +30,7 @@ The same applies the other way round: if a server is allowed to start an outboun
 
 You can associate an NSG with a **subnet**, with a **network interface (NIC)**, or with both. A NIC is the virtual network card that connects a virtual machine to the subnet. Attaching to a subnet is usually simpler to manage, because one NSG protects every machine in it. Attaching to a NIC lets you treat a single machine differently.
 
-If both have an NSG, both must allow the traffic. Inbound traffic meets the subnet's NSG first and then the NIC's. Outbound traffic is the reverse: the NIC's NSG first, then the subnet's. A connection is only as open as the stricter of the two, which explains the common puzzle of a rule that is clearly present in one NSG while traffic is still blocked by the other.
+If both have an NSG, both must allow the traffic. Inbound traffic meets the subnet's NSG first and then the NIC's. Outbound traffic is the reverse: the NIC's NSG first, then the subnet's. A connection is only as open as the stricter of the two, which explains the common puzzle of a rule that is clearly present in one NSG while traffic is still blocked by the other. For that reason Microsoft advises choosing one level, the subnet or the NIC, rather than attaching NSGs at both, unless you have a clear reason.
 
 ### What an NSG cannot do
 
@@ -146,7 +146,7 @@ az network watcher test-ip-flow --resource-group rg-net --vm vm-web01 --directio
   --protocol TCP --local 10.30.1.4:3389 --remote 203.0.113.50:50000
 ```
 
-Here `--local` is the machine being protected and `--remote` is the machine trying to reach it. If the result is Allow, the rule named is the one you should look at before anything else.
+Network Watcher must be enabled in the virtual machine's region for this to work. Here `--local` is the machine being protected and `--remote` is the machine trying to reach it. If the result is Allow, the rule named is the one you should look at before anything else.
 
 ### Common mistakes
 
@@ -342,11 +342,11 @@ NSGs and security groups answer the question "which address may reach which port
 
 ### What a cloud firewall adds
 
-**Azure Firewall** is a managed, stateful firewall. Microsoft runs and scales it, and you supply the rules. It is placed in its own subnet, which must be named `AzureFirewallSubnet`, usually in a central "hub" virtual network that other networks connect to. Traffic does not pass through it by magic: you create a route that sends traffic to the firewall's private address as the next hop, which module 32 teaches. A firewall that traffic never reaches filters nothing, and this missing route is the most common reason a new firewall seems to do nothing.
+**Azure Firewall** is a managed, stateful firewall. Microsoft runs and scales it, and you supply the rules. It is placed in its own subnet, which must be named `AzureFirewallSubnet` and be /26 or larger, usually in a central "hub" virtual network that other networks connect to. Traffic does not pass through it by magic: you create a route that sends traffic to the firewall's private address as the next hop, which module 32 teaches. A firewall that traffic never reaches filters nothing, and this missing route is the most common reason a new firewall seems to do nothing.
 
 It has three kinds of rule. **Network rules** filter on source and destination IP address, port and protocol, much like an NSG. **Application rules** filter on **fully qualified domain names (FQDNs)** such as `*.microsoft.com`, so you can allow updates from one vendor and nothing else, something an NSG cannot do. **DNAT rules** translate an inbound public address to a private one, publishing an internal service. Anything that no rule allows is denied.
 
-Azure Firewall comes in Basic, Standard and Premium tiers. Standard adds features such as threat intelligence filtering, which can alert on or block traffic to addresses and domains known to be malicious, using feeds Microsoft keeps current. That matters because a compromised server's first move is often to contact such an address. Premium adds signature-based intrusion detection and prevention and TLS inspection. A firewall is a significant fixed monthly cost, so check the current tier descriptions and pricing before recommending one. The AWS counterparts are **AWS Network Firewall**, and **AWS WAF** for filtering web requests at layer 7 in front of load balancers and similar services.
+Azure Firewall comes in Basic, Standard and Premium tiers. All three tiers can use threat intelligence filtering, which acts on traffic to or from addresses and domains known to be malicious, using the Microsoft Threat Intelligence feed. Basic can only raise alerts; Standard and Premium can alert and deny. That matters because a compromised server's first move is often to contact such an address. Premium adds signature-based intrusion detection and prevention and TLS inspection. A firewall is a significant fixed monthly cost, so check the current tier descriptions and pricing before recommending one. The AWS counterparts are **AWS Network Firewall**, and **AWS WAF** for filtering web requests at layer 7 in front of load balancers and similar services.
 
 ### Layers, not replacements
 
@@ -356,9 +356,9 @@ A firewall does not replace NSGs. They do different jobs, and together they form
 
 Administrators need RDP or SSH to servers, and the classic mistake is to open port 3389 or 22 to the internet so they can. Attackers scan the internet continuously for those ports and try passwords against them. Cloud providers offer ways to avoid the exposure entirely.
 
-**Azure Bastion** is a managed service in your virtual network. You open the virtual machine in the Azure portal, choose Connect, and the session is carried to the VM from Bastion over TLS on port 443. The VM needs no public IP and no open management port. Bastion lives in a subnet named `AzureBastionSubnet` and, in its dedicated Basic, Standard and Premium forms, has its own public IP address. AWS offers **Systems Manager Session Manager**, which opens a shell on an instance through the AWS service itself, with no inbound port at all.
+**Azure Bastion** is a managed service in your virtual network. You open the virtual machine in the Azure portal, choose Connect, and the session is carried to the VM from Bastion over TLS on port 443. The VM needs no public IP and no open management port. Bastion lives in a subnet named `AzureBastionSubnet` and, in its dedicated Basic, Standard and Premium forms, has its own public IP address. AWS offers **Systems Manager Session Manager**, which opens a shell on an instance through the AWS service itself, with no inbound port at all. Azure also has a free Bastion Developer SKU on shared infrastructure for testing.
 
-When a port must stay reachable, **just-in-time (JIT) VM access** in Microsoft Defender for Cloud keeps it closed by default. An administrator requests access, for a given port, source address and time, and the system adds an NSG rule for that window, then removes it.
+When a port must stay reachable, **just-in-time (JIT) VM access** in Microsoft Defender for Cloud keeps it closed by default. An administrator requests access, for a given port, source address and time, and the system adds an NSG rule for that window, then restores the NSG to its earlier state. It is a feature of Defender for Servers Plan 2.
 
 ### Seeing what was decided
 
@@ -381,7 +381,7 @@ az network nsg rule list --resource-group rg-net --nsg-name nsg-web \
   --query "[?access=='Allow' && direction=='Inbound' && (sourceAddressPrefix=='*' || sourceAddressPrefix=='Internet')].{name:name, port:destinationPortRange, priority:priority}" --output table
 ```
 
-For AWS, start a shell on an instance with no inbound port, through Systems Manager (the instance needs the SSM agent and an instance role that allows it):
+For AWS, start a shell on an instance with no inbound port, through Systems Manager (the instance needs the SSM agent and an instance role that allows it, and your computer needs the Session Manager plugin for the AWS CLI):
 
 ```bash
 aws ssm start-session --target i-0123456789abcdef0
@@ -416,9 +416,9 @@ Northwind now runs a firewall in each of two regions. If an administrator edits 
 
 ### A policy is a separate resource
 
-In lesson 5 you wrote rules as if they belonged to the firewall. In practice they belong to a **Firewall Policy**, a resource of its own that holds the rules and settings and is then associated with one or more firewalls, even across regions and subscriptions. Edit the policy and every firewall that uses it follows. Microsoft recommends policies over the older classic rules written directly on a firewall, and a firewall uses one method or the other, so mixing them is a recipe for confusion about which rules are in force.
+In lesson 5 you wrote rules as if they belonged to the firewall. In practice they belong to a **Firewall Policy**, a resource of its own that holds the rules and settings and is then associated with one or more firewalls, even across regions and subscriptions. Edit the policy and every firewall that uses it follows. Microsoft recommends policies over the older classic rules written directly on a firewall. Azure Firewall supports both, but keeping all your rules in one place makes it clear which are in force, so choose the policy.
 
-A policy has a tier of Basic, Standard or Premium, and it must match the firewall it is attached to. A Premium policy enables extras such as TLS inspection, IDPS and URL filtering, which a Standard firewall cannot run.
+A policy has a tier of Basic, Standard or Premium, and the tier limits which firewalls it can be attached to: a Basic policy goes with a Basic firewall, a Standard policy with a Standard or Premium firewall, and a Premium policy only with a Premium firewall. A Premium policy enables extras such as TLS inspection, IDPS and URL filtering, which only a Premium firewall can run.
 
 ### Groups, collections and rules
 
@@ -436,7 +436,7 @@ The firewall also applies threat intelligence filtering ahead of all of this whe
 
 ### Parent and child policies
 
-A policy can **inherit** from another. The central security team owns a **parent (base) policy** with the rules every firewall in the company must have, such as blocking known-bad ranges or allowing the identity service. Each regional or application team has a **child policy** that inherits the parent's rules and adds its own. Rule collection groups from the parent always take precedence over the child's, whatever priority numbers the child uses. A child team can add exceptions of its own but cannot override or remove what the parent set, and that is the guarantee a central team wants.
+A policy can **inherit** from another. The central security team owns a **parent (base) policy** with the rules every firewall in the company must have, such as blocking known-bad ranges or allowing the identity service. Each regional or application team has a **child policy** that inherits the parent's rules and adds its own. Rule collection groups from the parent always take precedence over the child's, whatever priority numbers the child uses. A child team can add exceptions of its own but cannot override or remove what the parent set, and that is the guarantee a central team wants. One exception: DNAT rule collections are not inherited, because they belong to individual firewalls, so a child policy defines its own. The parent and child policies must be in the same region.
 
 ### Reusable building blocks
 
@@ -463,7 +463,7 @@ az network firewall policy rule-collection-group collection add-filter-collectio
   --destination-addresses 10.0.0.4 --destination-ports 53
 ```
 
-The first command makes the policy. The second creates a group with priority 200. The third adds a collection named `nrc-dns` with one rule, `allow-dns`, which lets the Northwind network reach the resolver at `10.0.0.4` on port 53 over UDP and TCP.
+These commands belong to the `azure-firewall` Azure CLI extension, which installs itself the first time you run one, and Microsoft marks them as preview. The first command makes the policy. The second creates a group with priority 200. The third adds a collection named `nrc-dns` with one rule, `allow-dns`, which lets the Northwind network reach the resolver at `10.0.0.4` on port 53 over UDP and TCP.
 
 Attach the policy to the firewall in the portal, or by setting the firewall's policy when you create or update it, and turn on diagnostic logs. Plan priorities with gaps, such as 100, 200 and 300, so you can insert a collection later without renumbering. When a connection is blocked, read the matched rule name in the logs before changing anything.
 
@@ -473,7 +473,7 @@ Attach the policy to the firewall in the portal, or by setting the firewall's po
 - Expecting an application rule to fire after a network rule already matched.
 - Using consecutive priority numbers, so a later rule has to be squeezed in by renumbering everything.
 - Putting a child team's exception in the parent policy, where it applies to every firewall.
-- Attaching a Premium policy to a Standard firewall, or turning on TLS inspection without distributing the certificate to clients.
+- Attaching a Premium policy to a Standard or Basic firewall, or turning on TLS inspection without distributing the certificate to clients.
 
 ### Key ideas
 
