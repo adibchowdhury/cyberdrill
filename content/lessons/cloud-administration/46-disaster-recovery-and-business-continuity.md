@@ -88,7 +88,7 @@ Picture the second region as a spare shop. The strategies differ in how much of 
 
 **Warm standby** goes further. A scaled-down but working copy of the whole environment runs in the second region, receiving real data. At failover you scale it up to full size and switch traffic. Recovery takes minutes to an hour.
 
-**Active-active**, also called multi-site, has both regions serving real users at all times. If one fails, the other absorbs the load. RTO and RPO are close to zero. It is the most expensive and hardest to build, because data must stay consistent in two places at once, and the application must be designed for it.
+**Active-active**, also called multi-site, has both regions serving real users at all times. If one fails, the other absorbs the load. RTO and RPO are close to zero for most disasters. It is the most expensive and hardest to build, because data must stay consistent in two places at once, and the application must be designed for it. Even here, corruption or deletion of data is still recovered from backups, so the recovery point for that kind of disaster is never zero.
 
 | Strategy | Typical RTO | Standing cost | What is already running |
 | --- | --- | --- | --- |
@@ -101,7 +101,7 @@ Picture the second region as a spare shop. The strategies differ in how much of 
 
 Three things need to reach the second region. First, **data**: databases and storage, using the replication features from earlier modules, such as Azure SQL failover groups, RDS cross-region read replicas, and geo-redundant or cross-region replicated storage. Second, **servers**: VMs, which lesson 3 covers. Third, **traffic**: DNS or a global load balancer decides where users are sent, such as Azure Traffic Manager, Azure Front Door and Amazon Route 53. Forgetting the third item gives a perfect copy of the shop that nobody can reach.
 
-Replication is usually **asynchronous**: the primary confirms each write to the application first and copies it to the second region a moment later. That keeps the application fast over long distances, and it means a little data can be lost in a sudden failure. The delay in practice decides your real RPO. Geo-redundant blob storage, for instance, replicates asynchronously, and Microsoft does not promise a replication time, so it should not be relied on for a hard 15-minute RPO without checking the current service details.
+Replication is usually **asynchronous**: the primary confirms each write to the application first and copies it to the second region a moment later. That keeps the application fast over long distances, and it means a little data can be lost in a sudden failure. The delay in practice decides your real RPO. Geo-redundant storage in Azure, for instance, copies data to the second region asynchronously, so a failure in the primary region can lose recent writes. Azure Storage offers an option called geo priority replication that keeps the RPO for block blobs at 15 minutes or less, so check the current service details before you rely on any figure.
 
 ### Choosing the cheapest strategy that fits
 
@@ -149,7 +149,7 @@ Databases have their own replication features, but Northwind's application serve
 
 **Azure Site Recovery** (ASR) replicates Azure VMs to another Azure region, and on-premises servers to Azure. When you turn replication on, a mobility service on the VM sends every disk change to storage in the target region. The copy VM does not exist yet and is not running. That is why the cost is modest: you pay mainly for the replicated storage and the service itself, not for a second set of running VMs.
 
-Three supporting pieces are needed. A **Recovery Services vault** in the target region stores the replication settings and recovery points. A target resource group and a target virtual network are where the VMs will appear, so plan their address ranges to match what the application expects. A **cache storage account** in the source region holds changes briefly before they are sent on.
+Three supporting pieces are needed. A **Recovery Services vault** in the target region stores the replication settings and recovery points. A target resource group and a target virtual network are where the VMs will appear. By default Site Recovery creates new ones in the target region with the suffix `asr`, and you can choose your own, so plan their address ranges to match what the application expects. A **cache storage account** in the source region holds changes briefly before they are sent on.
 
 ### Recovery points and what they mean
 
@@ -169,7 +169,7 @@ Servers rarely start in any order. The order system's database must be running b
 
 ### The AWS equivalent
 
-**AWS Elastic Disaster Recovery** (DRS) uses a different method. You install an agent on each source server, and it replicates block by block to a **staging area** in the target region: a subnet with low-cost storage and small replication servers. At failover, DRS launches full-size recovery instances from the replicated data.  Because the staging area uses small servers and inexpensive disks, the standing cost is low, and you pay for the full-size recovery servers only when you launch them for a test or a real failover. As with ASR, the target network, security groups and IAM roles must exist beforehand, and DRS uses launch settings per server to control instance type and subnet.It aims for an RPO of seconds and an RTO of minutes.
+**AWS Elastic Disaster Recovery** (DRS) uses a different method. You install an agent on each source server, and it replicates block by block to a **staging area** in the target region: a subnet with low-cost storage and small replication servers. At failover, DRS launches full-size recovery instances from the replicated data. Because the staging area uses small servers and inexpensive disks, the standing cost is low, and you pay for the full-size recovery servers only when you launch them for a test or a real failover. As with ASR, the target network, security groups and IAM roles must exist beforehand, and DRS uses launch settings per server to control instance type and subnet. AWS says you can launch recovery instances within minutes, from the most recent server state or from an earlier point in time. AWS describes DRS as a pilot light design, and it protects servers, including servers hosted on EC2, but not managed databases such as RDS.
 
 ### Check the limits before you promise
 
@@ -216,11 +216,11 @@ Replication is the preparation, and failover is the moment it is used. At 03:10 
 
 ### What a failover does
 
-A **failover** starts VMs in the target region from a recovery point that you choose. In ASR the options are **Latest**, which processes all data received before starting and so gives the lowest data loss but takes longer, **Latest processed**, which uses the newest point already processed and so starts fastest, **Latest app-consistent**, and **Custom**, a specific earlier point, available when you fail over a single VM without a recovery plan. A custom point is the right choice after ransomware: you pick the last point before the infection, not the newest one.
+A **failover** starts VMs in the target region from a recovery point that you choose. In ASR the options are **Latest**, which processes all data received before starting and so gives the lowest data loss but takes longer, **Latest processed**, which uses the newest point already processed and so starts fastest, **Latest app-consistent**, and **Custom**, a specific earlier point, available when you fail over a single VM without a recovery plan. A custom point is the right choice after ransomware: you pick the last point before the infection, not the newest one. There are also multi-VM options for machines in a replication group. Note that when the source region itself is down, ASR cannot keep processing incoming data, so in a real regional outage you fail over to the latest processed point.
 
-Once the VMs are running, check the application with a known test transaction, then **commit** the failover in ASR. Commit finishes the operation and deletes the other recovery points for that VM, so check first.
+Once the VMs are running, check the application with a known test transaction, then **commit** the failover in ASR. Commit finishes the operation and deletes all the recovery points held by the service, so the option to change the recovery point is gone, and you should check first. Do not cancel a failover that is in progress: replication stops when it starts, and a cancelled job leaves the VM unable to start replicating again.
 
-A **planned failover**, when the source is still healthy, can shut the source down cleanly and lose no data. An **unplanned failover** accepts that data newer than the recovery point is lost, up to your RPO.
+A **planned failover**, when the source is still healthy, loses no data: the source shuts down first, the latest data is synchronised and then the failover starts. In Azure Site Recovery the dedicated planned failover option is documented for Hyper-V VMs, and for other machines you can tick **Shut down machine before beginning failover** to get a similar result. An **unplanned failover** accepts that data newer than the recovery point is lost, up to your RPO.
 
 ### A failover walked through
 
@@ -234,7 +234,7 @@ Starting the VMs does not move users. Something must send them to the new site. 
 
 {{visual:region-failover-front-door}}
 
-If you rely on plain DNS records, remember the **TTL** (time to live), which tells other computers how long to keep an answer. A TTL of a day means some users keep going to the dead site for a day. Lower the TTL ahead of time, not during the disaster.
+AWS's disaster recovery guidance adds that failover triggered automatically by health checks should be used with caution, because a false alarm costs you the same downtime and data loss as a real failure, so many teams start failover by hand but script the steps so that it feels like pressing a button. If you rely on plain DNS records, remember the **TTL** (time to live), which tells other computers how long to keep an answer. A TTL of a day means some users keep going to the dead site for a day. Lower the TTL ahead of time, not during the disaster.
 
 ### Re-protecting and failing back
 
@@ -295,7 +295,7 @@ Tests range from light to heavy. A **walkthrough** is the team reading the plan 
 
 ### How a test failover stays safe
 
-In ASR, a **test failover** starts copies of the VMs in a virtual network you choose in the target region, while replication and production carry on untouched. Use an isolated network, with no route to production, so a test server cannot send real email, process real orders or claim the production server's name. AWS DRS has a similar **drill**. Afterwards, clean up: in ASR use **Cleanup test failover**, which deletes the test machines and lets you record observations. Resources left running cost money and clutter later tests.
+In ASR, a **test failover** starts copies of the VMs in a virtual network you choose in the target region, while replication and production carry on untouched. Use an isolated network, with no route to production, so a test server cannot send real email, process real orders or claim the production server's name. AWS DRS has a similar **drill**. Microsoft recommends choosing a non-production network for the test, so that the IP addresses and network components of your production networks stay free. Afterwards, clean up: in ASR use **Cleanup test failover**, which asks you to record your observations and then deletes the test machines when you select **Testing is complete**. Resources left running cost money and clutter later tests.
 
 ### Planning the test
 
@@ -313,7 +313,7 @@ Most tests uncover the same handful of problems, and knowing them tells you wher
 
 ### Keeping the plan alive
 
-Test critical systems at least twice a year, and after any large change such as a new database, a new region or a changed network. Include dependencies and the people who would really be on call. Keep the plan current: owners, contact details, architecture diagrams, and the access needed, including **break-glass accounts** (module 15), emergency administrator accounts kept for outages when the normal sign-in service is not available. Check that those accounts still work and that their credentials are stored somewhere reachable.
+Test critical systems at least twice a year. For Site Recovery that is also a built-in expectation: it raises a health issue if a VM has no successful test failover, or its latest one is older than 180 days. Test again after any large change such as a new database, a new region or a changed network. Include dependencies and the people who would really be on call. Keep the plan current: owners, contact details, architecture diagrams, and the access needed, including **break-glass accounts** (module 15), emergency administrator accounts kept for outages when the normal sign-in service is not available. Check that those accounts still work and that their credentials are stored somewhere reachable.
 
 Cost belongs in the report. State the standing monthly cost of the DR design, the assumptions behind it and the date you checked prices, so the business can see what the targets buy. Finally, give each finding an owner and a date. A report that nobody acts on leaves the same weakness for the real event.
 
