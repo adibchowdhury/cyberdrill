@@ -90,7 +90,7 @@ On `web01` the first question after an incident is usually "how many times, and 
 
 With `grep -E` you can use repetition operators that basic syntax lacks. `+` means one or more of the previous item, `?` means zero or one, and `{n,m}` means between n and m repeats: `[0-9]{1,3}` is one to three digits. The vertical bar `|` means "or", so `error|critical` matches either word. Parentheses `( )` group items so an operator applies to all of them, as in `(ab)+` for `ab`, `abab` and so on. These operators let you describe the shape of a value. An IPv4 address, four groups of one to three digits separated by dots, is `([0-9]{1,3}\.){3}[0-9]{1,3}`: the group of digits and a dot, repeated three times, followed by a last group of digits.
 
-The older command `egrep` is the same as `grep -E`, but it is deprecated, so write `grep -E`. GNU `grep` also has `-P` for Perl-style patterns, which adds more features but is not available everywhere, so use `-E` unless you really need the extra power.
+The older command `egrep` does the same as `grep -E`, but `grep -E` is the form to write because it is the documented option. GNU `grep` also has `-P` for Perl-style patterns, which adds more features but is not available everywhere, so use `-E` unless you really need the extra power.
 
 ### Options that change the output
 
@@ -269,7 +269,7 @@ Two special patterns run once. `BEGIN { }` runs before the first line is read, w
 
 Awk's most useful feature for log work is the **associative array**, an array indexed by text instead of numbers. `count[$9]++` uses the status code in field 9 as the key and adds one to its counter, creating the counter on first use. After the last line, `for (code in count) print code, count[code]` goes through the keys. The order of that loop is not defined, so pipe the output to `sort` if you need it ordered. This one idea, "group by a field and count or add", covers most reports you will ever want.
 
-`print` is convenient, but `printf` gives control over layout, using format codes as in C: `printf "%-15s %5d\n", $1, $2` writes the first field left-aligned in 15 characters and the second as a number in 5. Note that Debian and Ubuntu install `mawk` as the default `awk`, while RHEL has `gawk`. The basics here work in both, but features such as `gensub` or `asort` belong to `gawk` only.
+`print` is convenient, but `printf` gives control over layout, using format codes as in C: `printf "%-15s %5d\n", $1, $2` writes the first field left-aligned in 15 characters and the second as a number in 5. Note that `awk` is not one program: on a default Debian or Ubuntu install it is usually `mawk`, while RHEL uses `gawk`, and you can check which one you have with `ls -l /usr/bin/awk /etc/alternatives/awk`. The basics here work in both, but features such as `gensub` or `asort` belong to `gawk` only.
 
 ### Reading a real line field by field
 
