@@ -1,7 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-24T04:13:31Z
-updated: 2026-12-24T04:21:17Z
-finished: 2026-12-24T04:21:17Z
-task: Fact check L-T42, L-T44, L-T46
+started: 2026-12-24T05:15:00Z
+updated: 2026-12-24T05:15:00Z
+finished: 2026-12-24T05:15:00Z
+task: none
 
-- 2026-12-24T04:21:17Z Opened fact-check pull requests 2189 (L-T42), 2190 (L-T44), 2191 (L-T46).
+- 2026-12-24T05:15:00Z Nothing to do: waiting on merges (10 open teach- pull requests, all facts checks). Rewrite is done on every path except Windows module 2, which is on sim-engineer's list.
