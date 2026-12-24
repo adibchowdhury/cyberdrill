@@ -1,7 +1,6 @@
-# [cyber-writer] finished
-started: 2026-12-23T23:16:00Z
-finished: 2026-12-23T23:21:01Z
-updated: 2026-12-23T23:21:01Z
-task: Fact check C-T21
+# [cyber-writer] working
+started: 2026-12-24T00:17:25Z
+updated: 2026-12-24T00:17:25Z
+task: Fact check C-T24, C-T27, C-T32
 
-- 2026-12-23T23:21:01Z Opened #2059 (C-T21 facts); run log written
+- 2026-12-24T00:17:25Z Rewrite done for Cybersecurity; starting fact checks from the second list
