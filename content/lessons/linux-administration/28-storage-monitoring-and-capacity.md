@@ -329,7 +329,7 @@ Averages hide spikes, though, so plan for peaks. A server that backs up on the l
 
 ### Space is not the only limit
 
-A disk can be a problem long before it is full. `iostat -x 5` from the `sysstat` package prints, every five seconds, how busy each device is. The `%util` column shows the share of time the device was busy, and `await` shows how long requests wait. A disk that is near 100 percent utilised with long waits is a bottleneck even if it is half empty, and the application will feel slow without any error. When you plan, you plan for speed as well as size.
+A disk can be a problem long before it is full. `iostat -x 5` from the `sysstat` package prints, every five seconds, how busy each device is. The `%util` column shows the share of time the device was busy, and `await` shows how long requests wait. A disk that is near 100 percent utilised with long waits is a bottleneck even if it is half empty, and the application will feel slow without any error. The iostat manual page adds a caution: on a disk that handles requests one at a time, a value near 100 percent means saturation, but a RAID array or a modern solid-state drive can serve many requests in parallel, so `%util` alone does not show its limit and you should read `await` beside it. The first report that `iostat` prints covers the time since boot, so ignore it and read the lines after it. When you plan, you plan for speed as well as size.
 
 ### Having a way to grow
 
@@ -402,9 +402,9 @@ On NVMe, read `critical_warning`, which should be zero, `percentage_used`, the s
 
 ### Self-tests and background watching
 
-A drive can test itself. `smartctl -t short /dev/sda` runs a quick test of a couple of minutes, and `-t long` runs a thorough one that can take hours and reads the whole surface. The test runs inside the drive, and you read the outcome with `smartctl -l selftest`. A long test causes extra load, so schedule it outside peak hours.
+A drive can test itself. `smartctl -t short /dev/sda` runs a quick test, which the smartctl manual page describes as usually under ten minutes on an ATA disk, and `-t long` runs a thorough one that takes much longer, up to hours on a large disk, and reads the whole surface. The test runs inside the drive, and you read the outcome with `smartctl -l selftest`. A long test causes extra load, so schedule it outside peak hours.
 
-For continuous watching, one line in `/etc/smartd.conf`, `DEVICESCAN -a -m root`, tells `smartd` to monitor every disk it finds and mail root when an attribute changes. The service is named `smartd` or `smartmontools` depending on the distribution. Because a trend matters more than one reading, you can also record the attributes on a schedule, as you did for `df`.
+For continuous watching, one line in `/etc/smartd.conf`, `DEVICESCAN -a -m root`, tells `smartd` to monitor every disk it finds and mail root when the checks that `-a` turns on (health status, failure reports, attribute tracking and error logs) find a problem. The service is named `smartd` or `smartmontools` depending on the distribution. Because a trend matters more than one reading, you can also record the attributes on a schedule, as you did for `df`.
 
 ### Which drives to watch first
 
