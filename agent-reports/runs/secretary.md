@@ -24,3 +24,6 @@ Merged: nothing (no risky pull request open). Lesson rewrite: opened #1883 (L-T6
 
 # [secretary] run 2026-12-23T18:50:00Z
 Merged: nothing (no risky pull request open). Lesson rewrite: opened #1914 (L-T68 Process Internals and Tracing, documentation box ticked, pages opened) and #1918 (L-T69 Linux Performance Analysis, documentation box open, facts to check listed). Every other Linux module is rewritten or has an open teach- pull request, so I stopped at two. Owner to-do unchanged.
+
+# [secretary] run 2026-12-24T01:09:59Z
+Merged: nothing (no risky pull request ready; #2101 is the owner's). Fact check: opened #2103 (L-T31 SSH), #2104 (L-T33 Firewalls), #2105 (L-T35 DHCP and Time), each with a note in docs/agents/fact-checks/; the documentation box is open on each, with what could not be confirmed listed. Owner to-do unchanged.
