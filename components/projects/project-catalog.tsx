@@ -45,10 +45,10 @@ function subscribeWide(notify: () => void) {
 function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
   return (
     <span className="relative block">
-      <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className={`${control} cursor-pointer appearance-none truncate pr-9 pl-3 xl:pl-4`}>
+      <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className={`${control} cursor-pointer appearance-none truncate pr-8 pl-3 xl:pr-9 xl:pl-4`}>
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-5 w-5 xl:right-3.5 -translate-y-1/2" aria-hidden="true" />
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-2 h-5 w-5 xl:right-3.5 -translate-y-1/2" aria-hidden="true" />
     </span>
   );
 }
@@ -210,8 +210,8 @@ export function ProjectCatalog() {
             </option>
           ))}
         </Select>
-        <button type="button" aria-expanded={filtersOpen} aria-controls="projects-filters" onClick={() => setFiltersOpen(!filtersOpen)} className={`${control} order-last col-span-2 flex items-center justify-center gap-3 px-4 sm:order-none sm:col-span-1`}>
-          <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+        <button type="button" aria-expanded={filtersOpen} aria-controls="projects-filters" onClick={() => setFiltersOpen(!filtersOpen)} className={`${control} order-last col-span-2 flex items-center justify-center gap-2 px-2 sm:order-none xl:gap-3 sm:col-span-1`}>
+          <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
           Filters
           {filters > 0 ? <span className="rounded-full bg-primary px-2 text-sm font-semibold text-white">{filters}</span> : null}
         </button>
