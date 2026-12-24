@@ -1,7 +1,6 @@
-# [cyber-writer] finished
-started: 2026-12-24T12:16:00Z
-finished: 2026-12-24T12:40:00Z
-updated: 2026-12-24T12:40:00Z
-task: Fact check C-T81, W-T95
+# [cyber-writer] working
+started: 2026-12-24T14:17:42Z
+updated: 2026-12-24T14:17:42Z
+task: Fact check C-T38
 
-- 2026-12-24T12:40:00Z Opened #2328 (C-T81 facts) and #2329 (W-T95 facts). Both of my lines are done: nothing left to take.
+- 2026-12-24T14:17:42Z Rewrite is done on all paths; taking fact check C-T38 (first open module on my line)
