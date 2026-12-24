@@ -98,7 +98,7 @@ Knowing the layers is one thing; building them is the next. Creating a usable LV
 sudo pvcreate /dev/sdb1
 ```
 
-You may give it a partition such as `/dev/sdb1` or a whole disk such as `/dev/sdc`. Both work. A partition is easier to recognise in `lsblk` and protects against another tool deciding the disk is empty, so many administrators prefer it, but there is no rule. What `pvcreate` will do is refuse a device that already carries a filesystem signature unless you confirm at a prompt or add `-f`. Treat that refusal as a favour: it is telling you the device has been used. Go back to `lsblk` and `blkid` from module 19 and make sure you have the right one, before forcing anything. It is also worth knowing what `pvcreate` did not do: it did not touch any partition table, and it did not create a filesystem. It wrote a label of a few hundred kilobytes at the start of the device, which is why a PV on a whole disk needs no partition table at all, and why `blkid` will afterwards report the type of that device as `LVM2_member`, a useful sign when you are trying to work out what a disk is for.
+You may give it a partition such as `/dev/sdb1` or a whole disk such as `/dev/sdc`. Both work. A partition is easier to recognise in `lsblk` and protects against another tool deciding the disk is empty, so many administrators prefer it, but there is no rule. What `pvcreate` will do is refuse a device that already carries a filesystem signature unless you confirm at a prompt or add `-f`. Treat that refusal as a favour: it is telling you the device has been used. Go back to `lsblk` and `blkid` from module 19 and make sure you have the right one, before forcing anything. It is also worth knowing what `pvcreate` did not do: it did not touch any partition table, and it did not create a filesystem. It wrote a 512-byte label in the device's second sector and set up a metadata area just after it. With default settings the first extent that can hold your data begins 1 MiB from the start of the device. This is why a PV on a whole disk needs no partition table at all, and why `blkid` will afterwards report the type of that device as `LVM2_member`, a useful sign when you are trying to work out what a disk is for.
 
 ### Step 2: make a volume group
 
@@ -223,7 +223,7 @@ The simplest and safest way to do both steps is to let LVM call the right resize
 sudo lvextend -r -L +20G /dev/vg_data/lv_app
 ```
 
-LVM detects what kind of filesystem is on the volume and grows it right after the volume. If you prefer two separate steps, or `-r` is not available, you run the filesystem's own tool afterwards. For ext4 that is `resize2fs`, which takes the **device**. For XFS it is `xfs_growfs`, which takes the **mount point** instead, because it works on a mounted filesystem. Giving each tool the other's argument is a common error.
+LVM detects what kind of filesystem is on the volume and grows it right after the volume. If you prefer two separate steps, or `-r` is not available, you run the filesystem's own tool afterwards. For ext4 that is `resize2fs`, which takes the **device**. For XFS it is `xfs_growfs`, which works only on a **mounted** filesystem and is normally given the **mount point**; its manual says it also accepts the device name of a mounted filesystem. `resize2fs`, by contrast, always takes the device. Passing `xfs_growfs` a device that is not mounted is a common error, and it fails.
 
 ### Why there is no downtime
 
@@ -259,7 +259,7 @@ sudo xfs_growfs /srv/app
 ### Common mistakes
 
 - Extending the logical volume and forgetting the filesystem, so `df` shows no change.
-- Giving `xfs_growfs` the device instead of the mount point.
+- Running `xfs_growfs` on an XFS filesystem that is not mounted. It grows only mounted filesystems.
 - Trying to extend when the volume group is full.
 - Using `-L 20G` when you meant `-L +20G`, which asks for a total size of 20 GiB. If the volume is already larger, `lvextend` refuses with an error; it never shrinks a volume (shrinking is `lvreduce` or `lvresize`, and is risky).
 
@@ -269,7 +269,7 @@ sudo xfs_growfs /srv/app
 - The volume group needs free extents; if it has none, `pvcreate` a new device and `vgextend` the group.
 - `+` means add (`-L +20G`); no plus means a new total (`-L 80G`); `-l +100%FREE` takes all free extents.
 - `lvextend -r` grows the filesystem in the same step and is the simplest way.
-- Without `-r`, use `resize2fs` with the device for ext4, and `xfs_growfs` with the mount point for XFS.
+- Without `-r`, use `resize2fs` with the device for ext4, and `xfs_growfs` with the mount point of the mounted filesystem for XFS.
 - ext4 and XFS grow while mounted, so the application needs no downtime.
 - Verify with `lvs` and `df -h`, and record the change.
 
@@ -293,7 +293,7 @@ The safe order is therefore the reverse of growing. First shrink the filesystem 
 
 ### What each filesystem allows
 
-The two common filesystems behave differently. **XFS cannot be shrunk at all.** To make an XFS volume smaller you create a new, smaller volume, copy the data across and switch the mount to the new one. **ext4 can be shrunk, but only while unmounted**, which means downtime for whatever uses it. Before shrinking, ext4 also requires a filesystem check with `e2fsck -f`, which makes sure that the filesystem is consistent.
+The two common filesystems behave differently. **In practice, XFS is grow-only.** The `xfs_growfs` manual describes only a limited shrink, of the last allocation group, and `lvreduce` cannot do it for you, so do not plan on it. To make an XFS volume smaller you create a new, smaller volume, copy the data across and switch the mount to the new one. **ext4 can be shrunk, but only while unmounted**, which means downtime for whatever uses it. Before shrinking, ext4 also requires a filesystem check with `e2fsck -f`, which makes sure that the filesystem is consistent.
 
 The `-r` (`--resizefs`) option on `lvreduce` performs the steps in the correct order: it checks, shrinks the filesystem and then shrinks the volume. It also asks for confirmation before it proceeds. Use it instead of shrinking by hand, since the hand method has two separate commands where one wrong number is fatal.
 
@@ -330,7 +330,7 @@ sudo pvremove /dev/sdb1
 ### Common mistakes
 
 - Using `lvreduce` without shrinking the filesystem first, which destroys the end of the filesystem.
-- Attempting to shrink XFS.
+- Planning to shrink an XFS volume in place.
 - Shrinking with no backup.
 - Shrinking to the exact size of the data and leaving no room to work.
 
@@ -338,7 +338,7 @@ sudo pvremove /dev/sdb1
 
 - Growing is safe; shrinking can destroy data if the volume ends up smaller than the filesystem.
 - The correct order is: check the filesystem, shrink the filesystem, then shrink the volume.
-- XFS cannot be shrunk; ext4 can, but only unmounted.
+- Treat XFS as grow-only; ext4 can be shrunk, but only unmounted.
 - `lvreduce -r` performs the steps in order and asks first; prefer it to doing the steps by hand.
 - Check `df`, leave a safety margin and take a verified backup before any shrink.
 - An oversized volume costs little, and moving data to a new right-sized volume is often safer than shrinking.
@@ -380,7 +380,7 @@ For an XFS filesystem you must mount the snapshot with the `nouuid` option. A sn
 
 ### Rolling back with a merge
 
-If an upgrade goes wrong, you can return the origin to the state held by the snapshot with `lvconvert --merge`. This is a **merge**. Because the origin is in use, the merge cannot happen while it is open; LVM defers it until the origin is next activated. For a mounted volume that means unmounting, deactivating and reactivating it (`lvchange -an` then `-ay`), or rebooting. Once merged, the snapshot is removed automatically, and every change made to the origin since the snapshot is gone. Merging by accident therefore loses work, and you should be sure that rolling back is what you want.
+If an upgrade goes wrong, you can return the origin to the state held by the snapshot with `lvconvert --merge`. This is a **merge**. If neither the origin nor the snapshot is open, the merge starts at once. Because the origin is usually in use, the merge normally cannot happen while it is open, and LVM defers it until the origin is next activated. For a mounted volume that means unmounting, deactivating and reactivating it (`lvchange -an` then `-ay`), or rebooting. Once merged, the snapshot is removed automatically, and every change made to the origin since the snapshot is gone. Merging by accident therefore loses work, and you should be sure that rolling back is what you want.
 
 ### Clean up
 
@@ -451,7 +451,7 @@ With an ordinary volume, a 50 GB logical volume takes 50 GB from the pool the mo
 
 It works with two parts. A **thin pool** is a logical volume that holds the data blocks and the metadata that keeps track of them. **Thin volumes** are then created inside the pool, each with a virtual size. The virtual sizes may add up to more than the pool really has. A thin pool of 20 GB can serve a thin volume of 50 GB, and the actual space is taken from the pool one block at a time as the filesystem writes.
 
-Promising more than you have is called **overprovisioning**. It is safe only while real usage stays under the pool size. If the pool fills, writes to the thin volumes fail, and filesystems on them can be damaged. So you must watch the `Data%` and `Meta%` columns of `lvs`, which show how full the data and metadata areas of the pool are, and extend the pool before it fills. LVM can extend a pool automatically through its monitoring daemon `dmeventd` when two settings, `thin_pool_autoextend_threshold` and `thin_pool_autoextend_percent`, are set in `/etc/lvm/lvm.conf`. The threshold default of 100 turns autoextend off, and even when it is on, the volume group must have free space to give.
+Promising more than you have is called **overprovisioning**. It is safe only while real usage stays under the pool size. If the pool fills, writes to the thin volumes fail, and filesystems on them can be damaged. So you must watch the `Data%` and `Meta%` columns of `lvs`, which show how full the data and metadata areas of the pool are, and extend the pool before it fills. LVM can extend a pool automatically through its monitoring daemon `dmeventd` when two settings, `thin_pool_autoextend_threshold` and `thin_pool_autoextend_percent`, are set in `/etc/lvm/lvm.conf`. A threshold of 100 turns autoextend off (the smallest useful value is 50), and even when it is on, the volume group must have free space to give.
 
 ### LVM RAID: a copy on a second disk
 
