@@ -230,7 +230,7 @@ A request can arrive with a name no site claims: a visitor typing the bare IP ad
 
 ### Enabling a site
 
-On Debian and Ubuntu, nginx sites are enabled by linking the file from `sites-available` into `sites-enabled`, and Apache sites with `a2ensite`. On Red Hat family systems you drop the file into `conf.d` and reload. Whatever the method, the cycle is the same: write the file, test the configuration, reload, and request the site. If the test reports a duplicate or conflicting name, fix that before reloading; nginx warns about two blocks with the same `server_name` on one port and silently uses only one of them, which is a hard problem to spot later. After the reload, request each name in turn and check that every one returns its own content, since a block that is never reached looks exactly like a site that works.
+On Debian and Ubuntu, nginx sites are enabled by linking the file from `sites-available` into `sites-enabled`, and Apache sites with `a2ensite`. On Red Hat family systems you drop the file into `conf.d` and reload. Whatever the method, the cycle is the same: write the file, test the configuration, reload, and request the site. If the test reports a duplicate or conflicting name, fix that before reloading; two blocks with the same `server_name` on one port are a conflict, and nginx reports it as a warning and uses only one of them, which is easy to miss and a hard problem to find later. After the reload, request each name in turn and check that every one returns its own content, since a block that is never reached looks exactly like a site that works.
 
 ### Testing a name without DNS
 
@@ -302,7 +302,7 @@ Why does the browser believe the statement? Because a **certificate authority** 
 
 **Let's Encrypt** is a public CA that issues certificates for free and automatically, using the **ACME** protocol. Software on your server, usually `certbot`, asks for a certificate and proves control of the name. In the common HTTP method, Let's Encrypt asks for a small file at a path under `/.well-known/acme-challenge/` on your site, so the name must resolve in public DNS to your server and port 80 must be reachable from the internet. That has consequences. A `.test` name, a private server or a machine behind a closed port 80 cannot get a public certificate this way, and a wildcard certificate needs a different method (a DNS record) instead.
 
-Certificates from Let's Encrypt are short-lived; at the time of writing, 90 days, and the trend is toward shorter lifetimes. That is deliberate: it forces automation, so nobody has to remember a date. Certbot installs a systemd timer or cron job that renews the certificate when it is close to expiring. `sudo certbot renew --dry-run` tests the renewal process without changing anything, and you should run it once after setting up, because a renewal that silently fails turns into an expired-certificate outage weeks later.
+Certificates from Let's Encrypt are short-lived: 90 days by default, with an opt-in six-day option for sites that can renew that often. The Let's Encrypt documentation recommends renewing a 90-day certificate every 60 days. The short life is deliberate: it forces automation, so nobody has to remember a date. Certbot installs a systemd timer or cron job that renews the certificate when it is close to expiring. `sudo certbot renew --dry-run` tests the renewal process without changing anything, and you should run it once after setting up, because a renewal that silently fails turns into an expired-certificate outage weeks later.
 
 ### Certificates for labs and internal sites
 
@@ -499,7 +499,7 @@ How many connections each worker may hold is `worker_connections`, set in the `e
 
 ### The file descriptor limit
 
-On Linux every open connection uses a **file descriptor**, and each process has a limit on how many it may hold. If `worker_connections` is raised higher than that limit, nginx logs `worker_connections are not enough` or `Too many open files`, and visitors are refused. Two settings need to match the number you choose: `worker_rlimit_nofile` in nginx, and `LimitNOFILE` in the systemd unit for the service. A common mistake is to raise one and forget the other. To confirm what a running worker really has, read its limits from `/proc`, as shown below.
+On Linux every open connection uses a **file descriptor**, and each process has a limit on how many it may hold. nginx cannot use more connections than that limit allows: the nginx documentation says the number of connections "cannot exceed the current limit on the maximum number of open files". If you raise `worker_connections` without raising the limit, the extra capacity never appears, and when descriptors or connection slots run out, the error log shows messages such as `Too many open files` or `worker_connections are not enough` and visitors are refused. Two settings need to match the number you choose: `worker_rlimit_nofile` in nginx, and `LimitNOFILE` in the systemd unit for the service. A common mistake is to raise one and forget the other. To confirm what a running worker really has, read its limits from `/proc`, as shown below.
 
 ### Keepalive
 
