@@ -1,7 +1,7 @@
 # [network-sim] finished
-started: 2026-12-24T01:07:22Z
-updated: 2026-12-24T01:10:16Z
-finished: 2026-12-24T01:10:16Z
-task: Fact check: Network Engineering module 36
+started: 2026-12-24T02:06:31Z
+updated: 2026-12-24T02:12:14Z
+finished: 2026-12-24T02:12:14Z
+task: Fact check: Network Engineering module 39
 
-- 2026-12-24T01:10:16Z Opened PR 2106 (N-T36 facts); documentation box left open (Cisco pages mostly did not load). Stopped after one module.
+- 2026-12-24T02:12:14Z Rewrite done on all paths (W-T2 has open PR 1485). Opened PR 2132 (N-T39 facts); documentation box left open (IEEE, several Cisco and Microsoft pages did not load).
