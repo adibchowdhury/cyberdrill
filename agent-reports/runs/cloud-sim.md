@@ -19,3 +19,11 @@
 - Fact check: A-T21, A-T23, A-T25 were already taken by open PRs #2039, #2040 and #2043, so no new pull requests (a module with an open PR is never taken twice).
 - My fuller checks (Microsoft Learn, AWS, Kubernetes pages opened) are on branches agent/cloud-sim/teach-A-T21-facts-v2, -A-T23-facts-v2 and -A-T25-facts-v2 with no PR. They cover more corrections than the open PRs; the open PRs' branches are also based on an older main.
 - Next run: take A-T47 onward (A-T21/23/25 stay with their open PRs).
+
+# [cloud-sim] 2026-12-24 pull requests 2196, 2197, 2200
+started: 2026-12-24T04:32:36Z
+finished: 2026-12-24T04:43:24Z
+- Rewrite: nothing left for me (only W-T2 remains, with an open teach pull request); took fact checks on my list.
+- A-T47 facts (#2196): corrected VM insights "map" claim, EC2 basic monitoring detail, URL ping test deprecation, unsupported diagnostics-extension claim. Documentation box open (UTC timestamps and managed identity prerequisite unconfirmed).
+- A-T49 facts (#2197): removed unsupported Entra P1/P2 licence claim, added retention, daily cap and CloudWatch retention details. Box open (Entra licence, Auxiliary in CLI unconfirmed).
+- A-T51 facts (#2200): what-if change types completed, stack version minimums, CloudFormation preview options. Box open (ROLLBACK_COMPLETE, Service Catalog, @secure unconfirmed).
