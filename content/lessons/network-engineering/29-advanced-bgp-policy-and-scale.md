@@ -34,7 +34,7 @@ Two details are easy to miss. First, a reflector does **not** change the next ho
 
 Reflection could create loops, so the reflector adds two attributes. **ORIGINATOR_ID** carries the router ID of the router that first injected the route into the AS. **CLUSTER_LIST** lists the clusters the route has passed through. A router that sees its own ID as the originator, or its own cluster in the list, discards the route.
 
-A single reflector is a single point of failure, so networks usually run two for each set of clients, with every client peering with both. Giving the two reflectors the same **cluster ID** means each one recognizes the copy of a route the other has reflected and drops it, which avoids every route arriving twice. By default a reflector uses its own router ID as the cluster ID, so the two would differ unless you set one.
+A single reflector is a single point of failure, so networks usually run two for each set of clients, with every client peering with both. Giving the two reflectors the same **cluster ID** means each one recognizes the copy of a route the other has reflected and drops it, which avoids every route arriving twice. By default a reflector uses its own router ID as the cluster ID, so the two would differ unless you set one. (RFC 4456 describes the shared cluster ID as the way to let reflectors in one cluster discard each other's routes.)
 
 ### Confederations: splitting the AS into smaller ones
 
@@ -79,7 +79,7 @@ R1(config-router)# bgp confederation peers 65002
 
 - Configuring a reflector and forgetting the IGP route to the next hop, so the route appears in the BGP table but is not usable.
 - Making a client peer with another iBGP router as well as the reflector, so routes arrive by two paths and the result becomes hard to predict.
-- Giving two redundant reflectors different cluster IDs without meaning to, which doubles the copies of every route.
+- Giving two redundant reflectors different cluster IDs without meaning to. Each reflector then accepts the copy the other reflected, so every route arrives more than once.
 - Using a single reflector, and losing every client's routes when it fails.
 - Mixing up the public AS number and the member AS number in a confederation.
 
@@ -318,7 +318,7 @@ Two kinds of bad announcement cause most damage. A **route leak** is a route tha
 
 ### Limit what a neighbor can send
 
-The first control is **maximum prefix**. You set how many routes a neighbor may send. If the limit is exceeded, the router logs a warning, or ends the session, depending on the option. This protects your router's memory and stops a neighbor that leaks a full table to you from flooding your network. A sensible limit is above the neighbor's normal count with room to grow, because a limit that is too tight will end the session during normal growth. Review the numbers now and then. If ISP-A normally sends 900 routes and you set 1,000, a small growth will end the session on a busy day, so many operators set the limit at roughly double the normal count and rely on the warning threshold to tell them early.
+The first control is **maximum prefix**. You set how many routes a neighbor may send. If the limit is exceeded, the router logs a warning, or ends the session, depending on the option. This protects your router's memory and stops a neighbor that leaks a full table to you from flooding your network. A sensible limit is above the neighbor's normal count with room to grow, because a limit that is too tight will end the session during normal growth. Review the numbers now and then. If ISP-A normally sends 900 routes and you set 1,000, a small growth will end the session on a busy day. Leave generous headroom above the normal count, and set the warning threshold so that you hear about growth early. (On Cisco IOS the warning threshold defaults to 75 percent of the limit.)
 
 ### Filter what should never appear
 
