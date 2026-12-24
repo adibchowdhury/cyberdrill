@@ -30,7 +30,7 @@ Sometimes a function should be callable in two exclusive ways, for example by `-
 
 ### Safe changes with -WhatIf
 
-Any function that changes something should support `-WhatIf`, which tells you what would happen without doing it, and `-Confirm`, which asks before each change. Write `[CmdletBinding(SupportsShouldProcess)]` and wrap every change in `if ($PSCmdlet.ShouldProcess($target, $action))`. The call returns true when the change should go ahead. With `-WhatIf`, it prints "What if: Performing the operation Stop process on target notepad" and returns false. A function that makes changes without this check gives the person running it no safe way to test. The two switches suit different moments. Use `-WhatIf` when you are about to run something in bulk and want to read the list of targets first. Use `-Confirm` when you are working by hand and want a prompt before each item, which is slow but safe when the target list is hard to predict.
+Any function that changes something should support `-WhatIf`, which tells you what would happen without doing it, and `-Confirm`, which asks before each change. Write `[CmdletBinding(SupportsShouldProcess)]` and wrap every change in `if ($PSCmdlet.ShouldProcess($target, $action))`. The call returns true when the change should go ahead. With `-WhatIf`, it prints `What if: Performing the operation "Stop process" on target "notepad".` and returns false. A function that makes changes without this check gives the person running it no safe way to test. The two switches suit different moments. Use `-WhatIf` when you are about to run something in bulk and want to read the list of targets first. Use `-Confirm` when you are working by hand and want a prompt before each item, which is slow but safe when the target list is hard to predict.
 
 ### Errors and output
 
@@ -137,7 +137,7 @@ Imagine the disk report has a bug that wrongly reports free space on volumes wit
 
 ### Repositories: sharing a module
 
-A **repository** is a place modules are published to and installed from. The public one is the **PowerShell Gallery**. A company that does not want to publish its code can use an internal repository, and the simplest is an ordinary folder on a file share, which suits a small team. You register it once with `Register-PSRepository`, publish with `Publish-Module`, and everyone installs with `Install-Module`. A module name must be unique in a repository, and the manifest must contain a version and description. Publishing to the Gallery also needs an **API key**, which is a secret and must never be saved in a script or file. Newer PowerShell can use the `Microsoft.PowerShell.PSResourceGet` module and the commands `Publish-PSResource` and `Install-PSResource` for the same work.
+A **repository** is a place modules are published to and installed from. The public one is the **PowerShell Gallery**. A company that does not want to publish its code can use an internal repository, and the simplest is an ordinary folder on a file share, which suits a small team. You register it once with `Register-PSRepository`, publish with `Publish-Module` (given a module name, it looks for the module in `$env:PSModulePath`), and everyone installs with `Install-Module`. A module name must be unique in a repository, and the manifest must contain a version, a description and an author. Publishing to the Gallery also needs an **API key**, which is a secret and must never be saved in a script or file. Newer PowerShell can use the `Microsoft.PowerShell.PSResourceGet` module and the commands `Publish-PSResource` and `Install-PSResource` for the same work.
 
 ### In practice
 
@@ -171,7 +171,7 @@ Get-Command -Module MyTools
 ```powershell
 Register-PSRepository -Name Internal -SourceLocation \\FS01\PSRepo `
     -InstallationPolicy Trusted
-Publish-Module -Path .\MyTools\1.0.0 -Repository Internal
+Publish-Module -Name MyTools -Repository Internal
 Install-Module MyTools -Repository Internal
 ```
 
@@ -215,7 +215,7 @@ Pester has changed between versions in important ways. Windows PowerShell 5.1 in
 
 ### Mocking: testing logic without touching the machine
 
-Suppose you test `Restart-PrintSpooler` by calling it. It would restart the real spooler on the machine running the test, and every print job in progress would fail. A **mock** replaces a command with a fake for the length of a test. `Mock Restart-Service {}` tells Pester that any call to `Restart-Service` in the code under test goes to an empty stand-in, not the real thing. After the function runs, `Should -Invoke Restart-Service -Times 1` checks that it was called exactly once, and `-ParameterFilter` lets you check it was called with the right service name. You are now testing your own logic, the decisions the function makes, and nothing on the machine changes.
+Suppose you test `Restart-PrintSpooler` by calling it. It would restart the real spooler on the machine running the test, and every print job in progress would fail. A **mock** replaces a command with a fake for the length of a test. `Mock Restart-Service {}` tells Pester that any call to `Restart-Service` in the code under test goes to an empty stand-in, not the real thing. After the function runs, `Should -Invoke Restart-Service -Times 1 -Exactly` checks that it was called exactly once (without `-Exactly`, the check passes when the call happened at least that many times), and `-ParameterFilter` lets you check it was called with the right service name. You are now testing your own logic, the decisions the function makes, and nothing on the machine changes.
 
 ### What to test
 
@@ -252,12 +252,12 @@ Describe 'Restart-PrintSpooler' {
     It 'restarts the Spooler service' {
         Mock Restart-Service {}
         Restart-PrintSpooler
-        Should -Invoke Restart-Service -Times 1 -ParameterFilter { $Name -eq 'Spooler' }
+        Should -Invoke Restart-Service -Times 1 -Exactly -ParameterFilter { $Name -eq 'Spooler' }
     }
     It 'does nothing under -WhatIf' {
         Mock Restart-Service {}
         Restart-PrintSpooler -WhatIf
-        Should -Invoke Restart-Service -Times 0
+        Should -Invoke Restart-Service -Times 0 -Exactly
     }
 }
 ```
@@ -392,7 +392,7 @@ JEA builds on **PowerShell remoting**, the feature that lets you run commands on
 
 The commands run under a different identity from the person's. Usually this is a **virtual account**: a temporary local account that exists only for the length of that session and has the rights the role needs. The technician logs in with ordinary credentials but the allowed commands run with privilege. When a task needs to reach other machines or Active Directory, a virtual account is not enough, because it is local to the machine, and the session can run as a gMSA from the previous lesson instead.
 
-Every action is still recorded against the person's real name. This is one of the big gains: instead of five people sharing an administrator account, you can say who ran which command.
+Session transcripts and PowerShell logs still record the name of the person who connected. This is one of the big gains: instead of five people sharing an administrator account, you can say who ran which command. Logs kept by other applications show only the virtual account, so keep the transcripts to match them up.
 
 ### Two files define it
 
@@ -433,7 +433,7 @@ New-PSRoleCapabilityFile -Path "$path\RoleCapabilities\HelpDesk.psrc"
 }
 ```
 
-  The technician can restart only the Spooler, unlock accounts and reset a password. Nothing else is visible.
+  The technician can restart only the Spooler, unlock accounts and reset a password. Nothing else is visible. The two Active Directory commands only work if the commands run with rights in the domain: on a member server a virtual account reaches the network as the computer account, so host this endpoint on a domain controller (where virtual accounts are domain identities) or run it as a gMSA.
 
 - Create the session configuration file and register the endpoint:
 
