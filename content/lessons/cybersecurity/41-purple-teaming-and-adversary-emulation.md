@@ -183,7 +183,7 @@ For Northgate's step 4, the sequence on the lab file server looks like this:
 
 ```powershell
 # On the lab VM, after taking a snapshot
-Import-Module Invoke-AtomicRedTeam
+Import-Module "C:\AtomicRedTeam\invoke-atomicredteam\Invoke-AtomicRedTeam.psd1" -Force
 Invoke-AtomicTest T1053.005 -ShowDetails
 Invoke-AtomicTest T1053.005 -CheckPrereqs
 Get-Date -Format o          # note the start time
@@ -192,7 +192,7 @@ Invoke-AtomicTest T1053.005 -TestNumbers 1
 Invoke-AtomicTest T1053.005 -TestNumbers 1 -Cleanup
 ```
 
-Reading it line by line: `Import-Module` loads the module into the PowerShell session. `-ShowDetails` prints what each test for the technique does, so you can pick one and read it. `-CheckPrereqs` checks whether the machine has what test needs, such as a required file or setting, without running anything. `Get-Date -Format o` prints the current time in a standard format, which you copy into your notes. `-TestNumbers 1` runs only the first test for the technique, rather than all of them. Finally, `-Cleanup` runs the test's undo commands.
+Reading it line by line: `Import-Module` loads the module into the PowerShell session. The path shown is the one Red Canary's documentation uses for a default installation, so use the folder where you installed it. `-Force` reloads the module if it is already loaded. `-ShowDetails` prints what each test for the technique does, so you can pick one and read it. `-CheckPrereqs` checks whether the machine has what test needs, such as a required file or setting, without running anything. `Get-Date -Format o` prints the current time in a standard format, which you copy into your notes. `-TestNumbers 1` runs only the first test for the technique, rather than all of them. Finally, `-Cleanup` runs the test's undo commands.
 
 Notice the order. The time is noted before the test runs, and the defenders are told, so they can match what they see to what you did.
 
