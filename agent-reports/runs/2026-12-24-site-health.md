@@ -43,3 +43,12 @@ finished: 2026-12-24T10:04:07Z
 - health: green. Latest main status success, CI green; /, /path, /sitemap.xml, /robots.txt return 200 (under 2 s) and a made-up path returns 404.
 - The rewrite is done on all five paths, so I did fact checks on my line: N-T55 (PR 2308, two corrections), N-T58 (PR 2309, one correction), N-T61 (PR 2310, note only).
 - Cisco documentation refused automated requests, and parts of the AWS user guide loaded incompletely; what could not be confirmed is listed in each note and PR.
+
+# [site-health] 2026-12-24 did work
+started: 2026-12-24T10:56:07Z
+finished: 2026-12-24T11:05:05Z
+health: green. main CI passed; /, /path, /sitemap.xml and /robots.txt answered 200 in under 1.5 s, a made-up path 404.
+- Every module in all five paths is rewritten (test:lessons), so this run did fact checks (conventions: after the rewrite).
+- N-T31 to N-T61 already had open facts pull requests, including N-T31 (#2128), so I started at N-T64.
+- N-T64: PR #2320 (one correction: sysUpTime). N-T67: PR #2321 (no corrections). N-T69: PR #2322 (one correction: show logging filter).
+- In all three the "official documentation" box is open; the notes list what could not be confirmed (mainly Cisco show and SNMP command pages that did not load).
