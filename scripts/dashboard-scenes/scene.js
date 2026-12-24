@@ -207,16 +207,16 @@ export function buildRoom(kind) {
   }
 
   // Platform, floor and two low walls
-  box(0, -0.16, 0, 6.2, 0.3, 4.4, mat(0x1c2950, { roughness: 0.5 }), 0.12);
+  box(0, -0.16, 0, 6.2, 0.3, 4.4, mat(0x2a3244, { roughness: 0.5 }), 0.12);
   box(0, 0.005, 0, 5.96, 0.04, 4.16, mat(0x6b5a55, { roughness: 0.55 }), 0.018);
   for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) box(-2.6 + i * 0.743, 0.028, -1.73 + j * 0.692, 0.725, 0.014, 0.674, mat((i + j) % 2 ? 0x8b7566 : 0x7d6a5f, { roughness: 0.5 }));
-  const wall = mat(0x1d2c57, { roughness: 0.8 });
+  const wall = mat(0x3a4354, { roughness: 0.8 });
   box(0, 0.95, -2.08, 6.02, 1.9, 0.12, wall, 0.04);
   box(-2.98, 0.95, 0, 0.12, 1.9, 4.2, wall, 0.04);
-  box(0, 1.93, -2.08, 6.06, 0.05, 0.16, 0x3a5aa8, 0.02);
-  box(-2.98, 1.93, 0, 0.16, 0.05, 4.24, 0x3a5aa8, 0.02);
-  box(0, 0.07, -2.0, 5.8, 0.035, 0.03, glow(0x2f8bff, 1.8));
-  box(-2.9, 0.07, 0, 0.03, 0.035, 4, glow(0x2f8bff, 1.8));
+  box(0, 1.93, -2.08, 6.06, 0.05, 0.16, 0x5d6a80, 0.02);
+  box(-2.98, 1.93, 0, 0.16, 0.05, 4.24, 0x5d6a80, 0.02);
+  box(0, 0.07, -2.0, 5.8, 0.035, 0.03, glow(0x9fb2cf, 0.9));
+  box(-2.9, 0.07, 0, 0.03, 0.035, 4, glow(0x9fb2cf, 0.9));
 
   function wallScreen(x, w, texture) {
     box(x, 1.28, -1.99, w, w * 0.52, 0.06, BLACK, 0.02);
@@ -268,7 +268,7 @@ export function renderRoom(kind, width, height) {
   scene.environment = new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.42;
   const { root, leds } = buildRoom(kind);
-  scene.add(root, new T.HemisphereLight(0x9cc4ff, 0x20284a, 1.1));
+  scene.add(root, new T.HemisphereLight(0xdfe6f2, 0x262b36, 1.1));
   const key = new T.DirectionalLight(0xfff0dc, 2.6);
   key.position.set(4, 8, 6);
   key.castShadow = true;
@@ -277,9 +277,9 @@ export function renderRoom(kind, width, height) {
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.02;
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 });
-  const rim = new T.DirectionalLight(0x3f8cff, 1.6);
+  const rim = new T.DirectionalLight(0xb9c8e0, 1.1);
   rim.position.set(-6, 4, 2);
-  const rackLight = new T.PointLight(0x2f8bff, 9, 4, 1.6);
+  const rackLight = new T.PointLight(0x5f9dff, 3, 4, 1.6);
   rackLight.position.set(-1.5, 0.9, 0.1);
   scene.add(key, rim, rackLight);
 

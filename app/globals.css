@@ -194,7 +194,7 @@ html {
 }
 
 .dash-chrome > header {
-  border-bottom-color: #1d3472;
+  border-bottom-color: var(--color-line);
   background-color: var(--color-background);
 }
 

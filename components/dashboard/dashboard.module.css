@@ -14,17 +14,15 @@
 .card {
   position: relative;
   min-width: 0;
-  border: 1px solid #2c4c9c;
+  border: 1px solid var(--color-line);
   border-radius: 20px;
-  background: linear-gradient(165deg, #0d1a40, #081028 70%);
+  background: var(--color-surface);
   padding: 20px;
 }
 
 .hero {
   display: flex;
   flex-direction: column;
-  border-color: #4f86ff;
-  background: linear-gradient(100deg, #0b1f5c, #070f2b 80%);
   padding-bottom: 0;
 }
 
@@ -94,7 +92,7 @@
 }
 
 .cover:focus-visible::after {
-  outline: 3px solid #8cc0ff;
+  outline: 3px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -112,7 +110,7 @@
 .pathList li {
   display: flex;
   flex: 1;
-  border-top: 1px solid #223a78;
+  border-top: 1px solid var(--color-line);
 }
 
 .pathRow {
@@ -148,7 +146,7 @@
   aspect-ratio: 1;
   place-content: center;
   justify-items: center;
-  border: 1px solid #3c5490;
+  border: 1px solid #33425c;
   border-radius: 9999px;
   font-size: 13px;
   font-weight: 600;
@@ -156,8 +154,8 @@
 }
 
 .dayActive {
-  border-color: #3f86ff;
-  background: #1259f5;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
 }
 
 .dayToday {

@@ -11,7 +11,8 @@ test.describe("dashboard", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/dashboard");
       await expect(page.getByText("0 days active")).toBeVisible();
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
+      expect(await page.locator("main").evaluate((main) => main.getBoundingClientRect().bottom)).toBeLessThanOrEqual(height);
+      expect(await page.locator("footer").evaluate((footer) => footer.getBoundingClientRect().top)).toBeGreaterThanOrEqual(height);
     });
   }
 

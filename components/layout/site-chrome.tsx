@@ -58,20 +58,23 @@ export function SiteChrome({
         <main id="main" className="w-full flex-1 overflow-x-clip px-5 py-8 min-[760px]:px-8">
           {children}
         </main>
-        {academy ? footer : null}
+        {footer}
       </>
     );
   }
 
-  // One screen with its own navy look (globals.css) and, like the path pages, no footer.
+  // The top bar and the dashboard fill the first screen; the footer is below it.
   if (pathname === "/dashboard") {
     return (
-      <div className="dash-chrome flex min-h-full flex-1 flex-col">
-        {header}
-        <main id="main" className={`${pageContainerClass} flex flex-1 flex-col py-4`}>
-          {children}
-        </main>
-      </div>
+      <>
+        <div className="dash-chrome flex min-h-svh flex-col">
+          {header}
+          <main id="main" className={`${pageContainerClass} flex flex-1 flex-col py-4`}>
+            {children}
+          </main>
+        </div>
+        {footer}
+      </>
     );
   }
 
