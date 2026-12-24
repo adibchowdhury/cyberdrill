@@ -188,6 +188,19 @@ html {
   animation-range: entry;
 }
 
+/* /login block cursor (components/login-form.tsx) */
+@media (prefers-reduced-motion: no-preference) {
+  .login-cursor {
+    animation: login-cursor 1.1s steps(1) infinite;
+  }
+}
+
+@keyframes login-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* /dashboard (components/dashboard/) */
 .dash-chrome {
   background: var(--color-background);
