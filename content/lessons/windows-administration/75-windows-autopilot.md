@@ -88,11 +88,11 @@ The CSV has to be exactly right. Its header row must be `Device Serial Number,Wi
 
 When you register a device you can give it a **group tag**, a label such as `Sales` or `Kiosk`. A tag is useful because groups and profiles can look at it. Northwind can tag Priya's laptop `Sales` and have a rule send every `Sales` device the same profile, without anyone handling each device.
 
-A deployment profile is assigned through a group, so the next step is a group that contains your registered devices. A **dynamic device group** does this automatically: it contains every device that matches a rule. After registration, devices appear in the Autopilot devices list under **Devices > Windows > Enrollment > Devices**. Press **Sync** and wait a few minutes, because imports and syncs are not instant. The profile status moves from *Not assigned* to *Assigning* to *Assigned*, and you should wait for *Assigned* before you hand the device to anyone. If a laptop is switched on before that, it may cache an empty profile and show the ordinary setup, and you will need to restart it to try again.
+A deployment profile is assigned through a group, so the next step is a group that contains your registered devices. A **dynamic device group** does this automatically: it contains every device that matches a rule. After registration, devices appear in the Autopilot devices list under **Devices > Windows > Enrollment > Devices**. Press **Sync** and wait a few minutes, because imports and syncs are not instant. The profile status moves from *Unassigned* to *Assigning* to *Assigned*, and you should wait for *Assigned* before you hand the device to anyone. If a laptop is switched on before that, it may cache an empty profile and show the ordinary setup, and you will need to restart it to try again.
 
 ### Removing a device
 
-Deleting is more involved than it looks. A registered device leaves behind records in three places: Autopilot, Intune and Entra ID. Microsoft's guidance is that to remove a device completely you delete all three, in order, and you can only delete Autopilot entries for devices that are not enrolled in Intune. Deleting only the Intune record does not remove the Autopilot registration. The Entra device object that is created when you import a device is also Autopilot's anchor for group membership, so do not delete it by itself, or joining may fail. If that happens, delete the device and import it again.
+Deleting is more involved than it looks. A registered device leaves behind records in three places: Autopilot, Intune and Entra ID. Microsoft's guidance is to work in order: first delete the device from Intune, then deregister it from Autopilot in the admin center (the Autopilot list only lets you delete devices that are not enrolled in Intune). Deleting only the Intune record does not remove the Autopilot registration. The Entra device object that is created when you import a device is also Autopilot's anchor for group membership. Microsoft advises against deleting it by hand, because joining may then fail. If that happens, delete the device and import it again.
 
 Replacing a motherboard changes the hardware hash. Intune can notice this and show **Fix pending** or **Attention required** while it tries to register the new hardware; if the repaired device does not get its profile, deregister and register it again.
 
@@ -110,7 +110,7 @@ Get-WindowsAutopilotInfo -OutputFile C:\Temp\AutopilotHWID.csv
 - A dynamic device group for all Autopilot devices uses this membership rule, which matches the identifier Autopilot stores on every registered device:
 
 ```text
-(device.devicePhysicalIds -any (_ -contains "[ZTDId]"))
+(device.devicePhysicalIDs -any (_ -startsWith "[ZTDid]"))
 ```
 
 - And for one group tag, for example `Sales`:
@@ -159,11 +159,11 @@ The first is the **deployment mode**: user-driven when a person signs in, self-d
 
 The second is the **join type**, Microsoft Entra joined or Microsoft Entra hybrid joined. The previous lesson explained the difference. For the hybrid case the profile also depends on a **Domain Join** configuration profile in Intune, which supplies the domain and the computer naming.
 
-The third is the **user account type**, which is administrator or standard. Choose **standard** unless you have a clear reason. A standard user cannot install system software or change security settings, so malware that runs as Priya cannot take over the machine as easily, and IT is not asked to support software Priya has installed herself.
+The third is the **user account type**, which is administrator or standard. Choose **standard** unless you have a clear reason; choosing administrator makes the user who joins the device a member of the local Administrators group. A standard user cannot install system software or change security settings, so malware that runs as Priya cannot take over the machine as easily, and IT is not asked to support software Priya has installed herself.
 
 ### Smaller options
 
-The profile also lets you hide the privacy settings page and the page for changing account options, apply a language and region, and set the keyboard layout automatically, which saves users from choosing things that IT would rather decide. A further option, **allow pre-provisioned deployment**, switches on the technician phase of pre-provisioning, in which IT or a partner prepares the device before the user receives it. Hiding pages is not only convenience. A user who changes the language or region halfway through may end up with settings that conflict with company policy, and some policies that lock these choices do not work during OOBE, so Microsoft's advice is to hide the pages in the profile instead.
+The profile also lets you hide the privacy settings page and the page for changing account options, apply a language and region, and set the keyboard layout automatically (these language and keyboard options need a wired Ethernet connection during setup), which saves users from choosing things that IT would rather decide. A further option, **allow pre-provisioned deployment**, switches on the technician phase of pre-provisioning, in which IT or a partner prepares the device before the user receives it. Hiding the privacy settings page also turns location services off by default, so enable them with an Intune policy if the device needs them. Hiding pages is not only convenience. A user who changes the language or region halfway through may end up with settings that conflict with company policy, and some policies that lock these choices do not work during OOBE, so Microsoft's advice is to hide the pages in the profile instead.
 
 ### Naming devices
 
@@ -171,7 +171,7 @@ A **device name template** gives every device a predictable name. Two placeholde
 
 ### One profile per device
 
-A profile is **assigned to groups**, and a device can be in more than one. If more than one profile matches, only one is applied, so the result looks random unless you plan for it. Keep groups from overlapping: use a group tag, or separate groups for kiosks and people, so every device falls in exactly one. Before a rollout, open the assigned groups of each profile and check that no device appears in two. A device that quietly receives the wrong profile, for example a self-deploying one meant for a kiosk, is hard to diagnose later, because every setting looks valid on its own. Naming profiles after the audience they serve, such as `Office staff - user-driven - Entra joined`, makes such mistakes visible at a glance.
+A profile is **assigned to groups**, and a device can be in more than one. If a device matches more than one profile, Intune applies the oldest created profile, so the result can look surprising unless you plan for it. Keep groups from overlapping: use a group tag, or separate groups for kiosks and people, so every device falls in exactly one. Before a rollout, open the assigned groups of each profile and check that no device appears in two. A device that quietly receives the wrong profile, for example a self-deploying one meant for a kiosk, is hard to diagnose later, because every setting looks valid on its own. Naming profiles after the audience they serve, such as `Office staff - user-driven - Entra joined`, makes such mistakes visible at a glance.
 
 When users sign in, the page shows the company's logo and name only if **company branding** is set up in Entra ID. Without it Priya sees a generic Microsoft page and may wonder whether the laptop is genuine, so set the branding before the first rollout.
 
@@ -211,19 +211,19 @@ Imagine Priya signs in and the desktop appears after two minutes, but her securi
 
 ### What the page does
 
-The **Enrollment Status Page (ESP)** appears after sign-in during an Autopilot deployment. It lists progress for the device and the user, and it can stop the user from reaching the desktop until what you marked as required has finished. You control it with an ESP profile in Intune, and the default profile applies to everyone unless you create others. The page does two jobs at once: it protects the user from an unfinished device, and it gives IT a single point where it can insist that the device is safe before it is used. Without it, setup carries on in the background after sign-in, and there is nothing to stop a user from working on a device that has no security policy yet.
+The **Enrollment Status Page (ESP)** appears after sign-in during an Autopilot deployment. It lists progress for the device and the user, and it can stop the user from reaching the desktop until what you marked as required has finished. You control it with an ESP profile in Intune, and the default profile applies to everyone unless you create others. The ESP does not wait for PowerShell scripts, so do not rely on it to finish a script before an app installs. The page does two jobs at once: it protects the user from an unfinished device, and it gives IT a single point where it can insist that the device is safe before it is used. Without it, setup carries on in the background after sign-in, and there is nothing to stop a user from working on a device that has no security policy yet.
 
 ### Two phases
 
-The ESP runs in two parts, and the difference matters when something fails.
+The ESP shows progress in phases, and the difference matters when something fails. For self-deploying and pre-provisioned devices there is a short **device preparation** phase first, in which the device proves its identity with its TPM, joins Entra ID and enrols in Intune; for user-driven deployments the sign-in has already done this. Then come two parts that every deployment has.
 
 The **device setup** phase tracks what is targeted at the device: security policies, certificates, network profiles such as Wi-Fi, and apps assigned to devices. It runs as soon as the device has enrolled, before the user's account settings. The **account setup** phase runs after the user is signed in and tracks what is targeted at the user: user-assigned apps and policies. If a required app is assigned to a user group but you expected it in the device phase, the page will not wait for it where you expect, and it will arrive late.
 
 ### Blocking and the apps it waits for
 
-The key decision is whether to **block device use until required apps and profiles are installed**. With blocking on, Priya sees the progress screen until the tracked items finish. With blocking off, she reaches the desktop at once and installs continue in the background.
+The key decision is whether to **block device use until all apps and profiles are installed**. With blocking on, Priya sees the progress screen until the tracked items finish. With blocking off, she reaches the desktop at once and installs continue in the background.
 
-You can have the ESP track all targeted apps or only a **selected list**. Only apps assigned as **Required** are tracked, so an app marked **Available** is never waited for, because the user chooses whether to install it. Each blocking app adds minutes before Priya can work, and one slow or failing app holds up everyone. Block only on what the user needs on day one, usually the security agent, the VPN client and the core Microsoft 365 apps. A large design tool that she will not open until next week should install after the page closes.
+You can have the ESP track all targeted apps or only a **selected list**. Only apps assigned as **Required** are tracked, so an app marked **Available** is never waited for, because the user chooses whether to install it. Each blocking app adds minutes before Priya can work, and one slow or failing app holds up everyone. Intune lets you list up to 100 blocking apps. Block only on what the user needs on day one, usually the security agent, the VPN client and the core Microsoft 365 apps. A large design tool that she will not open until next week should install after the page closes.
 
 One technical restriction is worth knowing: the ESP does not support mixing line-of-business (LOB) apps and Win32 apps in the same deployment, because both use the Windows installer service that allows only one installation at a time. When both try to install together you see the error "Another installation is in progress, please try again later." Package your apps the same way, or install one type after the ESP finishes.
 
@@ -237,7 +237,7 @@ A practical test is to ask what would be unsafe or confusing if it were missing 
 
 ### In practice
 
-- Create an ESP profile in **Devices > Windows > Enrollment > Enrollment Status Page**. Turn on **Show app and profile configuration progress**, set **Block device use until all required apps and profiles are installed** to Yes, and select the few apps the user truly needs on day one.
+- Create an ESP profile in **Devices > Windows > Enrollment > Enrollment Status Page**. Turn on **Show app and profile configuration progress**, set **Block device use until all apps and profiles are installed** to Yes, and select the few apps the user truly needs on day one.
 - Apps that are not needed straight away should install after the ESP finishes. Leave them out of the blocking list.
 - Test with a clean device and time the whole process.
 
@@ -287,7 +287,7 @@ When the ESP stops with a timeout, the Intune reports show which item was still 
 
 ### Logs and tools on the device
 
-Autopilot writes to the Windows event log. Open Event Viewer and go to **Applications and Services Logs > Microsoft > Windows > ModernDeployment-Diagnostics-Provider > Autopilot**. Useful errors there include event 807 (the device is not registered), 809 and 815 (no profile is assigned), and 908 (the recorded serial number does not match the hardware). On Windows 11, the diagnostics page opens with Ctrl+Shift+D if the ESP profile enables it, and can export logs. You can also create a diagnostics package from the command line. If a device is stuck in a bad state, **Autopilot Reset** or a full reset returns it to OOBE without reimaging. If a self-deploying or pre-provisioned device that was used before fails with error 0x80180014, Intune blocks reuse until you select the device in the Autopilot list and choose **Unblock device**.
+Autopilot writes to the Windows event log. Open Event Viewer and go to **Applications and Services Logs > Microsoft > Windows > ModernDeployment-Diagnostics-Provider > Autopilot**. Useful errors there include event 807 (the device is not registered), 809 (the profile assigned to the device no longer exists) and 815 (no profile is assigned and the tenant has no default profile), and 908 (the recorded serial number does not match the hardware). On Windows 11 in user-driven mode, the diagnostics page opens with Ctrl+Shift+D if the ESP profile turns on log collection and the diagnostics page, and can export logs. You can also create a diagnostics package from the command line. If a device is stuck in a bad state, **Autopilot Reset** or a full reset returns it to OOBE without reimaging. If a self-deploying or pre-provisioned device that was used before fails with error 0x80180014, Intune blocks reuse until you select the device in the Autopilot list and choose **Unblock device**.
 
 ### In practice
 
@@ -345,7 +345,7 @@ The policy lists the apps and PowerShell scripts that must finish before the use
 
 ### Requirements and limits
 
-Device preparation is for **Windows 11** (24H2 or later, or 23H2 and 22H2 with the March 2024 update KB5035942), and **only Microsoft Entra join is supported**, so a hybrid join needs classic Autopilot. The groups must be set up as Microsoft's guide describes, including an ownership setting on the device group so that Intune is allowed to add devices to it. Mistakes there are the commonest reason devices fail to be added. Microsoft keeps adding scenarios, so check the current documentation before choosing it for shared devices, kiosks or pre-provisioning. The method also takes the device as it comes: it transforms the manufacturer's Windows rather than reimaging it, exactly as classic Autopilot does, so the same rule applies that a custom image is not part of the process.
+Device preparation is for **Windows 11** (24H2 or later, or 23H2 and 22H2 with the March 2024 update KB5035942), and **only Microsoft Entra join is supported**, so a hybrid join needs classic Autopilot. The device group must be an assigned (not dynamic) security group whose owner is the **Intune Provisioning Client** service principal, so that Intune is allowed to add devices to it. Mistakes there are the commonest reason devices fail to be added. Microsoft documents two scenarios: user-driven Entra join, and an automatic mode for Windows 365 Cloud PCs. Pre-provisioning, self-deploying kiosks and hybrid join are not among them, and Microsoft keeps adding scenarios, so check the current documentation before choosing it for anything else. The method also takes the device as it comes: it transforms the manufacturer's Windows rather than reimaging it, exactly as classic Autopilot does, so the same rule applies that a custom image is not part of the process.
 
 ### When both methods meet
 
