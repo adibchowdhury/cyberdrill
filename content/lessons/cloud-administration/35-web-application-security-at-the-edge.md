@@ -22,11 +22,11 @@ The AWS equivalent is **AWS WAF**, attached to Amazon CloudFront, an Application
 
 The rules do not belong to the gateway itself. They live in a **WAF policy**, a separate resource that you associate with the service. On Front Door the policy is linked to one or more domains. On Application Gateway it can apply to the whole gateway, to one listener (a single site) or to one URL path, which lets a strict policy protect the checkout while a lighter one covers the brochure pages. A policy that exists but is associated with nothing protects nothing.
 
-A policy contains two sets of rules. **Managed rules** are collections of attack signatures that Microsoft writes and updates, such as the Azure Default Rule Set and the older OWASP Core Rule Set, so you get protection against known attack types without writing patterns yourself. **Custom rules** are yours. They match on things such as an IP address, a country, a header or a URL, and each is given a **priority** number. The WAF checks custom rules first, in priority order, with the lowest number first, and the first match decides. A custom rule can allow, block or log a request.
+A policy contains two sets of rules. **Managed rules** are collections of attack signatures that Microsoft writes and updates, such as the Azure Default Rule Set and the older OWASP Core Rule Set, so you get protection against known attack types without writing patterns yourself. **Custom rules** are yours. They match on things such as an IP address, a country, a header or a URL, and each is given a **priority** number. The WAF checks custom rules first, in priority order, with the lowest number first. A custom rule can allow, block or log a request. An allow or block ends the evaluation at the first match, while a log action writes the entry and lets the remaining rules run.
 
 ### How managed rules decide: anomaly scoring
 
-A single suspicious pattern is not always an attack, so the managed rules do not block on the first match. They use **anomaly scoring**. Each rule has a severity, and every rule that matches a request adds points to its score: Microsoft documents Critical as 5, Error as 4, Warning as 3 and Notice as 2. The request is blocked when the total reaches the threshold of 5 in Prevention mode. A single Critical match is enough on its own, while one Warning match is not, but two Warnings together are. This reduces mistakes, because ordinary requests rarely trip several rules.
+A single suspicious pattern is not always an attack, so the managed rules do not block on the first match. They use **anomaly scoring**. Each rule has a severity, and every rule that matches a request adds points to its score: Microsoft documents Critical as 5, Error as 4, Warning as 3 and Notice as 2. The request is blocked when the total reaches the threshold of 5 in Prevention mode. Anomaly scoring is the default in Application Gateway with CRS or DRS 2.1 and later, and in Front Door with DRS 2.0 and later. A single Critical match is enough on its own, while one Warning match is not, but two Warnings together are. This reduces mistakes, because ordinary requests rarely trip several rules.
 
 ### Detection and Prevention
 
@@ -38,7 +38,7 @@ Features depend on the tier. On Front Door, the full WAF with managed rule sets 
 
 ### In practice
 
-Create a policy for Application Gateway, then put it in Detection mode first. The CLI creates the policy with a managed rule set version, and the second command sets the mode:
+Create a policy for Application Gateway, then put it in Detection mode first. The CLI creates the policy with a managed rule set and version (here the OWASP Core Rule Set 3.2; if you leave out `--type` and `--version`, the CLI uses the Microsoft default rule set, which is newer and usually the better choice for a new policy), and the second command sets the mode:
 
 ```bash
 az network application-gateway waf-policy create --resource-group rg-web --name waf-shop \
@@ -98,7 +98,7 @@ Each step has a reason. Detection mode costs nothing, because nothing is blocked
 
 ### Reading a WAF log entry
 
-A WAF log entry for a match names the **rule ID**, the rule group it belongs to, the part of the request that matched (for example a form field called `address`), the URL and the action taken. The rule ID is the key. For the O'Brien case you would ask for the time of the failure, find that request, and note the rule ID and the field. You now know exactly what to fix, and you can tell the customer what happened instead of guessing.
+With anomaly scoring, one blocked request produces several log entries. Each rule that matched is logged with the action **Matched**, which means the rule saw something but the decision is still pending. When the total score reaches 5, a further entry records the final decision, **Blocked** in Prevention mode or **Detected** in Detection mode. So to find why a request was stopped, look at the Matched entries that share its transaction ID, because those name the individual rules. A WAF log entry for a match names the **rule ID**, the rule group it belongs to, the part of the request that matched (for example a form field called `address`), the URL and the action taken. The rule ID is the key. For the O'Brien case you would ask for the time of the failure, find that request, and note the rule ID and the field. You now know exactly what to fix, and you can tell the customer what happened instead of guessing.
 
 ### Choose the narrowest fix
 
@@ -170,7 +170,7 @@ Every Azure public IP address gets **infrastructure protection** at no extra cha
 
 For more, Azure sells two tiers of **Azure DDoS Protection**. **DDoS Network Protection** is enabled on a **virtual network** and covers the public IP addresses of resources in it. **DDoS IP Protection** applies the same mitigation engine to individual public IP addresses and is charged per protected IP. According to Microsoft's comparison, both provide always-on detection, automatic layer 3 and 4 mitigation, mitigation policies tuned to your application's traffic, metrics, alerts, mitigation reports and flow logs. The extra things that only Network Protection offers are access to the **DDoS Rapid Response** team during an active attack, **cost protection** (credits for scale-out charges caused by an attack) and a discount on WAF costs, and it can also protect Basic-SKU public IPs.
 
-As a rule of thumb, IP Protection suits a handful of exposed addresses where you want the mitigation engine at a lower cost, and Network Protection suits large or critical estates where the response team and cost protection matter. Both are priced differently, and a per-network plan is a significant fixed monthly cost, so check current pricing before recommending one.
+As a rule of thumb, IP Protection suits a handful of exposed addresses where you want the mitigation engine at a lower cost, and Network Protection suits large or critical estates where the response team and cost protection matter. Both are priced differently, and Network Protection is priced per 100 protected public IP addresses, which makes it a significant fixed monthly cost, so check current pricing before recommending either tier.
 
 ### What DDoS protection does not cover
 
