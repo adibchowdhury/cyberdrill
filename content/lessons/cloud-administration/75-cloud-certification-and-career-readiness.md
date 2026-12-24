@@ -22,17 +22,17 @@ For this path the key point is that the associate level is where administrator j
 
 On Microsoft Azure the usual sequence is **AZ-900**, Azure Fundamentals, then **AZ-104**, Microsoft Certified: Azure Administrator Associate. AZ-104 is the closest match to the job this path trains you for. Microsoft lists what it assesses as managing Azure identities and governance, implementing and managing storage, deploying and managing compute resources, implementing and managing virtual networking, and monitoring and maintaining Azure resources. Each of those is a block of modules you have already studied. The exam lasts 100 minutes, is proctored and may include interactive components.
 
-On AWS the foundational exam is **AWS Certified Cloud Practitioner**. At associate level AWS offers several, including **Solutions Architect - Associate** (exam code SAA-C03), which is the most widely recognised, and **CloudOps Engineer - Associate**, which is the operations-focused one closest to an administrator role. Older material may call the operations exam "SysOps Administrator", so check the current name. Google Cloud offers **Cloud Digital Leader** as its fundamentals-style exam and **Associate Cloud Engineer** for hands-on administrators.
+On AWS the foundational exam is **AWS Certified Cloud Practitioner**. At associate level AWS offers several, including **Solutions Architect - Associate** (exam code SAA-C03), which is the most widely recognised, and **CloudOps Engineer - Associate**, which is the operations-focused one closest to an administrator role. Older material calls the operations exam "SysOps Administrator"; AWS renamed it to CloudOps Engineer - Associate (exam code SOA-C03) and says existing holders keep their certification. Google Cloud offers **Cloud Digital Leader** as its fundamentals-style exam and, at associate level, its cloud engineer certification for hands-on administrators. Google's certification page now lists that one simply as **Cloud Engineer**, and older material calls it Associate Cloud Engineer.
 
 | Provider | Fundamentals | Administrator-style associate |
 | --- | --- | --- |
 | Microsoft Azure | AZ-900 | AZ-104 |
 | AWS | Cloud Practitioner | CloudOps Engineer - Associate |
-| Google Cloud | Cloud Digital Leader | Associate Cloud Engineer |
+| Google Cloud | Cloud Digital Leader | Cloud Engineer (Associate Cloud Engineer in older material) |
 
 ### Certifications expire
 
-Cloud technology changes quickly, so certifications do not last for ever. Microsoft role-based certifications such as AZ-104 show a renewal frequency of 12 months. Before it lapses you renew by passing a free online assessment on Microsoft Learn, rather than sitting the whole exam again. AWS certifications are valid for a fixed period and are maintained through recertification, whose rules have changed in recent years. Read the current renewal rules when you book, and put the date in your calendar. A lapsed certification looks worse on a CV than one never earned.
+Cloud technology changes quickly, so certifications do not last for ever. Microsoft role-based certifications such as AZ-104 show a renewal frequency of 12 months. Before it lapses you renew by passing a free online assessment on Microsoft Learn, rather than sitting the whole exam again. AWS certifications are valid for a fixed period, which AWS's page for the CloudOps Engineer - Associate exam gives as three years, and you keep them current by recertifying. Read the current renewal rules when you book, and put the date in your calendar. A lapsed certification looks worse on a CV than one never earned.
 
 ### Choosing one provider first
 
@@ -53,7 +53,7 @@ You want a junior cloud administrator job in a city where most advertisements me
 
 - A certification proves you studied a defined set of skills; labs and projects prove you can do the work.
 - The levels run from fundamentals to associate to professional, and administrator jobs sit at associate level.
-- AZ-104 matches this path most closely; the AWS and Google Cloud equivalents are CloudOps Engineer and Associate Cloud Engineer.
+- AZ-104 matches this path most closely; the AWS and Google Cloud equivalents are CloudOps Engineer - Associate and the Google Cloud Engineer associate certification.
 - Certifications expire, so note the renewal rules and dates.
 - Choose one provider first, based on the jobs you want.
 
