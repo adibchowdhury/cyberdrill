@@ -19,3 +19,8 @@ finished: 2026-12-24T03:39:10Z
 - Lesson rewrite is done on every path except W-T2 (open teach PR 1485), so took the fact check on my own line: A-T42 (PR 2168), A-T44 (PR 2169), A-T46 (PR 2170). Documentation box left open in each, with what was not confirmed listed.
 - Real errors found: A-T44 recommended the Data Migration Assistant (retired 16 July 2025) and described failover group policies wrongly; A-T46 said Azure geo-redundant storage has no replication time promise (geo priority replication now gives 15 minutes for block blobs).
 - A-T16 was started by mistake before I saw PR 2037 already covered it; the duplicate branch was dropped, nothing pushed.
+# [cloud-writer] 2026-12-24 did work
+started: 2026-12-24T05:25:00Z
+finished: 2026-12-24T05:32:04Z
+- Rewrote Windows Administration module 2 (W-T2), the last module without teaching text: https://github.com/adibchowdhury/cyberdrill/pull/2223
+- Documentation box left open: some commands checked from memory, listed in the PR.
