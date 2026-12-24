@@ -341,7 +341,7 @@ If the program itself does not exist, `FileNotFoundError` is raised instead, so 
 
 ### Environment, working folder and input
 
-Sometimes a command needs more than arguments. You can run it in a different folder with `cwd="/srv/data"`, give it extra environment variables with `env={**os.environ, "LANG": "C"}`, and feed it standard input with `input="some text"`. Setting `LANG` to `C` is a common trick to make a command print its messages in the default English format regardless of the server's language setting, so that your parsing does not break on a server configured for another language. Copying `os.environ` first, as shown, keeps the other variables such as `PATH`; passing only your own variables would leave the command without them. The command still runs with the same user and privileges as your script, so a tool that needs root for one command should not run entirely as root.
+Sometimes a command needs more than arguments. You can run it in a different folder with `cwd="/srv/data"`, give it extra environment variables with `env={**os.environ, "LC_ALL": "C"}`, and feed it standard input with `input="some text"`. Forcing the `C` locale is a common trick to make a command print its messages in the default English format regardless of the server's language setting, so that your parsing does not break on a server configured for another language. `LANG` is only the fallback, and a more specific variable such as `LC_MESSAGES` or `LC_ALL` overrides it, so for a reliable result set `"LC_ALL": "C"` instead. Copying `os.environ` first, as shown, keeps the other variables such as `PATH`; passing only your own variables would leave the command without them. The command still runs with the same user and privileges as your script, so a tool that needs root for one command should not run entirely as root.
 
 ### Prefer Python, then machine-readable output
 
@@ -602,7 +602,7 @@ The first test writes two lines, one failure and one success, and checks that on
 
 ### In practice
 
-After a burst of alerts you run `./logreport.py /var/log/auth.log --top 5` (on Red Hat family systems the file is `/var/log/secure`) and get a JSON list of the five noisiest addresses with their counts. Reading the list, you find one address with thousands of attempts and pass it to whoever manages the firewall. Because the exit code is 0 on success and 1 on error, you can put the same command in a cron job and trust that a silent run means it worked. Run the tests again after every change to the parser, because a log format change is exactly the kind of thing that quietly breaks a regular expression.
+After a burst of alerts you run `./logreport.py /var/log/auth.log --top 5` (on Red Hat family systems the file is `/var/log/secure`, and on Debian 12 and later `/var/log/auth.log` exists only if `rsyslog` is installed, because the journal is the default there, so use `journalctl -u ssh` to read the same messages) and get a JSON list of the five noisiest addresses with their counts. Reading the list, you find one address with thousands of attempts and pass it to whoever manages the firewall. Because the exit code is 0 on success and 1 on error, you can put the same command in a cron job and trust that a silent run means it worked. Run the tests again after every change to the parser, because a log format change is exactly the kind of thing that quietly breaks a regular expression.
 
 ### Common mistakes
 
