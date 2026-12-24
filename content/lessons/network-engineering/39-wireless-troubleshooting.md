@@ -52,7 +52,7 @@ show wireless client summary
 show wireless client mac-address aaaa.bbbb.cccc detail
 ```
 
-The detail output shows the client's state, the AP and radio it uses, its signal and SNR, and often the reason for any recent disconnect. Controllers from other vendors have equivalents.
+The detail output shows the client's state, the AP and radio it uses, its policy profile and its mobility state. For the reasons clients were removed, Cisco's troubleshooting guide points to `show wireless stats client delete reasons`. Controllers from other vendors have equivalents.
 
 A simple record of the meeting room ticket:
 
@@ -129,7 +129,7 @@ Windows can also build a report of recent connections and disconnects with their
 netsh wlan show wlanreport
 ```
 
-This writes an HTML report to `C:\ProgramData\Microsoft\Windows\WlanReport\`. On the controller, view the client's roaming history and its current AP:
+This writes an HTML report to `C:\ProgramData\Microsoft\Windows\WlanReport\`. On the controller, view the client's current AP and its mobility state:
 
 ```text
 show wireless client mac-address aaaa.bbbb.cccc detail
@@ -321,13 +321,14 @@ On Windows:
 netsh wlan show networks mode=bssid
 ```
 
-If six APs share channel 6 at similar signal strengths in the same room, you have co-channel contention. On the controller, check channel use and load for the 5 GHz radios:
+If six APs share channel 6 at similar signal strengths in the same room, you have co-channel contention. On the controller, list each 5 GHz radio's channel and transmit power, then check channel utilization and client counts:
 
 ```text
 show ap dot11 5ghz summary
+show ap dot11 5ghz load-info
 ```
 
-Look for APs on the same channel close together, high channel utilization, and a high share of retries. The usual fixes, in order:
+Look for APs on the same channel close together and for high channel utilization with few clients. Per-AP retry figures are not in these commands, so read retries from the client side or from a capture (Lesson 6). The usual fixes, in order:
 
 ```text
 1. Remove unused SSIDs and turn off the lowest data rates.
@@ -423,10 +424,10 @@ ping -n 100 192.168.10.1
 
 Read the minimum, average and maximum times and the loss percentage. Large swings between minimum and maximum point to retries, roaming or contention.
 
-On a Cisco 9800, check the AP radios and clients while you test:
+On a Cisco 9800, check the AP radios and the client while you test:
 
 ```text
-show ap dot11 5ghz summary
+show ap dot11 5ghz load-info
 show wireless client mac-address aaaa.bbbb.cccc detail
 ```
 
@@ -486,7 +487,7 @@ The capture also holds clues about the quality of the link. Every frame header h
 
 ### What you cannot read
 
-On a network with encryption, such as WPA2-Personal or WPA3, the contents of data frames are encrypted, so you cannot read the web pages or files. You can still read the management frames, which are not encrypted on most networks, and the timing and retries. WPA3 and its per-session keys make decrypting the data harder deliberately. For most troubleshooting the sequence of connection steps and the retries are all you need, and you should not try to read other people's data. Treat captures as sensitive, because they can contain user details, and share them only with approval.
+On a network with encryption, such as WPA2-Personal or WPA3, the contents of data frames are encrypted, so you cannot read the web pages or files. You can still read the frames that set up a connection, such as beacons, probes, authentication and association, because they are sent unencrypted. Disassociation and deauthentication frames are protected only when the network uses protected management frames (PMF, 802.11w), which the Wi-Fi Alliance requires for WPA3 networks, so on those you can see that they were sent but not forge or read them as easily. You can also read the timing and retries. For most troubleshooting the sequence of connection steps and the retries are all you need, and you should not try to read other people's data. Treat captures as sensitive, because they can contain user details, and share them only with approval.
 
 ### Putting it together
 
