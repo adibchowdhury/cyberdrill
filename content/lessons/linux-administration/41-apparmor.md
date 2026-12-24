@@ -98,7 +98,7 @@ The report starts with a line such as `apparmor module is loaded`, then states h
 
 ### Changing modes
 
-Three commands from the `apparmor-utils` package change a profile's mode: `aa-enforce`, `aa-complain` and `aa-disable`. On a standard Ubuntu server `aa-status` is present already, but those tools may need `sudo apt install apparmor-utils`. Each takes the path of the program or of the profile file. After `aa-complain /etc/apparmor.d/usr.sbin.tcpdump`, the profile for `tcpdump` only logs. After `aa-enforce` on the same file, it blocks again. `aa-disable` goes further: it unloads the profile and marks it as disabled by linking it into `/etc/apparmor.d/disable/`, so it stays off after a reboot. Undo it with `aa-enforce` or `aa-complain`, which load the profile again. Prefer complain mode when you only want to stop something being blocked for a short time.
+Three commands from the `apparmor-utils` package change a profile's mode: `aa-enforce`, `aa-complain` and `aa-disable`. On a standard Ubuntu server `aa-status` is present already, but those tools may need `sudo apt install apparmor-utils`. Each takes the path of the program, as the manual pages describe; some versions also accept the profile file. After `aa-complain /usr/sbin/tcpdump`, the profile for `tcpdump` only logs. After `aa-enforce` on the same file, it blocks again. `aa-disable` goes further: it unloads the profile and marks it as disabled by linking it into `/etc/apparmor.d/disable/`, so it stays off after a reboot. Undo it with `aa-enforce` or `aa-complain`, which load the profile again. Prefer complain mode when you only want to stop something being blocked for a short time.
 
 ### Why a profile may not be doing anything
 
@@ -119,8 +119,8 @@ systemctl status apparmor
 
 ```bash
 sudo apt install apparmor-utils
-sudo aa-complain /etc/apparmor.d/usr.sbin.tcpdump
-sudo aa-enforce /etc/apparmor.d/usr.sbin.tcpdump
+sudo aa-complain /usr/sbin/tcpdump
+sudo aa-enforce /usr/sbin/tcpdump
 sudo aa-status | grep -A2 -i tcpdump
 ```
 
@@ -164,7 +164,7 @@ In complain mode nothing is blocked, so `reportd` works normally while AppArmor 
 
 ### aa-genprof: the first profile
 
-`aa-genprof` creates a starting profile. You run it with the path to the program. It creates a basic profile, switches it to complain mode, and then waits. While it waits, you open a second terminal and use `reportd` in every way you can. Return to the first terminal and press `S` to scan. The tool reads the logs, and for each access it found, asks you what to do: allow it, deny it, use a broader or narrower path, or ignore it. When you are done, you press `F` to finish and it writes the profile and loads it.
+`aa-genprof` creates a starting profile. You run it with the path to the program. It creates a basic profile, switches it to complain mode, and then waits. While it waits, you open a second terminal and use `reportd` in every way you can. Return to the first terminal and press `S` to scan. The tool reads the logs, and for each access it found, asks you what to do: allow it, deny it, use a broader or narrower path, or ignore it. The tool writes what you chose into the profile, reloads it in complain mode and asks again, so you can scan and exercise the program in rounds. When you are done, you press `F` to finish: it then switches the profile to enforce mode and exits.
 
 What you do during the wait decides the quality of the profile. Anything you do not exercise will be denied later. Start the program, do its normal work, trigger the error paths (a missing input file, an unreadable directory), let it rotate its log if it does that, and shut it down cleanly. Use the same account and the same kind of workload that the program has in production, because a program run as a different user or with different data touches different files.
 
@@ -356,10 +356,10 @@ name="/data/mysql/ibdata1" pid=1830 comm="mysqld" requested_mask="r" denied_mask
 - Prove the cause, fix it, then return to enforcement:
 
 ```bash
-sudo aa-complain /etc/apparmor.d/usr.sbin.mysqld
+sudo aa-complain /usr/sbin/mysqld
 # reproduce the failure, then read the ALLOWED events and add the rule
 sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.mysqld
-sudo aa-enforce /etc/apparmor.d/usr.sbin.mysqld
+sudo aa-enforce /usr/sbin/mysqld
 ```
 
 ### Common mistakes
