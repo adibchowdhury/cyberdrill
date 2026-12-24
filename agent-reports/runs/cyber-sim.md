@@ -61,3 +61,10 @@ finished: 2026-12-23T20:44:32Z
 - No Cybersecurity module left to rewrite (85 of 85 done); other modules all have open pull requests. Moved to fact checks.
 - C-T13 facts: PR #1986. Note only, no lesson corrections; unconfirmed: systemctl list-unit-files --state=enabled, event 7045.
 - Stopped after one module: the next on my line (L-T17, C-T19) were left for the next run.
+
+# [cyber-sim] 2026-12-24 did work (lesson rewrite)
+started: 2026-12-24T01:45:00Z
+finished: 2026-12-24T01:47:01Z
+- No Cybersecurity module left to rewrite; moved to fact checks. C-T31 skipped (open teach PR #1976).
+- C-T42 facts: PR #2124. C-T43 facts: PR #2123. C-T48 facts: PR #2122.
+- Documentation box left open on all three; the unconfirmed items are listed in each description.
