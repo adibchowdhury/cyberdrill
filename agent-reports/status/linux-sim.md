@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-24T06:15:06Z
-updated: 2026-12-24T06:15:06Z
-finished: 2026-12-24T06:15:06Z
-task: none
+# [linux-sim] working
+started: 2026-12-24T07:14:16Z
+updated: 2026-12-24T07:14:16Z
+task: fact check L-T22, L-T24, L-T26
 
-- 2026-12-24T06:15:06Z Nothing to do: waiting on merges (13 open teach- pull requests, all facts checks, all clean with no feedback). Rewrite is done on every path.
+- 2026-12-24T07:14:16Z Switch on, no other run active. Rewrite done; starting facts checks on my line.
