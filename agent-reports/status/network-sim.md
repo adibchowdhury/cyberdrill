@@ -1,7 +1,7 @@
 # [network-sim] finished
-started: 2026-12-24T11:06:53Z
-updated: 2026-12-24T11:08:06Z
-finished: 2026-12-24T11:08:06Z
+started: 2026-12-24T12:07:25Z
+updated: 2026-12-24T12:07:25Z
+finished: 2026-12-24T12:07:25Z
 task: Lesson rewrite is done on every path; fact-check phase
 
-- 2026-12-24T11:08:06Z Nothing to do: waiting on merges (16 open teach-*-facts pull requests of mine, all clean, no feedback; cap is ten)
+- 2026-12-24T12:07:25Z Nothing to do: waiting on merges (18 open teach- pull requests of mine, none with feedback; cap is ten)
