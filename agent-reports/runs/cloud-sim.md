@@ -9,3 +9,8 @@
 - Each: test:lessons for the module, test:diagrams, lint and build pass; PR ready with checklist.
 - Microsoft Learn and AWS pages opened (see notes in docs/agents/fact-checks). Documentation box left open in both PRs; unconfirmed items listed under "Unsure about".
 - Corrections include: threat intelligence on all Azure Firewall tiers, firewall policy tier vs SKU, classic rules and policy both supported, apex SOA/NS cannot be deleted, DNS name server pattern, split-horizon fallback wording.
+
+# [cloud-sim] run 2026-12-24 01:31 UTC
+- Fact check: A-T35 Web Application Security at the Edge (#2115), A-T37 Private Endpoints and Securing PaaS Access (#2118), A-T39 Enterprise Network Architecture (#2120).
+- Each: test:lessons for the module, test:diagrams, lint and build pass; PR ready with checklist, documentation pages opened (listed in docs/agents/fact-checks).
+- Corrections include: WAF custom rule Log action continues evaluation, Matched vs Blocked log entries under anomaly scoring, DDoS Network Protection priced per 100 IPs, service endpoints break firewall rules on Azure public IPs, virtual hub minimum /24 and /22 with Azure Firewall, Azure Firewall SNAT port numbers.
