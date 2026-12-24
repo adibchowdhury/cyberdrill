@@ -348,7 +348,7 @@ A site-to-site VPN is the sensible first choice for a small office, because it u
 
 ### Sizing from published figures
 
-Every service publishes its limits. A VPN gateway SKU states its tunnel count and an aggregate throughput benchmark. A dedicated circuit comes in fixed bandwidths. Use the figures, but remember that the number on the page is the best case. Encryption adds overhead, the internet path between the office and the gateway limits you, and the gateway is shared by every tunnel and every point-to-site user connected to it. Choose a size comfortably above the expected peak, since resizing later is possible but may cause a brief interruption. A circuit's bandwidth can be increased without tearing down the connection, but not all providers allow reductions, so check before you commit.
+Every service publishes its limits. A VPN gateway SKU states its tunnel count and an aggregate throughput benchmark. A dedicated circuit comes in fixed bandwidths. Use the figures, but remember that the number on the page is the best case. Encryption adds overhead, the internet path between the office and the gateway limits you, and the gateway is shared by every tunnel and every point-to-site user connected to it. Choose a size comfortably above the expected peak, since resizing later is possible but may cause a brief interruption. An ExpressRoute circuit's bandwidth can be increased in place only if the physical port at that location has spare capacity, and it can never be reduced: you would create a new, smaller circuit and move to it. Choose the size with that in mind, and ask your provider whether it also needs to change its own limits.
 
 ### Planning for failure
 
@@ -356,7 +356,7 @@ Ask what breaks the link, and what you will do about it. A gateway running in on
 
 ### Estimating cost
 
-Cost has several parts, and all of them are on the providers' public pricing pages. A VPN gateway charges per hour for its SKU, and an active-active setup costs the same as active-passive. Data sent out of the cloud is charged, while data coming in is usually free, which matters if the office pulls large files from the cloud every day. A circuit has a monthly fee, possibly metered data and possibly charges from the carrier. Use the providers' pricing calculators, write down the assumptions, and show the estimate with the design. Never print real prices in your documentation from memory, because they change.
+Cost has several parts, and all of them are on the providers' public pricing pages. A VPN gateway charges per hour for its SKU, and an active-active setup costs the same as active-passive apart from the second public IP address it needs. Data sent out of the cloud is charged, while data coming in is usually free, which matters if the office pulls large files from the cloud every day. A circuit has a monthly fee, possibly metered data and possibly charges from the carrier. Use the providers' pricing calculators, write down the assumptions, and show the estimate with the design. Never print real prices in your documentation from memory, because they change.
 
 ### Document and test
 
@@ -417,11 +417,11 @@ Without BGP you use static routes: you list the ranges yourself, on both sides, 
 
 ### Autonomous system numbers
 
-Each BGP network has an **autonomous system number (ASN)**. The two peers must have different ASNs, otherwise the session does not form. Azure VPN gateways use a default ASN, and you may set your own; some values are reserved, so check the Azure documentation before choosing. The office device uses its own number, `65000` in this module's AWS example, one of the private ASNs meant for internal use. Pick one number per site and write it into the design document, because a duplicated number on two devices that should peer, or on two sites that should not be confused, is a hard fault to find later.
+Each BGP network has an **autonomous system number (ASN)**. The two peers must have different ASNs, otherwise the session does not form. Azure assigns ASN `65515` to a VPN gateway by default, and Azure reserves that number, so the office device cannot reuse it. You may set your own ASN on the gateway, public or private, but Azure and IANA reserve some values, so check Microsoft's list of reserved ASNs before choosing. The office device uses its own number, `65000` in this module's AWS example, one of the private ASNs meant for internal use. Pick one number per site and write it into the design document, because a duplicated number on two devices that should peer, or on two sites that should not be confused, is a hard fault to find later.
 
 ### Active-active gateways
 
-By default an Azure VPN gateway consists of two instances, but only one carries traffic, and the other takes over if it fails, which interrupts connections for a short time. In **active-active** mode, both instances carry traffic. The gateway has two public IP addresses, one for each instance, and the office device builds a tunnel to both. If an instance fails or is being updated, the other tunnel is already up and carrying traffic. The cost is the same as for active-passive, because you pay for the gateway SKU either way.
+By default an Azure VPN gateway consists of two instances, but only one carries traffic, and the other takes over if it fails, which interrupts connections for a short time. In **active-active** mode, both instances carry traffic. The gateway has two public IP addresses, one for each instance, and the office device builds a tunnel to both. If an instance fails or is being updated, the other tunnel is already up and carrying traffic. The gateway costs the same as in active-passive mode, because you pay for the SKU either way, and you pay only for the extra public IP address.
 
 The setting only works if you finish the job. You must configure **both** tunnels on the office device. A common error is to build an active-active gateway and then set up one tunnel, which leaves you with a single path and a false sense of safety.
 
