@@ -274,10 +274,10 @@ Everything depends on a baseline. If Contoso knows that the portal usually recei
 During the Monday slowdown, an administrator checks whether the server is being hit by a SYN flood by counting half-open connections:
 
 ```bash
-ss -tn state syn-recv | wc -l
+ss -tn -H state syn-recv | wc -l
 ```
 
-`ss` shows sockets, `-t` selects TCP, `-n` skips name lookups and `state syn-recv` shows connections in the half-open state. `wc -l` counts the lines. A count in the thousands on a server that normally has a handful is a sign of a SYN flood.
+`ss` shows sockets, `-t` selects TCP, `-n` skips name lookups and `state syn-recv` shows connections in the half-open state. `-H` leaves out the header line, so `wc -l` counts only connections. A count in the thousands on a server that normally has a handful is a sign of a SYN flood.
 
 Check whether SYN cookies are on. They let the kernel answer a SYN without storing state until the handshake completes, so a flood cannot fill the table:
 
@@ -285,7 +285,7 @@ Check whether SYN cookies are on. They let the kernel answer a SYN without stori
 sysctl net.ipv4.tcp_syncookies
 ```
 
-A value of `1` means enabled. Then look at what the web server is being asked for. This counts requests per path in an nginx log (the seventh field is the path):
+A value of `1` means the kernel sends SYN cookies when its queue of half-open connections overflows, which is the usual default, and `2` means it always does. Then look at what the web server is being asked for. This counts requests per path in an nginx log (the seventh field is the path):
 
 ```bash
 awk '{print $7}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head
