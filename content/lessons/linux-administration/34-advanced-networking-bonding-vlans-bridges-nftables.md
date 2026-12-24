@@ -49,7 +49,7 @@ sudo nmcli connection add type ethernet slave-type bond con-name bond0-port2 ifn
 sudo nmcli connection up bond0
 ```
 
-The first command creates the bond and its address; the next two attach each card as a port; the last brings it up.
+The first command creates the bond and its address; the next two attach each card as a port; the last brings it up. The `slave-type` and `master` keywords are the older names. The RHEL 9 documentation writes the same commands as `type ethernet port-type bond ... controller bond0`, so use the form your NetworkManager version documents.
 
 - Read the status:
 
@@ -397,15 +397,15 @@ The kernel exposes its parameters under `/proc/sys`, and `sysctl` reads and writ
 
 ### The limits that matter on a busy server
 
-`net.core.somaxconn` caps the length of a listening socket's **accept queue**, the connections that have finished the handshake and wait for the application to call `accept`. If the queue is full, new connections are dropped or refused. The application must also request a large backlog in its own configuration; raising the kernel limit alone does nothing for a program that asks for 128.
+`net.core.somaxconn` caps the length of a listening socket's **accept queue**, the connections that have finished the handshake and wait for the application to call `accept`. If the queue is full, new connections are dropped or refused. The application must also request a large backlog in its own configuration; raising the kernel limit alone does nothing for a program that asks for 128. The kernel default is 4096 since Linux 5.4 and was 128 before.
 
 `net.ipv4.ip_local_port_range` gives the source ports used for outgoing connections, by default 32768 to 60999. A proxy or load balancer making thousands of connections to one backend can use them all and then fail to connect.
 
-The socket buffer settings, `net.core.rmem_max` and `wmem_max` and the three-value `net.ipv4.tcp_rmem` and `tcp_wmem` (minimum, default, maximum), limit how much data can be in flight. They matter on long, fast links, where a small buffer holds throughput down. `net.ipv4.tcp_congestion_control` selects the algorithm that decides how fast to send; `cubic` is the common default, and `bbr` is available if the kernel provides it.
+The socket buffer settings, `net.core.rmem_max` and `wmem_max` and the three-value `net.ipv4.tcp_rmem` and `tcp_wmem` (minimum, default, maximum), limit how much data can be in flight. They matter on long, fast links, where a small buffer holds throughput down. `net.ipv4.tcp_congestion_control` selects the algorithm that decides how fast to send; `reno` is always available. The default is chosen when the kernel is built, and `cubic` is the usual choice on common distributions, so check yours with `sysctl net.ipv4.tcp_congestion_control`. `bbr` is available only if the kernel provides it.
 
 ### Connection tracking
 
-Stateful firewalls and NAT need to remember each connection, so the kernel keeps a **conntrack** table with one entry per flow. The table has a limit, `net.netfilter.nf_conntrack_max`, and `nf_conntrack_count` shows how full it is. Each connection uses two entries internally, one for each direction. When the table fills, the kernel logs `nf_conntrack: table full, dropping packet`, new connections fail, and connections already tracked keep working. That pattern, old sessions fine and new ones failing, is the signature to recognise.
+Stateful firewalls and NAT need to remember each connection, so the kernel keeps a **conntrack** table with one entry per flow. The table has a limit, `net.netfilter.nf_conntrack_max`, and `nf_conntrack_count` shows how full it is. The kernel adds each entry to its lookup table twice, once for the original direction and once for the reply direction, but the limit counts entries, not directions. When the table fills, the kernel logs `nf_conntrack: table full, dropping packet`, new connections fail, and connections already tracked keep working. That pattern, old sessions fine and new ones failing, is the signature to recognise.
 
 The `conntrack` tool, from the `conntrack` or `conntrack-tools` package, lists entries with `conntrack -L`, counts them with `conntrack -C` and prints statistics with `conntrack -S`. Rising `drop` or `insert_failed` counters mean the table is under pressure. Raising the limit costs memory, so first ask why there are so many flows: a scan, a misbehaving client or a short-lived flood is a different problem from genuine load.
 
