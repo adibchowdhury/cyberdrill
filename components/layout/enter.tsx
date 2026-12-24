@@ -17,7 +17,8 @@ function play(element: Element) {
 
 function watch(element: Element) {
   if (!observer) {
-    observer = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting && play(entry.target)), { rootMargin: "0px 0px -6% 0px" });
+    // The room above the screen counts too, so a fast scroll never leaves a part it jumped over hidden.
+    observer = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting && play(entry.target)), { rootMargin: "1000000px 0px -6% 0px" });
     // Paper has no scrolling: show everything.
     window.addEventListener("beforeprint", () => {
       for (const [element, animation] of waiting) {

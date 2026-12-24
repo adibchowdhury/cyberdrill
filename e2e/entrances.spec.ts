@@ -8,11 +8,12 @@ const hidden = (page: Page) => page.$$eval(".enter", (all) => all.filter((elemen
 for (const route of PAGES) {
   test(`${route}: everything comes in, and nothing widens the page`, async ({ page }) => {
     await page.goto(route);
-    expect(await page.locator(".enter").count()).toBeGreaterThan(0);
+    await expect(page.locator(".enter").first()).toBeVisible();
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(await wide()).toBeLessThanOrEqual(0);
-    const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    for (let y = 0; y < height; y += 500) {
+    // Measured each time: some pages arrive in two parts.
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < (await height()); y += 500) {
       await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
       await page.waitForTimeout(60);
     }
@@ -32,6 +33,13 @@ test("what is further down waits until it is scrolled to, and comes in once", as
   await expect(group).toHaveCSS("opacity", "1");
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(group).toHaveCSS("opacity", "1");
+});
+
+test("jumping straight to the end leaves nothing hidden on the way", async ({ page }) => {
+  await page.goto("/interview-academy");
+  await expect.poll(() => hidden(page)).toBeGreaterThan(5);
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await expect.poll(() => hidden(page)).toBe(0);
 });
 
 test("entrances still work after moving to another page and back", async ({ page }) => {
