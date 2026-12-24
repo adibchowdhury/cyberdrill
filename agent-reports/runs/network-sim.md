@@ -30,3 +30,8 @@ finished: 2026-12-23T20:13:41Z
 started: 2026-12-23T22:06:00Z
 finished: 2026-12-23T22:10:35Z
 - N-T21 facts (Network Engineering module 21): 3 corrections in lesson 1, note in fact-checks. PR #2027. Lint, test:lessons, test:diagrams and build pass. Documentation box open: storm control, RA Guard and some commands only seen in search summaries.
+
+# [network-sim] 2026-12-24 did work
+started: 2026-12-24T00:06:59Z
+finished: 2026-12-24T00:11:33Z
+- N-T33 facts (Network Engineering module 33): 4 corrections, note in fact-checks. PR #2078. Lint, test:lessons, test:diagrams and build pass. Documentation box open: ipv6 unicast-routing page, passive-interface under the IPv6 address family and host commands unconfirmed.
