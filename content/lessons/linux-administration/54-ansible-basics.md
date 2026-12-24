@@ -376,12 +376,12 @@ The proof is in the recap. After a first run that makes changes, run the playboo
 
 ```text
 PLAY RECAP *********************************************************
-web01 : ok=4 changed=0 unreachable=0 failed=0 skipped=1
-web02 : ok=4 changed=0 unreachable=0 failed=0 skipped=1
-db01  : ok=4 changed=0 unreachable=0 failed=0 skipped=1
+web01 : ok=4 changed=0 unreachable=0 failed=0 skipped=1 rescued=0 ignored=0
+web02 : ok=4 changed=0 unreachable=0 failed=0 skipped=1 rescued=0 ignored=0
+db01  : ok=4 changed=0 unreachable=0 failed=0 skipped=1 rescued=0 ignored=0
 ```
 
-Here `ok=4` counts the fact-gathering step plus three tasks, and `skipped=1` is the service task for the other OS family. Make a habit of running the playbook twice when you write it. If the second run still reports changes, a task is not idempotent. The usual cause is a `command` or `shell` task, because Ansible cannot know whether such a command did anything, so it reports `changed` every time. Real changes then hide among the noise, and an administrator learns to ignore the word.
+Here `ok=4` counts the fact-gathering step plus three tasks, and `skipped=1` is the service task for the other OS family. The `rescued` and `ignored` counts, which stay at 0 here, matter only when a playbook handles errors on purpose. Make a habit of running the playbook twice when you write it. If the second run still reports changes, a task is not idempotent. The usual cause is a `command` or `shell` task, because Ansible cannot know whether such a command did anything, so it reports `changed` every time. Real changes then hide among the noise, and an administrator learns to ignore the word.
 
 ### Making a command safe to repeat
 
@@ -404,7 +404,7 @@ Idempotency also lets you ask Ansible what it would do. **Check mode**, switched
 ansible-playbook site.yml --check --diff
 ```
 
-Treat the result as a prediction and not a guarantee. A module that does not support check mode is skipped, and its effect cannot be shown. Tasks that depend on an earlier change may also mispredict: if one task installs a package and the next one configures a service the package provides, check mode did not install anything, so the second task may fail or report nothing. A clean check run is a useful sign, not proof, and you must still read the result of the real run.
+Treat the result as a prediction and not a guarantee. A module that does not support check mode reports nothing and does nothing, so its effect cannot be shown. Tasks that depend on an earlier change may also mispredict: if one task installs a package and the next one configures a service the package provides, check mode did not install anything, so the second task may fail or report nothing. A clean check run is a useful sign, not proof, and you must still read the result of the real run.
 
 ### Rolling out in stages
 
