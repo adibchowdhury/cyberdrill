@@ -16,7 +16,7 @@ When you ask for "three copies of the checkout service", you are writing down a 
 
 In AKS, Azure operates the control plane for you. The API server, scheduler, controllers and etcd run on machines you never see. You cannot sign in to them and you do not patch them. Microsoft keeps them running, upgrades them when you ask (lesson 4), and on the paid tiers backs the API with an uptime commitment.
 
-The worker nodes are different. They are real virtual machines in your own subscription, and you pay for them as you would for any VM. AKS creates them in a separate resource group of its own, called the **node resource group**. By default its name follows the pattern `MC_<resource-group>_<cluster>_<region>`, so a cluster `aks-shop` in resource group `rg-shop` in West Europe gets `MC_rg-shop_aks-shop_westeurope`. In that group you will find the scale sets that hold the nodes, their disks, the virtual network pieces and the load balancer. AKS manages these resources, so the rule is to look but not to edit: if you rename a disk or change a scale set by hand, AKS may undo your change or fail the next upgrade.
+The worker nodes are different. They are real virtual machines in your own subscription, and you pay for them as you would for any VM. AKS creates them in a separate resource group of its own, called the **node resource group**. By default its name follows the pattern `MC_<resource-group>_<cluster>_<region>`, so a cluster `aks-shop` in resource group `rg-shop` in West Europe gets `MC_rg-shop_aks-shop_westeurope`. In that group you will find the scale sets that hold the nodes, their disks, the virtual network pieces and the load balancer. AKS manages these resources, so the rule is to look but not to edit: if you rename a disk or change a scale set by hand, you are outside what Microsoft supports, and its documentation warns that such changes cause cluster operation failures.
 
 This split follows the shared responsibility model from Module 2. Azure is responsible for the control plane. You remain responsible for how many nodes you have and how big they are, for the applications you deploy, for who may reach the cluster, and for the network around it. A common surprise for newcomers is that "managed" does not mean the nodes patch themselves in every case or that Azure fixes a badly written application. It means Azure runs the part you cannot easily run yourself.
 
@@ -46,7 +46,7 @@ This is why you should run at least two copies of anything important. With one c
 
 ### Choosing a tier and spreading across zones
 
-AKS charges separately for managing the control plane, through three **pricing tiers**. The Free tier has no financially backed uptime commitment and Microsoft recommends it for development, learning and small clusters of fewer than 10 nodes. The Standard tier adds an uptime SLA for the API server: 99.95 percent when the cluster uses availability zones and 99.9 percent without, and it is the usual choice for production. The Premium tier adds the Standard SLA plus two years of long-term support for a Kubernetes version, which suits regulated environments that cannot upgrade often. Check Microsoft's pricing page for current prices before you decide.
+AKS has three **pricing tiers** for the managed control plane. The Free tier has no financially backed uptime commitment and Microsoft recommends it for development, learning and small test clusters of fewer than 10 nodes. The Standard tier adds an uptime SLA for the API server: 99.95 percent when the cluster uses availability zones and 99.9 percent without, and it is the usual choice for production. The Premium tier adds the same SLA plus 24 months of long-term support (LTS) for a Kubernetes version, which suits regulated environments that cannot upgrade often. Premium and the LTS plan are switched on together (`--tier premium --k8s-support-plan AKSLongTermSupport`). Check Microsoft's pricing page for current prices before you decide.
 
 Separately from the tier, you can spread a node pool across **availability zones**, the physically separate locations inside a region that Module 4 described. With nodes in zones 1, 2 and 3, the loss of one data center takes out only a third of your capacity. The control plane is spread across zones for you in regions that support them. Amazon EKS and Google GKE follow the same pattern as AKS: a managed control plane plus worker nodes in node groups or node pools.
 
@@ -74,14 +74,14 @@ az aks nodepool add --resource-group rg-aks-lab --cluster-name aks-lab \
 az aks nodepool list --resource-group rg-aks-lab --cluster-name aks-lab --output table
 ```
 
-The table shows each pool's name, mode, VM size and node count. You should see the original pool in `System` mode and `apps` in `User` mode. Pool names must be lowercase letters and numbers, starting with a letter, and at most 12 characters for Linux pools.
+The table shows each pool's name, mode, VM size and node count. You should see the original pool in `System` mode and `apps` in `User` mode. Pool names must be lowercase letters and numbers, starting with a letter, and at most 12 characters for Linux pools (6 for Windows pools).
 
 Finally, open the node resource group in the portal and see the scale sets, disks and load balancer AKS created. Do not rename or change them by hand. When the lab is over, delete the whole resource group with `az group delete --name rg-aks-lab --yes --no-wait`, because the nodes cost money for as long as they run.
 
 ### Common mistakes
 
 - Running every workload in the system pool, so one noisy application can starve CoreDNS.
-- Editing resources in the node resource group directly, which AKS may undo or break.
+- Editing resources in the node resource group directly, which is unsupported and can break cluster operations.
 - Choosing very small VM sizes, so the system pods use most of each node.
 - Using the Free tier for a production workload and expecting an uptime SLA.
 - Believing Azure patches the nodes and your applications automatically in every case. Node updates need configuration (lesson 4).
@@ -124,7 +124,7 @@ With **kubenet**, nodes get addresses from your virtual network subnet, but pods
 
 ### Azure CNI with flat addressing
 
-The **flat** variants of Azure CNI give each pod an address taken from the virtual network itself. In the older **node subnet** form, pods draw from the same subnet as the nodes. In the **pod subnet** form, pods draw from a separate subnet that you reserve. Either way pods are first-class citizens of the network: a database VM elsewhere in the virtual network, or a server on-premises across a VPN, can connect to a pod directly, and the pod can reach out without translation.
+The **flat** variants of Azure CNI give each pod an address taken from the virtual network itself. In the **node subnet** form, which Microsoft now calls legacy, pods draw from the same subnet as the nodes. In the **pod subnet** form, which Microsoft recommends for flat networking, pods draw from a separate subnet that you reserve. Either way pods are first-class citizens of the network: a database VM elsewhere in the virtual network can connect to a pod directly. With pod subnet the pod keeps its own address across connected networks; with node subnet, destinations outside the cluster's virtual network see the node's address instead.
 
 The price is address consumption. Each node reserves addresses for the pods it might run, so a pool of 20 nodes with 30 pods each uses several hundred addresses. A `/24` subnet holds only 256 addresses, and Azure reserves five in every subnet, so a small subnet runs out quickly and you cannot add nodes. Choose flat networking when you have plenty of address space, when resources outside the cluster must reach pods directly, or when you need features such as virtual nodes.
 
@@ -149,11 +149,11 @@ Why does overlap matter? Suppose the pod CIDR is `10.244.0.0/16` and your office
 
 ### Getting traffic in
 
-Services come in types. A **ClusterIP** service is reachable only inside the cluster and is the default. A **NodePort** service opens the same port on every node. A **LoadBalancer** service asks Azure to create a load balancer with a public or internal IP address that forwards to the pods. If every service were a LoadBalancer, each would cost a separate public address, so most clusters put an **ingress controller** in front. It is a web router running in the cluster: one public address receives all HTTP and HTTPS traffic and sends it to the right service by host name and path, so `shop.example.com/checkout` and `shop.example.com/catalog` can share one entry point. AKS offers a managed application routing add-on for this, and Application Gateway for Containers as an Azure-native alternative.
+Services come in types. A **ClusterIP** service is reachable only inside the cluster and is the default. A **NodePort** service opens the same port on every node. A **LoadBalancer** service asks Azure to create a load balancer with a public or internal IP address that forwards to the pods. If every service were a LoadBalancer, each would cost a separate public address, so most clusters put an **ingress controller** in front. It is a web router running in the cluster: one public address receives all HTTP and HTTPS traffic and sends it to the right service by host name and path, so `shop.example.com/checkout` and `shop.example.com/catalog` can share one entry point. AKS offers a managed application routing add-on for this, and Application Gateway for Containers as an Azure-native alternative. The community Ingress NGINX project that the add-on's NGINX ingress is built on has ended maintenance, so check Microsoft's current guidance before you choose an ingress for a new cluster.
 
 ### Controlling traffic between pods
 
-By default every pod can talk to every other pod. That is convenient and dangerous: if an attacker takes over one web pod, nothing stops it from probing the database pod. A **network policy** is a Kubernetes object that limits which pods may talk to which, such as "only pods labeled `app=checkout` may connect to the database on port 5432". Policies are only enforced if the cluster has an engine that does so. On AKS with overlay, Microsoft's documentation recommends Azure CNI powered by Cilium, with Calico and Azure Network Policy Manager as the alternatives on the iptables data plane. Enable the engine when you create the cluster, because it shapes the data plane.
+By default every pod can talk to every other pod. That is convenient and dangerous: if an attacker takes over one web pod, nothing stops it from probing the database pod. A **network policy** is a Kubernetes object that limits which pods may talk to which, such as "only pods labeled `app=checkout` may connect to the database on port 5432". Policies are only enforced if the cluster has an engine that does so. On AKS, Microsoft's documentation recommends Azure CNI powered by Cilium. Calico and Azure Network Policy Manager (NPM) are the alternatives, and Microsoft has announced that NPM for Linux nodes ends support on 30 September 2028. Cilium is chosen as the cluster's data plane, so decide on the engine when you design the cluster; Azure NPM and Calico can also be installed on an existing cluster.
 
 ### In practice
 
@@ -220,7 +220,7 @@ A freshly created AKS cluster can be reached with an admin credential that anyon
 
 Signing in only proves who someone is. A separate question is what they may do once inside, and AKS offers two ways to answer it. **Kubernetes RBAC** uses objects stored in the cluster: a Role lists allowed actions (for example, "get and list pods in the namespace `shop`") and a RoleBinding attaches that role to a user or group. **Azure RBAC for Kubernetes authorization** moves this into Azure itself, so you grant built-in roles such as *Azure Kubernetes Service RBAC Reader* or *Azure Kubernetes Service RBAC Writer* through ordinary role assignments (Module 11), at the cluster or at a single namespace. The Azure approach has one advantage for a Windows-trained administrator: one place to manage access, with the same audit trail as the rest of Azure. In both cases, assign roles to **groups**, not individuals, so that joining or leaving a team is one membership change.
 
-To close the back door, disable **local accounts** once Entra integration works. Local accounts are the shared admin credential, and leaving them on means anyone who obtains it bypasses all of the above. Keep a documented break-glass procedure (Module 15) in case Entra itself is unavailable.
+To close the back door, disable **local accounts** once Entra integration works. Local accounts are the shared admin credential, and leaving them on means anyone who obtains it bypasses all of the above. On an existing cluster, people who already used a local account may still hold certificates, so Microsoft says to rotate the cluster certificates after disabling them. Keep a documented break-glass procedure (Module 15) in case Entra itself is unavailable.
 
 ### The cluster's own identities
 
@@ -333,11 +333,11 @@ Kubernetes ships a new minor version, such as 1.31 after 1.30, roughly every fou
 
 ### Two things to keep current
 
-AKS separates two kinds of update, and mixing them up is a classic mistake. A **Kubernetes version upgrade** moves the cluster to a newer Kubernetes release: the control plane first, then each node pool. A **node image upgrade** replaces the node operating system image with a newer one that contains the latest security patches, without changing the Kubernetes version. You can have a cluster on a perfectly current Kubernetes version whose nodes carry months-old operating system code, so both need a routine. One more rule applies to version upgrades: you move one minor version at a time, so a cluster on 1.29 goes to 1.30, then 1.31, and cannot jump straight to 1.31. Patch versions within a minor version, such as 1.30.4 to 1.30.7, may be skipped.
+AKS separates two kinds of update, and mixing them up is a classic mistake. A **Kubernetes version upgrade** moves the cluster to a newer Kubernetes release: the control plane first, then each node pool. A **node image upgrade** replaces the node operating system image with a newer one that contains the latest security patches, without changing the Kubernetes version. You can have a cluster on a perfectly current Kubernetes version whose nodes carry months-old operating system code, so both need a routine. One more rule applies to version upgrades: you move one minor version at a time, so a cluster on 1.29 goes to 1.30, then 1.31, and cannot jump straight to 1.31. Microsoft documents one exception: clusters on Long Term Support may skip minor versions when moving to a higher LTS version.
 
 ### What happens to your pods during a node upgrade
 
-Consider the shop's `apps` pool of three nodes, with two checkout pods spread across them. AKS does not upgrade a node in place. It uses a technique called **surge**. First it adds one or more extra nodes already running the new version, so capacity never drops. The default surge for node pools is typically 10 percent of the pool, rounded up to at least one node, and you can raise it to upgrade faster or set `--max-unavailable` to upgrade using existing nodes when you cannot get extra capacity. Then, for each old node, AKS cordons it, drains it, and deletes it. The drain is polite: it asks each pod to leave, and Kubernetes starts a replacement on a node that still has room.
+Consider the shop's `apps` pool of three nodes, with two checkout pods spread across them. AKS does not upgrade a node in place. It uses a technique called **surge**. First it adds one or more extra nodes already running the new version, so capacity never drops. By default AKS surges one extra node. The setting is `--max-surge` on the node pool, as a number or a percentage, and Microsoft recommends 33 percent for production pools. A higher value upgrades faster but drains more nodes at once. You can set `--max-unavailable` to upgrade using existing nodes when you cannot get extra capacity. Then, for each old node, AKS cordons it, drains it, and deletes it. The drain is polite: it asks each pod to leave, and Kubernetes starts a replacement on a node that still has room.
 
 During the drain, a pod is told to shut down. If a service has two replicas on different nodes and one is evicted, the other keeps answering while the replacement starts. If the service has only one replica, there is a window with no pod at all. That is the whole reason for "run at least two replicas", and for **readiness probes**, which are checks Kubernetes runs against a pod to learn whether it can take traffic. A replacement pod only receives requests once its probe passes.
 
@@ -358,7 +358,7 @@ You can upgrade by hand with a command, or you can pick an **auto-upgrade channe
 
 Note that `patch` keeps you secure but still leaves you needing a separate plan for minor versions, or you will eventually fall out of support. Azure's documentation points out that `stable` and `rapid` keep the cluster inside the support window. For AKS Automatic clusters, `stable` is preconfigured. Whichever you choose, test new versions on a non-production cluster first, because automatic upgrades are the same operation as manual ones, just on a timetable.
 
-Node images have their own **node OS upgrade channel**. Setting it to `NodeImage` refreshes node images automatically. The older `node-image` value of the cluster channel is marked legacy and no longer recommended, so use the node OS channel for this.
+Node images have their own **node OS upgrade channel**. Setting it to `NodeImage` refreshes node images automatically, and its schedule is controlled by a separate maintenance configuration named `aksManagedNodeOSUpgradeSchedule`. The older `node-image` value of the cluster channel is marked legacy and no longer recommended, so use the node OS channel for this.
 
 ### Planned maintenance windows
 
@@ -453,7 +453,7 @@ When the container did start, `kubectl logs <name>` shows what the application p
 
 ### The pod is healthy but nothing arrives
 
-Sometimes every pod is `Running` and `1/1` ready, yet users get errors. Look at the service. A service finds its pods by a **selector**, a set of labels that must match the labels on the pods. If the labels differ even slightly, for example `app: checkout` on the service and `app: check-out` on the pods, the service points at nothing. `kubectl get endpoints checkout --namespace shop` shows the pod addresses a service actually uses. An empty list means the selector matches no ready pod, which is either a label mismatch or pods that are failing their readiness probe.
+Sometimes every pod is `Running` and `1/1` ready, yet users get errors. Look at the service. A service finds its pods by a **selector**, a set of labels that must match the labels on the pods. If the labels differ even slightly, for example `app: checkout` on the service and `app: check-out` on the pods, the service points at nothing. `kubectl get endpointslices --namespace shop -l kubernetes.io/service-name=checkout` shows the pod addresses a service actually uses (EndpointSlices are the current Kubernetes mechanism; the older Endpoints API is deprecated). An empty list means the selector matches no ready pod, which is either a label mismatch or pods that are failing their readiness probe.
 
 ### Fixing safely and rolling back
 
@@ -472,7 +472,7 @@ kubectl get nodes
 kubectl get pods --namespace shop
 kubectl describe pod checkout-7c9d8b6f5-x2k4p --namespace shop
 kubectl logs checkout-7c9d8b6f5-x2k4p --namespace shop --previous
-kubectl get events --namespace shop --sort-by=.lastTimestamp
+kubectl get events --namespace shop --sort-by=.metadata.creationTimestamp
 ```
 
 Typical output from the second command looks like this, and tells you most of what you need:
@@ -500,7 +500,8 @@ kubectl rollout status deployment/checkout --namespace shop
 For a pod that is running but not serving, check where its service points and, if needed, open a shell inside it:
 
 ```bash
-kubectl get svc,endpoints checkout --namespace shop
+kubectl get svc checkout --namespace shop
+kubectl get endpointslices --namespace shop -l kubernetes.io/service-name=checkout
 kubectl exec --stdin --tty checkout-7c9d8b6f5-x2k4p --namespace shop -- sh
 ```
 
@@ -520,7 +521,7 @@ kubectl exec --stdin --tty checkout-7c9d8b6f5-x2k4p --namespace shop -- sh
 - Work from wide to narrow: nodes, then pods, then events and logs.
 - The status shows which stage failed: `Pending` is scheduling, `ImagePullBackOff` is the image, `CrashLoopBackOff` is the application, and `Running` but not ready is the readiness probe.
 - `describe` gives the events and `logs --previous` gives the dead container's output.
-- If a service has no traffic, compare its selector with the pod labels and check its endpoints.
+- If a service has no traffic, compare its selector with the pod labels and check its EndpointSlices.
 - Fix the deployment, not the pod, and roll back first when users are affected.
 
 ### Key terms
