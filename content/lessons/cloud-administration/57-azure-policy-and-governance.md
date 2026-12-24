@@ -186,7 +186,7 @@ A policy definition by itself does nothing. It is a rule on a shelf. It starts t
 
 An **assignment** links a definition or initiative to a **scope**: a management group, a subscription, a resource group or a single resource. The assignment applies to everything below that scope, so a rule on a subscription covers every resource group in it. You can exclude a sub-scope from an assignment when part of the tree needs different rules. Remember the tree from lesson 1: put the assignment as high as the rule applies to everyone, and as low as the exceptions require.
 
-Assignments always use the latest version of the definition. If you edit a definition, every assignment of it uses the new logic the next time it evaluates.
+By default an assignment follows the latest major version of the definition and picks up its minor and patch changes automatically, so if you edit a definition, the assignments that follow it use the new logic the next time they evaluate. An assignment can instead pin a version with its `definitionVersion` property, for example `1.*.*`, when you want changes to arrive only by a deliberate step.
 
 ### Parameters
 
