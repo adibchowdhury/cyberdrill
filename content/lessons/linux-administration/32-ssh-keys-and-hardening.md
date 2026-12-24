@@ -98,7 +98,7 @@ The tool is `ssh-keygen`, which creates and inspects keys. To make a modern key 
 ssh-keygen -t ed25519 -C "priya@laptop"
 ```
 
-`-t ed25519` chooses the key type. `-C` sets a comment, a free-text label stored at the end of the public key line. The comment has no effect on security; it exists so that, months later, you can look at a line in `authorized_keys` and recognise whose key it is. Without `-C`, ssh-keygen uses `user@host` of the machine you are on.
+`-t ed25519` chooses the key type. Always give it: without `-t`, the current OpenSSH manual says `ssh-keygen` makes an ECDSA key, and older releases made an RSA key, so the default depends on the version. `-C` sets a comment, a free-text label stored at the end of the public key line. The comment has no effect on security; it exists so that, months later, you can look at a line in `authorized_keys` and recognise whose key it is. Without `-C`, ssh-keygen uses `user@host` of the machine you are on.
 
 The command then asks where to save the key. The default, `~/.ssh/id_ed25519`, is right unless you already have a key there that you want to keep, in which case type another path. It then asks for a passphrase twice. Enter one. When it finishes you have `id_ed25519` (private) and `id_ed25519.pub` (public). To check a key later, or to match a line on the server to a file on your laptop, print its **fingerprint**, a short hash that identifies the key:
 
