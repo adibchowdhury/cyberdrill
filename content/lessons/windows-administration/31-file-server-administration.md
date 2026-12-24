@@ -107,7 +107,7 @@ The payoff is that the path the user types never mentions a file server. When `H
 
 There are two types. A **standalone namespace** starts with a server name, `\\HQ-FS01\Departments`, and its settings live on that one server. If the server is down, the namespace is down, although a standalone namespace can be put on a failover cluster. A **domain-based namespace** starts with the domain name, `\\harborline.local\Departments`. Its settings are stored in Active Directory, so it can be hosted by several namespace servers at once. If one goes down, clients use another. Because it survives a server failure and does not tie the path to one machine, a domain-based namespace is the right choice for most business shares. Every namespace server for a domain-based namespace must be in that domain and must have an NTFS volume to hold the root.
 
-Domain-based namespaces come in two modes. Use the newer one, called **Windows Server 2008 mode**, which is the default and is created in PowerShell with `-Type DomainV2`. It supports more folders and extra features such as access-based enumeration, which the next lesson covers. The older Windows 2000 mode exists for compatibility only.
+Domain-based namespaces come in two modes. Use the newer one, called **Windows Server 2008 mode**, whenever your domain and namespace servers meet its requirements (a Windows Server 2008 or higher domain functional level, and namespace servers running Windows Server 2008 or later). In PowerShell you create it with `-Type DomainV2`. It supports more folders (the recommended limit is 50,000 folders with targets, against about 5,000 for the older mode) and extra features such as access-based enumeration, which lesson 5 covers. The older Windows 2000 mode exists for compatibility only.
 
 ### Folders with more than one target
 
@@ -364,7 +364,7 @@ ABE works on the **server side**, so it does not depend on the client. The serve
 
 ABE is a setting of the share, and it is off by default for shares you create with `New-SmbShare`. The new-share wizard in Server Manager offers a checkbox for it. Use the share setting called `FolderEnumerationMode`, which is `Unrestricted` or `AccessBased`.
 
-If you use DFS Namespaces, there is a second setting. The namespace has its own list of folders, and unless you enable ABE on the namespace too, every user still sees every folder name in the DFS tree, even though each target share hides its contents. Enabling it on a namespace needs a domain-based namespace in Windows Server 2008 mode, which is the `DomainV2` type from lesson 2. So there are two places to configure: each share, and the namespace.
+If you use DFS Namespaces, there is a second setting. The namespace has its own list of folders, and unless you enable ABE on the namespace too, every user still sees every folder name in the DFS tree, even though each target share hides its contents. Enabling it on a namespace needs a domain-based namespace in Windows Server 2008 mode, which is the `DomainV2` type from lesson 2, or a standalone namespace on a Windows Server 2008 or later server. The older Windows 2000 mode does not support it. So there are two places to configure: each share, and the namespace.
 
 ### The cost of ABE
 
@@ -466,7 +466,7 @@ Install-WindowsFeature -Name SMS -IncludeManagementTools
 Install-WindowsFeature -Name SMS-Proxy
 ```
 
-- If the firewall rules are not yet open, enable the file sharing group on source and destination:
+- If the firewall rules are not yet open, enable the file sharing group on source and destination. This covers only the File and Printer Sharing (SMB-In) rule; the Netlogon Service (NP-In) and Windows Management Instrumentation (DCOM-In and WMI-In) rules from the checklist above are separate rules and must be enabled too:
 
 ```powershell
 Enable-NetFirewallRule -DisplayGroup "File and Printer Sharing"
