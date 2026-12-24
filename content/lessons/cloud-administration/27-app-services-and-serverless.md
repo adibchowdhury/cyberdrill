@@ -16,15 +16,15 @@ In Azure, the main PaaS service for web apps is **Azure App Service**. It hosts 
 
 App Service uses two objects, and confusing them is the commonest early mistake. The **App Service plan** is the compute. It decides the region, the operating system (Windows or Linux), the VM size, how many instances run, and the **pricing tier**. An **app** is your actual web application, and it always runs inside a plan. Think of the plan as a rented building and the apps as tenants: several apps can share one plan, and they share its CPU and memory. If the intranet and a small test site share one plan, a busy moment in the test site can slow the intranet.
 
-The plan is also what you are billed for. In the dedicated tiers you pay for each VM instance in the plan for as long as the plan exists, whether it holds one app or eight, and whether those apps are busy or idle. Microsoft's documentation notes you are not charged extra for features such as deployment slots or custom domains on a plan that includes them, so adding a second app to an existing plan costs nothing more, provided the plan has the capacity. The same fact has a sting: a plan left running for an app nobody uses keeps billing.
+The plan is also what you are billed for. In the dedicated tiers (Basic and above) you pay for each VM instance in the plan for as long as the plan exists, whether it holds one app or eight, and whether those apps are busy or idle. Microsoft's documentation says you are not charged extra for features such as custom domains, TLS/SSL certificates, deployment slots and backups, so adding a second app to an existing plan costs nothing more, provided the plan has the capacity. There are a few exceptions: an App Service domain or an App Service certificate bought through Azure is billed when you buy it and each year when it renews, and an IP-based TLS binding carries an hourly charge (the SNI bindings used in lesson 2 are free). The same fact has a sting: a plan left running for an app nobody uses keeps billing. In the Shared tier the billing is different again, because each app is charged for its CPU quota, and the Free tier is not charged at all.
 
 ### Tiers decide features
 
-The tier you choose decides which features you get. **Free** and **Shared** run your app on a VM that other customers' apps also use, with a daily quota of CPU time, and the app cannot scale out. They suit experiments. **Basic**, **Standard** and the **Premium** families run on VMs dedicated to your plan, and only your own apps share them. **Isolated** (IsolatedV2) goes further and places the VMs in a virtual network of their own. Features also depend on tier: autoscale and deployment slots start at Standard, and Basic is the first tier with virtual network integration (lesson 6). You can scale a plan up or down by changing its tier, so it is normal to start in a low tier and move up when you need a feature. Tier names and prices change, so check Microsoft's App Service pricing page before you decide.
+The tier you choose decides which features you get. **Free** and **Shared** run your app on a VM that other customers' apps also use. Each app receives a quota of CPU minutes, and the app cannot scale out. They suit experiments. **Basic**, **Standard** and the **Premium** families (Premium, PremiumV2, PremiumV3 and PremiumV4) run on VMs dedicated to your plan, and only the apps in your own plan share them. **Isolated** (IsolatedV2) goes further and runs dedicated VMs in a dedicated virtual network, which gives network isolation on top of compute isolation. Features also depend on tier: Azure Monitor autoscale needs Standard or higher, deployment slots start at Standard (Standard allows five), custom domains need a paid tier, and Basic is the first tier with virtual network integration (lesson 6). Which tiers you can choose also depends on the operating system and region. You can scale a plan up or down by changing its tier, so it is normal to start in a low tier and move up when you need a feature. Tier names and prices change, so check Microsoft's App Service pricing page before you decide.
 
 ### The app, its address and its runtime
 
-When you create an app you give it a name that must be unique across all of Azure, because it becomes part of the default address `<app-name>.azurewebsites.net`. That address already has a working HTTPS certificate, so a new app is reachable securely at once. You also choose a **runtime stack**, the language platform the app runs on, such as Node.js 20 or .NET 8. The platform installs and updates it. If your application needs something the stacks do not offer, such as a special operating-system package, you can package it as a container image and run that on App Service instead.
+When you create an app you give it a name that must be unique across all of Azure, because it becomes part of the default address `<app-name>.azurewebsites.net`. That address already has a working HTTPS certificate, so a new app is reachable securely at once. You also choose a **runtime stack**, the language platform the app runs on, such as a Node.js, .NET or Python version. The platform installs and updates it. If your application needs something the stacks do not offer, such as a special operating-system package, you can package it as a container image and run that on App Service instead.
 
 ### Deploying code
 
@@ -91,17 +91,17 @@ The intranet is live, and tomorrow there is a new version to release. If you ove
 
 ### What a slot is
 
-A **deployment slot** is a complete live copy of your app with its own host name, running on the same plan. The original is the **production** slot, and a slot named `staging` gets the address `contoso-intranet-001-staging.azurewebsites.net`. You deploy the new version to staging, open that address and check the site in private. Slots need the Standard tier or higher, and the number you may create depends on the tier. Microsoft does not charge extra for slots, but a slot runs on the plan's instances, so heavy testing in staging uses CPU and memory that production needs.
+A **deployment slot** is a complete live copy of your app with its own host name, running on the same plan. The original is the **production** slot, and a slot named `staging` gets the address `contoso-intranet-001-staging.azurewebsites.net`. You deploy the new version to staging, open that address and check the site in private. Slots need the Standard tier or higher, and the number you may create depends on the tier: Standard supports five, and the limits for the other tiers are on Microsoft's App Service limits page. The site name can be at most 40 characters and the slot name at most 19, so a long app name limits what you can call a slot. A new slot starts empty, even if you copy its settings from another slot. Microsoft does not charge extra for slots, but a slot runs on the same VM instances as production, so heavy testing in staging uses CPU and memory that production needs.
 
 ### What happens during a swap
 
-A **swap** exchanges which slot receives the production address. It is not a file copy. App Service first applies the target slot's settings to the staging instances and restarts them, then sends a request to the application's root address on each instance and waits for a response, so the app is loaded and warm. Only when every instance is ready does it switch the routing rules. Visitors keep being served by the old version until that moment and then move to the new one with no cold start. Your previous production version now sits in the staging slot.
+A **swap** exchanges which slot receives the production address. It is not a file copy. All the preparation happens on the source slot (staging), while the target (production) stays online. App Service first applies the target slot's slot-specific settings to every staging instance, which restarts them, and waits for each to finish restarting. If an instance fails to restart, the swap undoes its changes and stops. Next it warms the app up: it sends an HTTP request to the application's root address (`/`) on each instance and treats any HTTP response as success. Only when every instance is ready does it switch the routing rules. Visitors keep being served by the old version until that moment and then move to the new one with no cold start. Your previous production version now sits in the staging slot, and its instances are recycled as the last step, so a long-running job in the old version is abandoned. Write code that tolerates being stopped.
 
-That last fact gives you the fastest rollback in cloud administration: if the new release misbehaves, swap again, and the old version returns within moments. Where an app needs more than a hit on `/` to warm up, you can set the path to ping, or use a **swap with preview**, which applies the settings, pauses so you can test the staging slot with production's settings, and then completes or cancels on your command.
+That last fact gives you the fastest rollback in cloud administration: if the new release misbehaves, swap again, and the old version returns within moments. Where an app needs more than a hit on `/` to warm up, you can set the app setting `WEBSITE_SWAP_WARMUP_PING_PATH` to another path, or use a **swap with preview**, which applies the settings, pauses so you can test the staging slot with production's settings, and then completes or cancels on your command. Swap with preview cannot be used while App Service authentication is enabled in one of the slots.
 
 ### Which settings move and which stay
 
-A swap carries some configuration with the code and leaves other configuration behind. Language version, the 32-bit or 64-bit choice, app settings and connection strings move with the swap by default. Custom domain names, certificates bound to domains, scale settings, IP restrictions, managed identities and virtual network integration stay with the slot.
+A swap carries some configuration with the code and leaves other configuration behind. Language framework versions, the 32-bit or 64-bit choice, WebSockets, app settings, connection strings and mounted storage accounts move with the swap by default. Custom domain names, private certificates and TLS settings, protocol settings such as HTTPS only and the minimum TLS version, scale settings, IP restrictions, Always On, diagnostic log settings, CORS, managed identities and virtual network integration stay with the slot. Microsoft publishes the full lists on its "Set up staging environments" page, so check it before relying on a particular setting.
 
 The first group is where the danger lies. **App settings** are named values the platform gives to your app as environment variables, such as the name of the database. If the staging slot's database name travels with the code into production, the live intranet suddenly reads and writes the test database. The fix is a **slot setting**, sometimes called a sticky setting: a setting you mark as belonging to the slot rather than the code. It stays where it is during a swap. Mark every value that belongs to the environment, such as database names, connection strings and a flag that says "this is staging", as slot settings.
 
@@ -111,9 +111,9 @@ Never put passwords or keys in the code you deploy, because code is copied, stor
 
 ### Custom domains and certificates
 
-The default `azurewebsites.net` name is fine for testing, but staff expect `intranet.contoso.example`. For that you add a custom domain, which needs DNS records you control. For a subdomain you create a **CNAME** record that points the name to the app's default host name, and a **TXT** record named `asuid.<subdomain>` containing an ID that proves you own the name. For a root domain such as `contoso.example`, use an **A** record to the app's IP address together with the same TXT record. Create the records first and add the domain to the app afterwards, because App Service checks them at that moment.
+The default `azurewebsites.net` name is fine for testing, but staff expect `intranet.contoso.example`. For that you add a custom domain, which needs a paid plan tier (not Free) and DNS records you control in a public DNS zone. For a subdomain you create a **CNAME** record that points the name to the app's default host name, and a **TXT** record named `asuid.<subdomain>` containing a domain verification ID. For a root domain such as `contoso.example`, use an **A** record to the app's IP address together with a TXT record named `asuid`. The portal's Add custom domain dialog shows the exact values. Microsoft says the TXT record is not strictly required but strongly recommended, because it stops another App Service app from claiming your name in a subdomain takeover. Create the records first and add the domain to the app afterwards, because App Service checks them at that moment. The address of the app can change, which is one reason a CNAME is preferred over an A record for subdomains.
 
-HTTPS for a custom name needs a certificate. For a subdomain, App Service can issue a free **managed certificate** and renew it automatically, available from the Basic tier upward. You can also import a certificate you bought, or one kept in Key Vault. The certificate is then **bound** to the host name so the platform presents it to visitors. Elastic Beanstalk has the same safe-release idea in **blue/green deployments**: build a second environment, test it, then swap the two environments' URLs.
+HTTPS for a custom name needs a certificate. App Service can issue a free **managed certificate** and renew it automatically, available from the Basic tier upward, once the domain is mapped to the app. It has limits: no wildcard names, it cannot be exported, and for a subdomain the CNAME must point directly at `<app-name>.azurewebsites.net` (an intermediate CNAME blocks issuing and renewal). For a root domain, the app must be reachable from the internet and have no IP restrictions, because issuing and renewal need to reach it. You can also import a certificate you bought, upload your own `.pfx` file, or import one kept in Key Vault. The certificate is then **bound** to the host name so the platform presents it to visitors. A certificate imported from Key Vault is synchronised again within 24 hours of a renewal. Elastic Beanstalk has the same safe-release idea in **blue/green deployments**: clone or create a second environment, deploy the new version to it, test it, then use Swap environment URLs, which swaps the CNAME records of the two environments. Keep the old environment until DNS caches have expired, because resolvers do not always honour the record's time to live.
 
 ### In practice
 
@@ -131,7 +131,7 @@ The `--settings` option sets the value and `--slot-settings` names the setting t
 az webapp deployment slot swap --resource-group rg-intranet --name contoso-intranet-001 --slot staging --target-slot production
 ```
 
-The target should always be production, so that the preparation work happens on the staging side. Check the production address immediately after the swap. If anything is wrong, run the same command again to go back.
+The target should always be production, so that the preparation work happens on the staging side. Check the production address immediately after the swap. If anything is wrong, run the same command again to go back. To preview first, add `--action preview`, test, and then finish with `--action swap` or cancel with `--action reset`.
 
 Add a custom domain and a managed certificate after the DNS records exist:
 
@@ -139,6 +139,8 @@ Add a custom domain and a managed certificate after the DNS records exist:
 az webapp config hostname add --resource-group rg-intranet --webapp-name contoso-intranet-001 --hostname intranet.contoso.example
 az webapp config ssl create --resource-group rg-intranet --name contoso-intranet-001 --hostname intranet.contoso.example
 ```
+
+The portal's Custom domains page does the same in one dialog and can create the managed certificate for you.
 
 Finish by binding the certificate with `az webapp config ssl bind`, passing the thumbprint the previous command returned and `--ssl-type SNI`. SNI lets many names share one address and is the normal choice.
 
@@ -154,7 +156,7 @@ Finish by binding the certificate with `az webapp config ssl bind`, passing the 
 
 - A slot is a live copy of the app with its own address, on the same plan. Slots need Standard or higher.
 - A swap warms up the staging instances first, then switches routing, so users see no downtime. Swapping again is the rollback.
-- Code-related settings swap. Domain names, certificates, scale and identity settings stay. Slot settings keep environment values in place.
+- Code-related settings swap. Domain names, private certificates, protocol, scale and identity settings stay. Slot settings keep environment values in place.
 - Keep secrets out of code: use app settings, preferably Key Vault references with a managed identity.
 - A custom subdomain needs a CNAME and an `asuid` TXT record, then a certificate bound to the name.
 
@@ -181,11 +183,11 @@ A function app also needs a **storage account**. The platform uses it for its ow
 
 ### The AWS equivalent: Lambda
 
-**AWS Lambda** follows the same model. You upload code, as a zip file or a container image, choose how much memory it gets, and Lambda runs it on demand. A single invocation may run for at most 15 minutes. You attach the function to an event source, which lesson 4 covers. Lambda bills by memory and time, so the memory setting is also a cost setting. If your team already works on AWS, almost everything in this lesson applies unchanged: the code is stateless, short and event-driven, and it scales by itself. Only the names of the settings differ.
+**AWS Lambda** follows the same model. You upload code, as a zip file or a container image, choose how much memory it gets, and Lambda runs it on demand. A single invocation may run for at most 30 minutes (1,800 seconds) at the time of writing, and the memory setting runs from 128 MB to 10,240 MB. Check the Lambda quotas page, because limits like these change. You attach the function to an event source, which lesson 4 covers. Lambda bills by memory and time, and CPU power is allocated in proportion to memory, so the memory setting is also a cost and speed setting. If your team already works on AWS, almost everything in this lesson applies unchanged: the code is stateless, short and event-driven, and it scales by itself. Only the names of the settings differ.
 
 ### Rules a function must obey
 
-Serverless asks you to write code with some discipline. A function is **stateless**: the platform may run your next invocation on a different machine, so memory and local files from the last run may be gone. Anything that must last, such as an order, a counter or an uploaded file, belongs in storage or a database. A function should be **short**: it is meant for quick, event-driven work, and each plan sets a limit on how long one run may last. A job that runs for hours, needs a fixed host name and open port, or serves steady heavy traffic is usually better placed in a container or on App Service.
+Serverless asks you to write code with some discipline. A function is **stateless**: the platform may run your next invocation on a different machine, so memory and local files from the last run may be gone. Anything that must last, such as an order, a counter or an uploaded file, belongs in storage or a database. A function should be **short**: it is meant for quick, event-driven work, and each plan sets a limit on how long one run may last. In Azure Functions the default is 30 minutes on Flex Consumption, Premium and Dedicated plans (Dedicated needs Always On) and 5 minutes, with a 10 minute maximum, on the legacy Consumption plan. An HTTP-triggered function must also respond within 230 seconds whatever the plan, because the load balancer in front of it gives up then. A job that runs for hours, needs a fixed host name and open port, or serves steady heavy traffic is usually better placed in a container or on App Service.
 
 Functions **scale automatically**. If a thousand messages arrive at once, the platform runs many copies in parallel. That is a strength and a hazard: a database that can handle fifty connections will fail if five hundred copies of your function connect at the same time. Both platforms let you cap the number of parallel copies to protect what sits behind them.
 
@@ -201,10 +203,10 @@ Create a function app for the intranet's back-office jobs. Microsoft now recomme
 
 ```bash
 az storage account create --name stfuncintranet001 --resource-group rg-intranet --sku Standard_LRS
-az functionapp create --name func-intranet-001 --resource-group rg-intranet --storage-account stfuncintranet001 --flexconsumption-location westeurope --runtime node --runtime-version 20
+az functionapp create --name func-intranet-001 --resource-group rg-intranet --storage-account stfuncintranet001 --flexconsumption-location westeurope --runtime node --runtime-version 22
 ```
 
-The first command makes the storage account that every function app needs. The second creates the function app on Flex Consumption in the stated region. A minimal HTTP-triggered function in Node.js (the v4 programming model) looks like this:
+The first command makes the storage account that every function app needs. The second creates the function app on Flex Consumption in the stated region. Not every region supports Flex Consumption, so list them with `az functionapp list-flexconsumption-locations`, and pick a runtime version that Functions currently supports. Flex Consumption runs on Linux only. A minimal HTTP-triggered function in Node.js (the v4 programming model) looks like this:
 
 ```javascript
 const { app } = require('@azure/functions');
@@ -234,7 +236,7 @@ For AWS, a Lambda function can be created from a zip with `aws lambda create-fun
 ### Key ideas
 
 - Serverless means the provider allocates and bills compute per use, and you never manage a server.
-- Azure Functions groups functions into a function app, which also needs a storage account. AWS Lambda is the equivalent, with runs limited to 15 minutes.
+- Azure Functions groups functions into a function app, which also needs a storage account. AWS Lambda is the equivalent, with a maximum run time of 30 minutes per invocation at the time of writing.
 - Functions must be stateless and short. Anything that has to last goes into storage or a database.
 - Scaling is automatic, so cap parallelism to protect downstream systems.
 - Cold starts add delay after idle periods. Managed identities keep secrets out of settings.
@@ -258,7 +260,7 @@ AWS calls these **event sources**. API Gateway, S3, SQS, EventBridge and others 
 
 ### Timer schedules
 
-A timer trigger needs a schedule written as an **NCRONTAB** expression with six fields: second, minute, hour, day of month, month and day of week. The expression `0 0 2 * * *` means "at second 0 of minute 0 of hour 2, every day of every month", so 02:00 each day. A `*` means "every". A common slip is to write the five-field form that Linux cron uses, which Azure rejects or reads incorrectly. Times are in UTC unless you set a time zone for the app.
+A timer trigger needs a schedule written as an **NCRONTAB** expression. It is like a Linux cron expression with an extra field at the start for seconds: `{second} {minute} {hour} {day} {month} {day-of-week}`. The expression `0 0 2 * * *` means "at second 0 of minute 0 of hour 2, every day of every month", so 02:00 each day. A `*` means "every", `*/5` means "every fifth", `9-17` is a range and `1,15` a list. Microsoft's documentation says the five-field form is accepted too, with the seconds field simply left out, so the danger is not an error but a shifted meaning: copy a six-field expression into a tool that reads five fields, or the reverse, and every field moves one place. Count the fields every time. If the expression is invalid, the portal's function test shows a 404, and Application Insights logs the details if it is connected. Times are in UTC unless you set the `WEBSITE_TIME_ZONE` app setting, which Linux apps on Flex Consumption and Consumption do not currently support. When the app scales out to several instances, only one instance runs a timer-triggered function, so a scheduled job does not run twice.
 
 ### Bindings: connections you declare
 
@@ -276,7 +278,7 @@ Pay-per-use is cheapest for spiky or rare work. A job that runs a few thousand t
 
 ### Retries and idempotence
 
-Event-driven systems retry. If a queue-triggered function throws an error or times out, the message returns to the queue and runs again, and after several failures it moves to a poison queue for you to inspect. That means your function can be run twice for the same message. A function that charges a customer or sends an email on every run would then do it twice. The remedy is to make it **idempotent**: running it twice produces the same result as running it once. A common technique is to record the message's ID in a table first and skip it if it has been seen.
+Event-driven systems retry. If a queue-triggered function throws an error or times out, the message returns to the queue and runs again. For an Azure Storage queue trigger the function runs up to five times for a message, including the first try, and then the message is moved to a queue named `<original-queue-name>-poison` for you to inspect. A timer trigger, by contrast, is not retried: after a failure it simply runs again at the next scheduled time. That means your function can be run twice for the same message. A function that charges a customer or sends an email on every run would then do it twice. The remedy is to make it **idempotent**: running it twice produces the same result as running it once. A common technique is to record the message's ID in a table first and skip it if it has been seen.
 
 ### In practice
 
@@ -303,14 +305,14 @@ The output shows the app's kind and whether it is `Running`. Next, compare costs
 
 - Assuming serverless is always cheaper. Steady heavy use can cost more than a fixed plan.
 - Writing a function that is not idempotent, then seeing duplicate orders or emails after a retry.
-- Reading the cron expression as five fields when Azure uses six.
+- Mixing up five-field cron and six-field NCRONTAB expressions, so every field shifts one place.
 - Choosing a plan with scale-to-zero for an API that cannot tolerate cold starts.
 - Using the pricing from a blog post. Plans and prices change, so check the provider's page.
 
 ### Key ideas
 
 - A trigger starts a function: HTTP, timer, queue, blob, event or database change. AWS calls them event sources.
-- Timer schedules use six NCRONTAB fields, in UTC unless configured.
+- Timer schedules are NCRONTAB expressions with the seconds field first, in UTC unless configured.
 - Bindings declare reads and writes so you do not write connection code.
 - Flex Consumption bills per execution and active memory, Premium bills for warm instances, Dedicated uses an App Service plan. Lambda bills per request and GB-second.
 - Compare pay-per-use with a fixed plan by volume. Retries are normal, so functions must be idempotent.
@@ -393,19 +395,19 @@ App Service is a shared service. Your app runs on worker machines in a network t
 
 ### Controlling inbound traffic
 
-The simplest inbound control is **access restrictions**: an ordered list of allow and deny rules, each with a priority number, based on IP ranges, service tags or virtual network subnets. They work like a network security group (Module 31) placed in front of the app. With no rules, everyone is allowed. As soon as you add an allow rule, an implicit "deny all" follows it, so anything not listed is blocked. That surprises people who add one rule for the office and then find that their monitoring service is cut off too. The management site used for deployment, called the SCM or Kudu site, has its own access restrictions, which you set separately.
+The simplest inbound control is **access restrictions**: an ordered list of allow and deny rules, each with a priority number, based on IP ranges, service tags or virtual network subnets. They work like a network security group (Module 31) placed in front of the app. With no rules, everyone is allowed. As soon as you add a rule, an implicit "deny all" follows the list (you can change the unmatched action to Allow if you only want to block certain sources), so anything not listed is blocked, and the app answers it with an HTTP 403. That surprises people who add one rule for the office and then find that their monitoring service is cut off too. The management site used for deployment, called the SCM or Kudu site, has its own access restrictions, which you set separately.
 
-For stronger isolation, use a **private endpoint**. It gives the app a private IP address inside your virtual network (Modules 37 and 33). Clients in that network, or those who reach it over VPN or ExpressRoute, connect to that private address, and you can turn off public access entirely. Name resolution must then point the app's name to the private address, which means a private DNS zone linked to the network.
+For stronger isolation, use a **private endpoint**. It gives the app a private IP address inside your virtual network (Modules 37 and 33). Clients in that network, or those who reach it over VPN or ExpressRoute, connect to that private address, and you can turn off public access entirely. Access restrictions do not apply to traffic that arrives through a private endpoint. Name resolution must then point the app's name to the private address, which means a private DNS zone linked to the network.
 
 ### Controlling outbound traffic
 
-**Regional virtual network integration** lets the app make outbound calls into your virtual network. You choose a subnet, the platform attaches the app's back end to it, and from then on calls to private addresses travel through your network. That is how the intranet can reach a database that exposes only a private endpoint. It does not make the app reachable from the network, and it does nothing to block internet visitors. The integration subnet is delegated to `Microsoft.Web/serverFarms`, which means only the App Service plan may use it, and it must be large enough for the plan's scale-out, because each instance takes an address. The virtual network must be in the same region as the app, and Free and Shared plans do not support the feature.
+**Regional virtual network integration** lets the app make outbound calls into your virtual network. You choose a subnet, the platform attaches the app's back end to it, and from then on calls to private addresses travel through your network. That is how the intranet can reach a database that exposes only a private endpoint. It does not make the app reachable from the network, and it does nothing to block internet visitors. The integration subnet is delegated to `Microsoft.Web/serverFarms`, which means only the App Service plan may use it. It must be an unused IPv4 subnet of /28 or larger, and it must be large enough for the plan's scale-out, because each instance takes an address and Azure reserves five addresses in every subnet. Microsoft recommends planning for double your maximum scale, and a /26 covers the maximum scale of a single plan. The subnet size cannot be changed after assignment. The virtual network must be in the same region as the app, and Free and Shared plans do not support the feature. There is no extra charge for it beyond the plan itself, and the subnet can carry a network security group and a route table that apply to the app's outbound traffic.
 
-By default only traffic to private (RFC 1918) addresses goes through the integration, and calls to the internet leave the usual way. If you want everything to pass through your network, for example so that a firewall can inspect it, turn on the **route all** setting. For a private resource that is not connected to Azure at all, the platform also offers Hybrid Connections, which tunnel a single host and port out through a relay agent.
+By default only traffic to private (RFC 1918) addresses goes through the integration, and calls to the internet leave the usual way. If you want everything to pass through your network, for example so that a firewall can inspect it, turn on the **route all** setting. For a private resource that is not connected to Azure at all, the platform also offers Hybrid Connections, which tunnel a single host and port out through a relay agent. They are not available on the Flex Consumption plan.
 
 ### Functions hosting plans and networking
 
-For Azure Functions, networking depends on the hosting plan. Azure's own comparison gives the picture. The **Flex Consumption** plan scales to zero, supports private endpoints for inbound traffic and virtual network integration for outbound, and allows always-ready instances to cut cold starts. The **Premium** plan keeps pre-warmed instances so there is no cold start and supports the same networking features. A **Dedicated** plan runs on an App Service plan you pay for continuously; for functions to stay loaded between calls, **Always On** must be switched on. The legacy **Consumption** plan scales to zero and has the cold start, but offers neither private endpoints nor virtual network integration. That last row decides many designs: a function that must call a private database cannot run on the plain Consumption plan.
+For Azure Functions, networking depends on the hosting plan. Azure's own comparison gives the picture. The **Flex Consumption** plan scales to zero, supports private endpoints for inbound traffic and virtual network integration for outbound, and allows always-ready instances to cut cold starts. The **Premium** plan keeps pre-warmed instances so that apps run with no delay after being idle, and supports the same networking features. A **Dedicated** plan runs on an App Service plan you pay for continuously; for functions to stay loaded between calls, **Always On** must be switched on. The legacy **Consumption** plan scales to zero and has the cold start, but offers neither private endpoints nor virtual network integration. That last row decides many designs: a function that must call a private database cannot run on the plain Consumption plan.
 
 AWS splits things the same way. A Lambda function can be attached to your VPC through subnets and security groups so that it reaches private resources, and **provisioned concurrency** keeps a number of instances initialised to avoid cold starts.
 
