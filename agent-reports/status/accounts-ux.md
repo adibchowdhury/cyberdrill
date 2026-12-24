@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-24T02:36:00Z
-updated: 2026-12-24T02:42:04Z
-finished: 2026-12-24T02:42:04Z
-task: Lesson rewrite: fact check W-T58, W-T59, W-T64
+# [accounts-ux] working
+started: 2026-12-24T03:36:36Z
+updated: 2026-12-24T03:36:36Z
+task: Lesson rewrite: fact check W-T65, A-T70, A-T72
 
-- 2026-12-24T02:42:04Z W-T58 facts #2145, W-T59 facts #2148 and W-T64 facts #2150 opened ready for review; documentation boxes left open (see Unsure about).
+- 2026-12-24T03:36:36Z Rewrite is complete (all modules on main or in open PRs); started facts pass with W-T65.
