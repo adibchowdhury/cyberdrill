@@ -130,7 +130,7 @@ Knowing the shape of a test shows where your defences are meant to notice it. A 
 
 ### The standard phases
 
-Several standards describe the flow with different names. NIST SP 800-115, its guide to security testing, uses four phases: **planning**, **discovery**, **attack** and **reporting**. The Penetration Testing Execution Standard (PTES) breaks the same work into seven, and the OWASP Web Security Testing Guide (module 50) goes into detail for web applications. This lesson uses the four, with clean-up added. The names differ, but every standard agrees on the order: agree the rules first, learn about the target, try to use what was learned, and report what happened. A test that skips the first step is not a test but an attack, and one that skips the last gives the defender nothing to act on.
+Several standards describe the flow with different names. NIST SP 800-115, its guide to security testing, uses four phases: **planning**, **discovery**, **attack** and **reporting**. It adds that testers who find a new foothold loop back from the attack phase to discovery, and that reporting runs alongside the other phases, with the final report written at the end. The Penetration Testing Execution Standard (PTES) breaks the same work into seven, and the OWASP Web Security Testing Guide (module 50) goes into detail for web applications. This lesson uses the four, with clean-up added. The names differ, but every standard agrees on the order: agree the rules first, learn about the target, try to use what was learned, and report what happened. A test that skips the first step is not a test but an attack, and one that skips the last gives the defender nothing to act on.
 
 ### Planning
 
