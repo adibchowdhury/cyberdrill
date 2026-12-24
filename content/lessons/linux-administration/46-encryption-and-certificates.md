@@ -336,19 +336,19 @@ openssl x509 -in server.crt -noout -checkend 2592000
 Create a private key and a CSR with a SAN to send to the CA:
 
 ```bash
-openssl req -new -newkey rsa:2048 -nodes \
+openssl req -new -newkey rsa:2048 -noenc \
   -keyout www.key -out www.csr \
   -subj "/CN=www.example.com" \
   -addext "subjectAltName=DNS:www.example.com,DNS:example.com"
 chmod 600 www.key
 ```
 
-`-newkey rsa:2048` makes a new key, `-nodes` leaves the key file unencrypted so a service can start without a passphrase (which is why `chmod 600` matters), and `-addext` adds the SAN list.
+`-newkey rsa:2048` makes a new key, `-noenc` leaves the key file unencrypted so a service can start without a passphrase (which is why `chmod 600` matters). OpenSSL 3.0 and later spell it `-noenc`; the older `-nodes` still works but is deprecated, and OpenSSL 1.1.1, found on older releases such as RHEL 8, knows only `-nodes`, and `-addext` adds the SAN list.
 
 Create a self-signed certificate for a lab:
 
 ```bash
-openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+openssl req -x509 -newkey rsa:2048 -noenc -days 365 \
   -keyout lab.key -out lab.crt -subj "/CN=lab.example.com" \
   -addext "subjectAltName=DNS:lab.example.com"
 ```
