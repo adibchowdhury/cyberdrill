@@ -122,7 +122,7 @@ show mac address-table address 0050.56aa.bb01
 show ip arp inspection log
 ```
 
-A MAC address on an access port that should only hold a laptop, while also claiming the gateway's IP address, is the attacker. Shut that port down (`shutdown`) to stop the attack, then collect evidence and follow your incident process. Clear the ARP caches on affected hosts afterwards (`arp -d *` on Windows from an administrator prompt, or `ip neighbour flush all` on Linux) so they relearn the correct addresses.
+A MAC address on an access port that should only hold a laptop, while also claiming the gateway's IP address, is the attacker. Shut that port down (`shutdown`) to stop the attack, then collect evidence and follow your incident process. Clear the ARP caches on affected hosts afterwards (`arp -d *` on Windows from an administrator prompt, or `ip neighbour flush dev eth0` on Linux, using your interface name) so they relearn the correct addresses.
 
 ### Common mistakes
 
