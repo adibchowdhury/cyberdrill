@@ -16,7 +16,7 @@ For most organizations the real choice is between **Standard** and **Datacenter*
 
 The advanced features follow the same split. Datacenter includes **Storage Spaces Direct**, which pools the disks of several servers into one shared storage system, and it removes the size limit on **Storage Replica**, which copies a volume to another server so a failure at one site does not lose data. Standard includes Storage Replica too, but only for one partnership and one volume of up to 2 TB. If your project needs neither, those features give you nothing, and Standard is enough.
 
-A third variant, **Datacenter: Azure Edition**, runs in Azure and on Azure Local rather than on ordinary hardware. It adds features such as hotpatching, which installs some updates without a restart. You will mostly meet it when you work with cloud servers.
+A third variant, **Datacenter: Azure Edition**, runs in Azure and on Azure Local rather than on ordinary hardware. It adds features such as hotpatching, which installs security updates without a restart by patching the code of running programs in memory. Hotpatching is built into the Azure Edition. For Windows Server 2025, Microsoft also offers it for Standard and Datacenter servers that you connect to Azure through Azure Arc. You will mostly meet the Azure Edition when you work with cloud servers.
 
 There is also **Windows Server Essentials**, a reduced edition for very small businesses with strict limits on how many users and devices it can serve. It is usually sold already installed on new hardware. Check the current terms before you recommend it.
 
@@ -114,7 +114,7 @@ The third is **graphical tools run from another machine**. You install Remote Se
 
 ### A decision you make once
 
-You make this choice during installation, and you have to live with it. Microsoft states that switching an installed server between Server Core and Desktop Experience is not supported, so the only way to change your mind is to reinstall. That is the main reason to think before you click. A server that begins as Desktop Experience "just for now" tends to stay that way for years, carrying a larger attack surface the whole time.
+You make this choice during installation, and you have to live with it. Microsoft's upgrade guidance says that switching from Server Core to Desktop Experience, or the other way round, during an in-place upgrade is not supported, and it documents no way to convert an installed server. Plan on reinstalling if you change your mind. That is the main reason to think before you click. A server that begins as Desktop Experience "just for now" tends to stay that way for years, carrying a larger attack surface the whole time.
 
 For a learner there is an easy compromise. Use Desktop Experience on your first lab server to find your way around, then build your next server as Server Core and do everything with PowerShell. The commands and role names are identical, so little of what you learn is wasted.
 
@@ -148,14 +148,14 @@ The prompt changes to `[BR-FS01]: PS C:\>`. Every command you type now runs on t
 - Choosing Server Core for a team that has never used PowerShell, and then having no way to fix a simple problem.
 - Installing an application that needs a desktop on Server Core, and only finding out when the installer fails.
 - Closing `sconfig` and thinking the server has crashed.
-- Planning to "switch later" when the switch is not supported.
+- Planning to "switch later" when Microsoft documents no supported way to switch.
 
 ### Key ideas
 
 - Both options run the same roles. They differ in whether the desktop and its graphical tools are installed.
 - Server Core has a smaller footprint, less to patch and a smaller attack surface.
 - You manage Server Core with `sconfig` on the console, PowerShell, and graphical tools from another computer.
-- You cannot switch between the two options on an installed server. Reinstall to change.
+- Microsoft documents no supported way to switch an installed server between the two options. Reinstall to change.
 - Choose Desktop Experience only when an application or a team really needs it.
 
 ### Key terms
@@ -204,7 +204,7 @@ First look at the adapters and note the **alias** of the one you want to change,
 Get-NetAdapter
 ```
 
-Turn off DHCP on that adapter, and then give it the address, prefix length and gateway:
+Turn off DHCP on that adapter, and then give it the address, prefix length and gateway. (`New-NetIPAddress` also turns DHCP off on an interface where it is enabled, so the first command makes the change explicit rather than being strictly required.)
 
 ```powershell
 Set-NetIPInterface -InterfaceAlias "Ethernet" -Dhcp Disabled
@@ -219,7 +219,7 @@ Set the DNS servers, preferred first:
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.0.10.10, 10.0.10.11
 ```
 
-Rename the computer and restart in one step:
+Rename the computer and restart in one step. On a computer that is already joined to a domain, `Rename-Computer` also needs `-DomainCredential` with an account allowed to rename computers:
 
 ```powershell
 Rename-Computer -NewName HQ-FS01 -Restart
