@@ -205,7 +205,7 @@ The `class-map` says which traffic to match, here web and DNS. The `policy-map` 
 `inspect` allows the traffic and tracks it statefully, so replies are allowed back. `pass` allows traffic one way only, without tracking it, and `drop` discards it. To see the live sessions and counters:
 
 ```text
-show policy-map type inspect zone-pair sessions
+show policy-map type inspect zone-pair INSIDE-TO-OUTSIDE sessions
 ```
 
 ### Common mistakes
@@ -454,9 +454,9 @@ In an **active/standby** pair, one firewall passes all the traffic and the other
 
 ### How the pair stays in step
 
-For a standby to take over without trouble, it has to know what the active unit knows. Three things are shared. The first is a **heartbeat**: a regular "I am alive" message sent over a dedicated link, often a direct cable between the two units. A dedicated link means a busy data network is not mistaken for a dead partner. The second is the configuration: most platforms copy changes from one unit to the other, so the pair does not drift apart, which is also why you make changes on the unit the platform tells you to, because changes on the standby are overwritten. The third is the **state table** from Lesson 1. With **state synchronisation**, the active unit copies its session table to the standby. After a failover, the standby already knows about existing connections, so downloads and SSH logins carry on instead of being dropped and rebuilt.
+For a standby to take over without trouble, it has to know what the active unit knows. Three things are shared. The first is a **heartbeat**: a regular "I am alive" message sent over a dedicated link, often a direct cable between the two units. A dedicated link means a busy data network is not mistaken for a dead partner. The second is the configuration: most platforms copy changes from one unit to the other, so the pair does not drift apart, which is also why you make changes on the active unit: on a Cisco ASA, commands entered on the active unit are replicated to the standby, and the standby's own configuration is not meant to be edited. The third is the **state table** from Lesson 1. With **state synchronisation**, the active unit copies its session table to the standby. After a failover, the standby already knows about existing connections, so downloads and SSH logins carry on instead of being dropped and rebuilt.
 
-Neighbouring devices must also not notice that the firewall changed. They point at a virtual IP address, and often a virtual MAC address, that moves to whichever unit is active. Routers and hosts keep sending to the same address, and the traffic simply arrives at a different box.
+Neighbouring devices must also not notice that the firewall changed. They point at an address that moves to whichever unit is active. On a Cisco ASA pair, for example, the standby takes over the failed unit's IP and MAC addresses and sends gratuitous ARP packets, and on other platforms a virtual IP or MAC address does the same job. Routers and hosts keep sending to the same address, and the traffic simply arrives at a different box.
 
 ### What triggers a failover
 
@@ -470,7 +470,7 @@ The dangerous failure is **split brain**. If the HA link between the units break
 
 ### What a failover looks like to users
 
-Walk through an unplanned failover to see why each piece matters. At 09:12 the active firewall's power supply fails. The standby stops receiving heartbeats from its partner, waits a few seconds to be sure that it is not a brief glitch, and then becomes active. It takes over the virtual IP and MAC addresses, so the routers and the office switches keep sending to the same addresses. Because state was synchronised, the standby already knows about the manager's video call and a large file transfer, so they carry on with a short pause, and nobody opens a ticket. Without state synchronisation, every connection would have been dropped, and every user would have had to reconnect.
+Walk through an unplanned failover to see why each piece matters. At 09:12 the active firewall's power supply fails. The standby stops receiving heartbeats from its partner, waits a few seconds to be sure that it is not a brief glitch, and then becomes active. It takes over the active unit's IP and MAC addresses, so the routers and the office switches keep sending to the same addresses. Because state was synchronised, the standby already knows about the manager's video call and a large file transfer, so they carry on with a short pause, and nobody opens a ticket. Without state synchronisation, every connection would have been dropped, and every user would have had to reconnect.
 
 Now compare an unplanned failover with a planned one in a maintenance window. In a planned test you can watch for the things that do not fail over cleanly: a VPN tunnel that takes a minute to rebuild, an application with a short idle timeout, a licence that was only applied to one unit. The test is much cheaper than finding out during a real outage, and it is also the moment to check that the new active unit sees the internet through the same path as the old one.
 
@@ -482,7 +482,7 @@ On a Cisco ASA, the current HA state is shown with:
 show failover
 ```
 
-The output tells you which unit is active, whether the standby is ready, which interfaces are monitored and when the last failover happened. Other vendors have an equivalent command, such as `show high-availability state` on Palo Alto firewalls.
+The output tells you which unit is active, whether the standby is ready, which interfaces are monitored and when the last failover happened. Other vendors have an equivalent command; look it up in your product's documentation.
 
 A sensible HA routine looks like this:
 
@@ -500,14 +500,14 @@ Test failover before you need it. A pair that has never failed over in a test of
 - Upgrading one unit and leaving the other on a different software version for weeks.
 - Using only one HA link, so a single cable fault can cause split brain.
 - Not monitoring the interfaces that matter, so the active unit loses its internet link and stays active.
-- Making configuration changes on the standby unit and having them overwritten at the next sync.
+- Making configuration changes on the standby unit, where the platform refuses or discards them, instead of on the active unit.
 - Assuming HA protects against a bad rule: both units share the same configuration, so a mistake is copied to both.
 
 ### Key ideas
 
 - Active/standby is simpler; active/active uses both units but each must be able to carry the full load.
 - A heartbeat over a dedicated link, configuration sync and state sync let the standby take over smoothly.
-- Neighbours use a virtual address that moves to the active unit.
+- Neighbours keep sending to an address (and MAC address) that moves to the active unit.
 - Failover is triggered by lost heartbeats or failed monitored interfaces and paths.
 - Split brain, caused by a lost HA link, is reduced with several links; HA does not protect against configuration mistakes.
 
