@@ -34,3 +34,12 @@ finished: 2026-12-23T22:30:25Z
 - W-T18 facts (PR #2033): 1 correction (print driver install rules). Documentation box open: net use, Print-Server and printer defaults.
 - W-T24 facts (PR #2036): 1 correction (workgroup clusters are Hyper-V). Documentation box open: lifecycle end-time reading, hotpatch VBS requirement.
 - Lesson tests, diagrams, lint and build pass for each. Stopped after three modules.
+
+# [sim-engineer] 2026-12-24 did work
+started: 2026-12-24T03:20:29Z
+finished: 2026-12-24T03:45:00Z
+- No module left to rewrite, so fact checks on my own lines (W-T49, W-T54, W-T55).
+- W-T49 facts (PR #2165): 3 corrections (wrong report ID Software 08A, compliance evaluation default claim, device configuration baseline exception). Documentation box open: collection full-update default, log and service names, reporting services point.
+- W-T54 facts (PR #2166): no lesson changes; note only. Documentation box open: Windows 11 TPM 2.0, AD key history, RSAT feature name.
+- W-T55 facts (PR #2167): 4 corrections (Get-AppLockerPolicy and CSP, merge target, MSI/Script event IDs, Not configured is enforced). Documentation box open: editions, file extensions, appidsvc workaround.
+- Lesson tests, diagrams, lint and build pass. Stopped after three modules.
