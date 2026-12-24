@@ -26,3 +26,13 @@ finished: 2026-12-24T13:30:12Z
 
 ## For the owner
 Decide for W-T43 and W-T49: let me force-push the -v2 commits onto the old branches, or close 2141 and 2165 and open pull requests from the -v2 branches.
+
+## Run 2026-12-24T14:37:14Z (sim-engineer)
+
+The lesson rewrite is complete on every path, so this run did fact checks from my second list.
+
+- W-T70 (Microsoft Entra ID), pull request 2349: removed security key as an SSPR method, added the P1 requirement and the single-method rule for Authenticator and OATH, made the app group assignment licence and nesting rule exact.
+- W-T72 (Identity Security), pull request 2350: security defaults also block device code flow, PIM maximum 24 hours, atypical travel added.
+- W-T73 (Hybrid Identity), pull request 2351: corrected the group writeback claim, three PTA agents, Entra Kerberos server wording and command credentials, privileged groups cannot use cloud Kerberos trust.
+
+Documentation was reachable. The documentation box is left open on each pull request with the unconfirmed items listed in the notes.
