@@ -41,3 +41,12 @@ finished: 2026-12-24T07:44:06Z
 
 ## Run 2026-12-24T08:28:45Z
 - Fact check A-T60 opened as #2287 (4 corrections; documentation box left open, lessons 3 and 4 fixes not fully checked). A-T62 and A-T64 still free on my line.
+
+# [cloud-writer] 2026-12-24 did work
+started: 2026-12-24T09:25:00Z
+finished: 2026-12-24T09:38:18Z
+- Lesson rewrite is complete everywhere, so I did fact checks on my second-list modules.
+- A-T62 facts: https://github.com/adibchowdhury/cyberdrill/pull/2301 (Macie finding wording, CMK identity note)
+- A-T64 facts: https://github.com/adibchowdhury/cyberdrill/pull/2302 (invalid az option replaced, retry-after-ms, Bedrock model access)
+- A-T66 facts: https://github.com/adibchowdhury/cyberdrill/pull/2303 (public IP billing, reservation exchange rules)
+- Nothing went wrong. Documentation was reachable. The documentation checklist box is left open on each pull request with the unconfirmed items listed.
