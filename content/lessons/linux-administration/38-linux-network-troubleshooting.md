@@ -190,7 +190,7 @@ A program that wants to accept connections tells the operating system to **liste
 
 ### Looking at listeners with ss
 
-`ss` (socket statistics) lists the sockets on a machine. It replaces the older `netstat`, which is not installed by default on many current systems. On `app01`, run:
+`ss` (socket statistics) lists the sockets on a machine. It shows information similar to the older `netstat`, which is not installed by default on many current systems, and it is the tool to use today. On `app01`, run:
 
 ```bash
 sudo ss -tlnp
@@ -208,7 +208,7 @@ nc -vz app01 8080
 
 `-z` means "just check whether the port accepts a connection, send no data", and `-v` prints the result. The outcome falls into one of three cases, and each one points at a different cause.
 
-**Connected** (output such as `Connection to app01 8080 port [tcp/*] succeeded!`) means a program answered. The port layer works from this client, so the problem, if there still is one, is in the application.
+**Connected** (output such as `Connection to app01 8080 port [tcp/*] succeeded!`) means a program answered. The port layer works from this client, so the problem, if there still is one, is in the application. The exact wording depends on which `nc` is installed (the OpenBSD version, common on Ubuntu, and `ncat` from the Nmap project, common on Red Hat systems, word their messages differently), so judge the result by its meaning: connected, refused or timed out.
 
 **Connection refused** means the server received your request and replied that nothing is listening on that port. The host is up and the network path works. The service is stopped, listening on another port, or listening only on loopback.
 
@@ -500,7 +500,7 @@ The client at `192.0.2.50` picks a source port, 51514, and sends a SYN to port 8
 
 ### Story two: nobody answers
 
-Now the capture shows the same `[S]` again and again, with a growing gap: about one second, then two, four, eight. The server never replies. This is TCP's retry behaviour. When a SYN gets no answer, the client sends it again after a delay that doubles each time, and gives up after several tries. On Linux the number of tries is the setting `net.ipv4.tcp_syn_retries`, which is 6 by default, and that is why a blocked connection hangs for a long time before an error appears.
+Now the capture shows the same `[S]` again and again, with a growing gap: about one second, then two, four, eight. The server never replies. This is TCP's retry behaviour. When a SYN gets no answer, the client sends it again after a delay that doubles each time, and gives up after several tries. On Linux the number of retries is the setting `net.ipv4.tcp_syn_retries`, which is 6 by default. The kernel documentation puts the final timeout of a connection attempt at about 131 seconds with that default, which is why a blocked connection hangs for a long time before an error appears.
 
 Silence means a packet was dropped or never reached its target. Possible causes are a firewall that drops traffic instead of rejecting it, a wrong route, or a host that is down. If the SYNs arrive at the server and nothing goes back, look at the server's firewall with `sudo nft list ruleset` or `sudo iptables -S`. If the capture on the server shows no SYN at all, the packets are being lost earlier, and you need to capture further along the path.
 
