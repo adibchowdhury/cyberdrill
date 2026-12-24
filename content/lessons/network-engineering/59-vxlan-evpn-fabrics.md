@@ -32,7 +32,7 @@ VXLAN is designed to work well with this. The outer packet is UDP, and RFC 7348 
 
 ### Why the MTU must grow
 
-The MTU, maximum transmission unit, is the largest packet a link will carry without splitting it. Servers normally use 1500 bytes. To tunnel a server frame, the VTEP adds an outer Ethernet header, an outer IP header, a UDP header and an 8-byte VXLAN header, about 50 bytes in total (RFC 7348 describes the extra headers). A full 1500-byte server packet therefore becomes about 1550 bytes on the fabric links. If those links are still at 1500, the oversized packets are dropped, and VXLAN does not fragment them by default.
+The MTU, maximum transmission unit, is the largest packet a link will carry without splitting it. Servers normally use 1500 bytes. To tunnel a server frame, the VTEP adds an outer Ethernet header, an outer IP header, a UDP header and an 8-byte VXLAN header, about 50 bytes in total (RFC 7348 describes the extra headers). A full 1500-byte server packet therefore becomes about 1550 bytes on the fabric links. If those links are still at 1500, the oversized packets are dropped or fragmented. RFC 7348 says a VTEP must not fragment VXLAN packets, and it allows the destination VTEP to discard fragments that routers create, so you should plan the MTU instead of relying on fragmentation.
 
 The symptom is confusing. Small pings and DNS lookups work because they are small, but file transfers and web pages stall. Fabric links are normally set to 9216 bytes, the largest value many switches allow, which leaves plenty of room and lets servers use jumbo frames too. Set it on every fabric interface, because the smallest value along any path is the one that counts.
 
@@ -90,7 +90,7 @@ The underlay now delivers packets between VTEPs, but a VTEP still has a question
 
 ### Where EVPN fits
 
-BGP can carry more than IPv4 routes. Multiprotocol BGP (MP-BGP) lets one session carry several kinds of information, each in its own **address family**. EVPN is one of them, called `l2vpn evpn` in the configuration. The leaves form BGP sessions with the spines, and the spines relay what they hear. With iBGP, where all switches share one AS, the spines act as route reflectors, which pass routes between peers that do not peer directly. With eBGP, the spines pass routes along and are sometimes configured as route servers, which means they do not add their own AS number to the path. Either way, a leaf only needs sessions with the spines, not with every other leaf.
+BGP can carry more than IPv4 routes. Multiprotocol BGP (MP-BGP) lets one session carry several kinds of information, each in its own **address family**. EVPN is one of them, called `l2vpn evpn` in the configuration. The leaves form BGP sessions with the spines, and the spines relay what they hear. With iBGP, where all switches share one AS, the spines act as route reflectors, which pass routes between peers that do not peer directly. With eBGP, the spines pass routes along and on some platforms they are configured so that they pass routes on without changing the next hop. Check your vendor's guide for the exact settings. Either way, a leaf only needs sessions with the spines, not with every other leaf.
 
 Each virtual Layer 2 network in the fabric has a **VNI** (VXLAN network identifier), a 24-bit number written into every tunnel packet so the receiving VTEP knows which network the frame belongs to. Twenty-four bits give about 16 million networks, far more than the 4,094 usable VLAN IDs. On each leaf a local VLAN is mapped to a VNI. In our running example VLAN 10 is mapped to VNI 10010 on every leaf that has servers in that network. The VLAN number matters only on that switch, while the VNI is the fabric-wide name.
 
@@ -339,7 +339,7 @@ First, **duplicate delivery**. A BUM frame, such as a broadcast, reaches both Le
 
 Second, **load balancing**. Remote Leaf 1 learned S1's MAC address from a type 2 route that came from just one of the two leaves, perhaps Leaf 3. Without help it would send everything for S1 to Leaf 3 only, wasting the second path. With **aliasing**, the type 1 route per Ethernet segment tells other leaves that both leaves reach the segment, so they treat both as valid next hops and balance across them.
 
-Third, **fast failure**. Suppose the cable from S1 to Leaf 3 is unplugged. If every MAC address on that port had to be withdrawn separately, a server with thousands of virtual machines would take a long time to recover. Instead Leaf 3 withdraws a single per-segment route, and **mass withdrawal** lets every other leaf immediately stop using Leaf 3 for everything behind that segment and switch to Leaf 4. Recovery is usually fast, around a second.
+Third, **fast failure**. Suppose the cable from S1 to Leaf 3 is unplugged. If every MAC address on that port had to be withdrawn separately, a server with thousands of virtual machines would take a long time to recover. Instead Leaf 3 withdraws a single per-segment route, and **mass withdrawal** lets every other leaf immediately stop using Leaf 3 for everything behind that segment and switch to Leaf 4. Recovery is much faster than withdrawing every MAC address one by one.
 
 ### Border leafs
 
@@ -359,7 +359,7 @@ interface port-channel10
   system-mac 0000.aaaa.bbbb
 ```
 
-`ethernet-segment 1` creates the segment and `system-mac` sets the shared identity from which the ESI is built, so it must match on both leaves. On a remote leaf, `show bgp l2vpn evpn route-type 1` shows the segment advertised by both Leaf 3 and Leaf 4. When the cable from S1 to Leaf 3 is unplugged, the type 1 route is withdrawn and other leaves send traffic for S1 only to Leaf 4, usually within a second or so. The exact syntax varies by platform, so check it before use.
+`ethernet-segment 1` creates the segment and `system-mac` sets the shared identity from which the ESI is built, so it must match on both leaves. On a remote leaf, `show bgp l2vpn evpn route-type 1` shows the segment advertised by both Leaf 3 and Leaf 4. When the cable from S1 to Leaf 3 is unplugged, the type 1 route is withdrawn and other leaves send traffic for S1 only to Leaf 4, quickly. The exact syntax varies by platform, so check it before use.
 
 ### Common mistakes
 
