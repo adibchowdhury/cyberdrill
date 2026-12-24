@@ -256,9 +256,9 @@ Everything so far works for someone sitting in the Harborline office. Aisha at h
 
 ### How the gateway works
 
-RD Gateway is a server that sits between the internet and your internal servers. The user's Remote Desktop client wraps its RDP traffic inside HTTPS and connects to the gateway on TCP port 443, the same port every secure website uses. Microsoft also notes that UDP port 3391 can be opened for better performance, but 443 is the one that must work. The gateway checks who the user is and what they want to reach, and only if both are allowed does it unwrap the traffic and pass the RDP connection on to the internal server. Nothing on the inside is reachable directly: the only thing the internet can touch is the gateway.
+RD Gateway is a server that sits between the internet and your internal servers. The user's Remote Desktop client wraps its RDP traffic inside HTTPS and connects to the gateway on TCP port 443, the same port every secure website uses. Microsoft's role description also lists UDP port 3391 for the gateway, in addition to TCP 443; the HTTPS connection on 443 is the one that must work. The gateway checks who the user is and what they want to reach, and only if both are allowed does it unwrap the traffic and pass the RDP connection on to the internal server. Nothing on the inside is reachable directly: the only thing the internet can touch is the gateway.
 
-This has three benefits. The firewall exposes one well-understood HTTPS port instead of RDP. The user signs in at the gateway before anything on the inside sees the connection. And the gateway is a single place to log connections, apply multi-factor authentication and block someone. Microsoft describes it as enabling secure, encrypted connections to RDS resources over the internet without needing a VPN.
+This has three benefits. The firewall exposes one well-understood HTTPS port instead of RDP. The user signs in at the gateway before anything on the inside sees the connection. And the gateway is a single place to log connections, apply multi-factor authentication and block someone. It gives remote users an encrypted connection to RDS resources over the internet without a VPN.
 
 Place the gateway in a **perimeter network** (often called a DMZ): a separate network segment between the internet and the inside. The firewall rules are strict: 443 in from the internet to the gateway, and from the gateway only RDP out to the session hosts. So `HQ-GW01` can reach `HQ-RDS01` on 3389, but the internet cannot.
 
@@ -266,7 +266,7 @@ To see why this matters, compare it with the alternative. If the firewall forwar
 
 ### The certificate
 
-The gateway needs a certificate for the public name staff type, such as `remote.harborline.com`. The certificate's name must match that name exactly, or clients will show an error. Microsoft recommends a certificate issued by a public authority, because the gateway is public: home computers do not trust Harborline's private certificate authority, and with a private one you must install its trust chain on every client first. A public certificate removes that work.
+The gateway needs a certificate for the public name staff type, such as `remote.harborline.com`. The certificate's name must match that name exactly, or clients will show an error. Microsoft says a released service needs a certificate from a trusted certification authority, and for a public gateway a public authority is the practical choice: home computers do not trust Harborline's private certificate authority, and with a private one you must install its trust chain on every client first. A public certificate removes that work.
 
 The certificate is also what lets the user trust that they have reached the real Harborline gateway and not an impostor. If the name does not match, the client warns the user, and a user who learns to click past the warning would click past it for an attacker too. This is why the certificate is worth a little money and care, and why it must be renewed before it expires: an expired gateway certificate stops every remote user at once.
 
@@ -342,7 +342,7 @@ Harborline's deployment works in testing, and staff are connecting. Then, about 
 
 ### What needs a licence
 
-Each user or device that connects to an RDS session host needs a Windows Server **client access licence (CAL)** and, on top of it, a **Remote Desktop Services CAL (RDS CAL)**. The first lets a user use a Windows Server at all; the second allows the remote desktop sessions. The RDS CAL's version must be at least as new as the Windows Server on the session host: a Windows Server 2022 RDS CAL will not work on a Windows Server 2025 host, but a 2025 CAL works on an older one. The licence server must be the same version as the CALs, or newer.
+Each user or device that connects to an RDS session host needs a **Remote Desktop Services client access licence (RDS CAL)**. This is a separate licence from the ordinary Windows Server **client access licence (CAL)** that covers using a Windows Server at all, so check with your licensing partner that you hold both. The RDS CAL's version must be at least as new as the Windows Server on the session host: a Windows Server 2022 RDS CAL will not work on a Windows Server 2025 host, but a 2025 CAL works on an older one. The licence server must be the same version as the CALs, or newer.
 
 There are two types, and the choice depends on how people connect:
 
