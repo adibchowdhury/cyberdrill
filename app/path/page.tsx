@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { LearnerPaths } from "@/components/path/learner-paths";
 import { ServerRoom } from "@/components/path/server-room";
 import { ProjectsShowcase } from "@/components/path/projects-showcase";
+import { getViewer } from "@/lib/access";
+import { learningPaths } from "@/lib/path/paths";
 import { roomPaths } from "@/lib/path/room";
+import { unpublishedLessonKeys } from "@/lib/progress/published";
 import { pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -9,7 +13,21 @@ export const metadata: Metadata = {
   alternates: { canonical: "/path" },
 };
 
-export default function PathPage() {
+// The page is sent whole, not streamed: links to /path#projects need the sample projects to be there to scroll to.
+export const instant = false;
+
+/** Learners see their own progress. Signed-out visitors see the server room and sample projects. */
+export default async function PathPage() {
+  const viewer = await getViewer();
+  if (viewer.signedIn) {
+    return (
+      <LearnerPaths
+        paths={learningPaths
+          .filter((path) => path.status === "available")
+          .map(({ slug, title, illustration, color }) => ({ slug, title, illustration, color, unpublished: unpublishedLessonKeys(slug) }))}
+      />
+    );
+  }
   const paths = roomPaths();
   return (
     <>

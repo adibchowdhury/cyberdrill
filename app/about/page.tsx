@@ -102,7 +102,7 @@ export default function AboutPage() {
         >
           Explore learning paths
         </Link>
-        <Link href="/path#projects" className={`text-sm font-medium text-accent hover:text-accent-hover ${focusRing}`}>
+        <Link href="/projects" className={`text-sm font-medium text-accent hover:text-accent-hover ${focusRing}`}>
           View projects
         </Link>
       </div>

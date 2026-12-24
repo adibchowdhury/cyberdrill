@@ -11,9 +11,7 @@ const LESSON_TITLE = "User mode vs kernel mode";
 
 test("path page opens from the path list", async ({ page }) => {
   await page.goto("/path");
-  // Each path is a rack: selecting it opens a panel with the link into the path.
-  await page.getByRole("button", { name: /Windows Administration/ }).first().click();
-  await page.getByRole("dialog").locator(`a[href="${PATH_URL}"]`).click();
+  await page.getByRole("link", { name: "Windows Administration", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${PATH_URL}$`));
   await expect(page.locator("h1").first()).toBeVisible();
 });
@@ -78,20 +76,22 @@ test("a lesson shows its animated diagram, not the placeholder", async ({ page }
 });
 
 // Next keeps the page you left mounted but hidden, so an open modal dialog there would block every click here.
-test("a path opened from its rack can be clicked without a reload", async ({ page }) => {
-  await page.goto("/path");
-  await page.getByRole("button", { name: /Windows Administration/ }).first().click();
-  await page.getByRole("dialog").locator(`a[href="${PATH_URL}"]`).click();
-  await expect(page).toHaveURL(new RegExp(`${PATH_URL}$`));
-  await page.locator(`#main a[href="${MODULE_URL}"]`).filter({ visible: true }).first().click({ timeout: 10_000 });
-  await expect(page).toHaveURL(new RegExp(`${MODULE_URL}$`));
+test.describe("signed out", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
 
-  // Going back to the server room shows the racks, ready to select again.
-  await page.goBack();
-  await expect(page).toHaveURL(new RegExp(`${PATH_URL}$`));
-  await page.goBack();
-  await expect(page).toHaveURL(/\/path$/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: /Linux Administration/ }).first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  test("the page a rack leads to can be clicked without a reload", async ({ page }) => {
+    await page.goto("/path");
+    await page.getByRole("button", { name: /Windows Administration/ }).first().click();
+    await page.getByRole("dialog").locator(`a[href="${PATH_URL}"]`).click();
+    // Signed-out visitors log in first.
+    await expect(page).toHaveURL(/\/login\?next=/);
+    await page.getByRole("button", { name: "Show password" }).click({ timeout: 10_000 });
+
+    // Going back shows the racks, ready to select again.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/path$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: /Linux Administration/ }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
 });

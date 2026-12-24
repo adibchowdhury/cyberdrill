@@ -44,7 +44,7 @@ export const features = [
       "Automatic checks confirm your work",
       "A project summary you can share and add to your resume (coming soon)",
     ],
-    action: { label: "View projects", href: "/path#projects" },
+    action: { label: "View projects", href: "/projects" },
   },
 ] as const;
 
