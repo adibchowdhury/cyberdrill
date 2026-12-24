@@ -208,7 +208,7 @@ The `neighbor` line points at ISP A's address and names its AS. Because `remote-
 
 Every BGP route has a **next hop**, the address a router must send traffic to in order to reach the prefix. The two session types treat it differently, and this is the first trap.
 
-An eBGP router sets the next hop to itself when it advertises a route to an external peer. An iBGP router does **not** change the next hop. So when R1 learns `192.0.2.0/24` from ISP A with next hop `203.0.113.2` and passes it to R2 over iBGP, the next hop is still `203.0.113.2`, an address on the link between R1 and ISP A. R2 may have no route to that address, because the link is outside Northwind's IGP. A BGP route whose next hop is unreachable is not usable. R2 keeps it in the BGP table but will not put it in the routing table, so traffic for `192.0.2.0/24` has nowhere to go.
+An eBGP router normally sets the next hop to itself when it advertises a route to an external peer. (RFC 4271 also allows a router to name another router on the same shared subnet instead, but you will not meet that in this module.) An iBGP router does **not** change the next hop. So when R1 learns `192.0.2.0/24` from ISP A with next hop `203.0.113.2` and passes it to R2 over iBGP, the next hop is still `203.0.113.2`, an address on the link between R1 and ISP A. R2 may have no route to that address, because the link is outside Northwind's IGP. A BGP route whose next hop is unreachable is not usable. R2 keeps it in the BGP table but will not put it in the routing table, so traffic for `192.0.2.0/24` has nowhere to go.
 
 There are two common fixes. You can configure `next-hop-self` on R1's iBGP neighbor statement, which makes R1 advertise itself as the next hop, and R2 certainly can reach R1 through the IGP. Or you can include the edge link in your IGP as a passive interface, so every router knows how to reach `203.0.113.2`. Both work; `next-hop-self` is simpler and more common.
 
@@ -326,7 +326,7 @@ BGP may hold several paths to the same prefix, but it installs and advertises on
 
 The order is not arbitrary. Weight and local preference come first because they are your own decisions about your own network, and a decision you made on purpose should beat anything the outside world says. AS path length comes after them because it is only a rough guess made from what other networks advertise: fewer networks in between usually, but not always, means a better route. Origin and MED are weaker hints still, and the lowest steps are there only to guarantee that two routers never end up undecided.
 
-RFC 4271 defines the general decision process, but vendors add steps. Junos, for example, has no weight. Check your platform's documentation for its full list. Lesson 7 walks through this order in detail. One consequence is worth noticing now: a router tells its peers only about its best path, not every path it knows.
+RFC 4271 defines the general decision process, but vendors add steps and use different names. Weight is a Cisco setting, so other platforms do not list it. Check your platform's documentation for its full list. Lesson 7 walks through this order in detail. One consequence is worth noticing now: a router tells its peers only about its best path, not every path it knows.
 
 ### In practice
 
@@ -606,7 +606,7 @@ Here is the order on Cisco IOS for the steps you will meet most often. The seque
 | 8 | Lowest IGP metric to the next hop | |
 | 9 | Oldest eBGP path, lowest router ID, lowest neighbor address | Final tie-breakers |
 
-Other vendors use nearly the same list with different details. Juniper, for example, has no weight and starts with local preference. Check your platform's documentation before relying on a step you have not seen it use. The bottom of the table needs one explanation. Step 9 begins with the oldest eBGP path, which means that when two external paths are otherwise identical, the router keeps the one it learned first. That avoids needless route changes, so a flapping provider cannot keep dragging your traffic back and forth. Only after that does the router fall back on the lowest router ID and finally the lowest neighbor address, which guarantees a single answer.
+Other vendors use nearly the same list with different details, and weight is a Cisco feature that they do not share. Check your platform's documentation before relying on a step you have not seen it use. The bottom of the table needs one explanation. Step 9 begins with the oldest eBGP path, which means that when two external paths are otherwise identical, the router keeps the one it learned first. That avoids needless route changes, so a flapping provider cannot keep dragging your traffic back and forth. Only after that does the router fall back on the lowest router ID and finally the lowest neighbor address, which guarantees a single answer.
 
 Two practical rules follow from the table. Weight and local preference, at the top, steer **outbound** traffic. Prepending and MED, lower down and only seen by other networks, influence what **other** networks choose, so they affect **inbound** traffic. And a path with a longer AS path can still win if it has a higher weight or local preference, because those steps come first.
 
