@@ -148,7 +148,7 @@ The logic lives in two places. `logsource` says which data the rule applies to, 
 
 Before correlation, a Sigma rule is only a description of what one event looks like, which is why it cannot express "ten of them in five minutes" on its own. That gap matters because most behaviour-based detections, including every rule in this module, depend on volume or order rather than on a single event.
 
-A basic Sigma rule matches single events: "event 4625 happened". The threshold ideas from the last lesson need counting over time, which newer versions of the Sigma specification handle with a **correlation rule**. A correlation rule does not look at logs directly. It refers to a base rule by its `name`, picks a field to group by, sets a time span and states a count condition: "at least 10 matches of the failed-logon rule per source address within five minutes". Support depends on the converter and backend you use, so check that yours handles correlation before relying on it, and test the output.
+A basic Sigma rule matches single events: "event 4625 happened". The threshold ideas from the last lesson need counting over time, which newer versions of the Sigma specification handle with a **correlation rule**. A correlation rule does not look at logs directly. It refers to a base rule by its `name` or `id`, picks a field to group by (the key is spelled `group-by`, with a hyphen, and a misspelling is silently ignored), sets a time span and states a count condition: "at least 10 matches of the failed-logon rule per source address within five minutes". In the time span, units are case-sensitive: `5m` is five minutes, while `5M` would be five months. Support depends on the converter and backend you use, so check that yours handles correlation before relying on it, and test the output.
 
 ### Matching values inside a selection
 
@@ -205,7 +205,7 @@ level: medium
 
 The first document defines what a failure is. The second, after the `---` line, refers to it by name and says how many are needed. Splitting them lets other rules reuse the same base.
 
-- Convert a rule to a query by choosing a backend and a pipeline: `sigma convert -t splunk -p splunk_windows rule.yml`. Check the pipeline names for your version with the tool's help.
+- Convert a rule to a query by choosing a backend and a pipeline: `sigma convert -t splunk -p splunk_windows rule.yml`. Check the pipeline names for your version with `sigma list pipelines`.
 - Always open the converted query and read it before deploying. You should recognise the logic you wrote.
 
 ### Common mistakes
