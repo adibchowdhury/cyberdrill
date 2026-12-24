@@ -19,7 +19,7 @@ systemd calls everything it manages a **unit**, and the type is the file extensi
 | `.target` | A named group of units, such as `multi-user.target` |
 | `.slice` | A group of units that share resource limits |
 
-Most of the units on a server are not running at any moment. `systemctl list-units` shows the ones that are loaded, while `systemctl list-unit-files` shows every unit file on disk with its enablement state. Remember the difference when something you expect is missing from the first list.
+Most of the units on a server are not running at any moment. `systemctl list-units` shows by default only units that are active, have a job waiting or have failed (add `--all` to include the rest), while `systemctl list-unit-files` shows every unit file on disk with its enablement state. Remember the difference when something you expect is missing from the first list.
 
 ### Socket activation: starting a service on first use
 
@@ -118,7 +118,7 @@ After a reboot, `payroll-api` on `app01` fails to start because its database is 
 
 ### Requirement: what has to be started
 
-**Requirement** decides what else gets pulled in when a unit starts. `Wants=` is the soft form: when you start `payroll-api`, systemd also starts the units it wants, but if one of them fails, `payroll-api` still starts. `Requires=` is the hard form: if a required unit fails to start, `payroll-api` is not started either, and if the required unit is stopped later, `payroll-api` is stopped with it. Use `Requires=` for a database the program cannot work without. Use `Wants=` for something helpful but optional, such as a metrics agent, so that its failure does not take your service down. Dependencies are also followed when you stop things: `systemctl stop postgresql.service` stops every unit that requires it, which is why checking the reverse dependencies first is a habit worth having.
+**Requirement** decides what else gets pulled in when a unit starts. `Wants=` is the soft form: when you start `payroll-api`, systemd also starts the units it wants, but if one of them fails, `payroll-api` still starts. `Requires=` is the hard form: if the required unit is stopped or restarted later, `payroll-api` is stopped or restarted with it, and if the required unit fails to start while `payroll-api` is also ordered after it with `After=` (the next section), `payroll-api` is not started at all. Use `Requires=` for a database the program cannot work without. Use `Wants=` for something helpful but optional, such as a metrics agent, so that its failure does not take your service down. Dependencies are also followed when you stop things: `systemctl stop postgresql.service` stops every unit that requires it, which is why checking the reverse dependencies first is a habit worth having.
 
 Two stronger forms exist. `BindsTo=` also stops your unit when the other one disappears for any reason, including crashing. `PartOf=` passes stop and restart actions from another unit down to this one. `Conflicts=` makes two units mutually exclusive: starting one stops the other.
 
@@ -408,7 +408,7 @@ A boot passes through stages in turn: the firmware starts the machine, the boot 
 
 ### Blame: who took the longest
 
-`systemd-analyze blame` lists units sorted by how long each took to initialise, slowest first. It is easy to read and easy to misread. A unit near the top might have been slow itself, or it might simply have been waiting for something else. Units also start in parallel, so the times do not add up to the total. Use `blame` to get suspects, not a verdict. A unit such as a wait-online service often tops the list simply because it spends its whole life waiting for the network, so ask what the unit is waiting for, not just how long it took. The output has one line per unit, with the time on the left, for example `1min 30.1s systemd-networkd-wait-online.service`.
+`systemd-analyze blame` lists units sorted by how long each took to initialise, slowest first. It is easy to read and easy to misread. A unit near the top might have been slow itself, or it might simply have been waiting for something else. Units also start in parallel, so the times do not add up to the total. It also leaves out services of `Type=simple`, which systemd counts as started the moment the process launches, so a slow one never appears. Use `blame` to get suspects, not a verdict. A unit such as a wait-online service often tops the list simply because it spends its whole life waiting for the network, so ask what the unit is waiting for, not just how long it took. The output has one line per unit, with the time on the left, for example `1min 30.1s systemd-networkd-wait-online.service`.
 
 ### Critical chain: what actually set the boot time
 
