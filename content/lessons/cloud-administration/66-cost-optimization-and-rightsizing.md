@@ -16,7 +16,7 @@ None of these shows up as an error. Everything works, so nobody looks. That is w
 
 This is the most common surprise for people new to cloud billing. A virtual machine has a power state, and the state decides what you pay. Microsoft's documentation lists them. A VM that is **Running** is billed. A VM that you shut down from inside its own operating system, by clicking Shut down in Windows for example, ends up **Stopped**, which Azure describes as allocated on a host but not running. That state is still billed for compute, because Azure keeps the hardware reserved for you. Only a VM that is **Stopped (Deallocated)** has released its hardware, and compute billing stops. You reach that state by stopping the VM from the Azure portal, the CLI or PowerShell, which tells the platform to deallocate it.
 
-Deallocating does not stop everything. The disks attached to the VM keep billing, because their data is stored. A static public IP address also keeps billing, and Azure releases a dynamic one, so the VM may get a different address when it starts again. So "stopped" saves the compute charge, not the whole cost.
+Deallocating does not stop everything. The disks attached to the VM keep billing, because their data is stored. A public IPv4 address also keeps billing: Standard SKU addresses are always static and stay with the VM, and public IPv4 addresses carry a charge. The older Basic SKU addresses could be dynamic and were released on deallocation, but Microsoft retired the Basic SKU on 30 September 2025. So "stopped" saves the compute charge, not the whole cost.
 
 ### Look at data over a representative period
 
@@ -105,7 +105,7 @@ You do not need to analyse every machine by hand. **Azure Advisor** is a service
 
 ### Making the change safely
 
-Resizing a VM is a disruptive change. Microsoft's documentation warns that changing the size of a running VM restarts it, and in some cases the VM must be deallocated first, for example when the new size is not available on the hardware cluster that currently hosts it. Deallocating also releases dynamic public IP addresses, as the first lesson explained. So schedule the resize in a maintenance window, test the same change on a non-production copy first, and write down a rollback step, which is simply resizing back. For workloads whose load rises and falls, consider scaling out and in automatically with more small instances, instead of keeping one permanently large machine. You will meet that approach in the scaling modules.
+Resizing a VM is a disruptive change. Microsoft's documentation warns that changing the size of a running VM restarts it, and in some cases the VM must be deallocated first, for example when the new size is not available on the hardware cluster that currently hosts it. Deallocating also releases any dynamic IP addresses assigned to the VM, which Microsoft's resize page warns about, so check addresses after the change. So schedule the resize in a maintenance window, test the same change on a non-production copy first, and write down a rollback step, which is simply resizing back. For workloads whose load rises and falls, consider scaling out and in automatically with more small instances, instead of keeping one permanently large machine. You will meet that approach in the scaling modules.
 
 ### In practice
 
@@ -186,7 +186,7 @@ For a team that runs Windows, **Azure Hybrid Benefit** can be one of the largest
 
 ### When not to commit
 
-Commit only for steady-state work that runs most of the time. Do not commit for a workload that is spiky, planned for retirement or about to be moved to containers or a different region. If the matching usage disappears, you still pay. Microsoft's documentation says reservations can be exchanged or refunded in limited cases, with conditions and caps that have changed over time, so read the current policy before buying rather than assuming you can escape. Finally, give every commitment an owner who watches its **utilization**: a reservation that is used only 60% of the time is wasting money, and without an owner nobody notices.
+Commit only for steady-state work that runs most of the time. Do not commit for a workload that is spiky, planned for retirement or about to be moved to containers or a different region. If the matching usage disappears, you still pay. Microsoft's documentation says reservations can be exchanged or refunded in limited cases, and the rules are changing: reservations bought on or after 1 February 2027 are not eligible for exchange when the service is covered by savings plans, and total cancelled commitment is capped at 50,000 US dollars in a rolling 12-month window for a billing profile or enrolment. Read the current policy before buying rather than assuming you can escape. Finally, give every commitment an owner who watches its **utilization**: a reservation that is used only 60% of the time is wasting money, and without an owner nobody notices.
 
 ### In practice
 
@@ -376,7 +376,7 @@ To find the floor, open cost analysis in Cost Management, group compute cost by 
 
 ### Reading the terms, and the recommendations
 
-Both Azure and AWS show the term, payment options and any exchange or cancellation rules in the purchase screen. Read them. Azure reservations can be exchanged for another reservation, and refunds are allowed within limits that the documentation states and that have changed over time. Do not assume a commitment can be cancelled. Both providers also show recommendations calculated from past usage. These assume the past predicts the future, so remove from your plan any workload you are about to migrate or retire.
+Both Azure and AWS show the term, payment options and any exchange or cancellation rules in the purchase screen. Read them. Azure reservations have been exchangeable for another reservation, and refunds are allowed within limits the documentation states, but the exchange rule changes for purchases made on or after 1 February 2027 (see lesson 3). Do not assume a commitment can be cancelled. Both providers also show recommendations calculated from past usage. These assume the past predicts the future, so remove from your plan any workload you are about to migrate or retire.
 
 ### In practice
 
