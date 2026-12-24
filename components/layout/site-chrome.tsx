@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { pageContainerClass } from "@/components/layout/page-container";
+import { SkylineBackdrop } from "@/components/account/skyline/backdrop";
 import { isProjectWorkspace } from "@/lib/path/data";
+
+const ACCOUNT_PAGES = ["/login", "/signup", "/forgot-password", "/reset-password"];
 
 export function SiteChrome({
   header,
@@ -71,6 +74,23 @@ export function SiteChrome({
           {header}
           <main id="main" className={`${pageContainerClass} flex flex-1 flex-col py-4`}>
             {children}
+          </main>
+        </div>
+        {footer}
+      </>
+    );
+  }
+
+  // The skyline fills the first screen behind the form, and keeps moving from one account page to the next.
+  // On phones the form sits at the top, so the city shows below it.
+  if (ACCOUNT_PAGES.includes(pathname)) {
+    return (
+      <>
+        <div className="flex min-h-svh flex-col">
+          {header}
+          <main id="main" className="relative flex flex-1 items-start justify-center overflow-hidden px-4 py-8 sm:items-center">
+            <SkylineBackdrop />
+            <div className="relative flex w-full justify-center">{children}</div>
           </main>
         </div>
         {footer}

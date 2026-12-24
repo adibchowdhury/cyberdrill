@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useId } from "react";
 import { useSearchParams } from "next/navigation";
 import { signup, type AuthState } from "@/app/auth/actions";
-import { EmailField, FormError, FormMessage, PasswordField, SubmitButton, terminalLink } from "@/components/account/terminal-form";
+import { EmailField, FormError, FormMessage, PasswordField, SubmitButton, accountLink } from "@/components/account/fields";
 import { safeNext } from "@/lib/auth/next";
 
 const initialState: AuthState = { error: null, message: null };
@@ -29,25 +29,25 @@ export function SignupForm() {
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <EmailField errorId={errorId} />
       <PasswordField minLength={8} hintId={hintId} errorId={errorId} />
-      <p id={hintId} className="text-xs text-muted">
+      <p id={hintId} className="pl-5 text-left text-xs text-white/85">
         At least 8 characters.
       </p>
       {state.error ? <FormError id={errorId}>{state.error}</FormError> : null}
       <SubmitButton pending={pending}>Sign up</SubmitButton>
-      <p className="font-sans text-xs leading-5 text-muted">
+      <p className="text-left text-xs leading-5 text-white/85">
         By creating an account you agree to the{" "}
-        <Link href="/terms" className={`${terminalLink} underline`}>
+        <Link href="/terms" className={`${accountLink} underline`}>
           Terms
         </Link>{" "}
         (which include binding individual arbitration and a class-action waiver; you can opt out within 30 days) and{" "}
-        <Link href="/privacy" className={`${terminalLink} underline`}>
+        <Link href="/privacy" className={`${accountLink} underline`}>
           Privacy Policy
         </Link>{" "}
         and confirm you are at least 13.
       </p>
-      <p className="pt-1 text-sm text-muted">
+      <p className="pt-1 text-sm text-white/85">
         Already have an account?{" "}
-        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className={terminalLink}>
+        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className={accountLink}>
           Log in
         </Link>
       </p>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { TerminalWindow } from "@/components/account/terminal-window";
+import { AccountCard } from "@/components/account/account-card";
 import { ResetPasswordForm } from "@/components/reset-password-form";
 import { hasRecoveryCookie } from "@/lib/auth/recovery";
 import { createClient } from "@/lib/supabase/server";
@@ -24,8 +24,8 @@ export default async function ResetPasswordPage() {
   }
 
   return (
-    <TerminalWindow command="reset-password" title="Reset password." description="Choose a new one for your account.">
+    <AccountCard title="Reset password" description="Choose a new one for your account.">
       <ResetPasswordForm />
-    </TerminalWindow>
+    </AccountCard>
   );
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useId } from "react";
 import { useSearchParams } from "next/navigation";
 import { requestPasswordReset, type AuthState } from "@/app/auth/actions";
-import { EmailField, FormError, FormMessage, SubmitButton, terminalLink } from "@/components/account/terminal-form";
+import { EmailField, FormError, FormMessage, SubmitButton, accountLink } from "@/components/account/fields";
 
 const initialState: AuthState = { error: null, message: null };
 
@@ -15,7 +15,7 @@ export function ForgotPasswordForm() {
   const errorId = state.error ? id : undefined;
   const back = (
     <p className="pt-1 text-sm">
-      <Link href="/login" className={terminalLink}>
+      <Link href="/login" className={accountLink}>
         Back to log in
       </Link>
     </p>

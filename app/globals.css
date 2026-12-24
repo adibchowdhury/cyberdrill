@@ -188,71 +188,18 @@ html {
   animation-range: entry;
 }
 
-/* Log-in, sign-up and password pages (components/account/terminal-*.tsx) */
-.terminal-typed {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: bottom;
-  white-space: pre;
+/* Log-in, sign-up and password pages (components/account/) */
+
+/* The same sky and water as the skyline, for before it loads and for browsers without 3D. */
+.account-sky {
+  background: linear-gradient(#111c34, #2f4877 42%, #6582b4 72%, #53709f 86%, #14213b 86%);
 }
 
-.terminal-packet {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .terminal-cursor {
-    animation: terminal-cursor 1.1s steps(1) infinite;
-  }
-
-  .terminal-typed {
-    animation: terminal-type calc(var(--n) * 90ms) steps(var(--n)) 350ms backwards;
-  }
-
-  .terminal-lynx [data-eye] {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: terminal-blink 5s ease-in-out infinite;
-  }
-
-  .terminal-packet {
-    animation: terminal-packet linear infinite;
-  }
-}
-
-@keyframes terminal-cursor {
-  50% {
-    opacity: 0;
-  }
-}
-
-@keyframes terminal-type {
-  from {
-    width: 0;
-  }
-  to {
-    width: calc(var(--n) * 1ch);
-  }
-}
-
-@keyframes terminal-blink {
-  0%, 92%, 100% {
-    transform: scaleY(1);
-  }
-  96% {
-    transform: scaleY(0.08);
-  }
-}
-
-@keyframes terminal-packet {
-  from {
-    offset-distance: 0%;
-    opacity: 1;
-  }
-  to {
-    offset-distance: 100%;
-    opacity: 1;
-  }
+/* Keeps the browser's saved-login colors from covering the glass fields. */
+.account-input:autofill {
+  -webkit-text-fill-color: var(--color-foreground);
+  caret-color: var(--color-foreground);
+  transition: background-color 0s 86400s;
 }
 
 /* /dashboard (components/dashboard/) */
