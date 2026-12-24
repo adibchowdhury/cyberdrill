@@ -83,9 +83,9 @@ It fails when requests differ. Suppose every third request is a heavy report tha
 
 ### Following the real load: least connections
 
-**Least connections** sends each new request to the server with the fewest active connections right now. This adapts to the actual workload. A server stuck with slow requests accumulates open connections and receives fewer new ones until it catches up. It suits services where requests last different lengths of time, such as file downloads, long-lived connections, or mixed web requests. Picture two servers where web1 is stuck on three slow report requests and web2 has finished its work: round robin would still alternate between them, but least connections sends the next request to web2. A weighted version divides the connection count by the weight, so stronger servers can hold more.
+**Least connections** sends each new request to the server with the fewest active connections right now. This adapts to the actual workload. A server stuck with slow requests accumulates open connections and receives fewer new ones until it catches up. It suits services where connections last a long time and for different lengths, such as database or directory sessions and long downloads. The HAProxy manual recommends it where very long sessions are expected and says it is not well suited to protocols with short sessions such as HTTP, where round robin is the better fit. Picture two servers where web1 is stuck on three slow report requests and web2 has finished its work: round robin would still alternate between them, but least connections sends the next request to web2. Weights still count with this method, so a server with a higher weight is given a larger share of the connections.
 
-The method needs the balancer to track connection counts, which is cheap. It does not know how heavy each connection is, so a server with few connections may still be busy, but in practice it is a good default for mixed traffic.
+The method needs the balancer to track connection counts, which is cheap. It does not know how heavy each connection is, so a server with few connections may still be busy.
 
 ### Keeping a client on one server: source hash and persistence
 
@@ -109,7 +109,7 @@ backend web_pool
     server web3 10.0.50.13:80 check weight 2
 ```
 
-The `backend` block names the pool. `balance leastconn` selects the method, and `roundrobin` or `source` would choose the others. Each `server` line names a server, its address and port, and `check` turns on health checking (lesson 3). The `weight 2` on web3 means that, when load is equal, it receives twice as many new connections. NGINX, F5, Citrix and cloud load balancers offer the same ideas with different syntax, so learn the concepts and then look up the product's words for them.
+The `backend` block names the pool. `balance leastconn` selects the method, and `roundrobin` or `source` would choose the others. Each `server` line names a server, its address and port, and `check` turns on health checking (lesson 3). The `weight 2` on web3 means that it receives twice the share of new connections that a weight 1 server does (the default weight is 1). Least connections is used here to show the syntax; for short web requests, match the method to your traffic, and the HAProxy manual favours `roundrobin` there. NGINX, F5, Citrix and cloud load balancers offer the same ideas with different syntax, so learn the concepts and then look up the product's words for them.
 
 Test a method by sending a batch of requests and counting where they land. If you chose round robin, the counts should be close to equal. If they are very uneven, check for persistence or a server that is failing health checks.
 
@@ -164,7 +164,7 @@ Patching a server is easier if the balancer cooperates. With **connection draini
 
 ### When every server is down
 
-Plan for the case where all servers fail their checks. Some balancers keep sending traffic anyway, on the logic that a failing server is better than none. Others return an error page, which you can customise, or send clients to a standby site or a static "we are back soon" server. The decision belongs in the design, not in the middle of an incident. If the checks themselves are wrong, for example because a firewall change blocks the probes, every server appears dead at once, and a balancer that refuses to send traffic turns a harmless mistake into a full outage. Sending traffic to the servers anyway is often the less harmful behaviour, but only if you know the servers are really healthy, so alert the team as soon as the number of healthy servers drops below what the service needs.
+Plan for the case where all servers fail their checks. What happens differs by product, so check yours. A balancer may keep sending traffic anyway, on the logic that a failing server is better than none, or it may return an error page, which you can customise, or send clients to a standby site or a static "we are back soon" server. The decision belongs in the design, not in the middle of an incident. If the checks themselves are wrong, for example because a firewall change blocks the probes, every server appears dead at once, and a balancer that refuses to send traffic turns a harmless mistake into a full outage. Sending traffic to the servers anyway can be the less harmful behaviour, but only if you know the servers are really healthy, so alert the team as soon as the number of healthy servers drops below what the service needs.
 
 ### In practice
 
@@ -176,7 +176,7 @@ backend web_pool
     server web1 10.0.50.11:80 check inter 2s fall 3 rise 2
 ```
 
-`option httpchk GET /health` makes the check an HTTP request for /health instead of a simple TCP connect. `inter 2s` is the interval, `fall 3` the number of failures needed to mark down, and `rise 2` the number of successes to mark up again.
+`option httpchk GET /health` makes the check an HTTP request for /health instead of a simple TCP connect. `inter 2s` is the interval, `fall 3` the number of failures needed to mark down, and `rise 2` the number of successes to mark up again. These three values are also HAProxy's defaults (2000 ms, 3 and 2), so you only write them to change them. Without any arguments, `option httpchk` sends `OPTIONS /`, which is why the example names a method and path.
 
 Before relying on a check, run the same request yourself from the balancer's network:
 
@@ -184,7 +184,7 @@ Before relying on a check, run the same request yourself from the balancer's net
 curl -s -o /dev/null -w "%{http_code}\n" http://10.0.50.11/health
 ```
 
-`-o /dev/null` discards the body, and `-w "%{http_code}\n"` prints only the status code. A 200 means the check will pass. A 503, or no answer, means it will fail. If the command works from your laptop but the balancer still marks the server down, check whether a firewall allows the balancer's own address to reach the health path.
+`-o /dev/null` discards the body, and `-w "%{http_code}\n"` prints the status code after the transfer (current curl documents the variable as `response_code`, formerly `http_code`, and both work). A 200 means the check will pass. A 503, or no answer, means it will fail. If the command works from your laptop but the balancer still marks the server down, check whether a firewall allows the balancer's own address to reach the health path.
 
 ### Common mistakes
 
@@ -239,11 +239,11 @@ The third approach is **passthrough**. The balancer forwards the encrypted traff
 
 ### Telling servers who the client is
 
-After termination or bridging, the connection reaching the server comes from the balancer, so the server's logs show the balancer's address for every request. The balancer can pass the real address in a header. The common one is **X-Forwarded-For**, which carries the client's address. The application must be configured to read it, and it should trust the header only when it comes from the balancer, since a client could otherwise forge it. A client can add its own X-Forwarded-For line to a request, so the balancer should either replace the header or append to it, and the application should take the address that its own balancer added. Without this, logs, rate limits and access rules based on the client address are wrong.
+After termination or bridging, the connection reaching the server comes from the balancer, so the server's logs show the balancer's address for every request. The balancer can pass the real address in a header. The common one is **X-Forwarded-For**, which carries the client's address. The application must be configured to read it, and it should trust the header only when it comes from the balancer, since a client could otherwise forge it (RFC 7239, which defines the standard Forwarded header, warns that such headers can be modified by any node on the path, including the client). A client can add its own X-Forwarded-For line to a request, so the balancer should either replace the header or append to it, and the application should take the address that its own balancer added. Without this, logs, rate limits and access rules based on the client address are wrong.
 
 ### Certificates are an operations job
 
-The balancer's certificate has an expiry date, commonly one year or less. When it expires, browsers show a warning to every visitor, and the site is effectively down. Track expiry dates, and automate renewal where you can. Many organisations use an automated certificate service so that renewal happens without anyone remembering it, and a monitoring check that warns thirty days before expiry catches the cases where automation quietly fails. Also protect the private key: it should be readable only by the service that needs it, never emailed or copied into a shared folder, because anyone holding it can impersonate your site.
+The balancer's certificate has an expiry date. For publicly trusted certificates, the CA/Browser Forum Baseline Requirements cap the lifetime at 200 days for certificates issued from 15 March 2026, falling to 100 days from 15 March 2027 and 47 days from 15 March 2029, so renewals become more frequent. When it expires, browsers show a warning to every visitor, and the site is effectively down. Track expiry dates, and automate renewal where you can. Many organisations use an automated certificate service so that renewal happens without anyone remembering it, and a monitoring check that warns thirty days before expiry catches the cases where automation quietly fails. Also protect the private key: it should be readable only by the service that needs it, never emailed or copied into a shared folder, because anyone holding it can impersonate your site.
 
 ### In practice
 
@@ -266,7 +266,7 @@ server {
 }
 ```
 
-`listen 443 ssl` makes NGINX accept TLS on the HTTPS port. The two `ssl_certificate` lines name the certificate and its private key. `proxy_pass` forwards to the pool, and `proxy_set_header` adds the client's address in X-Forwarded-For. To bridge instead, you would use `https://` in `proxy_pass`.
+`listen 443 ssl` makes NGINX accept TLS on the HTTPS port. The two `ssl_certificate` lines name the certificate and its private key. `proxy_pass` forwards to the pool, and `proxy_set_header` sets the X-Forwarded-For header to the client's address, replacing any value the client sent. NGINX also offers the variable `$proxy_add_x_forwarded_for`, which appends the client's address to an existing header instead. To bridge instead, you would use `https://` in `proxy_pass`; NGINX does not verify the server's certificate unless you turn on `proxy_ssl_verify`, so set that and `proxy_ssl_trusted_certificate` if you want the second leg to be trustworthy.
 
 To see what certificate clients are given, ask the balancer:
 
@@ -274,7 +274,7 @@ To see what certificate clients are given, ask the balancer:
 openssl s_client -connect www.example.com:443 -servername www.example.com
 ```
 
-`-connect` names the address and port, and `-servername` sends the site name so the balancer picks the right certificate. The output shows the certificate chain and, near the top, its subject and validity dates, which tells you quickly whether it is the right one and when it expires.
+`-connect` names the address and port, and `-servername` sends the site name so the balancer picks the right certificate. The output shows the connection details and the certificate the balancer presented, from which you can read the subject and the validity dates to see whether it is the right certificate and when it expires.
 
 ### Common mistakes
 
@@ -307,7 +307,7 @@ The load balancer exists to remove single points of failure, and it is itself on
 
 In the common design, two balancers hold the VIP between them. One is **active** and answers for the address. The other is **standby** and waits, watching the active one. If the active unit fails, the standby takes over the VIP and carries on. Clients keep using the same address, and after a short pause the service returns.
 
-The takeover of an address between two devices is the same problem as first hop redundancy, which you studied earlier in this path. Protocols such as VRRP do exactly this: the active device announces itself at a regular interval, the standby listens, and when the announcements stop, the standby claims the address and tells the network, through a gratuitous ARP, that the address is now at its hardware address. Commercial balancers use their own protocols with the same idea.
+The takeover of an address between two devices is the same problem as first hop redundancy, which you studied earlier in this path. Protocols such as VRRP do exactly this: the active device announces itself at a regular interval, the standby listens, and when the announcements stop, the standby claims the address and tells the network, through a gratuitous ARP for an IPv4 address, that the address is now at its hardware address. Commercial balancers use their own protocols with the same idea.
 
 ### Active-active pairs
 
@@ -345,7 +345,7 @@ vrrp_instance VI_1 {
 }
 ```
 
-`state MASTER` marks the intended active unit, `interface eth0` is the network interface that carries the VIP and the announcements, and `virtual_router_id 51` identifies this VRRP group, which must be the same on both units. The unit with the highest `priority` wins the election. The `virtual_ipaddress` block lists the VIP. The standby uses `state BACKUP` and a lower priority, such as 100, and the same `virtual_router_id`.
+`state MASTER` sets the state this unit starts in (the other value is `BACKUP`), `interface eth0` is the network interface that carries the VIP and the announcements, and `virtual_router_id 51` identifies this VRRP group, which must be the same on both units. The unit with the highest `priority` wins the election. The `virtual_ipaddress` block lists the VIP. The standby uses `state BACKUP` and a lower priority, such as 100, and the same `virtual_router_id`.
 
 Test it in a maintenance window. Start a continuous request loop from a client, stop the active unit, and note how many requests fail before service resumes. You can see which machine holds the VIP:
 
@@ -394,13 +394,13 @@ To know that, the GSLB runs health checks against each site's VIP, much like the
 
 ### Why DNS failover is never instant
 
-DNS answers are cached. Each answer carries a **time to live (TTL)**, a number of seconds for which resolvers and clients may reuse it without asking again. If the TTL is 300 seconds and a site fails, clients that cached the old answer keep going to the dead site for up to five minutes. A short TTL, such as 30 to 60 seconds, speeds up failover but increases the number of DNS queries. Even so, some clients and resolvers ignore low TTLs and hold answers longer, so DNS failover is fast, but not perfect. Browsers and operating systems add their own caches on top of the resolver's, which is why a measured failover test is worth more than the TTL figure.
+DNS answers are cached. Each answer carries a **time to live (TTL)**, a number of seconds for which resolvers and clients may reuse it without asking again. If the TTL is 300 seconds and a site fails, clients that cached the old answer keep going to the dead site for up to five minutes. A short TTL, such as 30 to 60 seconds, speeds up failover but increases the number of DNS queries. Even so, some clients and resolvers ignore low TTLs and hold answers longer, so DNS failover is fast, but not perfect. Because clients and resolvers may cache for longer than the TTL says, a measured failover test is worth more than the TTL figure.
 
 ### Anycast: one address, many places
 
-**Anycast** takes a different approach. The same IP prefix is announced from several sites using BGP, the routing protocol that connects networks on the internet. Routers see several paths to that prefix and, for each client, choose the topologically closest. A client in Paris reaches the European site and a client in Chicago reaches the American one, using the same address. If a site stops announcing the prefix, because it has failed or an operator withdrew it, routers converge on the next closest site, with no DNS change and no caching delay.
+**Anycast** takes a different approach. The same IP prefix is announced from several sites using BGP, the routing protocol that connects networks on the internet. Routers see several paths to that prefix and, for each client, choose the one that BGP path selection prefers, which is usually the nearest in network terms but not always the nearest geographically. A client in Paris reaches the European site and a client in Chicago reaches the American one, using the same address. If a site stops announcing the prefix, because it has failed or an operator withdrew it, routers converge on the next closest site, with no DNS change and no caching delay.
 
-Anycast works best for short, stateless exchanges, which is why DNS servers and content delivery networks use it heavily. A long-lived TCP connection is at risk: if routing changes during the session, the client's packets can start arriving at a different site, which has no record of the connection, and the session resets. Stateful services therefore need careful design, or they use anycast only for the first contact and then hand the client a site-specific address. BGP also takes time to converge after a withdrawal, usually seconds to a minute, so anycast failover is fast but not instant either.
+Anycast works best for short, stateless exchanges, which is why DNS servers use it (RFC 4786 describes this) and why DNS exchanges over UDP are its classic case. A long-lived TCP connection is at risk: if routing changes during the session, the client's packets can start arriving at a different site, which has no record of the connection, and the session resets. Stateful services therefore need careful design, or they use anycast only for the first contact and then hand the client a site-specific address. BGP also takes time to converge after a withdrawal, and how long depends on the networks involved, so anycast failover is not instant either.
 
 ### The data has to be there
 
@@ -422,7 +422,7 @@ To see anycast, trace the route to an anycast address from two regions:
 traceroute 192.0.2.53
 ```
 
-The address is an example from a documentation range. From different regions, the last few hops normally end in different physical locations even though the destination address is identical. Many DNS providers also publish a way to ask which site answered.
+The address is an example from a documentation range. From different regions, the last few hops may end in different physical locations even though the destination address is identical. DNS servers can also identify which node answered through the NSID option, which RFC 4786 mentions.
 
 Before relying on failover, rehearse it. In a maintenance window, take one site's health check out of service and measure how long it takes for clients to move, including those with cached answers. Record the result and compare it with what the business expects.
 
