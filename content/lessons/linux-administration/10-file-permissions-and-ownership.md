@@ -201,7 +201,7 @@ Permissions describe what each class may do. Ownership decides who is in each cl
 sudo chown alice:finance /srv/finance/budget.xlsx
 ```
 
-sets the owner to `alice` and the group to `finance`. If you give only a user, as in `chown alice file`, only the owner changes. If you write a colon and a group with nothing before it, as in `chown :finance file`, only the group changes. The older dot separator, `alice.finance`, still works on some systems but is deprecated, and it fails for user names that contain a dot, so prefer the colon.
+sets the owner to `alice` and the group to `finance`. If you give only a user, as in `chown alice file`, only the owner changes. If you write a colon and a group with nothing before it, as in `chown :finance file`, only the group changes. You may see an older form with a dot, `alice.finance`, in old scripts. The current documentation describes only the colon, so use the colon and do not rely on the dot.
 
 `chgrp` is the simpler command that changes only the group:
 
@@ -213,13 +213,13 @@ Two options are worth knowing. `-R` applies the change to a directory and everyt
 
 ### Who is allowed to change ownership
 
-The rules are strict, and knowing them explains many "operation not permitted" messages. Only root can change a file's owner. A normal user cannot give a file away, even one they own. This stops people from dodging disk quotas or planting files that look as if another user made them. A file's owner may change the group, but only to a group the owner is a member of. Everything else needs `sudo` or a root shell. When a non-root user does change a file's group, Linux also clears the setuid and setgid bits on that file, so an ordinary user cannot use ownership changes to gain privileges. If you see "Operation not permitted", the first thing to ask is whether the command needed root.
+The rules are strict, and knowing them explains many "operation not permitted" messages. Only root can change a file's owner. A normal user cannot give a file away, even one they own. This stops people from dodging disk quotas or planting files that look as if another user made them. A file's owner may change the group, but only to a group the owner is a member of. Everything else needs `sudo` or a root shell. When the owner or group of an executable file is changed, Linux also clears its setuid and setgid bits (the special bits Lesson 4 explains), so an ownership change cannot be used to pass privileges along. If you see "Operation not permitted", the first thing to ask is whether the command needed root.
 
 ### Use groups to manage people, not files
 
 The best habit in permission design is to put people into a group and give the group, not individual users, access to the resource. Suppose three accountants need the finance share. If you set each file's owner to a particular accountant, then a new hire means editing every file. If instead the folder belongs to the `finance` group, a new hire is added to the group with one command and every file is covered at once. When someone leaves, you remove them from the group, not from hundreds of files.
 
-For this to work, a file's group must be the right one, and that is where mistakes begin. Files created by root belong to root. Unpacking an archive or restoring a backup as root commonly leaves a web site's files owned by `root`, so the web server, running as another account, cannot write to them. The fix is a recursive `chown` to the account the service uses.
+For this to work, a file's group must be the right one, and that is where mistakes begin. Files created by root belong to root. Copying a site into place as root, or unpacking an archive that records `root` as the owner, leaves the web site's files owned by `root`, so the web server, running as another account, cannot write to them. (GNU `tar` run as root restores the owners stored in the archive, so check the result rather than assuming either way.) The fix is a recursive `chown` to the account the service uses.
 
 ### Finding files with wrong ownership
 
@@ -272,7 +272,7 @@ sudo chown -R www-data:www-data /var/www/site
 
 ### Common mistakes
 
-- Using a dot instead of a colon between user and group in scripts. The dot form is deprecated and fails when a user name contains a dot. Use a colon.
+- Using a dot instead of a colon between user and group in scripts. Only the colon form is documented. Use a colon.
 - Running `chown -R` with a path that is too high, such as `/` or `/home`, and changing ownership of everything.
 - Trying to give away a file as a normal user. Only root can change the owner.
 - Naming the web server user wrongly. It is `www-data` on Debian and Ubuntu, `apache` or `nginx` on Red Hat family systems.
@@ -283,7 +283,7 @@ sudo chown -R www-data:www-data /var/www/site
 - Only root can change an owner. A file's owner can change its group only to a group the owner belongs to.
 - `-R` applies a change recursively, and `--reference` copies ownership from another file.
 - Give access to a group and put people in the group, so joining and leaving is one change.
-- Files created or restored as root belong to root, so fix the owner after unpacking an archive.
+- Files copied in as root belong to root, so check and fix the owner after copying or unpacking.
 - `find -user`, `find ! -group` and `find -nouser` locate files with wrong ownership.
 
 ### Key terms
