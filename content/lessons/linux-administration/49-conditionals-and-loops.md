@@ -195,7 +195,7 @@ fi
 
 - Forgetting `then` or `fi`, which gives errors such as `syntax error: unexpected end of file`.
 - Writing `if [ ... ] then` on one line with no semicolon before `then`.
-- Forgetting `;;` at the end of a `case` branch, which makes the shell report a syntax error.
+- Forgetting `;;` at the end of a `case` branch that is followed by another branch, which makes the shell report a syntax error. Only the last branch may leave it out, so write it everywhere.
 - Writing `else if` where `elif` was meant, and then missing the extra `fi` it needs.
 - Quoting a `case` pattern when you wanted a wildcard, so `"*"` matches only a literal asterisk.
 
@@ -447,7 +447,7 @@ One more surprise: a number written with a leading zero is read as **octal**, ba
 
 ### Comparing and testing text
 
-You already know that `=` and `!=` compare text inside `[ ]`. Remember that these compare exactly, including case: `Yes` is not `yes`. To ignore case, convert both sides first, as `[ "${a,,}" = "${b,,}" ]` does, where `${var,,}` gives the value in lower case. Inside `[[ ]]` you can also use `<` and `>` to compare text in alphabetical order; inside `[ ]` they must be written `\<` and `\>`, because an unescaped `>` is a redirection and silently creates a file instead of comparing.
+You already know that `=` and `!=` compare text inside `[ ]`. Remember that these compare exactly, including case: `Yes` is not `yes`. To ignore case, convert both sides first, as `[ "${a,,}" = "${b,,}" ]` does, where `${var,,}` gives the value in lower case. Inside `[[ ]]` you can also use `<` and `>` to compare text in lexicographic order, which follows the current locale's sorting rules; inside `[ ]` they must be written `\<` and `\>`, because an unescaped `>` is a redirection and silently creates a file instead of comparing.
 
 Bash has a family of **parameter expansions**, small operations on a variable written inside `${ }`. `${#var}` gives the length. `${var:2:3}` takes three characters starting at position 2, counted from 0. `${var#prefix}` removes the shortest match of a pattern from the start and `${var%suffix}` removes it from the end; doubling the symbol (`##`, `%%`) removes the longest match. `${var/old/new}` replaces the first match of `old` and `${var//old/new}` replaces all. `${var^^}` converts to upper case and `${var,,}` to lower case. For `web01.example.com`, `${fqdn%%.*}` removes everything from the first dot onwards and leaves `web01`.
 
