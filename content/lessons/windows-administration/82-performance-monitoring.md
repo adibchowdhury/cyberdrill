@@ -147,7 +147,7 @@ A **Data Collector Set (DCS)** is a saved group of data collectors that run toge
 
 ### Where the data goes
 
-A DCS runs under a chosen **user account** and writes to a **root directory**, by default `%systemdrive%\PerfLogs\Admin`. Two points follow. First, the account must keep working. If you run the set as a person whose password expires, the collection silently stops one day. A service account with a managed password is safer. The account also needs permission to write to the output folder, and an ordinary user usually needs to be in the Performance Log Users group (or be an administrator) to run a collection. Second, think about the disk. Writing logs to the drive you are measuring changes the thing you measure, and putting them on a system drive that is nearly full makes things worse. Choose a disk with room, such as `D:\PerfLogs`.
+A DCS runs under a chosen **user account** and writes to a **root directory**, by default `%systemdrive%\PerfLogs\Admin`. Two points follow. First, the account must keep working. If you run the set as a person whose password expires, the collection silently stops one day. A service account with a managed password is safer. The account also needs permission to write to the output folder, and an ordinary user needs to be in the Performance Log Users group (or be an administrator) to create a collection, and a member of that group also needs the **Log on as a batch job** right before a set can run under their account. Second, think about the disk. Writing logs to the drive you are measuring changes the thing you measure, and putting them on a system drive that is nearly full makes things worse. Choose a disk with room, such as `D:\PerfLogs`.
 
 The default output is a **binary log**, a `.blg` file, which you open in Performance Monitor. Counter data can also be written as comma-separated or tab-separated text for spreadsheets.
 
@@ -227,11 +227,11 @@ A baseline also supports **capacity planning**, which means working out when you
 ### In practice
 
 - Run a Data Collector Set during a normal working week and again at the busiest period. Open the logs and note the average and the 95th percentile for each counter.
-- Summarise a log with PowerShell. `Import-Counter` reads the `.blg` file, and `Measure-Object` computes the average and maximum of the values in `CookedValue`:
+- Summarise a log with PowerShell. `Import-Counter` reads the `.blg` file, `Where-Object` keeps the samples whose `Path` ends with the counter you want, and `Measure-Object` computes the average and maximum of the values in `CookedValue`. Each sample's `Path` starts with the name of the computer that was measured, so the filter uses a wildcard for that part:
 
 ```powershell
-$data = Import-Counter -Path D:\PerfLogs\WebServerBaseline\*.blg -Counter '\Processor(_Total)\% Processor Time'
-$data.CounterSamples | Measure-Object -Property CookedValue -Average -Maximum
+$data = Import-Counter -Path D:\PerfLogs\WebServerBaseline\*.blg
+$data.CounterSamples | Where-Object Path -like '*\processor(_total)\% processor time' | Measure-Object -Property CookedValue -Average -Maximum
 ```
 
 - Keep the figures in a short document: counter, normal average, normal peak, date, load notes.
