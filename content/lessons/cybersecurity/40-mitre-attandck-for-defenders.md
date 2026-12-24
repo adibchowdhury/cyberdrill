@@ -224,7 +224,7 @@ What Navigator saves is a **layer**, a plain JSON file that stores the scores, c
 ```json
 {
   "name": "Detection coverage",
-  "versions": { "attack": "20", "navigator": "5.2.0", "layer": "4.5" },
+  "versions": { "attack": "20", "navigator": "5.3.2", "layer": "4.5" },
   "domain": "enterprise-attack",
   "techniques": [
     { "techniqueID": "T1110", "score": 100, "comment": "Rule: repeated failed logons" },
