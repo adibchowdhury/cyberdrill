@@ -107,7 +107,7 @@ Before LACP existed, Cisco created its own protocol, the **Port Aggregation Prot
 
 ### How many links and who is in charge
 
-LACP lets each switch put ports in its bundle, up to a platform limit. On Cisco switches, up to eight links in a bundle can forward at once; extra links wait as hot standby (Lesson 5). Most real uplinks use two to four, because beyond that you are usually better off moving to a faster link. When the two switches disagree about which ports belong in the bundle, the switch with the lower system priority (and then the lower MAC address) decides, so you will rarely need to touch this setting. It is worth knowing that the decision exists, because it explains why a bundle with more cables than the limit puts the extra ones on standby instead of failing outright.
+LACP lets each switch put ports in its bundle, up to a platform limit. On Cisco Catalyst switches you can configure up to 16 ports in an LACP bundle, but only up to eight forward at once; the rest wait as hot standby (Lesson 5). Most real uplinks use two to four, because beyond that you are usually better off moving to a faster link. When the two switches disagree about which ports belong in the bundle, the switch with the lower system priority (default 32768, and then the lower system ID, which is derived from its MAC address) decides which ports are active, so you will rarely need to touch this setting. It is worth knowing that the decision exists, because it explains why a bundle with more cables than the limit puts the extra ones on standby instead of failing outright.
 
 A last point about speed: every member of an LACP bundle should run at the same speed. LACP will not mix a 1 Gb/s port with a 10 Gb/s port in one bundle, and trying to do so is one of the member mismatches you will troubleshoot in Lesson 5.
 
@@ -187,7 +187,7 @@ In `show etherchannel summary`, look at the line for `Po1`. The flags `(SU)` mea
 
 ### Layer 3 bundles
 
-A bundle does not have to be a switch trunk. You can also make a **Layer 3 EtherChannel**: on the port-channel interface, use `no switchport` and assign an IP address, and the bundle becomes a routed link between two devices instead of a Layer 2 trunk. The members then carry routed packets, not VLAN-tagged frames. This is common between the distribution and core layers, where you want the extra capacity without spanning tree or VLANs getting involved at all. Put `no switchport` on the port-channel before adding members, so that all of them start with matching settings.
+A bundle does not have to be a switch trunk. You can also make a **Layer 3 EtherChannel**: on the port-channel interface, use `no switchport` and assign an IP address, and the bundle becomes a routed link between two devices instead of a Layer 2 trunk. The members then carry routed packets, not VLAN-tagged frames. This is common between the distribution and core layers, where you want the extra capacity without spanning tree or VLANs getting involved at all. Cisco's configuration steps create the port-channel interface first, give it `no switchport` and the IP address, and then put `no switchport` and `channel-group` on each member port. The member ports carry no IP address of their own: the address belongs to the port-channel.
 
 ### The same job on other platforms
 
@@ -272,17 +272,19 @@ The two switches choose independently. ACC1 picks the member for traffic going t
 
 ### Checking and changing the method
 
-On many Cisco switches the load-balancing method is set for the whole switch, and what you can choose depends on the model. To see the current method:
+On many Cisco switches the load-balancing method is set for the whole switch, and what you can choose depends on the model. To see the current method (on the Catalyst 9300 the default is `src-mac`, which is one reason a MAC-only hash often looks uneven):
 
 ```
 SW1# show etherchannel load-balance
 ```
 
-To ask which member a flow would use, without sending any traffic:
+Some older Catalyst platforms can also tell you which member a flow would use, without sending any traffic, with a command like this:
 
 ```
 SW1# test etherchannel load-balance interface Port-channel1 ip 192.0.2.10 198.51.100.20
 ```
+
+Cisco documents this command in an old tech note for the Catalyst 3750 and 6500 families, but not in the current Catalyst 9300 command reference, and users report that newer IOS XE switches reject it. If yours says `Invalid input`, rely on `show etherchannel load-balance` and the per-member traffic rates instead.
 
 To change the method, for example to source and destination IP address:
 
@@ -338,7 +340,7 @@ Everything starts with `show etherchannel summary`. Each port and each port-chan
 | H | Hot standby (more members than the maximum, so this one waits) |
 | w | Waiting to be aggregated |
 
-For the port-channel itself, `SU` means Layer 2 and in use, `SD` means Layer 2 and down, and `RU` means Layer 3 and in use. A healthy trunk bundle shows `Po1(SU)` with every member marked `(P)`. The flags tell you where to look. A single `s` means that one port is the problem: the switch has looked at it, found that it does not match the others, and kept it out on purpose. A port-channel in `SD` with all members `D` or `I` usually means nothing is negotiating at all, so look at the modes and the physical links. A member with `I` while its partner is bundled often means the far end is not sending LACP.
+For the port-channel itself, the first letter says whether it is Layer 2 (`S`) or Layer 3 (`R`), and the second says whether it is in use (`U`) or down (`D`). So `SU` is a Layer 2 port-channel in use, `SD` a Layer 2 port-channel that is down, and `RU` a Layer 3 port-channel in use. A healthy trunk bundle shows `Po1(SU)` with every member marked `(P)`. The flags tell you where to look. A single `s` means that one port is the problem: the switch has looked at it, found that it does not match the others, and kept it out on purpose. A port-channel in `SD` with all members `D` or `I` usually means nothing is negotiating at all, so look at the modes and the physical links. A member with `I` while its partner is bundled often means the far end is not sending LACP.
 
 Back to the ticket. You see `Gi1/0/47(P)` and `Gi1/0/48(s)`. The bundle exists and carries traffic over port 47 only, which matches the complaint. Because one member is `s` and the other is healthy, the cable and the modes are probably fine, and you should compare the two ports' settings. This kind of reading, from flag to likely cause, is the skill the lesson is meant to build.
 
@@ -352,7 +354,7 @@ Work from the simplest cause to the most complicated. Doing it in order saves ti
 4. **The wrong partner.** Two cables from one switch that end on two different switches. LACP spots this, because the partner IDs differ.
 5. **Wrong group on one side.** A port forgotten in the `channel-group`, or a number mistyped.
 
-Cisco switches also have a protection against one-sided bundles. If spanning tree sees frames that look like a bundle where the other end is not configured as one, the **EtherChannel misconfiguration guard** can put a port into the **err-disabled** state, meaning the switch shut it down to protect the network.
+Cisco switches also protect against mismatched bundles. The Catalyst 9300 guide says misconfigured ports are suspended to prevent loops, and some platforms can go further and put a port into the **err-disabled** state, meaning the switch shut it down to protect the network (the EtherChannel misconfiguration guard, which is configured with spanning tree). Check which behaviour your model has with `show logging`.
 
 ### Using the commands
 
