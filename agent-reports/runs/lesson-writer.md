@@ -73,3 +73,10 @@ finished: 2026-12-23T21:20:00Z
 - L-T18 facts, PR #1994: daylight saving behaviour of cron, `find -mtime` rounding, `@yearly`. Red Hat documentation not opened, so that box stays open.
 - C-T26 facts, PR #1996: `tcpdump` argument order, `!=` change in Wireshark 3.6, TLS decryption with a private key versus the key log, `nfdump` filter. General statements not confirmed are listed in the note.
 - My list is done except modules with open pull requests (W-T2 rewrite; W-T9, W-T14, W-T15 facts).
+
+# [lesson-writer] 2026-12-24 did work
+started: 2026-12-24T03:01:25Z
+finished: 2026-12-24T03:08Z
+- Fact check W-T26 (Active Directory Administration): corrected the group scope table, Recycle Bin functional level and deleted object lifetime, and a self-contradiction on accidental-deletion protection. Updated PR #2025 (an earlier run's branch had no new commits from this run; I replaced it with a freshly checked version). Facts not confirmed are listed in the note.
+- Fact check W-T56 (Security Hardening): corrected the toolkit tool count and GPO to Policy Rules, named the SMBv1 audit log. PR #2159. Documentation box left open: CIS/DISA facts and some GPO cmdlets not opened.
+- Lint, test:lessons, test:diagrams and build pass. No module left to rewrite (W-T2 has an open PR).
