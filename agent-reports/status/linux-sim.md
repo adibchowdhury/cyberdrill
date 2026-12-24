@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-23T23:13:00Z
-updated: 2026-12-23T23:20:30Z
-finished: 2026-12-23T23:20:30Z
-task: Fact check L-T16, L-T20
+# [linux-sim] working
+started: 2026-12-24T00:14:29Z
+updated: 2026-12-24T00:14:29Z
+task: Fact check L-T22, L-T24, L-T26
 
-- 2026-12-23T23:20:30Z Opened fact-check pull requests 2056 (L-T16) and 2058 (L-T20).
+- 2026-12-24T00:14:29Z Rewrite finished on main apart from modules with open pull requests. Taking facts checks for L-T22, L-T24, L-T26.
