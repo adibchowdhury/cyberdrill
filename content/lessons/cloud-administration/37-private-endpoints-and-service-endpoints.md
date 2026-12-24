@@ -112,7 +112,7 @@ Second, the service stays on its public address, so any tool that reports "this 
 
 Third, the endpoint covers a service type in general: the whole of Azure Storage in the region, not one account. A compromised server in the subnet could in principle copy data to a different storage account that belongs to an attacker, because the subnet is allowed to talk to storage in general. A private endpoint, as the next lesson shows, ties access to one specific resource.
 
-Enabling an endpoint on a subnet that is in use also briefly interrupts existing connections from that subnet to the service while the route changes. Do it in a quiet window, not at the busiest time of the shop's day.
+Enabling an endpoint on a subnet that is in use has two side effects. The source address of the subnet's traffic to the service switches from a public address to the subnet's private address, so any existing service firewall rule that allowed those servers by their Azure public IP address stops matching. Add the virtual network rule before you rely on the endpoint. Microsoft also warns of a temporary interruption to existing connections while the route changes, so do it in a quiet window, not at the busiest time of the shop's day.
 
 ### The AWS equivalent
 
@@ -192,13 +192,13 @@ An endpoint is a request to connect to a resource, and the resource has an owner
 
 ### The AWS interface endpoint
 
-AWS does the same with an **interface endpoint**, built on **AWS PrivateLink**. It creates network interfaces in the subnets you pick, one per subnet and Availability Zone, and each gets a private IP from the subnet. Instead of Azure's network policies, you protect it with a **security group** that allows the ports your callers need. Many AWS services support interface endpoints, for example Secrets Manager and the Systems Manager services, and you can publish your own service behind a Network Load Balancer so that other VPCs reach it privately. S3 supports both gateway and interface endpoints.
+AWS does the same with an **interface endpoint**, built on **AWS PrivateLink**. It creates an endpoint network interface in each subnet you pick, and each gets a private IP from that subnet. Instead of Azure's network policies, you protect it with a **security group** that allows the ports your callers need. Many AWS services support interface endpoints, for example Secrets Manager and the Systems Manager services, and you can publish your own service behind a Network Load Balancer so that other VPCs reach it privately. S3 supports both gateway and interface endpoints.
 
 ### Costs and traffic rules
 
 Private endpoints are not free. Azure charges per hour for each endpoint and per gigabyte of data it processes, and AWS interface endpoints are charged in the same two ways, hourly per endpoint per zone and per gigabyte. Check the current pricing pages before planning dozens of endpoints. The cost is usually small next to the risk it removes, but a design with an endpoint for every sub-resource of every storage account adds up, so plan them.
 
-Traffic rules are another point to know. By default, the network security group rules from module 31 and user-defined routes (module 32) are not applied to private endpoint traffic. You switch that on with the subnet's **private endpoint network policies** setting. If a rule seems to be ignored, this setting is the first thing to check, and the Azure documentation lists the options.
+Traffic rules are another point to know. By default, the network security group rules from module 31 and user-defined routes (module 32) are not applied to private endpoint traffic. You switch that on with the subnet's **private endpoint network policies** setting, which is disabled by default and can enable network security group support, route table support or both. If a rule seems to be ignored, this setting is the first thing to check, and the Azure documentation lists the options.
 
 ### Putting it together for the shop
 
