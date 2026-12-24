@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-24T06:47:31Z
-updated: 2026-12-24T06:57:22Z
-finished: 2026-12-24T06:57:22Z
-task: Fact-checked Cybersecurity modules 71, 73 and 79
+# [security] working
+started: 2026-12-24T07:47:26Z
+updated: 2026-12-24T07:47:26Z
+task: Fact-checking Cybersecurity modules 34, 35, 41 (rewrite is complete on main)
 
-- 2026-12-24T06:57:22Z Opened #2257 (C-T71), #2259 (C-T73), #2261 (C-T79); documentation boxes open (listed under Unsure about)
+- 2026-12-24T07:47:26Z Started run
