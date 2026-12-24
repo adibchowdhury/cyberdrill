@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TerminalWindow } from "@/components/account/terminal-window";
 import { ForgotPasswordForm } from "@/components/forgot-password-form";
-import { PageHeader } from "@/components/journey/page-header";
-import { Mascot } from "@/components/brand/mascot";
 
 export const metadata: Metadata = {
   title: "Forgot password",
@@ -11,18 +10,11 @@ export const metadata: Metadata = {
 
 export default function ForgotPasswordPage() {
   return (
-    <div className="mx-auto max-w-md">
-      <section className="rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
-        <Mascot mood="wave" size={56} className="mb-4" />
-        <PageHeader
-          eyebrow="Account"
-          title="Forgot password"
-          description="Enter the email for your HackLynx account."
-        />
-        <Suspense fallback={<p className="mt-6 text-sm text-muted">Loading…</p>}>
-          <ForgotPasswordForm />
-        </Suspense>
-      </section>
-    </div>
+    <TerminalWindow command="forgot-password" title="Forgot password?" description="We will email you a reset link.">
+      {/* As tall as the form, so the window does not jump when it loads. */}
+      <Suspense fallback={<p className="mt-5 min-h-36 text-sm text-muted">Loading…</p>}>
+        <ForgotPasswordForm />
+      </Suspense>
+    </TerminalWindow>
   );
 }

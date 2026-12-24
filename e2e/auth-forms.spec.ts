@@ -83,7 +83,7 @@ test.describe("sign up form", () => {
     await page.goto("/signup");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByLabel("Email")).toHaveAttribute("type", "email");
-    await expect(page.getByLabel("Password")).toHaveAttribute("autocomplete", "new-password");
+    await expect(page.getByLabel("Password:")).toHaveAttribute("autocomplete", "new-password");
     await expect(page.getByRole("link", { name: "Log in" }).last()).toHaveAttribute("href", "/login");
   });
 
@@ -97,7 +97,7 @@ test.describe("sign up form", () => {
 
   test("browser validation requires a password of at least 8 characters", async ({ page }) => {
     await page.goto("/signup");
-    const password = page.getByLabel("Password");
+    const password = page.getByLabel("Password:");
     await expect(password).toHaveAttribute("minlength", "8");
     await page.getByLabel("Email").fill("someone@example.com");
     await password.fill("short");
@@ -110,7 +110,7 @@ test.describe("sign up form", () => {
     await page.goto("/signup");
     await skipBrowserValidation(page);
     await page.getByLabel("Email").fill("someone@example.com");
-    await page.getByLabel("Password").fill("short");
+    await page.getByLabel("Password:").fill("short");
     await page.getByRole("button", { name: "Sign up" }).click();
     await expect(page.locator("main [role=alert]")).toHaveText("Password must be at least 8 characters.");
   });
@@ -165,7 +165,7 @@ test.describe("reset password page", () => {
 test.describe("accessible form messages", () => {
   test("sign up states the password rule and links it to the field", async ({ page }) => {
     await page.goto("/signup");
-    await expect(page.getByLabel("Password")).toHaveAccessibleDescription("At least 8 characters.");
+    await expect(page.getByLabel("Password:")).toHaveAccessibleDescription("At least 8 characters.");
   });
 
   test("a server error is linked to the fields it concerns", async ({ page }) => {
