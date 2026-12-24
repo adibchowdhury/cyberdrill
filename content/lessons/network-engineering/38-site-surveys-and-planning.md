@@ -34,7 +34,7 @@ A common planning rule is to limit the number of active clients on a radio to a 
 
 ### Overlap and roaming
 
-Coverage also has to work for people who move. A scanner carried down an aisle must leave one AP and join the next without a pause. The client decides when to roam, and it can only do so if it can already hear the next AP before it loses the current one. Designers therefore make neighbouring cells overlap. A typical target is about 15 to 20 percent overlap, more for voice or fast-moving devices. Too little overlap leaves gaps where calls drop. Too much overlap puts many APs within earshot of each other, which makes them share airtime and brings back the capacity problem.
+Coverage also has to work for people who move. A scanner carried down an aisle must leave one AP and join the next without a pause. The client decides when to roam, and it can only do so if it can already hear the next AP before it loses the current one. Designers therefore make neighbouring cells overlap. Cisco's design guidance suggests about 10 to 15 percent overlap of the coverage area for data and 15 to 20 percent for voice, so use the higher figure for scanners and handsets that move while in use. Too little overlap leaves gaps where calls drop. Too much overlap puts many APs within earshot of each other, which makes them share airtime and brings back the capacity problem.
 
 ### In practice
 
@@ -131,7 +131,7 @@ Each entry shows the SSID, the BSSID (the AP radio's MAC address), the signal as
 sudo iw dev wlan0 scan | grep -E "SSID|freq|signal"
 ```
 
-These checks are fine for a quick look at a single spot. A real survey uses a dedicated tool such as Ekahau, NetAlly (formerly AirMagnet) or Hamina, which records measurements as you walk and draws the heat maps. A typical on-site walk has five steps:
+These checks are fine for a quick look at a single spot. A real survey uses a dedicated tool such as Ekahau, NetAlly AirMagnet Survey or Hamina, which records measurements as you walk and draws the heat maps. A typical on-site walk has five steps:
 
 1. Load the floor plan into the survey tool and calibrate its scale against a known distance.
 2. Place the AP on its pole at the planned height, with the planned model, power and channel.
@@ -182,7 +182,7 @@ The 5 GHz band has far more room: 25 non-overlapping 20 MHz channels in the Unit
 | --- | --- | --- | --- | --- | --- | --- |
 | Channel | 1 | 6 | 11 | 1 | 6 | 11 |
 
-Some 5 GHz channels are **DFS** (Dynamic Frequency Selection) channels, shared with weather and other radar. Regulations require an AP on a DFS channel to listen for radar and, if it detects any, to leave the channel and stay off it for a period, usually at least 30 minutes. Clients on that AP are disconnected during the move. In most buildings radar is never detected and DFS channels are very useful, but near an airport or a weather station, plan on having enough non-DFS channels for the devices that cannot tolerate a disconnect.
+Some 5 GHz channels are **DFS** (Dynamic Frequency Selection) channels, shared with weather and other radar. Regulations require an AP on a DFS channel to listen for radar and, if it detects any, to leave the channel and stay off it for a period, usually at least 30 minutes. Cisco notes a short service outage while an AP moves channel, so clients on that AP lose service for a moment. In most buildings radar is never detected and DFS channels are very useful, but near an airport or a weather station, plan on having enough non-DFS channels for the devices that cannot tolerate a disconnect.
 
 The 6 GHz band, used by Wi-Fi 6E and Wi-Fi 7, adds 1,200 MHz in the United States, which is 59 channels of 20 MHz, and almost no old devices. It requires WPA3 security, and the rules, including power limits, differ between countries. Only newer clients can use it, so it complements 5 GHz rather than replacing it.
 
