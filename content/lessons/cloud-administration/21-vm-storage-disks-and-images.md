@@ -10,7 +10,7 @@ When the reporting server was built, nobody thought much about its disks. Six mo
 
 On a physical server, a disk is a device in a slot. In Azure, a VM's disks are **managed disks**: separate resources that Azure stores and replicates for you, with their own name, size, type and resource group. You never see the storage servers behind them. You say "give me a 256 GiB Premium SSD" and Azure provides it and attaches it to the VM as if it were a drive plugged in.
 
-Every VM has one **OS disk**, which holds the operating system and boots the machine, and zero or more **data disks** for applications and files. Keep application data on data disks, not on the OS disk. That way you can enlarge, snapshot, back up, detach or move the data without touching Windows or Linux. The number of data disks a VM can have depends on its size. A VM size may also include a **temporary disk**, which is local to the physical host. It is not a managed disk, is not replicated and loses its contents when the VM is moved or deallocated (Module 18), so use it for the page file and scratch data only.
+Every VM has one **OS disk**, which holds the operating system and boots the machine, and zero or more **data disks** for applications and files. Keep application data on data disks, not on the OS disk. That way you can enlarge, snapshot, back up, detach or move the data without touching Windows or Linux. The number of data disks a VM can have depends on its size. A VM size may also include a **temporary disk**, which is local to the physical host. It is not a managed disk, and its data can be lost during a maintenance event, when you redeploy the VM or when you stop it (Module 18), although it survives a normal restart. Use it only for data you can lose, such as the page file or scratch data. On a Windows VM it is drive `D:` by default.
 
 Because a managed disk is its own resource, it is billed on its own, for the size and type you provisioned, whether or not the VM is running. Stopping a VM from inside the operating system, or deallocating it, does not stop the disk charge. Only deleting the disk does.
 
@@ -20,27 +20,27 @@ Azure sells five kinds of managed disk, and the main difference between them is 
 
 | Type | Typical use |
 | --- | --- |
-| Standard HDD | Backups, rarely used data, test machines |
+| Standard HDD | Backups and other infrequently accessed, noncritical data |
 | Standard SSD | Web servers, light business applications |
 | Premium SSD | Production servers and databases |
 | Premium SSD v2 | Demanding workloads where you tune speed separately from size |
 | Ultra Disk | The most input and output intensive databases |
 
-Speed has two measures. **IOPS** is how many separate read or write operations a disk handles each second, and matters for databases that make many small requests. **Throughput** is how many megabytes pass each second, and matters for large file copies and backups. For Standard and Premium SSD, a bigger disk gets higher limits, so on those types you sometimes pay for size to get speed. Premium SSD v2 and Ultra let you set IOPS and throughput on their own.
+Speed has two measures. **IOPS** is how many separate read or write operations a disk handles each second, and matters for databases that make many small requests. **Throughput** is how many megabytes pass each second, and matters for large file copies and backups. For Standard and Premium SSD, a bigger disk gets higher limits, so on those types you sometimes pay for size to get speed. Premium SSD v2 and Ultra let you set IOPS and throughput on their own. Standard HDD can still be used as an OS disk today, but Microsoft has announced that this ends on 8 September 2028, so choose an SSD type for new OS disks.
 
 There is a second limit that people forget: the **VM size**. Each VM size has its own cap on disk IOPS and throughput for all disks together. A very fast disk on a small VM is held back by the VM, and a large VM with a slow disk is held back by the disk. When the finance manager says the server is slow at month end, measure both before buying anything: it may be that the disk is fine and the VM size is the bottleneck, or the other way round. Which types are available also depends on the region and VM size, so check Microsoft Learn for the current limits before you plan.
 
 ### Redundancy and encryption
 
-Managed disks keep copies of your data so a failed drive does not lose it. With **locally redundant storage (LRS)** Azure keeps three copies inside one data centre. With **zone-redundant storage (ZRS)**, available for some disk types, the copies are spread over availability zones (Module 4), so the disk survives the loss of one data centre in the region. ZRS costs more and only matters if the VM that uses the disk is also built to survive a zone failure.
+Managed disks keep copies of your data so a failed drive does not lose it. With **locally redundant storage (LRS)** Azure keeps three copies inside one data centre. With **zone-redundant storage (ZRS)**, which is available for Premium SSD and Standard SSD but not for Premium SSD v2 or Ultra Disk, the copies are spread over availability zones (Module 4), so the disk survives the loss of one zone in the region. ZRS costs more and only matters if the VM that uses the disk is also built to survive a zone failure.
 
 Disks are encrypted at rest by default using keys managed by the platform. If your policy says you must hold the keys, you can use customer-managed keys through a **disk encryption set** (Module 42). Neither option protects you from someone with the right permissions deleting the disk, which is why snapshots and backups matter (Lesson 3 and Module 45).
 
 ### What you cannot undo
 
-Two properties are easy to get wrong. A managed disk can be made larger but never smaller, so choosing a huge disk "to be safe" locks you into paying for it. Choose what the workload needs now, with room for growth, and enlarge later (Lesson 2). And a disk keeps billing after the VM is deleted unless you delete it as well, which is a common source of waste: an unattached disk is a silent cost, so look for them regularly.
+Two properties are easy to get wrong. A managed disk can be made larger but never smaller, so choosing a huge disk "to be safe" locks you into paying for it. Choose what the workload needs now, with room for growth, and enlarge later (Lesson 2). And a disk that is detached keeps billing. Whether deleting a VM also deletes its disks depends on the VM's delete options: the portal sets the OS disk to delete with the VM by default, while a VM created with the Azure CLI or PowerShell detaches its OS disk, and data disks are detached unless you chose otherwise. Detached disks continue to incur charges, so an unattached disk is a silent cost and you should look for them regularly.
 
-On AWS, the equivalent of a managed disk is an **EBS volume** (Elastic Block Store). The usual general-purpose type is `gp3`, an SSD where you can set IOPS and throughput separately from size. `io2` is the high-performance SSD for databases, and `st1` and `sc1` are the cheaper hard-disk types.
+On AWS, the equivalent of a managed disk is an **EBS volume** (Elastic Block Store). The usual general-purpose type is `gp3`, an SSD where you can set IOPS and throughput separately from size. `io2` is a Provisioned IOPS SSD for demanding databases, and `st1` (Throughput Optimized HDD) and `sc1` (Cold HDD) are the hard-disk types. AWS changes its volume types from time to time, so check the current EBS volume types page before you choose.
 
 ### In practice
 
@@ -75,7 +75,7 @@ The Linux equivalents are `df -h`, which shows used and free space on each mount
 - Putting application data on the OS disk, then being unable to grow or move it alone.
 - Choosing Premium disks for everything, or Standard HDD for a database.
 - Forgetting that the VM size also limits disk speed.
-- Leaving unattached disks behind after deleting a VM. They keep billing.
+- Leaving detached disks behind after deleting a VM. They keep billing.
 - Assuming a disk can be shrunk later.
 
 ### Key ideas
@@ -110,7 +110,7 @@ Whichever way you choose, Azure only changes what the operating system sees as t
 
 An expanded disk is the other half of the story. The disk is now 256 GiB, but the partition on it is still 128 GiB and the file system fills only that partition. You must **extend** the partition, and then the file system, to use the free space at its end. On Windows, Disk Management or PowerShell does both steps together. On Linux you grow the partition with `growpart` and then grow the file system with a tool that matches it: `resize2fs` for ext4 and `xfs_growfs` for XFS.
 
-To avoid working on the wrong disk, match what Azure calls the disk to what the OS shows. Azure gives each data disk a **LUN** (logical unit number), and the OS exposes it on a matching SCSI address. On Windows, the disk's location number in Disk Management matches the LUN. On Linux, `lsblk` shows size, which is often enough, and the directory `/dev/disk/azure/scsi1/` has links named `lun0`, `lun1` and so on, that point to the right device. Format the wrong disk and you destroy its data.
+To avoid working on the wrong disk, match what Azure calls the disk to what the OS shows. Azure gives each data disk a **LUN** (logical unit number), and the OS exposes it on a matching SCSI address. Microsoft's instructions say to verify the disk number, size and LUN before you initialise a disk, and to do so only for a new, empty disk. On a Linux VM that uses SCSI disks (VM sizes v5 and older), the last number of the HCTL column in `lsblk -o NAME,HCTL,SIZE,MOUNTPOINT` is the LUN, and the directory `/dev/disk/azure/scsi1/` has links named `lun0`, `lun1` and so on, that point to the right device. VM sizes v6 and newer use NVMe disks, which appear as `/dev/nvme0n2` and so on, and the `azure-nvme-id` tool from the azure-vm-utils package shows each disk's LUN. Format the wrong disk and you destroy its data.
 
 ### Mount by identifier, not by name
 
@@ -118,7 +118,7 @@ On Linux, devices are named `/dev/sdc`, `/dev/sdd` in the order the kernel finds
 
 ### Before you change anything
 
-Resizing and partitioning are low risk when done correctly and unforgiving when not. Take a **snapshot** of the disk first (Lesson 3), and note the change in the ticket, so that there is a way back and a record of who did what. On AWS the same process uses `aws ec2 modify-volume` to change an EBS volume, followed by extending the file system in the OS; after a change AWS makes you wait before modifying the same volume again.
+Resizing and partitioning are low risk when done correctly and unforgiving when not. Take a **snapshot** of the disk first (Lesson 3), and note the change in the ticket, so that there is a way back and a record of who did what. On AWS the same process uses `aws ec2 modify-volume` to change an EBS volume, followed by extending the file system in the OS. AWS lets you change a volume without detaching it if the instance supports Elastic Volumes, but a modification must finish before you start another on the same volume, and you can modify a volume up to four times in a rolling 24 hours.
 
 Keep one more safeguard in mind: write down which disk you are about to change by name, size and LUN in the ticket before you start. If something goes wrong halfway, that note tells whoever helps you exactly what the starting point was.
 
@@ -140,11 +140,12 @@ New-Partition -DiskNumber 2 -UseMaximumSize -DriveLetter F |
   Format-Volume -FileSystem NTFS -NewFileSystemLabel "ReportsData2"
 ```
 
-On Linux, the same job. The device name `/dev/sdc` is only an example, so confirm it with `lsblk` first. The commands label the disk GPT, make one partition, format it ext4, create a mount point, read the UUID and add it to `fstab`:
+On Linux, the same job. The device name `/dev/sdc` is only an example, so confirm it with `lsblk` first. The commands label the disk GPT, make one partition, tell the kernel to re-read the partition table (`partprobe`), format it ext4, create a mount point, read the UUID and add it to `fstab`:
 
 ```bash
 lsblk
 sudo parted /dev/sdc --script mklabel gpt mkpart data ext4 0% 100%
+sudo partprobe /dev/sdc
 sudo mkfs.ext4 /dev/sdc1
 sudo mkdir /data2
 sudo blkid /dev/sdc1
@@ -208,7 +209,7 @@ A snapshot is a resource of its own, and it copies exactly one disk. A VM with a
 
 Azure bills a snapshot for the data actually used, not for the full provisioned size of the disk, and bills it separately from the disk. A snapshot also continues to bill until you delete it. So a snapshot is cheap but not free, and forgotten snapshots accumulate. Put an owner and a delete-after date in its tags when you create it.
 
-There are two kinds. A **full** snapshot copies everything. An **incremental** snapshot stores only what changed since the previous snapshot of the same disk, which makes it cheaper and quicker, and it is the usual choice. Incremental snapshots are still complete restore points: when you restore, you get the whole disk as it was, not just the changes.
+There are two kinds. A **full** snapshot copies everything. An **incremental** snapshot stores only what changed since the previous snapshot of the same disk, which makes it cheaper and quicker, and it is the usual choice. Incremental snapshots are stored on Standard HDD storage whatever the type of the source disk, and you can keep up to 500 of them for one disk. Incremental snapshots are still complete restore points: when you restore, you get the whole disk as it was, not just the changes.
 
 ### Consistent copies
 
@@ -224,7 +225,7 @@ A snapshot is fast and useful, but it is not a backup strategy. It lives in your
 
 ### How you restore
 
-You never roll a disk back in place. To restore, you **create a new disk from the snapshot**, and then attach the new disk to the VM, or swap it for the old one. For a data disk that means detaching the damaged disk, attaching the restored one at the same LUN and mounting it. This leaves the damaged disk untouched so that you can investigate it, and you delete it once the change is confirmed good. For an OS disk you swap the VM's OS disk, which needs the VM deallocated.
+You never roll a disk back in place. To restore, you **create a new disk from the snapshot**, and then attach the new disk to the VM, or swap it for the old one. For a data disk that means detaching the damaged disk, attaching the restored one at the same LUN and mounting it. This leaves the damaged disk untouched so that you can investigate it, and you delete it once the change is confirmed good. For an OS disk you swap the VM's OS disk for the restored one, which must be the same size as the old one and compatible with the VM size and storage type; Microsoft's guide stops and deallocates the VM first.
 
 On AWS, **EBS snapshots** work in the same spirit. They are incremental and AWS stores them in S3 for you, and you restore by creating a new volume from the snapshot. A volume created from a snapshot may be slower on first reads while the data loads in the background.
 
@@ -294,11 +295,11 @@ A marketplace image is a clean copy of an operating system, published by Microso
 
 ### Generalized and specialized
 
-An image can be captured in two forms, and the difference is identity. Every installed machine has details that belong to it alone: its computer name, its security identifier (SID) on Windows, its SSH host keys on Linux, its logs and its machine-specific settings. If you simply copied such a machine, the copies would all claim to be the same computer, and two Windows machines with one SID can cause trouble when they join a domain.
+An image can be captured in two forms, and the difference is identity. Every installed machine has details that belong to it alone: its computer name, its security identifier (SID) on Windows, its SSH host keys on Linux, its logs and its machine-specific settings. If you simply copied such a machine, the copies would all claim to be the same computer. That is why Sysprep resets the SID and removes other unique information before an image is reused.
 
 A **generalized** image has had those details removed, so each new VM runs its first-boot setup again, picks a new name and creates a new identity. A **specialized** image is an exact copy of a machine, identity included. It starts faster but keeps the original's name and accounts. A generalized image is the normal template; a specialized one is more like a clone for a replacement or a copy for testing.
 
-On Windows you generalize with **Sysprep**, Microsoft's tool, run with `/generalize`. On Linux you use the Azure Linux agent with `waagent -deprovision+user`. Both end with the VM shut down, and this has an important consequence: once a VM is generalized, it cannot be restarted and the process cannot be reversed. Azure's documentation says plainly that to keep the original working you should snapshot its OS disk, build a VM from the snapshot, and generalize that copy. Never generalize a server people depend on. Build a dedicated VM for imaging, and keep it as your "image build" machine.
+On Windows you generalize with **Sysprep**, Microsoft's tool, run with `/generalize`. On Linux you use the Azure Linux agent with `waagent -deprovision+user`. Sysprep ends with the VM shut down, and on Linux you deallocate the VM yourself afterwards. Either way there is an important consequence: once a VM is generalized, it cannot be restarted and the process cannot be reversed. Azure's documentation says plainly that to keep the original working you should snapshot its OS disk, build a VM from the snapshot, and generalize that copy. Never generalize a server people depend on. Build a dedicated VM for imaging, and keep it as your "image build" machine.
 
 ### What happens when a generalized image starts
 
@@ -312,13 +313,13 @@ An image is also a snapshot in time. The patches it holds are those from the day
 
 ### Managed images and galleries
 
-The commands below capture a **managed image**, a simple image that lives in one resource group in one region. It is the quickest way to see how capture works. Microsoft now recommends storing images in an **Azure Compute Gallery**, which adds versions, sharing and replication and can also capture specialized VMs, and Lesson 5 shows it. Read the current documentation before you choose between them for a new project.
+The commands below capture a **managed image**, a simple image that lives in one resource group in one region. Microsoft now calls it a legacy managed image. It has limits: it cannot be created from a VM that uses Trusted Launch (the default for new Generation 2 VMs, so build the image VM with the security type set to Standard, or capture straight into a gallery as Lesson 5 describes), and one managed image supports only up to 20 simultaneous VM deployments. It is the quickest way to see how capture works. Microsoft recommends storing images in an **Azure Compute Gallery**, which is required for newer features such as Arm64 and Trusted Launch images, and which adds versions, sharing and replication and can also capture specialized VMs, and Lesson 5 shows it. Read the current documentation before you choose between them for a new project.
 
 On AWS the equivalent is creating an **AMI** (Amazon Machine Image) from an EC2 instance. AWS builds it from snapshots of the instance's volumes.
 
 ### In practice
 
-Inside the Windows image-build VM, generalize it. The VM shuts down when Sysprep finishes, and you must not start it again:
+Inside the Windows image-build VM, generalize it. Microsoft's checklist asks you first to delete `C:\Windows\Panther` if it exists (old Sysprep logs there can make Sysprep fail), to keep the CD/DVD-ROM enabled, to turn off any disk encryption, and to check that every installed application supports Sysprep. Custom answer files (`/unattend`) are not supported on Azure. The VM shuts down when Sysprep finishes, and you must not start it again:
 
 ```powershell
 & "$env:windir\system32\sysprep\sysprep.exe" /generalize /oobe /shutdown
@@ -330,7 +331,7 @@ Inside the Windows image-build VM, generalize it. The VM shuts down when Sysprep
 sudo waagent -deprovision+user
 ```
 
-`-deprovision+user` also deletes the account you are logged in as, so run it last. From your own computer, deallocate the VM, mark it generalized in Azure and create the image:
+`-deprovision+user` also deletes the last provisioned user account, which is usually the one you are logged in as, so run it last. Microsoft warns that deprovisioning does not guarantee the image is free of sensitive information. From your own computer, deallocate the VM, mark it generalized in Azure and create the image:
 
 ```bash
 az vm deallocate --resource-group rg-image-build --name vm-image-build-001
@@ -378,13 +379,13 @@ Three months on, the finance image is used by five teams. One team built a newer
 
 ### Three levels: gallery, definition and version
 
-A gallery has three levels. The **gallery** itself is the container, like a library. An **image definition** describes one kind of image: its operating system, whether it is generalized or specialized, its hardware generation, and three labels called publisher, offer and SKU (for example Contoso, WindowsServer, Base2022). An **image version** is one build of that definition, numbered in the form major.minor.patch such as `1.0.0` and `1.1.0`. When you ask for the `latest` version, Azure picks the highest number. A version's source can be a VM, a managed disk, a snapshot, a managed image or another image version.
+A gallery has three levels. The **gallery** itself is the container, like a library. An **image definition** describes one kind of image: its operating system, whether it is generalized or specialized, its hardware generation, and three labels called publisher, offer and SKU (for example Contoso, WindowsServer, Base2022). An **image version** is one build of that definition, numbered in the form major.minor.patch such as `1.0.0` and `1.1.0`, using only numbers and periods. When you ask for the `latest` version, Azure picks the highest number. A version's source can be a VM, a managed disk, a snapshot, a managed image or another image version.
 
 So the finance team's standard Windows build is one image definition, and every month's rebuild is a new version of it. Every VM records which version it came from, which answers the "which patches does this server have" question.
 
 ### Replication and sharing
 
-A version can be **replicated** to several regions, so a VM created in North Europe reads its image locally, starts faster and still works if the original region has a problem. You choose the target regions when you publish the version, and replication takes some time, so check that it has finished before you announce the version. Each extra region also stores another copy of the image, which adds a small storage cost, so replicate only to the regions where VMs will be built. Access is controlled with Azure RBAC (Module 11), so you can share the gallery with other teams or other subscriptions, giving them the right to use the images without giving them the underlying disks.
+A version can be **replicated** to several regions, and you can deploy a VM in a region only after replication there has finished. You choose the target regions when you publish the version, and the list must include the region of the source. Replication can take a few hours, so check that it has finished before you announce the version. Each region also holds a number of replicas of the image, and Microsoft recommends one replica for every 20 VMs you create at the same time, and at least three replicas for production images. Each extra region also stores another copy of the image, which adds a small storage cost, so replicate only to the regions where VMs will be built. Access is controlled with Azure RBAC (Module 11), so you can share the gallery with other teams or other subscriptions, giving them the right to use the images without giving them the underlying disks.
 
 ### How a release works in practice
 
@@ -404,7 +405,7 @@ The numbering is a convention you agree on, so write it down: for example, a new
 
 ### In practice
 
-Create the gallery, and an image definition for the generalized Windows image. The definition fixes the operating system type, its state and the hardware generation, which every version must match:
+Create the gallery (a gallery name may use letters, digits, dots and underscores but no dashes), and an image definition for the generalized Windows image. The definition fixes the operating system type, its state and the hardware generation, which every version must match:
 
 ```bash
 az sig create --resource-group rg-image-build --gallery-name galcontosoprod
@@ -415,7 +416,7 @@ az sig image-definition create --resource-group rg-image-build \
   --os-type Windows --os-state Generalized --hyper-v-generation V2
 ```
 
-Publish version 1.0.0 from the managed image of Lesson 4, replicated to two regions:
+Publish version 1.0.0 from the managed image of Lesson 4, replicated to two regions (the managed image must be in the same region as the version, and that region must be one of the targets, so here the image is in West Europe):
 
 ```bash
 IMG_ID=$(az image show --resource-group rg-image-build --name img-win2022-base-2026-12 --query id --output tsv)
