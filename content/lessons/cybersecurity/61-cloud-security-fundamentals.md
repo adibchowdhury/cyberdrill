@@ -184,7 +184,7 @@ You do not need to meet every item on day one. Pick one benchmark as the target,
 
 ### Cloud security posture management
 
-**Cloud security posture management (CSPM)** tools connect to your cloud accounts, read their configuration through the provider's API and compare it with the benchmark. Examples are Microsoft Defender for Cloud, AWS Security Hub and Google Security Command Center, as well as products from other vendors. Each finding says what is wrong, on which resource, and how serious it is. They run continuously, so a bucket made public on Thursday afternoon appears in the list the same day, not at the next annual audit.
+**Cloud security posture management (CSPM)** tools connect to your cloud accounts, read their configuration through the provider's API and compare it with the benchmark. Examples are Microsoft Defender for Cloud, AWS Security Hub CSPM and Google Security Command Center, as well as products from other vendors. Each finding says what is wrong, on which resource, and how serious it is. They run continuously, so a bucket made public on Thursday afternoon appears in the list the same day, not at the next annual audit.
 
 The word **posture** is deliberate. The tool does not look for intruders; it looks at how well your account is set up to resist them. It complements, and does not replace, detection of attacks (lesson 5). A tool can also be wrong about your situation. It may flag a bucket as public that is meant to hold your public website images, or a rule that exists for a reason you recorded. Decide those cases once, record the decision as an exception with an expiry date, and the tool stops raising the same alarm every week.
 
@@ -308,7 +308,7 @@ The assumption fails when an application on the server can be made to send a req
 
 ### Closing the easy route
 
-AWS's answer is **IMDSv2**. The caller must first send a `PUT` request to get a session token, then send that token on every following request. A simple SSRF flaw, which can usually only make a `GET` request, and a misconfigured proxy usually cannot do the first step. AWS lets an instance accept either version by default, so you have to require IMDSv2 yourself. Azure and Google Cloud use a lighter guard, requiring a fixed header (`Metadata: true` on Azure, `Metadata-Flavor: Google` on Google Cloud), which a simple URL fetch does not add. None of these protections replaces fixing the SSRF flaw itself (module 50) or limiting what the role can do. The application-side fix is to refuse requests to internal and link-local addresses and to fetch only from an allowlist of known sites; the permission-side fix is to give the role the narrowest policy that lets the application work, so that a stolen credential is worth little. Do both, because each one covers the other's failure.
+AWS's answer is **IMDSv2**. The caller must first send a `PUT` request to get a session token, then send that token on every following request. A simple SSRF flaw, which can usually only make a `GET` request, and a misconfigured proxy usually cannot do the first step. Unless you change it, AWS lets an instance accept either version, so you have to require IMDSv2 yourself: on the instance, or as an account-level default for new instances in each Region. Azure and Google Cloud use a lighter guard, requiring a fixed header (`Metadata: true` on Azure, `Metadata-Flavor: Google` on Google Cloud), which a simple URL fetch does not add. None of these protections replaces fixing the SSRF flaw itself (module 50) or limiting what the role can do. The application-side fix is to refuse requests to internal and link-local addresses and to fetch only from an allowlist of known sites; the permission-side fix is to give the role the narrowest policy that lets the application work, so that a stolen credential is worth little. Do both, because each one covers the other's failure.
 
 ### In practice
 
@@ -348,7 +348,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://169.254.169.254/latest/meta-data
 - Public storage exposure is almost always a settings mistake; providers offer account-level switches that stop it, and they should be on.
 - The metadata service gives a VM its temporary credentials at `169.254.169.254`, on the assumption that only the VM can reach it.
 - SSRF lets an attacker make a server query the metadata service for them, and the role's permissions set the blast radius.
-- IMDSv2 requires a session token, which stops simple SSRF; it must be required, because AWS accepts both by default.
+- IMDSv2 requires a session token, which stops simple SSRF; it must be required, because AWS accepts both unless you change it.
 - Object-level logging and finding alerts tell you whether exposure was used.
 
 ### Key terms
