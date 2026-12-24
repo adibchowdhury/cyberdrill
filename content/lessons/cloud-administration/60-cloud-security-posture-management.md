@@ -20,9 +20,9 @@ The word "continuously" matters. A one-off audit is out of date the moment someo
 
 ### The tools: Defender for Cloud and Security Hub
 
-In Azure the tool is **Microsoft Defender for Cloud**. When you turn it on for a subscription, it assesses your resources against the Microsoft cloud security benchmark, the same benchmark you can assign through Azure Policy (module 57). Each recommendation is backed by a policy, so governance and posture work together. Defender for Cloud has two CSPM plans. Foundational CSPM is free and gives you the asset inventory, the secure score, security recommendations and a compliance dashboard. The paid Defender CSPM plan adds attack-path analysis, the cloud security explorer, governance rules that assign owners and due dates, and more. Both plans can also assess AWS accounts and Google Cloud projects once you connect them.
+In Azure the tool is **Microsoft Defender for Cloud**. When you turn it on for a subscription, it assesses your resources against the Microsoft cloud security benchmark, the same benchmark you can assign through Azure Policy (module 57). Each recommendation is backed by a policy, so governance and posture work together. Defender for Cloud has two CSPM plans. Foundational CSPM is free and gives you the asset inventory, the secure score, security recommendations against the Microsoft cloud security benchmark, and tools for remediation. The paid Defender CSPM plan adds attack-path analysis, the cloud security explorer, risk prioritization, governance rules that assign owners and due dates, regulatory compliance assessments and more. Both plans can also assess AWS accounts and Google Cloud projects once you connect them.
 
-On AWS the equivalent is **AWS Security Hub**. It collects findings from AWS services and checks your accounts against standards such as the AWS Foundational Security Best Practices standard and the CIS AWS Foundations Benchmark. Security Hub relies on AWS Config to record how each resource is set up, so Config recording must be on first.
+On AWS the equivalent is **AWS Security Hub**. AWS's current documentation calls it Security Hub CSPM; this lesson says Security Hub for short. It collects findings from AWS services and checks your accounts against standards such as the AWS Foundational Security Best Practices standard and the CIS AWS Foundations Benchmark. To receive control findings, AWS says you must enable and configure AWS Config for Security Hub, which records how each resource is set up, so set Config up first.
 
 ### Posture is not threat detection
 
@@ -43,7 +43,7 @@ az security pricing show --name CloudPosture
 
 If `CloudPosture` shows the Standard tier, the paid Defender CSPM plan is on. If it shows Free, you have only the foundational features.
 
-- Turn on the AWS equivalent in an account and region. The `--enable-default-standards` option also enables the default standards, and Security Hub needs AWS Config recording turned on first:
+- Turn on the AWS equivalent in an account and region. The `--enable-default-standards` option also enables the default standards, and Security Hub needs AWS Config set up to deliver control findings:
 
 ```bash
 aws securityhub enable-security-hub --enable-default-standards
@@ -301,7 +301,7 @@ You cannot show improvement without a starting point. Before the first fix, reco
 
 ### Read trends, not single numbers
 
-Scores move for reasons that are not your fault. Creating new resources adds unhealthy ones, a benchmark update adds recommendations, and Microsoft has added hundreds of multicloud recommendations that now count towards the score. A score that drops after a quarter is a reason to look at what changed, not proof that your work failed. Defender for Cloud keeps score history and offers a Secure Score Over Time workbook, and **continuous export** can send recommendations and score data to a Log Analytics workspace or an Event Hub, so you can chart them, alert on changes and keep history as long as you like.
+Scores move for reasons that are not your fault. Creating new resources adds unhealthy ones, a benchmark update adds recommendations, and from 30 June 2026 Microsoft counts more than 200 new AWS and Google Cloud recommendations towards the score. A score that drops after a quarter is a reason to look at what changed, not proof that your work failed. Defender for Cloud keeps score history and offers a Secure Score Over Time workbook, and **continuous export** can send recommendations and score data to a Log Analytics workspace or an Event Hub, so you can chart them, alert on changes and keep history as long as you like.
 
 ### Make ownership automatic
 
@@ -398,8 +398,8 @@ The same thinking applies on AWS, even with different tools: look for a public i
 
 ### In practice
 
-- In the portal open **Defender for Cloud**, then **Recommendations**, and switch to the **Attack path** view (tab names change over time, so look for "Attack path"). Open the highest-risk path and read it from the entry point to the target.
-- Under each step open the linked recommendation. Fix the one that is cheapest and removes the most risk, then check that the path disappears after the next analysis cycle.
+- In the Azure portal open **Microsoft Defender for Cloud**, then **Attack path analysis** (portal menus change over time, so look for "Attack path"). Open the highest-risk path and read it from the entry point to the target.
+- Under each step open the linked recommendation. Fix the one that is cheapest and removes the most risk, then check that the path disappears. After you resolve a path, it can take up to 24 hours to leave the list.
 - In **Cloud Security Explorer**, build the question "virtual machines that are exposed to the internet and have high severity vulnerabilities". Save it or use the matching template, and run it weekly.
 - The recommendations behind paths are ordinary assessments, so the earlier commands still work. This Resource Graph query lists the unhealthy ones:
 
