@@ -239,7 +239,7 @@ A **scheduled task** tells Windows to run a program at a time or event, such as 
 
 ### Run keys and services
 
-The registry holds several places where programs start at sign-in. The best known are the **Run keys**, `HKLM\Software\Microsoft\Windows\CurrentVersion\Run`, which applies to everyone using the machine, and the same path under `HKCU`, which applies to one user and needs no administrator rights to change. A value there names a program to start at sign-in. The matching `RunOnce` keys run an entry one time. The registry changes can be recorded by Sysmon events 12, 13 and 14, which cover keys and values being created, set, or renamed or deleted.
+The registry holds several places where programs start at sign-in. The best known are the **Run keys**, `HKLM\Software\Microsoft\Windows\CurrentVersion\Run`, which applies to everyone using the machine, and the same path under `HKCU`, which applies to one user and needs no administrator rights to change. A value there names a program to start at sign-in. The matching `RunOnce` keys run an entry one time. The registry changes can be recorded by Sysmon events 12, 13 and 14: event 12 covers keys and values being created or deleted, event 13 a value being set, and event 14 a key or value being renamed.
 
 A **service** is a program that Windows starts at boot, often as the powerful SYSTEM account. New or changed services are recorded in events 7045 and 4697, as lesson 3 showed. An attacker who installed a service to move laterally may simply leave it in place.
 
@@ -310,7 +310,7 @@ Back at WS-014, an analyst notices that `certutil.exe` was run with an address o
 
 ### Why attackers use what is already there
 
-Bringing your own tools to a target has a cost: the files can be scanned, blocked and flagged as malware. Windows already includes programs that can download files, run code and talk to other machines. Attackers who use them are said to be **living off the land**, and the programs are called **living-off-the-land binaries**, or **LOLBins**. Common ones include PowerShell, `certutil`, `bitsadmin`, `mshta`, `rundll32` and `wmic`.
+Bringing your own tools to a target has a cost: the files can be scanned, blocked and flagged as malware. Windows already includes programs that can download files, run code and talk to other machines. Attackers who use them are said to be **living off the land**, and the programs are called **living-off-the-land binaries**, or **LOLBins**. Common ones include PowerShell, `certutil`, `bitsadmin`, `mshta`, `rundll32` and `wmic`. Note that `wmic` is deprecated and has been removed from Windows 11 version 24H2 and later, so you will meet it mostly on older systems.
 
 Each was built for an honest purpose. `certutil` manages certificates, and `bitsadmin` manages background file transfers. But `certutil` can also download a file from a web address, and `bitsadmin` can fetch a payload and run it afterwards. Since these programs are signed by Microsoft and used by administrators every day, simple allow-and-block lists do not help much. Whether a use is routine or abusive depends on how the tool is used, not on which tool it is.
 
@@ -324,7 +324,7 @@ The strongest defence is knowing your own normal. Make a baseline of which tools
 
 ### Reducing what is available
 
-You can also make the tools harder to abuse. **AppLocker** and Windows Defender Application Control, now named **App Control for Business**, let you decide which programs may run, so you can stop ordinary users from running tools that only administrators need. PowerShell offers **Constrained Language Mode**, which limits the risky features of the language. And logging adds visibility: **script block logging** records the code PowerShell actually runs, as event **4104** in the PowerShell Operational log, even when it arrived encoded. **Module logging** records pipeline details, and process creation with command lines (lesson 1) covers the rest. These must be turned on before an incident, since they cannot record the past.
+You can also make the tools harder to abuse. **AppLocker** and Windows Defender Application Control, now named **App Control for Business**, let you decide which programs may run, so you can stop ordinary users from running tools that only administrators need. PowerShell offers **Constrained Language Mode**, which limits the risky features of the language. And logging adds visibility: **script block logging** records the content of the script blocks PowerShell processes, as event **4104** in the PowerShell Operational log. **Module logging** records pipeline details, and process creation with command lines (lesson 1) covers the rest. These must be turned on before an incident, since they cannot record the past.
 
 ### A reference for building detections
 
