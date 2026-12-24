@@ -301,7 +301,7 @@ A Bash script can also protect itself. Putting `set -euo pipefail` at the top ma
 
 ### Output can be hostile too
 
-Spreadsheets are an overlooked risk. If you write results to a CSV and open it in a spreadsheet program, any cell that begins with `=`, `+`, `-` or `@` may be treated as a formula and executed. An attacker can arrange for a username such as `=HYPERLINK(...)` to appear in your results. When you export data you did not generate, add a leading apostrophe or space to such cells, or write the file as plain text.
+Spreadsheets are an overlooked risk. If you write results to a CSV and open it in a spreadsheet program, any cell that begins with `=`, `+`, `-` or `@` may be treated as a formula and executed. An attacker can arrange for a username such as `=HYPERLINK(...)` to appear in your results. When you export data you did not generate, neutralise such cells by putting a single quote in front of them, or a tab character at the start of the quoted field. OWASP warns that neither is fully reliable once Excel reopens a saved file, so where you can, write the results as plain text instead.
 
 Be careful with indicators too. When you put a suspicious address or web address in a ticket or chat message, **defang** it so nobody can click it by accident: write `203.0.113[.]50` and `hxxps://example[.]com`. A defanged indicator is still readable and searchable by people but not a live link.
 
