@@ -25,7 +25,7 @@ Because requests are predictable, they usually follow an approved workflow. A ne
 
 ### Problems: find the cause
 
-A **problem** is the underlying cause of one or more incidents. Incidents are symptoms, and a problem is the disease. If three users report VPN drops on three different afternoons, you have three incidents, and each can be closed with the workaround "reconnect". But the cause is still there, and it will produce a fourth incident tomorrow. So you open a **problem record**, attach the incidents to it, and investigate until you find the cause, for example a firewall session timeout that is shorter than users' idle periods. When the cause is fixed, the problem is closed, and the history explains why the incidents stopped.
+A **problem** is the underlying cause, or a potential cause, of one or more incidents. Incidents are symptoms, and a problem is the disease. If three users report VPN drops on three different afternoons, you have three incidents, and each can be closed with the workaround "reconnect". But the cause is still there, and it will produce a fourth incident tomorrow. So you open a **problem record**, attach the incidents to it, and investigate until you find the cause, for example a firewall session timeout that is shorter than users' idle periods. When the cause is fixed, the problem is closed, and the history explains why the incidents stopped.
 
 A problem is opened when incidents repeat, when a major incident needs a proper investigation, or when the cause of an incident is unknown and worth finding. Not every incident needs one. A single printer jam does not.
 
@@ -69,7 +69,7 @@ The printer is an incident because something that worked has stopped, and everyo
 
 - **Incident**: an unplanned interruption or degradation of a service.
 - **Service request**: a standard request for something the service desk normally provides.
-- **Problem**: the underlying cause of one or more incidents.
+- **Problem**: the underlying or potential cause of one or more incidents.
 - **Workaround**: a temporary way to restore service without fixing the cause.
 - **Change**: a planned modification to the environment.
 - **ITIL**: a widely used set of IT service management practices.
@@ -235,7 +235,7 @@ Do not escalate to avoid work. Receivers can tell when a ticket arrives without 
 
 ### Writing the escalation note
 
-A good escalation note lets the receiver start work without phoning you. Include a summary of the problem, the impact and priority, what you checked, what you found, the relevant logs, what you changed if anything, and the exact ask. The ask matters most. "Please look" makes the receiver guess what you want. "Bring the E: volume online or advise" tells them the goal. A clear ask also lets the receiver tell you quickly if the request is not theirs, so the ticket does not bounce between teams. If you are unsure which team should own it, say so and ask the receiver to route it, so that you still know who is holding it.
+A good escalation note lets the receiver start work without phoning you. Include a summary of the problem, the impact and priority, what you checked, what you found, the relevant logs, what you changed if anything, and the exact ask. The ask matters most. "Please look" makes the receiver guess what you want. "Bring the disk that holds E: online or advise" tells them the goal. A clear ask also lets the receiver tell you quickly if the request is not theirs, so the ticket does not bounce between teams. If you are unsure which team should own it, say so and ask the receiver to route it, so that you still know who is holding it.
 
 State clearly if you changed anything during troubleshooting. If you restarted a service or altered a setting, the receiver must know, because your change may have altered the evidence or caused a new fault. If you changed nothing to avoid risk, say that too.
 
@@ -256,9 +256,9 @@ To: Server team (tier 2)
 Impact: 40 users in Finance cannot open \\fs01\finance since 09:10. P2.
 Checked: fs01 is up; ping and RDP work; the Server service is running.
 Found: a disk error is logged in the System log on fs01 at 09:08;
-       Disk Management shows the E: volume offline.
+       Disk Management shows the disk that holds E: as Offline.
 Tried: nothing changed on the server, to avoid risk.
-Ask: bring E: online or advise; SLA resolve target is 17:10.
+Ask: bring the disk that holds E: online or advise; SLA resolve target is 17:10.
 ```
 
 Read it as the server administrator would. They know the scope, the time it started, what is already ruled out, that the server is untouched, the suspected cause and the deadline. They can open Disk Management without asking you anything. Keep the on-call contact list and the rota documented, so you know whom to reach out of hours and how.
