@@ -13,6 +13,7 @@ import { createBrowserStore } from "@/lib/sims/cyber/office/persistence";
 import { INSPECT, ITEMS, OBJECTS, OFFICE_SCENE, COMPANY, ASSET_IDS, controlInfo, itemInfo } from "@/lib/sims/cyber/office/scenario";
 import type { OfficeAction, OfficeProject, OfficeState } from "@/lib/sims/cyber/office/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const OfficeScene3D = dynamic(() => import("./office-scene3d").then((mod) => mod.OfficeScene3D), {
   ssr: false,
@@ -294,6 +295,7 @@ export function OfficeWorkbench({ definition, title, eyebrow, backHref, next }: 
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#111318] text-white" style={{ fontFamily: simFont }}>
+      {loaded ? <RecordTasks project={definition.slug} done={doneCount} total={results.length} complete={everythingDone} /> : null}
       <header className={chromeBar}>
         <span className="inline-flex items-center gap-2 font-semibold">
           <ShieldCheck className="h-5 w-5 text-[#60a5fa]" aria-hidden="true" />

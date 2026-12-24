@@ -10,6 +10,7 @@ import { COMPANY, DOCUMENTS, FRAMEWORKS, FUNCTIONS, KIND_LABELS, LAYER_LABELS, O
 import type { FrameworkKind, FunctionId, LayerKind, ProgrammeAction, ProgrammeProject, ProgrammeState, ProgrammeTool, SafeguardStatus } from "@/lib/sims/cyber/programme/types";
 import { Mascot } from "@/components/brand/mascot";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -113,6 +114,7 @@ export function ProgrammeWorkbench({ definition, title, eyebrow, backHref }: { d
           </div>
           <div id="programme-panel" role="tabpanel" aria-labelledby={`programme-tab-${state.tool}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tool === "profile" ? <Profile /> : null}
             {loaded && state.tool === "frameworks" ? <Frameworks state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "assessment" ? <Assessment state={state} dispatch={dispatch} /> : null}

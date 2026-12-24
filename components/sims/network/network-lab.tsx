@@ -20,6 +20,7 @@ import type { DeviceId, LabId, MachineState } from "@/lib/sims/network/types";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
 import { whenProgressReady, writeLocal } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 type Line = { prompt: string; command: string; output: string };
 
@@ -181,6 +182,7 @@ function FixedNetworkLab({ path, module, project: projectSlug, title, eyebrow, b
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-[#0f1115] text-[#e6e6e6]">
+      {ready ? <RecordTasks project={projectSlug} done={done} total={project.tasks.length} /> : null}
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-white/15 bg-[#171a21] px-4 py-2">
         <Link href={backHref} className="text-sm text-[#9ecbff] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#9ecbff]">
           Back to path

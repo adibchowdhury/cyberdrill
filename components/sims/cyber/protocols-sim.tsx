@@ -11,6 +11,7 @@ import { PROTOCOLS_TABS } from "@/lib/sims/cyber/protocols/types";
 import type { ProtocolsAction, ProtocolsProject, ProtocolsState, ProtocolsTab, Verdict } from "@/lib/sims/cyber/protocols/types";
 import { Mascot } from "@/components/brand/mascot";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -109,6 +110,7 @@ export function ProtocolsWorkbench({ definition, title, eyebrow, backHref }: { d
           </div>
           <div id="protocols-panel" role="tabpanel" aria-labelledby={`protocols-tab-${state.tab}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tab === "inventory" ? <Inventory state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "hosts" ? <Hosts state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "web" ? <Web state={state} dispatch={dispatch} /> : null}

@@ -9,6 +9,7 @@ import { createBrowserStore } from "@/lib/sims/cyber/image/persistence";
 import { ACCOUNTS, ACCOUNT_CHOICES, ACL_ENTRIES, COMPANY, IMAGE_NAME, PATCH_CHOICES, PATCH_ITEMS, REVIEW_DATE, RIGHT_CHOICES, SERVICES, SHARED_FOLDER, STARTUP_CHOICES, UPDATE_SETTING } from "@/lib/sims/cyber/image/scenario";
 import type { ImageAction, ImageProject, ImageState, ImageTool } from "@/lib/sims/cyber/image/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -113,6 +114,7 @@ export function ImageWorkbench({ definition, title, eyebrow, backHref }: { defin
           </div>
           <div id="image-panel" role="tabpanel" aria-labelledby={`image-tab-${state.tool}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tool === "accounts" ? <Accounts state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "files" ? <Files state={state} dispatch={dispatch} /> : null}
             {loaded && state.tool === "services" ? <Services state={state} dispatch={dispatch} /> : null}

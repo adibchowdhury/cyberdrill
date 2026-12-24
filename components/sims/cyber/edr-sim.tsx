@@ -10,6 +10,7 @@ import { createBrowserStore } from "@/lib/sims/cyber/edr/persistence";
 import { CHECKS, SUSPECT_HOST, VENDOR_EXCLUSIONS } from "@/lib/sims/cyber/edr/scenario";
 import type { EdrAction, EdrProject, EdrState, EdrTab } from "@/lib/sims/cyber/edr/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -114,6 +115,7 @@ export function EdrWorkbench({ definition, title, eyebrow, backHref }: { definit
           </div>
           <div id="edr-panel" role="tabpanel" aria-labelledby={`edr-tab-${state.tab}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.message ? (
               <p role="status" className="mb-3 rounded border border-line bg-background px-3 py-2 text-sm">
                 {state.message}

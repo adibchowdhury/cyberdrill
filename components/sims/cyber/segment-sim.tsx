@@ -11,6 +11,7 @@ import { SEGMENT_TABS } from "@/lib/sims/cyber/segment/types";
 import type { SegmentAction, SegmentProject, SegmentState, SegmentTab } from "@/lib/sims/cyber/segment/types";
 import { Mascot } from "@/components/brand/mascot";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -109,6 +110,7 @@ export function SegmentWorkbench({ definition, title, eyebrow, backHref }: { def
           </div>
           <div id="segment-panel" role="tabpanel" aria-labelledby={`segment-tab-${state.tab}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tab === "console" ? <Console state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "zones" ? <Zones state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "firewall" ? <Firewall state={state} dispatch={dispatch} /> : null}

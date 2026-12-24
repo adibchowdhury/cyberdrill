@@ -11,6 +11,7 @@ import type { Answer, Choice, LabelPart, MultiPart, OrderPart, ScenarioPart, Sce
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
 import { whenProgressReady, writeLocal } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const selectClass =
   "h-9 min-w-0 rounded border border-[#8a8a8a] bg-white px-2 text-sm text-[#1b1b1b] outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0] disabled:bg-[#f0f0f0]";
@@ -240,6 +241,7 @@ export function ScenarioLab({ path, module, project: projectSlug, title, eyebrow
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-[#f3f4f6] text-[#1b1b1b]">
+      {ready ? <RecordTasks project={projectSlug} done={done} total={project.parts.length} complete={complete} /> : null}
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-white/15 bg-[#171a21] px-4 py-2 text-[#e6e6e6]">
         <Link href={backHref} className="text-sm text-[#9ecbff] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#9ecbff]">
           Back to path

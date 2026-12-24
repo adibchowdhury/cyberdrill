@@ -13,6 +13,7 @@ import { Mascot } from "@/components/brand/mascot";
 import { VERDICTS } from "@/lib/sims/cyber/soc/types";
 import type { FindingsForm, SocAction, SocProject, SocState, SocTab, Verdict } from "@/lib/sims/cyber/soc/types";
 import { whenProgressReady } from "@/lib/progress/account";
+import { RecordTasks } from "@/components/path/record-tasks";
 
 const store = createBrowserStore();
 
@@ -114,6 +115,7 @@ export function SocWorkbench({ definition, title, eyebrow, backHref }: { definit
           </div>
           <div id="soc-panel" role="tabpanel" aria-labelledby={`soc-tab-${state.tab}`} className="min-h-0 flex-1 overflow-y-auto bg-raised p-4">
             {!loaded ? <p className="text-sm text-muted">Loading your saved work…</p> : null}
+            {loaded ? <RecordTasks project={definition.slug} done={definition.tasks.filter((task) => task.check(state, definition.scenario)).length} total={definition.tasks.length} complete={state.completedAt !== null} /> : null}
             {loaded && state.tab === "siem" ? <Siem definition={definition} state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "alerts" ? <Alerts definition={definition} state={state} dispatch={dispatch} /> : null}
             {loaded && state.tab === "packets" ? <Packets definition={definition} state={state} dispatch={dispatch} /> : null}

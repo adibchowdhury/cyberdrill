@@ -215,7 +215,7 @@ function Project({ view }: { view: View }) {
               {project ? `Module ${project.moduleNumber}  •  ${project.moduleTitle}` : "Practice on realistic IT tickets."}
             </p>
             <Link
-              href={project?.href ?? "/projects?available=1"}
+              href={project?.href ?? "/projects"}
               className={`static mt-auto inline-flex items-center gap-1.5 self-start text-sm font-semibold text-accent [text-shadow:0_1px_6px_#111827] hover:text-white ${styles.cover}`}
             >
               {project ? "Continue project" : "Browse projects"} <ArrowRight className="h-4 w-4" aria-hidden="true" />

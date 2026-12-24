@@ -16,6 +16,8 @@ export type CatalogProject = {
   slug: string;
   title: string;
   scenario: string;
+  /** The titles of its lessons, for search. */
+  skills: string;
   lessonCount: number;
   status: ProjectAvailability;
   href: string | null;
@@ -40,6 +42,7 @@ function fromDeclaration(path: Path, project: PathProject): CatalogProject {
     slug: project.slug,
     title: project.title,
     scenario: project.scenario,
+    skills: "",
     lessonCount: project.lessonCount,
     status: project.status,
     href: project.status === "available" ? project.href : null,
@@ -70,6 +73,7 @@ function curriculumProjects(path: Path): CatalogProject[] {
         slug: pathModule.project.slug,
         title: pathModule.project.title,
         scenario: pathModule.project.scenario,
+        skills: pathModule.project.lessons.map((lesson) => lesson.title).join(" "),
         lessonCount: pathModule.project.lessons.length,
         status: pathModule.project.status,
         href: projectPath(path.slug, phase.slug, pathModule.slug, pathModule.project.slug),
