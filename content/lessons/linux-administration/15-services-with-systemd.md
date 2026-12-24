@@ -204,7 +204,7 @@ Some units have no `[Install]` section. They are called **static**, and they exi
 
 Disabling a service only removes its automatic start at boot. Another unit that depends on it can still start it, and you can start it by hand. Sometimes that is not what you want. If a service conflicts with another and must never run, you **mask** it. Masking links the unit file to `/dev/null`, an empty device, so systemd finds nothing to start. After `systemctl mask cups`, the print service cannot be started manually or by any dependency, and an attempt fails with a message that the unit is masked. `unmask` removes the link and returns things to normal.
 
-The command `systemctl is-enabled cups` reports the current setting. The answers you will see are `enabled`, `disabled`, `static` and `masked`.
+The command `systemctl is-enabled cups` reports the current setting. The answers you will meet most are `enabled`, `disabled`, `static` and `masked`; the manual page lists a few more, such as `indirect`, `linked` and `alias`, and a `-runtime` form of some for settings that last only until reboot. One limit applies to masking: systemd creates the link under `/etc/systemd/system/`, so `mask` fails if a unit file of that name already exists there. It is meant for units a package installed under `/usr/lib/systemd/system/`. A unit you wrote yourself in `/etc/systemd/system/` you stop, disable and delete instead.
 
 ### What happens when you install a package
 
@@ -256,7 +256,7 @@ systemctl list-unit-files --type=service --state=enabled
 - `start` affects now; `enable` affects the next boot; use `enable --now` to do both.
 - `enable` creates a symbolic link under the target's `.wants` directory, and `disable` removes it.
 - `mask` makes a unit impossible to start, even as a dependency; `unmask` reverses it.
-- `is-enabled` reports `enabled`, `disabled`, `static` or `masked`.
+- `is-enabled` reports `enabled`, `disabled`, `static` or `masked`, among a few other states.
 - Debian and Ubuntu usually start services at install; RHEL usually does not.
 
 ### Key terms
@@ -397,9 +397,9 @@ A **target** is a unit that groups other units and stands for a stage of the sys
 
 ### Dependencies: wanting and requiring
 
-Two directives say that one unit relies on another. `Wants=` is a weak dependency: when this unit starts, also start the named one, but carry on if it fails. `Requires=` is a strong dependency: the named unit must start, and if it fails to start or later stops, this unit is stopped or fails as well.
+Two directives say that one unit relies on another. `Wants=` is a weak dependency: when this unit starts, also start the named one, but carry on if it fails. `Requires=` is a strong dependency: the named unit is started too, and if you stop or restart it on purpose, this unit is stopped or restarted with it. If the named unit fails to start and you also ordered this unit after it (the next section explains `After=`), this unit does not start and reports a failed dependency.
 
-Follow the diagram. systemd starts `network-online.target` and `postgresql.service` first. When the database is up, `inventory` starts, and when that is up, nginx starts. Later the database fails, and because the dependants used `Requires=`, the failure cascades down the chain: the app and then nginx report "dependency failed". Compare what would have happened with `Wants=`: they would have kept running, without a database. Neither choice is always right. Use `Requires=` when the unit is useless or dangerous without the other, as an app that writes to a database is. Use `Wants=` when it can limp along, as a web server can without an optional metrics collector. The cascade is also why a single failing unit can bring down many others at once, so when several services fail together, look for the one that failed first and work from there.
+Follow the green arrows in the diagram first. systemd starts `network-online.target` and `postgresql.service`. When the database is up, `inventory` starts, and when that is up, nginx starts. The red arrows show a requirement problem passing down the chain, which happens when the database fails to start or when an administrator stops or restarts it. The app, which lists the database with `Requires=` and `After=`, is then not started or is stopped, and nginx, which requires the app, goes with it; `systemctl status` shows "dependency failed". With `Wants=` they would have carried on without a database. A database that crashes by itself later is different: the manual page states that `Requires=` does not carry such a stop to the dependants. To make a unit follow the other one even when it stops unexpectedly, the manual page points to `BindsTo=` used together with `After=`. Neither choice is always right. Use `Requires=` when the unit is useless or dangerous without the other, as an app that writes to a database is. Use `Wants=` when it can limp along, as a web server can without an optional metrics collector. The systemd manual itself says `Wants=` is often the better choice because it makes a more robust system. When several services fail together, look for the one that failed first and work from there.
 
 {{visual:systemd-failure-cascade}}
 
@@ -466,7 +466,7 @@ sudo systemctl isolate rescue.target
 ### Key ideas
 
 - A target groups units and marks a stage of the boot; servers normally boot into `multi-user.target`.
-- `Wants=` is weak and `Requires=` is strong, and a failed requirement cascades to the units that need it.
+- `Wants=` is weak and `Requires=` is strong: a requirement that fails to start or is stopped on purpose takes its dependants with it, but one that crashes later does not (that needs `BindsTo=`).
 - `After=` and `Before=` set order only; combine them with `Wants=` or `Requires=`.
 - `network-online.target`, not `network.target`, means the network is usable.
 - `systemd-analyze blame` and `critical-chain` show why a boot is slow.
@@ -474,7 +474,7 @@ sudo systemctl isolate rescue.target
 ### Key terms
 
 - **Target**: a unit that groups others and marks a boot stage.
-- **Wants / Requires**: weak and strong dependencies.
+- **Wants / Requires**: weak and strong dependencies; `BindsTo=` is stronger still.
 - **After / Before**: ordering between units.
 - **Default target**: the target the system boots into.
 - **Critical chain**: the longest sequence of units that determines boot time.
