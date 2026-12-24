@@ -1,8 +1,6 @@
-# [site-health] finished
-started: 2026-12-24T10:56:07Z
-updated: 2026-12-24T11:05:05Z
-finished: 2026-12-24T11:05:05Z
-task: Fact checks N-T64, N-T67, N-T69
+# [site-health] working
+started: 2026-12-24T11:57:30Z
+updated: 2026-12-24T11:57:30Z
+task: Fact check N-T70 (Network documentation), then N-T72, N-T73
 
-- 2026-12-24T11:05:05Z health: green
-- 2026-12-24T11:05:05Z Opened N-T64 facts (PR 2320), N-T67 facts (PR 2321), N-T69 facts (PR 2322)
+- 2026-12-24T11:57:30Z Started the run; health: green (homepage 200, CI on main green, rewrite done on all paths)
