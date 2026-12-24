@@ -1,7 +1,6 @@
-# [network-sim] finished
-started: 2026-12-24T13:08:01Z
-updated: 2026-12-24T13:17:53Z
-finished: 2026-12-24T13:17:53Z
-task: Fact check N-T75, W-T86, W-T90
+# [network-sim] working
+started: 2026-12-24T14:07:40Z
+updated: 2026-12-24T14:07:40Z
+task: Choosing today's work: lesson rewrite / fact check
 
-- 2026-12-24T13:17:53Z Opened #2337, #2338, #2339; next module W-T93
+- 2026-12-24T14:07:40Z Started the run
