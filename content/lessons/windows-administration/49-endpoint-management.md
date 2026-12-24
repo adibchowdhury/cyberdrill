@@ -192,7 +192,7 @@ Get-CMDevice -Name "HQ-PC014" -Fast | Select-Object Name, DeviceOS, LastActiveTi
 
 `LastActiveTime` tells you when the device was last seen, which helps you spot machines that are offline and therefore stale in the data.
 
-To answer "who has this program?", use a built-in report such as **Software 08A**, or build a collection of devices with that program. Export the report to Excel or CSV from the report viewer for management.
+To answer "who has this program?", use a built-in report such as **Software 02D - Computers with specific software installed**, or build a collection of devices with that program. Export the report to Excel or CSV from the report viewer for management.
 
 ### Common mistakes
 
@@ -305,7 +305,7 @@ The smallest piece is a **configuration item**, or CI. A CI is one setting to lo
 
 CIs are grouped into a **configuration baseline**, a set of CIs that you deploy to a collection like software. Baselines are what clients actually evaluate. A "Laptop security baseline" might contain the BitLocker CI, a firewall CI and a screen lock CI. You choose the evaluation schedule, for example daily. After each evaluation the client reports one of **Compliant**, **Non-compliant**, **Error** or **Unknown**. Error means the check itself failed to run, for example because a script crashed. That is different from non-compliant, which means the check ran and the answer was wrong.
 
-Compliance evaluation has to be turned on in client settings for baselines to run. It is on by default.
+Baselines only run on clients where the client setting **Enable compliance evaluation on clients** is set to **Yes**, so check it when a deployed baseline never reports.
 
 ### Detecting versus fixing
 
@@ -376,7 +376,7 @@ The work is divided into **workloads**. The ones Microsoft documents are complia
 
 **Pilot Intune** hands a workload to Intune only for devices in a pilot collection, so you can test with a few machines before moving everyone. A workload has one owner at a time. Moving it does not delete what the old tool did. The device follows the new owner's policy from then on.
 
-What happens on the device is worth picturing. Suppose compliance policies are with Configuration Manager. The device evaluates baselines and reports to the site. You move the slider to Pilot Intune and the device is in the pilot collection. Within a short time the Configuration Manager client receives the new setting and stops being the authority for that workload, and the device starts taking its compliance rules from Intune and reporting its compliance there. If you move the slider back, the authority returns to Configuration Manager the same way. This reversibility is why a pilot is cheap. Before you move a workload, compare the two tools' versions of the same policy. A compliance rule that exists in a Configuration Manager baseline needs an equivalent in Intune first, or the device will quietly stop being checked for it. Microsoft's documentation notes that you can keep a specific baseline running on co-managed devices when Intune cannot yet express the setting, and you should write down every such exception, so that nobody assumes Intune covers it.
+What happens on the device is worth picturing. Suppose compliance policies are with Configuration Manager. The device evaluates baselines and reports to the site. You move the slider to Pilot Intune and the device is in the pilot collection. Within a short time the Configuration Manager client receives the new setting and stops being the authority for that workload, and the device starts taking its compliance rules from Intune and reporting its compliance there. If you move the slider back, the authority returns to Configuration Manager the same way. This reversibility is why a pilot is cheap. Before you move a workload, compare the two tools' versions of the same policy. A compliance rule that exists in a Configuration Manager baseline needs an equivalent in Intune first, or the device will quietly stop being checked for it. Microsoft's documentation describes an exception for the device configuration workload: when Intune cannot yet express a setting, you can create a baseline in Configuration Manager with the option **Always apply this baseline even for co-managed clients**, so the setting is still applied. Write down every such exception, so that nobody assumes Intune covers it.
 
 ### Reaching devices outside the office
 
