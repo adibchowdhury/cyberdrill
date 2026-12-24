@@ -24,7 +24,7 @@ The most common operators are these. **`where`** keeps only the rows that match 
 
 The `where` operator takes a condition, and conditions use comparison operators. The text comparisons matter more than they look, because they differ in cost and in how they treat capital letters. `==` is an exact match and is case-sensitive. `=~` is an exact match that ignores case. `has` matches a whole term, ignoring case, so `Account has "admin"` matches `Admin` and `svc-admin` but not `administrator`, because `administrator` is a different term. `contains` matches any substring, so it would match all three, but it is slower because the engine has to scan the text instead of using its index of terms. When you are looking for a whole word, use `has`.
 
-Other useful tests are `in`, which checks whether a value is in a list, with `!in` as its opposite, and `isempty()` and `isnotempty()` for missing values. Always filter on time first, for example `where TimeGenerated > ago(24h)`. Tables are stored in time order, so a time filter lets the engine skip everything outside the window before it does any other work. Times in Sentinel tables are in UTC, so convert before comparing them with local time.
+Other useful tests are `in`, which checks whether a value is in a list, with `!in` as its opposite, and `isempty()` and `isnotempty()` for missing values. Always filter on time first, for example `where TimeGenerated > ago(24h)`. Azure Monitor logs are partitioned by their `TimeGenerated` column, so a time filter lets the engine skip every partition outside the window before it does any other work. Times in Sentinel tables are in UTC, so convert before comparing them with local time.
 
 ### Reading a whole query
 
