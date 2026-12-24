@@ -43,7 +43,7 @@ Users lose phones and start new jobs, so you need a way to let someone register 
 
 Registering a method is not the same as requiring it. Entra ID gives you three ways to demand it, and you should know which one you are using.
 
-**Security defaults** are a free, one-switch bundle for small tenants. They require every user to register for MFA, require MFA for administrators and for sensitive actions such as using the Azure portal, and block legacy authentication, which is covered in the next lesson. You cannot customise them, and you turn them off when you move to Conditional Access.
+**Security defaults** are a free, one-switch bundle for small tenants. They require every user to register for MFA, require MFA for administrators and for sensitive actions such as using the Azure portal, and block legacy authentication, which is covered in the next lesson, and the device code flow. You cannot customise them, and you turn them off when you move to Conditional Access.
 
 **Per-user MFA** is the older setting that switches MFA on for individual accounts. It works, but it is blunt: the user is asked every time the rules say so, and it is hard to audit.
 
@@ -174,7 +174,7 @@ The principle of **least privilege** says people should have only the access the
 
 ### Eligible and active assignments
 
-Without PIM, a role is simply assigned and is in effect. With PIM, there are two kinds of assignment. An **active** assignment is in effect now. An **eligible** assignment means the person is allowed to hold the role but does not hold it yet. To use it they must **activate** it, which switches the role on for a limited time, for example one to eight hours, after which it ends by itself.
+Without PIM, a role is simply assigned and is in effect. With PIM, there are two kinds of assignment. An **active** assignment is in effect now. An **eligible** assignment means the person is allowed to hold the role but does not hold it yet. To use it they must **activate** it, which switches the role on for a limited time, for example one to eight hours (the maximum you can set is 24 hours), after which it ends by itself.
 
 So Sam becomes eligible for Global Administrator. On Tuesday afternoon Sam holds no admin rights at all, and the stolen session is worth little. When Sam needs to create a policy, Sam goes to **My roles** in PIM, chooses the role, types a reason (a ticket number is common) and activates it. An attacker who has only a password cannot do that, because activation can itself demand MFA.
 
@@ -253,7 +253,7 @@ Some sign-ins look wrong even though the password was correct: one comes through
 
 **Microsoft Entra ID Protection** watches sign-ins and accounts and gives each a risk rating of **low, medium or high**. It tracks two separate things, and mixing them up leads to the wrong response.
 
-**Sign-in risk** is the likelihood that this particular sign-in was not made by the real account owner. Examples of detections are a sign-in from an anonymous IP address such as the Tor network, an unfamiliar combination of device, location and network for that user, and **impossible travel**, where the same account signs in from two places too far apart to reach in the time between them. Sign-in risk belongs to one event.
+**Sign-in risk** is the likelihood that this particular sign-in was not made by the real account owner. Examples of detections are a sign-in from an anonymous IP address such as the Tor network, an unfamiliar combination of device, location and network for that user, and **impossible travel**, where the same account signs in from two places too far apart to reach in the time between them. A related detection, atypical travel, flags a location that does not fit the user's usual pattern. Sign-in risk belongs to one event.
 
 **User risk** is the likelihood that the account itself is compromised. The best-known cause is **leaked credentials**: Microsoft finds the user's name and password in data posted by criminals. User risk belongs to the account and stays until it is fixed.
 
