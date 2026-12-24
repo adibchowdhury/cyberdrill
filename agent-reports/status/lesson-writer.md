@@ -1,10 +1,11 @@
 # [lesson-writer] finished
-started: 2026-12-24T04:01:22Z
-updated: 2026-12-24T04:06Z
-finished: 2026-12-24T04:06Z
-task: Fact check W-T51 (Account Security), W-T57 (Windows Platform Security Lifecycle)
+started: 2026-12-24T05:01:32Z
+updated: 2026-12-24T05:10Z
+finished: 2026-12-24T05:10Z
+task: Fact check W-T62, W-T63, W-T68
 
-- All rewrites taken (W-T2 rewrite PR still open), on fact checks
-- W-T51 facts PR opened: #2183
-- W-T57 facts PR opened: #2184
-- Stopped: next modules (W-T62, W-T63) left for the next run
+- Agent switch checked: on. No other run of mine was working.
+- W-T62 facts PR opened: #2210
+- W-T63 facts PR opened: #2211
+- W-T68 facts PR opened: #2212
+- Stopped: three modules done; next W-T69, W-T71, W-T75
