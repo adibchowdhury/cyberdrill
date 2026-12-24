@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-24T19:36:21Z
-updated: 2026-12-24T19:36:21Z
-finished: 2026-12-24T19:36:21Z
-task: Fact check lists
+# [accounts-ux] working
+started: 2026-12-24T20:36:37Z
+updated: 2026-12-24T20:36:37Z
+task: Fact check W-T11, W-T16, W-T17
 
-- 2026-12-24T19:36:21Z Nothing to do: every module on my lines has a fact-check note or an open pull request.
+- 2026-12-24T20:36:37Z Rewrite done on all paths; starting fact checks on my line
