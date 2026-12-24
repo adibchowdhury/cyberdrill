@@ -209,7 +209,7 @@ This design solves several problems at once. Keys are no longer in code or confi
 
 A **hardware security module (HSM)** is a tamper-resistant device built to generate and hold keys and to perform cryptographic operations inside itself. Keys cannot be exported in the clear, and physical tampering is designed to destroy them. HSMs are usually certified against **FIPS 140**, a US government standard for cryptographic modules, now in its third version (FIPS 140-3), with security levels from 1 to 4. They sit behind certificate authorities, payment systems and any case where a regulation or contract requires proven hardware protection.
 
-You rarely need to buy and run one yourself. Cloud providers offer HSM-backed services, and many KMS products use HSMs underneath. As an example, Microsoft's documentation describes the Azure Key Vault Standard tier as using software cryptography validated to FIPS 140 Level 1, and the Premium tier as offering keys protected in HSMs validated to FIPS 140-3 Level 3. Dedicated managed HSM offerings exist for customers who want a device or cluster just for them.
+You rarely need to buy and run one yourself. Cloud providers offer HSM-backed services, and many KMS products use HSMs underneath. As an example, Microsoft's documentation describes software-protected keys in an Azure Key Vault as validated to FIPS 140-2 Level 1, and the Premium tier as offering HSM-protected keys, validated to FIPS 140-2 Level 2 on its first HSM platform and FIPS 140-3 Level 3 on its newer one. Dedicated managed HSM offerings exist for customers who want a device or cluster just for them.
 
 ### Who controls the key
 
