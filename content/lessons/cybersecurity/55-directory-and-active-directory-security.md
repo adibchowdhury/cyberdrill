@@ -163,7 +163,7 @@ The defences are strong passwords on service accounts (25 or more random charact
 
 **DCSync** targets the way DCs share data. Domain controllers copy changes to each other using a replication request, and an account that holds directory replication rights can ask a DC for any account's password data, as if it were another DC. Only DCs and a very small number of accounts should hold those rights. Detection is possible with event 4662, which shows a replication permission being used, and a request from something that is not a DC is a high-priority alert.
 
-A **golden ticket** is a forged TGT made with the secret of the `krbtgt` account, the account the KDC uses to seal every TGT. With that secret an attacker can create tickets for any user, including ones that do not exist, and they stay valid after the real users change their passwords. The defences are to keep attackers away from the DCs in the first place and, after any suspected domain compromise, to reset the `krbtgt` password twice, with a gap between, so that old tickets are invalidated.
+A **golden ticket** is a forged TGT made with the secret of the `krbtgt` account, the account the KDC uses to seal every TGT. With that secret an attacker can create tickets for any user, including ones that do not exist, and they stay valid after the real users change their passwords. The defences are to keep attackers away from the DCs in the first place and, after any suspected domain compromise, to reset the `krbtgt` password twice, waiting at least the maximum ticket lifetime (10 hours by default) between the two resets, so that old tickets are invalidated. The account keeps its two most recent passwords, so the second reset is what pushes the old one out.
 
 ### Weak permissions and delegation
 
@@ -263,7 +263,7 @@ Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly
 Search-ADAccount -PasswordNeverExpires -UsersOnly
 ```
 
-The first lists enabled user accounts with no sign-in for 90 days, the second lists accounts exempt from password expiry.
+The first lists user accounts with no sign-in for 90 days, the second lists accounts exempt from password expiry.
 - Take the change through change management (module 16): announce it, make it in a quiet window and watch the help desk for a few days.
 
 ### Common mistakes
@@ -329,7 +329,7 @@ An alert needs a **baseline**: a record of what normal is. If you know there are
 
 Beyond alerts, run regular **health and exposure checks**: unconstrained delegation, stale privileged accounts, passwords that never expire, unpatched DCs and legacy protocols. Assessment tools such as PingCastle or Purple Knight produce a scored list of these findings when run on your own domain with permission. Fix the findings in order of how much of an attacker's path they remove.
 
-Finally, rehearse the response. For a suspected domain compromise the plan includes isolating affected machines, resetting privileged credentials, resetting `krbtgt` twice and rebuilding where needed (module 66). A plan that has never been practised will be slow when it matters.
+Finally, rehearse the response. For a suspected domain compromise the plan includes isolating affected machines, resetting privileged credentials, resetting `krbtgt` twice, with the gap between resets described in lesson 3, and rebuilding where needed (module 66). A plan that has never been practised will be slow when it matters.
 
 ### In practice
 
