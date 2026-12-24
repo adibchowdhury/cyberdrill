@@ -125,9 +125,11 @@ R1(config)# ipv6 route ::/0 2001:db8:13::2 200
 R1# show ipv6 route static
 S   2001:db8:2::/48 [1/0]
      via 2001:db8:12::2
+S   ::/0 [200/0]
+     via 2001:db8:13::2
 ```
 
-The `S` code means a static route, and `[1/0]` shows its distance and metric. The second command is the floating default route through the backup link, so it is absent from the output while a better route to `::/0` exists. On R2, add the return route:
+The `S` code means a static route, and `[1/0]` shows its distance and metric. The second command is a default route through the backup link with distance 200. In this small example R1 has no other default route, so it is installed and shown as `[200/0]`. On a router that also learns a default route from OSPF (distance 110), the floating route would be absent from the output until the OSPF route disappeared. On R2, add the return route:
 
 ```text
 R2(config)# ipv6 route 2001:db8:1::/48 2001:db8:12::1
@@ -177,7 +179,7 @@ You **enable OSPFv3 on the interface**, with an interface command, not with `net
 
 Because IPv6 routers do not need IPv4 addresses, the router ID needs care. OSPFv3 still uses a 32-bit ID, and if the router has no IPv4 address to borrow, you must set one by hand with `router-id`, or the process does not start. People choose a value that looks like an IPv4 address, such as 1.1.1.1, and keep a list so no two routers share one.
 
-OSPFv3 also changes how prefixes are described. Router and network LSAs now describe topology only, and addresses move into two new types: the **Link LSA**, flooded on one link, which carries the link-local address and the prefixes on that link, and the **Intra-Area-Prefix LSA**, which carries the prefixes of the router or network for the whole area. You only need to recognise the names when you read database output. Authentication also moved: OSPFv3 relies on IPsec headers instead of a field inside the OSPF packet. RFC 4552 describes this, and it means authentication is configured as an IPsec policy on the interface, not as a key in the OSPF process. If you need authentication, check what your platform supports before promising it.
+OSPFv3 also changes how prefixes are described. Router and network LSAs now describe topology only, and addresses move into two new types: the **Link LSA**, flooded on one link, which carries the link-local address and the prefixes on that link, and the **Intra-Area-Prefix LSA**, which carries the prefixes of the router or network for the whole area. You only need to recognise the names when you read database output. Authentication also moved: OSPFv3 has no authentication field inside the OSPF packet. RFC 4552 defines authentication with IPsec headers, configured on the interface instead of as a key in the OSPF process. RFC 7166 later added a second method, an authentication trailer added to the end of each OSPFv3 packet, which is simpler to set up. Which methods you can use depends on the platform and software version, so check before promising either.
 
 ### Why per-link operation helps
 
@@ -214,7 +216,7 @@ O   2001:db8:2:10::/64 [110/2]
      via FE80::2, GigabitEthernet0/1
 ```
 
-Older images use `show ipv6 ospf neighbor` and `show ipv6 ospf interface brief`. The next hop for OSPF routes is the neighbor's link-local address, which is why the interface is shown next to it.
+Cisco documents this interface command with the keywords in two orders: `ospfv3 1 ipv6 area 0` as written here, and `ospfv3 1 area 0 ipv6` in newer guides. Check which one your software release accepts. Older images use `show ipv6 ospf neighbor` and `show ipv6 ospf interface brief`. The next hop for OSPF routes is the neighbor's link-local address, which is why the interface is shown next to it.
 
 ### Common mistakes
 
@@ -229,7 +231,7 @@ Older images use `show ipv6 ospf neighbor` and `show ipv6 ospf interface brief`.
 - OSPFv3 keeps the OSPF design but runs per link, using link-local addresses.
 - It is enabled on interfaces, not with `network` statements.
 - The router ID is a 32-bit number set by hand if no IPv4 address exists.
-- Hellos use `FF02::5` and `FF02::6`; protocol number 89; authentication is by IPsec.
+- Hellos use `FF02::5` and `FF02::6`; protocol number 89; authentication uses IPsec or an authentication trailer.
 - Address families let one process carry IPv6 and IPv4.
 
 ### Key terms
@@ -412,7 +414,7 @@ The next hop of an IPv6 route is an IPv6 address. It can be a global address and
 
 ### What the provider sends back
 
-Compare the three things a provider may send. A **default route** is smallest: your router needs one route, and everything unknown goes to the provider. It is the right choice for a single-homed company. A **partial table** gives the provider's customers and a default for the rest. The **full table** is every prefix on the internet, over a hundred thousand IPv6 routes at the time of writing, which needs a router with enough memory. You need it only if you connect to two providers and want to choose the best exit per destination. Ask the provider which you will receive, and size your router for it.
+Compare the three things a provider may send. A **default route** is smallest: your router needs one route, and everything unknown goes to the provider. It is the right choice for a single-homed company. A **partial table** gives the provider's customers and a default for the rest. The **full table** is every prefix on the internet, well over a hundred thousand IPv6 routes, a number that keeps growing, which needs a router with enough memory. You need it only if you connect to two providers and want to choose the best exit per destination. Ask the provider which you will receive, and size your router for it.
 
 ### Router ID and the lack of an IPv4 address
 
