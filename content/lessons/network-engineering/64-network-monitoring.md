@@ -87,7 +87,7 @@ To measure interface utilization, device temperature or error counts, your monit
 
 SNMP has two roles. The monitoring server is the **manager**. Software running on each switch, router or firewall is the **agent**, and it holds the device's values, such as its uptime, each interface's state and its counters.
 
-The values are organised in a tree. A **MIB**, a Management Information Base, is a description of the values a device offers. Each value has an **object identifier**, or OID, a dotted number that is its address in the tree. For example `1.3.6.1.2.1.1.3.0` is `sysUpTime`, the time since the device last restarted. Humans use names such as `sysUpTime` or `ifInErrors`, and the tools translate them to numbers using the MIB files. To explore what a device offers, the Net-SNMP command `snmpwalk` starts at one OID and prints everything beneath it, which is the quickest way to find the value you want to graph.
+The values are organised in a tree. A **MIB**, a Management Information Base, is a description of the values a device offers. Each value has an **object identifier**, or OID, a dotted number that is its address in the tree. For example `1.3.6.1.2.1.1.3.0` is `sysUpTime`, the time since the device's SNMP agent last started, which on most devices is the same as the time since the device last restarted. Humans use names such as `sysUpTime` or `ifInErrors`, and the tools translate them to numbers using the MIB files. To explore what a device offers, the Net-SNMP command `snmpwalk` starts at one OID and prints everything beneath it, which is the quickest way to find the value you want to graph.
 
 ### Polling: the manager asks
 
