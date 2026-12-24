@@ -333,7 +333,7 @@ Microsoft introduced the change in update KB5014754, installed from 10 May 2022,
 
 ### Certificates that fail
 
-Certificates issued before the update have no SID extension. So do certificates from templates where the security extension was turned off, which is the `CT_FLAG_NO_SECURITY_EXTENSION` bit in the template's `msPKI-Enrollment-Flag` value. Those fail under full enforcement unless you reissue them from a template that includes the SID, or add an explicit strong mapping. The domain controller tells you which ones: the System log, source Kdcsvc, records event **39** when no strong mapping or usable SID was found, **40** when the certificate predates the account and could not be strongly mapped, and **41** when the SID in the certificate does not match the account, which suggests it was issued to someone else. Treat a 41 as a possible security event, not only a compatibility problem.
+Certificates issued before the update have no SID extension. So do certificates from templates where the security extension was turned off, which is the `CT_FLAG_NO_SECURITY_EXTENSION` bit in the template's `msPKI-Enrollment-Flag` value. Those fail under full enforcement unless you reissue them from a template that includes the SID, or add an explicit strong mapping. The domain controller tells you which ones: the System log, source Kdcsvc, records event **39** when no strong mapping or usable SID was found, **40** when the certificate predates the account, so it was rejected (Microsoft says this event is logged only in compatibility mode), and **41** when the SID in the certificate does not match the account, which suggests it was issued to someone else. Treat a 41 as a possible security event, not only a compatibility problem.
 
 Work through them in a fixed order. Group the events by certificate subject and issuing CA, because one old template usually accounts for most of them. Fix that template first, reissue its certificates, and the counts fall quickly. Then deal with the one-off cases, such as a device whose certificate was issued by hand years ago.
 
@@ -348,7 +348,7 @@ Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\Kdc' -Name StrongCerti
 Look for strong-mapping events in the System log of each domain controller:
 
 ```powershell
-Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kerberos-Key-Distribution-Center'; Id = 39, 40, 41 } -MaxEvents 50 -ErrorAction SilentlyContinue |
+Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Kdcsvc'; Id = 39, 40, 41 } -MaxEvents 50 -ErrorAction SilentlyContinue |
     Select-Object TimeCreated, Id, Message
 ```
 
