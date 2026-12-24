@@ -193,11 +193,11 @@ Look carefully at how this differs from the first example. Nothing is joined tog
 
 ### Supporting defences
 
-**Allow-list validation** accepts only input of the expected form. An order number must be digits, a date must be a date, and a country must come from the known list, and anything else is rejected. This reduces risk and gives better error messages, but it is not a substitute for parameterising: some fields, like a name or a review, legitimately contain odd characters.
+**Allow-list validation** accepts only input of the expected form. An order number must be digits, a date must be a date, and a country must come from the known list, and anything else is rejected. This reduces risk and gives better error messages, but it is not a substitute for parameterising: some fields, like a name or a review, legitimately contain odd characters. It is also the right tool for the parts of a query that cannot be parameterised, such as a table name, a column name or a sort direction: map the user's choice to a fixed list of values the application owns, and reject anything else. Do not try to escape special characters by hand to build queries; the rules differ between databases, and OWASP strongly discourages it.
 
 **Least privilege** limits the damage when something goes wrong. The database account the web application uses should be able to do what the application needs, such as read and write orders, and nothing more. If it can also create users or drop tables, a single injection flaw becomes a disaster.
 
-Further layers reduce harm without replacing the fix. A **Content Security Policy (CSP)** is a response header that tells the browser which sources of scripts it may run, which can stop an injected script from working. Marking the session cookie `HttpOnly` stops scripts reading it. A **web application firewall** may block known attack patterns. Treat these as seatbelts: they help in a crash, but you still fix the steering.
+Further layers reduce harm without replacing the fix. A **Content Security Policy (CSP)** is a response header that tells the browser which sources of scripts it may run, which can stop an injected script from working, though it complements input handling and output encoding and does not replace them. Marking the session cookie `HttpOnly` stops scripts reading it. A **web application firewall** may block known attack patterns. Treat these as seatbelts: they help in a crash, but you still fix the steering.
 
 ### Spotting injection in logs
 
@@ -260,10 +260,10 @@ To see the difference in practice, compare two ways Harbour Books could write th
 The defences are well known:
 
 1. **MFA**, so a stolen password alone is not enough.
-2. **Strong password rules based on length**, with a check against lists of breached passwords. NIST SP 800-63B recommends screening passwords against such lists and discourages forced periodic changes and composition rules such as "one capital and one symbol".
+2. **Strong password rules based on length**, with a check against lists of breached passwords. NIST SP 800-63B (revision 4) requires verifiers to compare new passwords against a blocklist of common and compromised passwords, and says they must not impose composition rules such as "one capital and one symbol" or require periodic changes (a change is forced only when there is evidence of compromise).
 3. **Rate limiting and temporary lockout**, so guessing is slow. Lock for a short time rather than for ever, or the lockout becomes a way to disable real accounts.
-4. **Secure password storage.** The application never stores the password itself. It stores the result of a slow, salted **hash** designed for passwords, such as Argon2id, bcrypt or scrypt (module 5). A **salt** is a random value added to each password so identical passwords give different hashes. A fast hash such as plain SHA-256 is wrong here, because attackers can test billions of guesses a second against a stolen database.
-5. **New session identifiers after login**, short idle timeouts, and a logout that really ends the session on the server instead of only deleting the cookie in the browser.
+4. **Secure password storage.** The application never stores the password itself. It stores the result of a slow, salted **hash** designed for passwords, such as Argon2id (OWASP's first choice), scrypt or, where those are not available, bcrypt (module 5). Use your language's well-known library, which creates the salt for you. A **salt** is a random value added to each password so identical passwords give different hashes. A fast hash such as plain SHA-256 is wrong here, because attackers can test billions of guesses a second against a stolen database.
+5. **New session identifiers after login**, short idle timeouts, and a logout that really ends the session on the server instead of only deleting the cookie in the browser, because a copy of the identifier that was stolen would otherwise still work.
 6. **Neutral messages.** "Username or password is incorrect" does not tell an attacker which part was wrong.
 
 ### Cookie settings
