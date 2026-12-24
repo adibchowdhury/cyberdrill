@@ -117,7 +117,7 @@ interface Tunnel0
  tunnel protection ipsec profile VPN-PROFILE
 ```
 
-`ip nhrp network-id` groups the NHRP settings on this interface into one NHRP domain, `ip nhrp map multicast dynamic` lets the hub send routing-protocol multicast to every spoke that registers, and `ip nhrp redirect` makes the hub send the redirects described above. A spoke looks like this:
+`ip nhrp network-id` identifies the NHRP domain on this interface (Cisco says the value is locally significant, but using the same number on every router is a sensible habit), `ip nhrp map multicast dynamic` lets the hub send routing-protocol multicast to every spoke that registers, and `ip nhrp redirect` makes the hub send the redirects described above. A spoke looks like this:
 
 ```text
 interface Tunnel0
@@ -136,7 +136,7 @@ The `ip nhrp nhs` line names the hub by both its tunnel address and its public (
 
 - Summarizing routes on the hub in a phase 2 design, which sends spoke traffic through the hub.
 - Forgetting `ip nhrp redirect` on the hub or `ip nhrp shortcut` on a spoke in phase 3.
-- Using different NHRP network IDs or authentication on hub and spokes.
+- Using different NHRP authentication strings on the hub and spokes, or forgetting that `ip nhrp network-id` is only locally significant on each router (it can differ between routers, though using one value across the network keeps things easy to follow).
 - Having only one hub with no backup, so one failure disconnects everything.
 - Mixing phase 1 spokes and phase 3 spokes in the same cloud without understanding the effect.
 
