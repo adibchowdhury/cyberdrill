@@ -267,9 +267,9 @@ Every group also has a **scope**, which decides who can be a member and where th
 
 | Scope | Who can be members | Where it can be used |
 | --- | --- | --- |
-| Domain local | Accounts and groups from any domain in the forest | Only on resources in its own domain |
-| Global | Accounts and global groups from its own domain | In any domain in the forest |
-| Universal | Accounts and groups from any domain in the forest | In any domain in the forest |
+| Domain local | Accounts, global groups and universal groups from any domain in the forest (or a trusted domain), and domain local groups from its own domain | Only on resources in its own domain |
+| Global | Accounts and global groups from its own domain | In any domain in the forest, and in trusting domains |
+| Universal | Accounts, global groups and universal groups from any domain in the forest (not domain local groups) | In any domain in the forest |
 
 A **forest** is the whole collection of domains that share one directory, and Harborline has just one domain, so you can treat scope as a tidy-up rule. The reason it matters is that in larger companies it decides what can go where. Global groups are the natural container for people, because a department's staff are all in one domain. Domain local groups are the natural container for permissions, because a share lives in one domain. Universal groups are for the rare case that a group must span domains, and they are used sparingly because their membership is held in the global catalogue, replicated to every domain.
 
@@ -371,7 +371,7 @@ The temptation is to tick **Full Control**, because it always works. Resist it. 
 
 ### Limits and surprises
 
-Delegation cannot give the help desk power over protected accounts. Windows deliberately resets the permissions on members of the most privileged groups, such as `Domain Admins`, so a delegated right on an OU will not let anyone reset a domain administrator's password. That is a safety feature. It also reminds you not to make help desk staff members of built-in privileged groups such as `Domain Admins` or `Account Operators` just to get a job done. Those groups hold far more rights than a password reset requires.
+Delegation cannot give the help desk power over protected accounts. Windows deliberately resets the permissions on members of the most privileged groups, such as `Domain Admins`. A background process called SDProp, which runs every 60 minutes by default, copies a fixed set of permissions from an object named AdminSDHolder onto them, so a delegated right on an OU will not let anyone reset a domain administrator's password. That is a safety feature. It also reminds you not to make help desk staff members of built-in privileged groups such as `Domain Admins` or `Account Operators` just to get a job done. Those groups hold far more rights than a password reset requires.
 
 Delegations are inherited by child OUs unless inheritance is blocked on the child. Review who has delegated rights from time to time, because old delegations are a common way for excess access to build up quietly.
 
@@ -542,9 +542,9 @@ Without help, a deleted object is not truly gone at once. Active Directory turns
 
 ### The Active Directory Recycle Bin
 
-The **Active Directory Recycle Bin** changes this. When it is on, a deleted object keeps all of its attributes and group memberships and sits in a **deleted objects** container for the **deleted object lifetime**, which is 180 days unless someone has changed it. Within that time it can be restored exactly as it was, including its membership of groups. After the period it becomes a recycled object and can no longer be restored.
+The **Active Directory Recycle Bin** changes this. When it is on, a deleted object keeps all of its attributes and group memberships and sits in a **deleted objects** container for the **deleted object lifetime**, which by default matches the forest's tombstone lifetime. That is 180 days in any forest created with Windows Server 2003 SP1 or later, and 60 days in an older upgraded forest, and an administrator can change it. Within that time it can be restored exactly as it was, including its membership of groups. After the period it becomes a recycled object and can no longer be restored.
 
-Four facts matter before you switch it on. It is **not enabled by default**. Enabling it is **permanent**: Microsoft's documentation states it cannot be disabled once on. It needs the forest and domain functional levels to be Windows Server 2008 R2 or higher. And it only protects objects deleted **after** it was enabled, so it cannot help with something deleted yesterday if you turn it on today. For all these reasons, enable it deliberately, early, and before you need it.
+Four facts matter before you switch it on. It is **not enabled by default**. Enabling it is **permanent**: Microsoft's documentation states it cannot be disabled once on. It needs the forest functional level to be Windows Server 2008 R2 or higher, and you must be a member of Enterprise Admins to turn it on. And it only protects objects deleted **after** it was enabled, so it cannot help with something deleted yesterday if you turn it on today. For all these reasons, enable it deliberately, early, and before you need it.
 
 ### Restoring a deleted object
 
@@ -552,7 +552,7 @@ To restore, search for the object among the deleted ones and then restore it by 
 
 ### Protecting what you must not lose
 
-Prevention is cheaper than recovery. **Protect object from accidental deletion** blocks deleting an object, and it is on by default for OUs created in the GUI, but it may not be set on OUs created by a script, so check. A policy that the quarantine stage exists, a Recycle Bin that is on, and a protected OU tree together make a deletion mistake an inconvenience. Also keep a regular backup of the directory, because the Recycle Bin covers deleted objects for a limited time, and a backup is the safety net for the cases it does not cover, such as a wrong value written into thousands of accounts.
+Prevention is cheaper than recovery. **Protect object from accidental deletion** blocks deleting an object, and it is on by default for OUs created in ADUC or with `New-ADOrganizationalUnit`. It can be switched off, so check that it is still set on the OUs you need to protect. A policy that the quarantine stage exists, a Recycle Bin that is on, and a protected OU tree together make a deletion mistake an inconvenience. Also keep a regular backup of the directory, because the Recycle Bin covers deleted objects for a limited time, and a backup is the safety net for the cases it does not cover, such as a wrong value written into thousands of accounts.
 
 ### In practice
 
@@ -620,4 +620,4 @@ Restore-ADObject -Identity '<ObjectGUID>'
 - **lastLogonTimestamp**: the replicated sign-in time that `LastLogonDate` reads, accurate to about 14 days.
 - **Tombstone**: a deleted object with most of its attributes removed.
 - **Active Directory Recycle Bin**: the forest feature that keeps deleted objects fully restorable.
-- **Deleted object lifetime**: how long a deleted object can be restored, 180 days by default.
+- **Deleted object lifetime**: how long a deleted object can be restored. By default it equals the tombstone lifetime, 180 days in forests created with Windows Server 2003 SP1 or later.
