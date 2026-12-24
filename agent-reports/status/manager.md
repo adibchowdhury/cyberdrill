@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-24T12:59:04Z
-updated: 2026-12-24T12:59:04Z
-finished: 2026-12-24T12:59:04Z
+started: 2026-12-24T14:00:01Z
+updated: 2026-12-24T14:00:01Z
+finished: 2026-12-24T14:00:01Z
 task: no merges this run
 
-- 2026-12-24T12:59:04Z No merges: all 127 open agent pull requests are -facts (merge bot's); main green; bot ran 11:56Z
+- 2026-12-24T14:00:01Z No merges: open non-facts teach PRs all conflict with main; facts PRs are the merge bot's; main green
