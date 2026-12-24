@@ -235,7 +235,7 @@ Match the level of automation to two things: the **confidence** of the signal, m
 
 ### Prefer reversible actions
 
-Design actions so they can be undone. Quarantining an email keeps a copy that can be restored, whereas permanently deleting it does not. Isolating a laptop with the EDR tool (module 14) cuts its network access but can be reversed with one click, while wiping it cannot. When you have a choice, pick the reversible action first.
+Design actions so they can be undone. Quarantining an email keeps a copy that can be restored, whereas permanently deleting it does not. Isolating a laptop with the EDR tool (module 14) cuts its network access but can be reversed by releasing the device from isolation (in Microsoft Defender for Endpoint, a "Release from isolation" action), while wiping it cannot. When you have a choice, pick the reversible action first.
 
 Every action that changes something should have a defined **rollback**: the steps that put things back. Write the undo step when you write the action, and test it. An undo that has never been run is only a hope.
 
