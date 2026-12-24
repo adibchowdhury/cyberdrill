@@ -24,7 +24,7 @@ CloudWatch states the same idea with three settings: the **period** (how many se
 
 Azure and AWS track an alert differently, and the names matter when you read the portal. In Azure Monitor the system sets the **alert condition**, which is *fired* when the rule's condition is met and *resolved* once it clears. Separately, people set the **user response**, which is *New*, *Acknowledged* or *Closed*, to show who has seen it and who has dealt with it. (You may also see these labelled monitor condition and alert state in some tools and in the API.) Azure keeps alerts for 30 days.
 
-An Amazon CloudWatch **alarm** has no such separate fields. It is a rule and its state in one object, and the state is always one of three values: `OK`, `ALARM`, or `INSUFFICIENT_DATA`. The last means CloudWatch has not received enough readings to decide. That often means that the agent or the resource stopped reporting, which can itself be a problem worth acting on.
+An Amazon CloudWatch **alarm** has no such separate fields. It is a rule and its state in one object, and the state is always one of three values: `OK`, `ALARM`, or `INSUFFICIENT_DATA`. The last means CloudWatch has not received enough readings to decide. That is normal for a brand-new alarm, and for a resource that sends no data, such as a disk volume that is not attached to anything. It can also mean that the agent or the resource stopped reporting, which can itself be a problem worth acting on, so find out which it is. CloudWatch lets you choose how each alarm treats missing data.
 
 ### What to alert on
 
@@ -67,7 +67,7 @@ aws cloudwatch put-metric-alarm \
 - Setting the window so short that a brief spike triggers an alert.
 - Setting it so long that real problems are found late.
 - Alerting without any action, so the alert only appears in a portal nobody opens.
-- Ignoring `INSUFFICIENT_DATA` in CloudWatch. It often means the agent or the resource has stopped reporting.
+- Ignoring `INSUFFICIENT_DATA` in CloudWatch. It can mean the agent or the resource has stopped reporting, so check before you dismiss it.
 
 ### Key ideas
 
@@ -93,17 +93,17 @@ A rule that watches a number is one kind of alert, but not every problem shows u
 
 ### Metric alerts: a number crosses a line
 
-A **metric alert** compares a numeric metric with a threshold. Metrics are small, regular readings such as CPU, memory, disk space and request counts, so a metric alert is fast (it can be evaluated every minute) and cheap to run. It is the first choice for the health of a resource. In Azure one metric alert rule can cover many resources of the same type at once, which keeps a large fleet manageable, because you write one rule instead of fifty.
+A **metric alert** compares a numeric metric with a threshold. Metrics are small, regular readings such as CPU, memory, disk space and request counts, so a metric alert is fast (it can be evaluated every minute) and cheap to run. It is the first choice for the health of a resource. In Azure one metric alert rule can cover many resources of the same type in the same region at once, which keeps a large fleet manageable, because you write one rule instead of fifty.
 
 A threshold can be **static**, a fixed number you choose, or in Azure **dynamic**, where the platform learns the metric's normal pattern and alerts when a value falls outside the expected band. Lesson 6 covers dynamic thresholds. Use a static threshold when there is a hard limit, such as a full disk, and a dynamic one for a metric with daily cycles, such as traffic.
 
 ### Log alerts: a query finds a pattern
 
-Some problems can only be found by reading logs: a specific error message, repeated failed sign-ins, a server that has stopped sending its heartbeat. A **log alert**, which Azure calls a **log search alert**, runs a query on a schedule and fires when the result meets a condition, such as "more than 5 rows returned". It can express far richer questions than a metric can.
+Some problems can only be found by reading logs: a specific error message or repeated failed sign-ins. A **log alert**, which Azure calls a **log search alert**, runs a query on a schedule and fires when the result meets a condition, such as "more than 5 rows returned". It can express far richer questions than a metric can.
 
-The cost is speed and money. Log alerts run less often than metric alerts, each run is a query that is billed, and the log data arrives after an **ingestion delay**: the time between an event happening and being searchable. A query for "the last minute" may find nothing because the last minute's events have not arrived yet. Use a window that allows for the delay.
+The cost is speed and money. Log alerts run less often than metric alerts, each run is a query that is billed, and the log data arrives after an **ingestion delay**: the time between an event happening and being searchable. A query for "the last minute" may find nothing because the last minute's events have not arrived yet. Use a window that allows for the delay. For the same reason, Microsoft advises against using a log alert to detect that data has stopped arriving, such as a missing VM heartbeat: logs are slower to arrive than metrics, so the alert can fire by mistake. Use a metric alert for that job.
 
-AWS reaches the same goal in two steps. A **metric filter** scans a log group and turns matching text into a metric, for example counting lines that contain `ERROR`, and an ordinary alarm watches that metric. CloudWatch also offers **anomaly detection alarms**, which learn a normal band in place of using a fixed number.
+AWS has long reached the same goal in two steps, and has also added log alarms that run a CloudWatch Logs Insights query on a schedule. In the two-step way, a **metric filter** scans a log group and turns matching text into a metric, for example counting lines that contain `ERROR`, and an ordinary alarm watches that metric. CloudWatch also offers **anomaly detection alarms**, which learn a normal band in place of using a fixed number.
 
 One practical point separates good metric alerts from bad ones: the **dimension** a metric is split by. A disk metric can be reported per drive, and a request metric per server or per status code. A rule that averages across all drives can hide one that is nearly full, so for per-drive limits you set the rule to evaluate each drive separately. Azure can then raise a separate alert for each one, and tell you which. Ask what the smallest thing is that must not be allowed to fail alone, and make that the unit the rule evaluates.
 
@@ -179,13 +179,13 @@ An alert rule that detects a problem has done half its job. The other half is ma
 
 An **action group** is a reusable list of things that happen when an alert fires. Many alert rules can point at the same group, so changing the group, for example swapping a person on the rota, updates every rule that uses it. That is much safer than editing fifty rules one by one.
 
-Each item in the list is a **receiver**, and it falls into one of two families. The first notifies people: **email**, **SMS**, a **voice call** or a **push notification** to the Azure mobile app. The second triggers automation: a **webhook** (an HTTPS call that passes the alert details to another system), an **Azure Function**, a **Logic App**, an **Automation runbook**, an event hub or a connection to an IT service management (ITSM) tool that opens a ticket. Azure applies **rate limits** to SMS, voice, push and email notifications for one phone number or address, so a flood of alerts cannot swamp a single person, and it sends a notice when a limit starts to apply. Check the current limits in Azure Monitor's service limits page when you plan the on-call path, because a limit can hide alerts during a large incident.
+Each item in the list is a **receiver**, and it falls into one of two families. The first notifies people: **email**, **SMS**, a **voice call** or a **push notification** to the Azure mobile app. The second triggers automation: a **webhook** (an HTTPS call that passes the alert details to another system), an **Azure Function**, a **Logic App**, an **Automation runbook**, an event hub or a connection to an IT service management (ITSM) tool that opens a ticket. An action group can hold email addresses that have to be verified: Azure sends a new address a one-time passcode, and an unverified address cannot receive alerts or test messages once the check is enforced, so verify the address when you create the group. You can attach up to five action groups to one alert rule, and they run at the same time, in no set order. Azure applies **rate limits** to SMS, voice, push and email notifications for one phone number or address, so a flood of alerts cannot swamp a single person, and it sends a notice when a limit starts to apply. Check the current limits in Azure Monitor's service limits page when you plan the on-call path, because a limit can hide alerts during a large incident.
 
 ### Topics and subscribers in AWS
 
 CloudWatch alarms do not send messages themselves. An alarm sends to an **Amazon SNS** (Simple Notification Service) **topic**, a named channel. People and systems **subscribe** to the topic, and SNS delivers every message to all subscribers. Subscribers can be an email address, an SMS number, an HTTPS endpoint, an AWS Lambda function or another queue. The advantage of the design is that the alarm knows nothing about who is listening, so you can change the audience without touching alarms.
 
-For chat, **AWS Chatbot** (now part of Amazon Q Developer in chat applications) can post notifications into Slack or Microsoft Teams. One detail catches people out: an **email subscription in SNS must be confirmed**. SNS sends the address a message with a link, and until the person clicks it, nothing further is delivered. An unconfirmed subscription looks fine in a template and fails silently in real use.
+For chat, **AWS Chatbot**, which AWS has renamed Amazon Q Developer in chat applications, can post notifications into Slack, Microsoft Teams or Amazon Chime. One detail catches people out: an **email subscription in SNS must be confirmed**. SNS sends the address a message with a link, and until the person clicks it, nothing further is delivered. The subscribe command reports `pending confirmation`, and SNS deletes most subscriptions that stay unconfirmed after 48 hours. An unconfirmed subscription looks fine in a template and fails silently in real use.
 
 A worked example shows how the pieces fit. Northwind's disk alert fires at 02:40. The alert rule points at `ag-oncall`. That group emails the infrastructure mailbox, texts the on-call engineer, and calls a runbook that deletes temporary files older than seven days. The runbook usually frees enough space for the morning, and the text lets the engineer decide whether anything deeper is needed. Each receiver does what suits it: the email leaves a record, the text gets attention and the runbook buys time. If the same alert fires every night, the real fix is to find what keeps filling the disk, and the runbook is only a way of living with it.
 
@@ -199,7 +199,7 @@ Notifications only work if someone is responsible for them. **On-call** means a 
 
 ### In practice
 
-- Create an action group with an email and an SMS receiver. In `--action sms oncall-sms 1 5555550100`, `1` is the country code and the rest is the number. `--short-name` is the label shown in SMS and has a length limit:
+- Create an action group with an email and an SMS receiver. In `--action sms oncall-sms 1 5555550100`, `1` is the country code and the rest is the number. `--short-name` is the label shown in SMS, and it can be at most 12 characters:
 
 ```bash
 az monitor action-group create \
@@ -339,7 +339,7 @@ Most noise has a handful of causes. Thresholds are too tight, so a CPU alert at 
 
 Match the fix to the cause. Lengthen the window, or require several datapoints before firing (CloudWatch's "datapoints to alarm" does exactly this). Add a second condition so an alert needs both high CPU and slow responses. Group related alerts, using a composite alarm in AWS or routing everything about one service to one action group in Azure. Look at real data and move the threshold to a level that separates normal from abnormal. If an alert has never led to action, delete it.
 
-Both clouds also help with how often you are told. Azure metric alerts are **stateful**: they notify when the alert fires and again when it resolves, instead of at every evaluation while the problem continues. Log search alerts can be set to resolve automatically in the same way. Activity log alerts are stateless and fire every time. CloudWatch similarly notifies on a change of state, not on every period.
+Both clouds also help with how often you are told. Azure metric alerts are **stateful** by default: once an alert has fired it does not fire again until the condition has cleared (for a metric alert, when it is not met for three checks in a row), and the resolved notification goes out by email or webhook, instead of a message at every evaluation while the problem continues. Log search alerts can be set to resolve automatically in the same way. Activity log alerts are stateless and fire every time. CloudWatch similarly notifies on a change of state, not on every period.
 
 Flapping deserves a technique of its own, called **hysteresis**: using one threshold to trigger and a different, safer one to recover. An alarm that fires at 80 per cent and clears only at 70 does not flip every time the value wobbles between 79 and 81. Neither service gives you a single setting for this. Requiring several datapoints before firing, and a number of good ones before recovery, comes close, and incident tools can add more.
 
@@ -408,7 +408,7 @@ An **alert processing rule** changes what happens *after* an alert fires. It is 
 
 Suppression stops the notifications and actions, not the alert. The alert still fires and is still listed in the portal, through Azure Resource Graph, the API and PowerShell, so you keep a record of what happened during the window. A suppressed alert does not send its notification afterwards either, not even when the window ends. That matters in maintenance: if something broke for real during the window, you only learn about it by reading the alert list afterwards.
 
-A processing rule can apply always, or **once** between a start time and an end time, or on a **recurring schedule** such as every Saturday night. Planned maintenance is the classic case: the rule matches the resource group being patched, turns notifications off from 22:00 to 02:00, and then stops applying by itself. Nobody has to remember to turn alerting back on.
+A processing rule can take up to 30 minutes to start working after you create or change it, and it does not affect Azure Service Health alerts. It can apply always, or **once** between a start time and an end time, or on a **recurring schedule** such as every Saturday night. Planned maintenance is the classic case: the rule matches the resource group being patched, turns notifications off from 22:00 to 02:00, and then stops applying by itself. Nobody has to remember to turn alerting back on.
 
 The **add action groups** option is for routing. If management wants every severity 0 alert in the subscription copied to a leadership channel, one processing rule does it without touching each alert rule. The same pattern lets you send a whole resource group's alerts to the team that owns it.
 
@@ -418,9 +418,9 @@ A static threshold is a number you choose, and choosing it is hard for a metric 
 
 A **dynamic threshold** removes the guessing. Azure learns the metric's pattern, including daily and weekly cycles, from up to 10 days of history when the rule is created and keeps updating it. It then alerts when a value falls outside the expected band. You do not set a number. You set how strict to be.
 
-Three settings tune it. The **direction** is above, below, or both: for CPU, usually above, and for traffic, both, since a sudden drop matters too. The **sensitivity** is high, medium or low. High sensitivity alerts on small deviations from the band and so is noisier, and low waits for a large deviation. Medium or low is the usual starting point. The **violations** setting says how many of the last evaluation periods must be outside the band, for example 2 of 4, which stops a single odd reading from firing. Dynamic thresholds are available for metric alerts, and Microsoft also documents them for log search alerts created with templates.
+Three settings tune it. The **direction** is above, below, or both: for CPU, usually above, and for traffic, both, since a sudden drop matters too. The **sensitivity** is high, medium or low. High sensitivity alerts on small deviations from the band and so is noisier, and low waits for a large deviation. Medium or low is the usual starting point. The **violations** setting says how many of the last evaluation periods must be outside the band, for example 2 of 4, which stops a single odd reading from firing. Dynamic thresholds are available for metric alerts. Microsoft also offers them for log search alerts, which it labels as a preview feature: you can set them in the portal or with a template, but not yet with the CLI or PowerShell, and not with a one-minute frequency. A dynamic threshold cannot be combined with several conditions in the same metric alert rule.
 
-Before trusting a dynamic threshold, look at its preview. The portal shows the metric's history with the learned band drawn around it and marks where alerts would have fired. If the preview shows alerts on a day everyone knows was normal, increase the violations required or lower the sensitivity. If a real incident from last month would not have fired, raise the sensitivity. It is also worth knowing that a model needs weeks of history to learn weekly patterns, such as quiet weekends, so a new rule may fire on a Monday morning until it has seen a few. Treat the first weeks as a tuning period.
+Before trusting a dynamic threshold, look at its preview. The portal shows the metric's history with the learned band drawn around it and marks where alerts would have fired. If the preview shows alerts on a day everyone knows was normal, increase the violations required or lower the sensitivity. If a real incident from last month would not have fired, raise the sensitivity. It is also worth knowing that a model needs weeks of history to learn weekly patterns, such as quiet weekends, so a new rule may fire on a Monday morning until it has seen a few. A rule also does not alert until it has collected three days and at least 30 samples of data. Treat the first weeks as a tuning period.
 
 ### Static or dynamic?
 
