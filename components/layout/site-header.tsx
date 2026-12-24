@@ -1,6 +1,5 @@
 "use client";
 
-import { EVERYTHING_FREE } from "@/lib/access-rules";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
@@ -8,14 +7,8 @@ import { MenuIcon } from "@/components/icons";
 import { AccountDropdown } from "@/components/layout/account-dropdown";
 import { BrandLink } from "@/components/layout/brand-link";
 import { MobileMenu } from "@/components/layout/mobile-menu";
-import { isCurrent } from "@/components/layout/nav-state";
+import { isCurrent, learnerNav, publicNav } from "@/components/layout/nav-state";
 import { PageContainer } from "@/components/layout/page-container";
-
-const nav = [
-  { href: "/path", label: "Learning paths" },
-  { href: "/interview-academy", label: "Interview Academy" },
-  ...(EVERYTHING_FREE ? [] : [{ href: "/pricing", label: "Pricing" }]),
-] as const;
 
 const signInClass =
   "inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors";
@@ -29,11 +22,16 @@ function navLinkClass(current: boolean) {
   }`;
 }
 
+function learnerLinkClass(current: boolean) {
+  return `relative inline-flex h-16 items-center px-1 text-sm outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset motion-safe:transition-colors ${
+    current ? "font-semibold text-foreground after:bg-primary" : "text-foreground/85 hover:text-foreground hover:after:bg-line"
+  }`;
+}
+
 export function SiteHeader({ email }: { email: string | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
-  const dashboardCurrent = isCurrent(pathname, "/dashboard");
 
   function closeMenu(restoreFocus: boolean) {
     setOpen(false);
@@ -44,39 +42,35 @@ export function SiteHeader({ email }: { email: string | null }) {
     <>
       <PageContainer className="flex h-16 items-center gap-3">
         <BrandLink href={email ? "/dashboard" : "/"} />
-        <div className="ml-auto hidden items-center gap-2 lg:flex">
-          <nav aria-label="Primary" className="flex items-center gap-1">
-            {nav.map((item) => {
-              const current = isCurrent(pathname, item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={current ? "page" : undefined}
-                  className={navLinkClass(current)}
-                >
-                  {item.label}
-                  {"beta" in item ? (
-                    <span className="ml-1.5 rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] leading-none font-semibold tracking-wide text-accent uppercase">
-                      Beta
-                    </span>
-                  ) : null}
-                </Link>
-              );
-            })}
-          </nav>
-          {email ? (
-            <>
-              <Link
-                href="/dashboard"
-                aria-current={dashboardCurrent ? "page" : undefined}
-                className={navLinkClass(dashboardCurrent)}
-              >
-                Dashboard
-              </Link>
+        {email ? (
+          <>
+            <nav aria-label="Primary" className="mx-auto hidden items-center gap-10 lg:flex">
+              {learnerNav.map((item) => {
+                const current = isCurrent(pathname, item.href);
+                return (
+                  <Link key={item.href} href={item.href} aria-current={current ? "page" : undefined} className={learnerLinkClass(current)}>
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+            {/* As wide as the logo, so the menu sits in the middle of the page. */}
+            <div className="hidden w-[155px] justify-end lg:flex">
               <AccountDropdown email={email} />
-            </>
-          ) : (
+            </div>
+          </>
+        ) : (
+          <div className="ml-auto hidden items-center gap-2 lg:flex">
+            <nav aria-label="Primary" className="flex items-center gap-1">
+              {publicNav.map((item) => {
+                const current = isCurrent(pathname, item.href);
+                return (
+                  <Link key={item.href} href={item.href} aria-current={current ? "page" : undefined} className={navLinkClass(current)}>
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
             <div className="flex items-center gap-1">
               <Link href="/login" className={signInClass}>
                 Sign In
@@ -85,8 +79,8 @@ export function SiteHeader({ email }: { email: string | null }) {
                 Get Started
               </Link>
             </div>
-          )}
-        </div>
+          </div>
+        )}
         <button
           ref={menuButton}
           type="button"

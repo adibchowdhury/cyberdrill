@@ -1,0 +1,401 @@
+.dashboard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.board {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #2c4c9c;
+  border-radius: 20px;
+  background: linear-gradient(165deg, #0d1a40, #081028 70%);
+  padding: 20px;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  border-color: #4f86ff;
+  background:
+    radial-gradient(ellipse 46% 95% at 70% 55%, #0b2f9a, transparent 78%),
+    linear-gradient(100deg, #081849, #050b22 80%);
+  padding-bottom: 0;
+}
+
+.heroText {
+  position: relative;
+  z-index: 1;
+}
+
+.heroTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: clamp(1.6rem, 7vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.lynx {
+  align-self: center;
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  margin-top: 8px;
+}
+
+.project {
+  height: 270px;
+}
+
+.roomStage {
+  position: absolute;
+  inset: 84px 12px 10px;
+  container-type: size;
+  pointer-events: none;
+}
+
+.room {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(100cqw, 157cqh);
+  aspect-ratio: 880 / 560;
+}
+
+.light {
+  position: absolute;
+  width: 1.1%;
+  aspect-ratio: 1;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 0 0 5px 1px currentColor;
+  translate: -50% -50%;
+}
+
+/* The card's link covers the whole card. */
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+}
+
+.cover:focus-visible {
+  outline: none;
+}
+
+.cover:focus-visible::after {
+  outline: 3px solid #8cc0ff;
+  outline-offset: 2px;
+}
+
+.paths {
+  display: flex;
+  flex-direction: column;
+}
+
+.pathList {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.pathList li {
+  display: flex;
+  flex: 1;
+  border-top: 1px solid #223a78;
+}
+
+.pathRow {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  border-radius: 10px;
+  padding: 2px 8px;
+}
+
+.pathIcon {
+  width: 46px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.recent {
+  flex: 1;
+}
+
+.day {
+  display: grid;
+  width: clamp(32px, 100%, 42px);
+  aspect-ratio: 1;
+  place-content: center;
+  justify-items: center;
+  border: 1px solid #3c5490;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.dayActive {
+  border-color: #3f86ff;
+  background: #1259f5;
+}
+
+.dayToday {
+  box-shadow: 0 0 0 3px rgb(96 165 250 / 35%);
+}
+
+@media (min-width: 700px) {
+  .hero {
+    min-height: 260px;
+    padding: 24px 28px;
+    justify-content: center;
+  }
+
+  .heroText {
+    max-width: 41%;
+  }
+
+  /* Taller than the card, so the ears stick out of the top. */
+  .lynx {
+    position: absolute;
+    right: 4px;
+    bottom: 0;
+    width: 60%;
+    max-width: none;
+    height: calc(100% + 34px);
+    margin: 0;
+    pointer-events: none;
+  }
+
+  .heroTitle {
+    font-size: clamp(1.5rem, min(2.7vw, 4.6vh), 2.7rem);
+  }
+
+  .heroTitleLong {
+    font-size: clamp(1.25rem, min(2.1vw, 3.6vh), 2.1rem);
+    -webkit-line-clamp: 4;
+  }
+}
+
+.recent li:nth-child(n + 4) {
+  display: none;
+}
+
+@media (min-width: 1024px) and (min-height: 1000px) {
+  .recent li:nth-child(n + 4) {
+    display: block;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1023px) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero,
+  .paths {
+    grid-column: 1 / -1;
+  }
+
+  .project {
+    height: auto;
+    min-height: 290px;
+  }
+
+  .side {
+    grid-row: 2;
+    grid-column: 2;
+  }
+}
+
+/* Desktop: everything on one screen. The rows share the height that is left under the top bar. */
+@media (min-width: 1024px) {
+  .dashboard {
+    max-height: 1000px;
+  }
+
+  .board {
+    flex: 1;
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    grid-template-rows: minmax(196px, 1fr) minmax(252px, 1.25fr);
+  }
+
+  .hero {
+    min-height: 0;
+  }
+
+  .project {
+    height: auto;
+  }
+
+  .pathRow {
+    min-height: 38px;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 800px) {
+  .dashboard,
+  .board,
+  .side {
+    gap: 12px;
+  }
+
+  .card {
+    padding: 14px 20px;
+  }
+
+  .hero {
+    padding: 16px 28px;
+  }
+
+  .roomStage {
+    inset: 70px 12px 6px;
+  }
+
+  .pathIcon {
+    width: 38px;
+    height: 31px;
+  }
+
+  .day {
+    width: 32px;
+  }
+
+  .recent li:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+/* A small laptop with the browser's own bars taking space */
+@media (min-width: 1024px) and (max-height: 690px) {
+  .dashboard,
+  .board,
+  .side {
+    gap: 10px;
+  }
+
+  .board {
+    grid-template-rows: minmax(186px, 1fr) minmax(238px, 1.2fr);
+  }
+
+  .card {
+    padding: 10px 20px;
+  }
+
+  .hero {
+    padding: 12px 28px;
+  }
+
+  .pathRow {
+    min-height: 34px;
+  }
+
+  .roomStage {
+    inset: 62px 12px 4px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lynx [data-eye] {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: blink 6.5s ease-in-out infinite;
+  }
+
+  .lynx [data-glow] {
+    animation: glow 5s ease-in-out infinite;
+  }
+
+  .lynx [data-lurk] {
+    animation: lurk 7s ease-in-out infinite;
+  }
+
+  .lynx [data-drift] {
+    animation: drift 11s ease-in-out infinite;
+  }
+
+  .hand {
+    display: inline-block;
+    transform-origin: 70% 80%;
+    animation: hand 1.6s ease-in-out 0.4s 2;
+  }
+
+  .light,
+  .dashboard [data-led] {
+    animation: flash 3.1s steps(1) infinite;
+  }
+
+  .pathIcon {
+    transition: transform 0.25s ease;
+  }
+
+  .pathRow:is(:hover, :focus-visible) .pathIcon {
+    transform: translateY(-3px) scale(1.12) rotate(-5deg);
+  }
+
+  .room {
+    transition: transform 0.35s ease;
+    transform-origin: 60% 100%;
+  }
+
+  .project:hover .room {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.08); }
+}
+
+@keyframes glow {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes lurk {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+
+@keyframes drift {
+  0%, 100% { transform: translateX(-8px); }
+  50% { transform: translateX(8px); }
+}
+
+@keyframes hand {
+  0%, 100% { transform: rotate(0); }
+  25%, 75% { transform: rotate(16deg); }
+  50% { transform: rotate(-8deg); }
+}
+
+@keyframes flash {
+  0%, 100% { opacity: 1; }
+  38% { opacity: 0.15; }
+  46% { opacity: 1; }
+  71% { opacity: 0.2; }
+  80% { opacity: 1; }
+}

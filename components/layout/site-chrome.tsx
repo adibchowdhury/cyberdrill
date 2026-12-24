@@ -63,6 +63,18 @@ export function SiteChrome({
     );
   }
 
+  // One screen with its own navy look (globals.css) and, like the path pages, no footer.
+  if (pathname === "/dashboard") {
+    return (
+      <div className="dash-chrome flex min-h-full flex-1 flex-col">
+        {header}
+        <main id="main" className={`${pageContainerClass} flex flex-1 flex-col py-4`}>
+          {children}
+        </main>
+      </div>
+    );
+  }
+
   if (home) {
     return (
       <div className={`home-chrome flex min-h-full flex-1 flex-col overflow-x-clip ${solid ? "is-solid" : ""}`}>
