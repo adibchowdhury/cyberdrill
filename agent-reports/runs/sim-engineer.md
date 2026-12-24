@@ -43,3 +43,13 @@ finished: 2026-12-24T03:45:00Z
 - W-T54 facts (PR #2166): no lesson changes; note only. Documentation box open: Windows 11 TPM 2.0, AD key history, RSAT feature name.
 - W-T55 facts (PR #2167): 4 corrections (Get-AppLockerPolicy and CSP, merge target, MSI/Script event IDs, Not configured is enforced). Documentation box open: editions, file extensions, appidsvc workaround.
 - Lesson tests, diagrams, lint and build pass. Stopped after three modules.
+
+# [sim-engineer] 2026-12-24 pull requests 2352, 2353 and W-T79
+health: n/a
+started: 2026-12-24T15:20:56Z
+finished: 2026-12-24T15:35:50Z
+- Rewrite: nothing left (every module on main).
+- L-T75 facts: keepalived health-check priority behaviour corrected (weight); PR 2352.
+- L-T77 facts: no corrections; ITIL change types unconfirmed; PR 2353.
+- W-T79 facts: planned failover (Hyper-V only) and immutability wording corrected.
+- Wasted effort: fact-checked W-T43 before noticing PR 2141 already covered it (listed only the first 100 open PRs); discarded, nothing pushed.
