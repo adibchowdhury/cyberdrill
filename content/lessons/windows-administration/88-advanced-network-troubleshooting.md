@@ -127,14 +127,15 @@ route print -4
 
 `Get-NetIPConfiguration` shows each adapter's address, gateway and DNS servers in one place.
 
-- Test hop by hop, and test a specific port. `-d` stops `tracert` looking up names, which makes it faster, and `-TraceRoute` adds the hops to the port test:
+- Test hop by hop, and test a specific port. `-d` stops `tracert` looking up names, which makes it faster. `Test-NetConnection` with `-Port` tests one TCP port, and with `-TraceRoute` it lists the hops instead, so the two checks are separate commands:
 
 ```powershell
 tracert -d 192.0.2.10
-Test-NetConnection -ComputerName 192.0.2.10 -Port 445 -TraceRoute
+Test-NetConnection -ComputerName 192.0.2.10 -Port 445
+Test-NetConnection -ComputerName 192.0.2.10 -TraceRoute
 ```
 
-Look for `TcpTestSucceeded : True` in the output. Port 445 is the one used by file shares.
+For the port test, look for `TcpTestSucceeded : True` in the output. Port 445 is the one used by file shares.
 
 - Ask which route and source address Windows would pick:
 
@@ -143,7 +144,7 @@ Find-NetRoute -RemoteIPAddress 192.0.2.10
 ```
 
 - On a multi-homed server, set the interface metric so the main network wins, and avoid giving the storage or backup adapter a default gateway.
-- A static route is added with `New-NetRoute -DestinationPrefix 203.0.113.0/24 -InterfaceAlias "Ethernet 2" -NextHop 192.0.2.1`. By default, `New-NetRoute` saves the route so that it survives a reboot. The older `route add` command does not, unless you add the `-p` flag, so use `-p` only when you mean it to persist.
+- A static route is added with `New-NetRoute -DestinationPrefix 203.0.113.0/24 -InterfaceAlias "Ethernet 2" -NextHop 192.0.2.1`. By default, `New-NetRoute` saves the route so that it survives a reboot. The older `route add` command does not, unless you add the `/p` option (as in `route /p add`), so use `/p` only when you mean it to persist.
 
 ### Common mistakes
 - Pinging as the only test. Many devices block ICMP, so a failed ping does not prove the path is broken.
