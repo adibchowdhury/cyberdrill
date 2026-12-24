@@ -14,15 +14,15 @@ A detail that surprises many administrators: the domain password policy is read 
 
 ### The settings
 
-There are six settings. **Enforce password history** sets how many old passwords Windows remembers, so users cannot reuse them. **Maximum password age** is how many days a password lasts before the user must change it. **Minimum password age** is how many days must pass before the user may change it again. **Minimum password length** is the shortest allowed password. **Password must meet complexity requirements** makes Windows require a mix of character types and reject passwords that contain the user's name. **Store passwords using reversible encryption** should stay disabled, because it stores passwords in a form that can be turned back into the real password.
+There are six settings. **Enforce password history** sets how many old passwords Windows remembers, so users cannot reuse them. **Maximum password age** is how many days a password lasts before the user must change it. **Minimum password age** is how many days must pass before the user may change it again. **Minimum password length** is the shortest allowed password. **Password must meet complexity requirements** makes Windows reject passwords that contain the user's account name or parts of their display name, and require characters from at least three of five categories (uppercase letters, lowercase letters, digits, symbols, and other Unicode letters). **Store passwords using reversible encryption** should stay disabled, because it stores passwords in a form that can be turned back into the real password.
 
 The minimum password age matters more than it looks. Without it, a user told to pick a new password can change it 24 times in a minute to cycle through the history and set the old password again. Setting the minimum age to one day closes that loophole.
 
 ### What good passwords look like
 
-Length does more for you than symbols. A password of three or four unrelated words is far harder to guess than a short password dressed with a capital letter and an exclamation mark, and it is easier to remember. Many organisations choose a minimum of 14 characters or more. Complexity rules often backfire: faced with them, users make a predictable change such as capitalising the first letter and adding `1` at the end.
+Length does more for you than symbols. A password of three or four unrelated words is far harder to guess than a short password dressed with a capital letter and an exclamation mark, and it is easier to remember. Many organisations choose a minimum of 14 characters. Note that 14 is the highest value Microsoft documents for the classic Minimum password length setting. Complexity rules often backfire: faced with them, users make a predictable change such as capitalising the first letter and adding `1` at the end.
 
-Current guidance from standards bodies such as NIST (in its digital identity guidelines, SP 800-63B) has moved away from forcing frequent changes. Forced changes push people toward predictable patterns, and the guidance recommends changing a password when there is a reason to think it has been exposed. It also recommends checking new passwords against lists of passwords that are common or known to have been breached. Windows' built-in policy has no breached-password list, so many organisations add one with a separate tool or move to sign-in methods that do not rely on passwords. The built-in policy remains the floor that applies to everyone.
+Current guidance from standards bodies has moved away from forcing frequent changes. NIST's digital identity guidelines (SP 800-63B, revision 4) say organisations must not require users to change passwords periodically, but must require a change when there is evidence the password has been compromised. They also say not to impose composition rules such as mandatory character mixes, to require at least 15 characters when a password is the only sign-in factor (8 when it is used only alongside another factor), and to compare new passwords against a blocklist of common or compromised passwords. Windows' built-in policy has no breached-password list, so many organisations add one with a separate tool or move to sign-in methods that do not rely on passwords. The built-in policy remains the floor that applies to everyone.
 
 ### What a policy cannot do
 
@@ -83,7 +83,7 @@ An attacker who cannot guess a password in one try may try thousands. They may t
 
 ### The three settings
 
-Lockout settings sit next to the password settings, under **Account Policies > Account Lockout Policy**. **Account lockout threshold** is the number of failed attempts that triggers a lockout. The default is 0, which means accounts are never locked, however many wrong passwords are tried. **Account lockout duration** is how long the account stays locked. A value of 0 means it stays locked until an administrator unlocks it. **Reset account lockout counter after** (the observation window) is how long Windows waits before it forgets earlier failed attempts and resets the count to zero. It must be less than or equal to the lockout duration.
+Lockout settings sit next to the password settings, under **Account Policies > Account Lockout Policy**. **Account lockout threshold** is the number of failed attempts that triggers a lockout. The default is 0, which means accounts are never locked, however many wrong passwords are tried. **Account lockout duration** is how long the account stays locked, from 1 to 99,999 minutes. A value of 0 means it stays locked until an administrator unlocks it. **Reset account lockout counter after** (the observation window) is how long Windows waits before it forgets earlier failed attempts and resets the count to zero. When the threshold is above 0, the duration must be greater than or equal to this reset time. Microsoft's security baselines suggest a threshold of 10 as a starting point and about 15 minutes for the duration.
 
 Here is how they combine. Fabrikam sets a threshold of 10, a duration of 15 minutes and a reset time of 15 minutes. A user who types the wrong password nine times and then the right one is fine, and after 15 minutes the count clears. A user, or an attacker, who types ten wrong passwords within 15 minutes is locked out, and gets back in only after the 15 minutes have passed or an administrator unlocks the account.
 
@@ -95,7 +95,7 @@ Whatever numbers you choose, tell the help desk, so that staff know what a locke
 
 ### How lockouts are tracked
 
-Domain controllers keep track of failed attempts. Because many domain controllers exist, the failed-attempt count is shared, and a lockout is passed to the **PDC emulator**, the domain controller that receives urgent password and lockout information first. So when you investigate a lockout, you look at the PDC emulator's Security log for **event 4740**, which records that an account was locked out. The event names the user and, importantly, the computer the bad passwords came from, in a field called **Caller Computer Name**.
+Domain controllers keep track of failed attempts. When a domain controller locks an account, it writes **event 4740** to its Security log. The event names the locked-out user and, importantly, the computer the bad passwords came from, in a field called **Caller Computer Name**. Because a domain has several domain controllers, it helps to know where to look first: the **PDC emulator**, the domain controller that receives urgent password and lockout information first, is the usual starting point, and you can search the others if the event is not there.
 
 ### Finding what keeps locking the account
 
@@ -121,7 +121,7 @@ Search-ADAccount -LockedOut | Select-Object SamAccountName, LockedOut
 Unlock-ADAccount -Identity jsmith
 ```
 
-- Find the source of the lockouts. First find the PDC emulator, then read event 4740 in its Security log and look at **Caller Computer Name**:
+- Find the source of the lockouts. First find the PDC emulator, then read event 4740 in its Security log (Event Viewer, or `Get-WinEvent` with a filter on event ID 4740) and look at **Caller Computer Name**:
 
 ```powershell
 Get-ADDomain | Select-Object PDCEmulator
@@ -139,7 +139,7 @@ Get-ADDomain | Select-Object PDCEmulator
 - Lockout limits password guessing. The three settings are the threshold, the duration and the time after which the failed-attempt count resets.
 - A threshold of 0 means no lockout at all. A duration of 0 means locked until an administrator unlocks.
 - Too low a threshold lets attackers lock out real users deliberately, so balance the numbers.
-- Lockouts are recorded as event 4740 on the PDC emulator, with the name of the computer that sent the bad passwords.
+- Lockouts are recorded as event 4740 on the domain controller that locked the account (start at the PDC emulator), with the name of the computer that sent the bad passwords.
 - Most repeated lockouts come from a saved old password on a device, drive or service. Find it and fix it.
 
 ### Key terms
@@ -169,11 +169,11 @@ Two accounts only help if the separation is kept. Never sign in to an ordinary u
 
 ### Extra protection: Protected Users and LAPS
 
-Microsoft provides a built-in group called **Protected Users** for accounts that need stronger credential protection. According to Microsoft's documentation, members cannot authenticate with NTLM, cannot use the weaker DES or RC4 encryption in Kerberos, cannot be delegated, and cannot renew Kerberos ticket-granting tickets beyond their initial four-hour lifetime. Their credentials are also not cached on the computer, so they cannot sign in offline. These protections need hosts running Windows 10, Windows 11 or Windows Server 2012 R2 or later, and a domain functional level of Windows Server 2012 R2 or later.
+Microsoft provides a built-in group called **Protected Users** for accounts that need stronger credential protection. According to Microsoft's documentation, members cannot authenticate with NTLM, cannot use the weaker DES or RC4 encryption in Kerberos, cannot be delegated, and cannot renew Kerberos ticket-granting tickets beyond their initial four-hour lifetime. Their credentials are also not cached on the computer, so they cannot sign in offline. Members can use only Kerberos with AES, so their accounts need AES keys, which a password change on a domain controller running Windows Server 2008 or later creates. These protections need hosts running Windows 10, Windows 11 or Windows Server 2012 R2 or later, and a domain functional level of Windows Server 2012 R2 or later.
 
-Microsoft also gives two warnings. Never add service accounts or computer accounts to Protected Users, because membership gives them no protection and may break them. And do not simply add all your Domain Admins and Enterprise Admins on day one. Test first, because the restrictions apply to them too and you can lock out your own administrators.
+Microsoft also gives two warnings. Never add service accounts or computer accounts to Protected Users, because their password or certificate is always available on the host, so membership gives them no local protection. And do not simply add all your Domain Admins and Enterprise Admins on day one. Test first, because the restrictions apply to them too and you can lock out your own administrators.
 
-**Windows LAPS** (Local Administrator Password Solution) solves a different problem. If every computer has the same local administrator password, stealing it from one machine opens all of them. LAPS gives each computer a unique, regularly changed local administrator password and stores it in Active Directory, where only authorised people can read it. When a technician needs to repair a machine, they look up that machine's password, use it, and the next rotation replaces it, so a password seen once is not useful later. Windows LAPS can also manage the password of a dedicated local administrator account, and it can record who read each password. Without something like it, the local administrator password is often the same across hundreds of machines and known by too many people.
+**Windows LAPS** (Local Administrator Password Solution) solves a different problem. If every computer has the same local administrator password, stealing it from one machine opens all of them. LAPS gives each computer a unique, regularly changed local administrator password and stores it in Active Directory, where only authorised people can read it. When a technician needs to repair a machine, they look up that machine's password, use it, and the next rotation replaces it, so a password seen once is not useful later. Windows LAPS can also manage the password of a dedicated local administrator account and the Directory Services Restore Mode (DSRM) password on domain controllers, and it can store the password encrypted in Active Directory. It is built into current supported versions of Windows and Windows Server. Without something like it, the local administrator password is often the same across hundreds of machines and known by too many people.
 
 ### In practice
 
@@ -226,15 +226,15 @@ A **service account** is an account that an application or service runs as, inst
 
 ### How a gMSA works
 
-With a gMSA, Active Directory creates and changes the password itself. You never see it and never type it. Microsoft's Key Distribution Service on the domain controllers computes the password from a secret, and the computers that are allowed to use the account ask a domain controller for the current value when they need it. By default the password changes every 30 days, and the servers pick up the new value on their own. The password is long and random (it is stored as 240 bytes), so it cannot be guessed.
+With a gMSA, Active Directory creates and changes the password itself. You never see it and never type it. Microsoft's Key Distribution Service on the domain controllers computes the password from a secret, and the computers that are allowed to use the account ask a domain controller for the current value when they need it. By default the password changes every 30 days, and the servers pick up the new value on their own. The password is long and random, so it cannot be guessed. The interval can only be set when the account is created.
 
 You decide which computers may fetch the password, by naming a computer or a group of computers when you create the account. Only those computers can use the account. The word "group" in the name refers to this: the same account can be used by several servers at once, which is what a server farm or a set of load-balanced servers needs, as they must all use the same identity. When you add a new server to the farm, you add it to the group and restart it, and it can use the account straight away, with no password to copy to it. When you retire a server, you remove it from the group and it loses the ability to fetch the password. Microsoft's documentation notes that failover clusters do not support gMSAs directly, though services running on a cluster can use one if they are Windows services, application pools or scheduled tasks.
 
 ### What you need before you start
 
-A gMSA needs a **KDS root key** in the domain. It is the master secret that the domain controllers use to generate passwords, and you create it once. After creating it, you must wait for it to replicate to all the domain controllers: in production, wait 10 hours before creating gMSAs. In a single-server test lab you can back-date the key so it is usable at once, which you should never do in production, because a domain controller that does not yet have the key cannot produce the password.
+A gMSA needs a **KDS root key** in the domain. It is the master secret that the domain controllers use to generate passwords, and you create it once with `Add-KdsRootKey -EffectiveImmediately`. After creating it, you must let it replicate to all the domain controllers: Microsoft says the domain controllers wait up to 10 hours, so in production wait that long before creating gMSAs. In a single-server test lab you can back-date the key so it is usable at once, which you should never do in production, because a domain controller that does not yet have the key cannot produce the password.
 
-The servers that use the account need Windows Server 2012 or later, because gMSAs are not available on earlier systems. Not every application supports them. They suit Windows services, scheduled tasks, IIS application pools and several server products, but an older application that insists on a typed password cannot use one. Before you plan a migration, list the applications that run under shared accounts and check each vendor's documentation for gMSA support. Where there is none, keep the account but give it a very long password, restrict where it can sign in, and put it on a list that is reviewed regularly.
+The servers that use the account need Windows Server 2012 or later, because gMSAs are not available on earlier systems, and Microsoft asks for domain and forest functional levels of Windows Server 2012 or later. Not every application supports them. They suit Windows services, scheduled tasks, IIS application pools and several server products, but an older application that insists on a typed password cannot use one. Before you plan a migration, list the applications that run under shared accounts and check each vendor's documentation for gMSA support. Where there is none, keep the account but give it a very long password, restrict where it can sign in, and put it on a list that is reviewed regularly.
 
 ### Using the account
 
@@ -248,13 +248,13 @@ To replace an old service account, create the gMSA, give it the same rights, cha
 
 ### In practice
 
-- Create the KDS root key once per forest. In production, then wait 10 hours. In a lab only, back-date it:
+- Create the KDS root key once if none exists (`Get-KdsRootKey` shows existing keys). In production use `Add-KdsRootKey -EffectiveImmediately`, then wait up to 10 hours for replication. In a lab with one domain controller only, back-date it so it works at once:
 
 ```powershell
 Add-KdsRootKey -EffectiveTime (Get-Date).AddHours(-10)
 ```
 
-- Create a group for the servers that may use the account, then the gMSA. `-DNSHostName` is the account's DNS name, and `-PrincipalsAllowedToRetrieveManagedPassword` names who may fetch the password. Microsoft recommends setting AES encryption for managed accounts:
+- Create a group for the servers that may use the account, then the gMSA. `-DNSHostName` is the account's DNS name, and `-PrincipalsAllowedToRetrieveManagedPassword` names who may fetch the password. Microsoft says to always configure AES for managed service accounts:
 
 ```powershell
 New-ADGroup -Name "BackupServers" -GroupScope Global -GroupCategory Security
@@ -283,7 +283,7 @@ Test-ADServiceAccount -Identity gmsa-backup
 
 - A gMSA is a service account whose long random password is created and rotated by Active Directory, every 30 days by default.
 - Only the computers you name can retrieve the password, so several servers can share one identity.
-- A KDS root key is needed once per forest, and it must replicate (about 10 hours) before use in production.
+- A KDS root key is needed once, and it must replicate (up to 10 hours) before use in production.
 - The account name ends in `$`. Set the service to run as `DOMAIN\name$` and leave the password blank.
 - Use one gMSA per service, and disable the old account after the move.
 
@@ -304,13 +304,13 @@ A PSO holds the same settings as the domain policy: minimum length, complexity, 
 
 ### Who a PSO can apply to
 
-A PSO applies to **users** or **global security groups**. It cannot be linked to an OU, which is a common surprise, since Group Policy works at the OU level. If you want to target the users in an OU, create a global security group that contains those users, and apply the PSO to the group. Many organisations keep such a group, often called a shadow group, in step with the OU, using a scheduled script or an automation tool so that new users in the OU are added to the group without someone remembering. If the group falls out of step, a new user silently gets the weaker domain policy, and nobody notices until an audit.
+A PSO applies to **users** or **global security groups**, and never to computer objects. It cannot be linked to an OU, which is a common surprise, since Group Policy works at the OU level. If you want to target the users in an OU, create a global security group that contains those users, and apply the PSO to the group. Many organisations keep such a group, often called a shadow group, in step with the OU, using a scheduled script or an automation tool so that new users in the OU are added to the group without someone remembering. If the group falls out of step, a new user silently gets the weaker domain policy, and nobody notices until an audit.
 
 Creating and applying PSOs needs Domain Admins rights, and the domain must be at the Windows Server 2008 functional level or higher.
 
 ### What happens when several policies apply
 
-An account can be affected by more than one PSO: one applied directly, others through groups it belongs to. Windows picks one using the **precedence** number. Each PSO has a unique precedence value, and the lowest number wins. A PSO applied directly to a user beats any applied through a group. If no PSO applies, the account follows the domain policy. Having two PSOs with the same precedence for one user causes unpredictable results, so give each its own number. Use gaps (10, 20, 30) so you can insert another later.
+An account can be affected by more than one PSO: one applied directly, others through groups it belongs to. Windows picks one using the **precedence** number. Each PSO has a unique precedence value, and the lowest number wins. A PSO applied directly to a user beats any applied through a group. If no PSO applies, the account follows the domain policy. If two PSOs applied directly to one user have the same precedence, the one with the smallest GUID wins, which is an arbitrary choice you did not make, so give each its own number. Use gaps (10, 20, 30) so you can insert another later.
 
 ### Typical uses
 
@@ -373,7 +373,7 @@ A gMSA removes the password problem, but it leaves a weakness. Its password is s
 
 A dMSA is a managed account whose authentication is linked to the identity of the device it runs on. Only machine identities that you have mapped to the account in Active Directory can use it. According to Microsoft, its secret is derived from the machine account credential and is held by the domain controller, and it cannot be retrieved from anywhere else, unlike a gMSA's password. You can strengthen this further with **Credential Guard**, a Windows feature that isolates secrets in a protected part of memory. The aim is that a stolen credential is useless on another machine, which also blunts **Kerberoasting**, an attack in which someone requests tickets for a service account and cracks them offline to learn a weak password.
 
-A dMSA needs Windows Server 2025 on the domain controllers. A dMSA is managed by an administrator and runs a service on a specific server, which is different from a gMSA, designed for services spread across several servers.
+Microsoft documents dMSA setup only for Windows Server 2025, and the domain controllers must support it. A dMSA is managed by an administrator and runs a service on a specific server, which is different from a gMSA, designed for services spread across several servers.
 
 ### Two ways to get one
 
@@ -392,7 +392,7 @@ They answer different needs. Use a gMSA when a service runs on several servers a
 ### In practice
 
 - Check the prerequisites first: the domain controllers and the target server run Windows Server 2025, and every machine that uses the old account supports dMSA.
-- Create a dMSA with the same cmdlet used for gMSAs, with a switch that makes it a delegated account:
+- Create a dMSA with the same cmdlet used for gMSAs, with a switch that makes it a delegated account. A standalone dMSA also needs the machine allowed to fetch its password, with `Set-ADServiceAccount -PrincipalsAllowedToRetrieveManagedPassword`, and Microsoft's setup page asks you to set the registry value `DelegatedMSAEnabled` to 1 under `HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Kerberos\Parameters` on the client device:
 
 ```powershell
 New-ADServiceAccount -Name dmsa-backup -DNSHostName dmsa-backup.corp.example.com `
@@ -406,13 +406,13 @@ Start-ADServiceAccountMigration -Identity dmsa-backup -SupersededAccount "CN=svc
 Complete-ADServiceAccountMigration -Identity dmsa-backup -SupersededAccount "CN=svc-backup,OU=Service Accounts,DC=corp,DC=example,DC=com"
 ```
 
-Completing the migration disables the old account and moves its service principal names to the dMSA.
+Completing the migration disables the old account and moves its service principal names to the dMSA. Never delete the old account after migrating, in case you need to go back. `Undo-ADServiceAccountMigration` and `Reset-ADServiceAccountMigration` exist for a wrong or abandoned migration.
 - Check the account with `Get-ADServiceAccount -Identity dmsa-backup -Properties *`.
 - Review permissions on service account OUs and write the result into your audit notes: who can create or change these accounts.
 
 ### Common mistakes
 
-- Starting a migration before every domain controller is on Windows Server 2025.
+- Starting a migration while domain controllers are not replicating properly, or finishing it before the recommended wait.
 - Completing the migration without testing the service while both accounts are linked.
 - Treating a dMSA as a replacement for a gMSA on a service that runs on several servers.
 - Leaving broad "create all child objects" rights on service account OUs.
