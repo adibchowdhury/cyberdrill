@@ -275,7 +275,7 @@ Event 4738 says a user account was changed, but it summarises. To see exactly wh
 
 A worked example: someone adds a user to the group HR-Payroll. Event 4728 records the addition. If you want to know who removed a different user from a group last month, you need 4729 from that month, which depends on how long the log is kept. Directory-level auditing on sensitive objects, such as the Domain Admins group itself, gives you a second, more detailed record of the same change.
 
-Finally, audit **Audit Policy Change**. If an attacker wants to hide their work, turning off auditing is a logical step, and event **4719** is how you find out that the policy itself was altered.
+Finally, audit **Audit Policy Change**. If an attacker wants to hide their work, turning off auditing is a logical step, and event **4719** is how you find out that the policy itself was altered. Microsoft documents that 4719 is always logged, whatever the Audit Policy Change setting says, so you can rely on it being there.
 
 ### In practice
 
@@ -349,7 +349,7 @@ Also decide which time zone your report will use and say so in it. Mixing local 
 
 ### Keeping the evidence
 
-The Security log has a maximum size, and when it is full the oldest entries are overwritten. The default is small (20 MB on current Windows Server), so on a busy server it may hold only a few hours of events. Increase the size, and forward events to a central collector so a copy survives elsewhere. Module 85 covers centralised logging.
+The Security log has a maximum size, and when it is full the oldest entries are overwritten. The default size is modest (check it with `wevtutil gl Security` rather than assuming), so on a busy server it may hold only a few hours of events. Increase the size, and forward events to a central collector so a copy survives elsewhere. Module 85 covers centralised logging.
 
 Protect what you find. Restrict who may clear the log, watch for event **1102**, which records a cleared Security log, and export the events you rely on so you work from a copy and the original stays untouched.
 
@@ -444,7 +444,7 @@ On a domain, sign-ins use a protocol called **Kerberos**, in which the domain co
 
 ### Changes to the system
 
-**4688** records a new process starting. By default it does not show the command line, which is where the useful detail is, so you also enable the setting "Include command line in process creation events". **4697** records a service being installed, and **7045** is the equivalent in the System log. **4698** records a scheduled task being created, a favourite way for an intruder to make sure their program runs again after a reboot. **4719** says the audit policy itself was changed. **5136** records a directory object being modified, and needs the Directory Service Changes subcategory and a SACL on the object.
+**4688** records a new process starting. By default it does not show the command line, which is where the useful detail is, so you also enable the setting "Include command line in process creation events". **4697** records a service being installed (it needs the Audit Security System Extension subcategory), and **7045** is the equivalent in the System log. **4698** records a scheduled task being created, a favourite way for an intruder to make sure their program runs again after a reboot. **4719** says the audit policy itself was changed. **5136** records a directory object being modified, and needs the Directory Service Changes subcategory and a SACL on the object.
 
 ### Evidence tampering
 
