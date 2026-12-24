@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { asViewer } from "./viewer";
 
-test.describe("account page", () => {
+test.describe("settings page", () => {
   test("a signed-out visitor is sent to log in", async ({ page }) => {
     await page.goto("/account");
     await expect(page).toHaveURL(/\/login\?next=%2Faccount/);
@@ -11,7 +11,7 @@ test.describe("account page", () => {
     const context = await browser.newContext({ storageState: asViewer("free") });
     const page = await context.newPage();
     await page.goto("/account");
-    await expect(page.getByRole("heading", { name: "Your account", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Delete your account" })).toBeVisible();
     await context.close();
   });

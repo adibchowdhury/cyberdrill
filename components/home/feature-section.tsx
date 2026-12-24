@@ -8,7 +8,7 @@ import { features } from "@/lib/home-content";
 import { Enter } from "@/components/layout/enter";
 
 const featureButton =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors";
+  "btn btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold";
 
 const practiceOptions = ["Automatic", "Automatic (Delayed Start)", "Manual", "Disabled"] as const;
 

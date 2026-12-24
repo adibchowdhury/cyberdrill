@@ -39,7 +39,20 @@ export function SiteChrome({
   }, [home]);
 
   if (workspace) {
-    return <div className="flex min-h-full flex-1 flex-col">{children}</div>;
+    return <div className="always-dark flex min-h-full flex-1 flex-col">{children}</div>;
+  }
+
+  // 3D scenes, drawn for the dark.
+  if (pathname === "/workplace" || pathname === "/hq") {
+    return (
+      <>
+        {header}
+        <main id="main" className={`always-dark ${pageContainerClass} flex-1 py-8`}>
+          {children}
+        </main>
+        {footer}
+      </>
+    );
   }
 
   if (academyHome) {
@@ -86,7 +99,7 @@ export function SiteChrome({
   if (ACCOUNT_PAGES.includes(pathname)) {
     return (
       <>
-        <div className="flex min-h-svh flex-col">
+        <div className="always-dark flex min-h-svh flex-col">
           {header}
           <main id="main" className="relative flex flex-1 items-start justify-center overflow-hidden px-4 py-8 sm:items-center">
             <SkylineBackdrop />

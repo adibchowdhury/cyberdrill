@@ -1,6 +1,6 @@
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNext } from "@/lib/auth/next";
+import { EMAIL_CHANGE_NEXT, safeNext } from "@/lib/auth/next";
 import { RECOVERY_COOKIE, recoveryCookieOptions } from "@/lib/auth/recovery";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,6 +28,10 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const next = searchParams.get("next");
   const supabase = await createClient();
+  // A change of email comes back to Settings (app/account/actions.ts). Opened on another device, or as the first of
+  // two links, it arrives without a usable code even though Supabase accepted it, so Settings says what to check.
+  const changedEmail = next === EMAIL_CHANGE_NEXT || type === "email_change";
+  const emailResult = (worked: boolean) => NextResponse.redirect(new URL(worked ? EMAIL_CHANGE_NEXT : "/account?notice=email-failed", request.url));
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
@@ -42,6 +46,7 @@ export async function GET(request: NextRequest) {
       if (methods.includes("recovery")) {
         return recoveryRedirect(request, safeNext(next, "/reset-password"));
       }
+      if (changedEmail) return emailResult(true);
       return NextResponse.redirect(new URL(safeNext(next, "/dashboard"), request.url));
     }
     if (next === "/reset-password") {
@@ -49,6 +54,7 @@ export async function GET(request: NextRequest) {
     }
   } else if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    if (!error && changedEmail) return emailResult(true);
     if (!error) {
       const destination = type === "recovery" ? safeNext(next, "/reset-password") : safeNext(next, "/dashboard");
       if (type === "recovery") {
@@ -57,6 +63,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL(destination, request.url));
     }
   }
+
+  if (changedEmail) return emailResult(!searchParams.has("error") && !tokenHash);
 
   if (type === "recovery") {
     return NextResponse.redirect(new URL("/forgot-password?error=link_invalid", request.url));

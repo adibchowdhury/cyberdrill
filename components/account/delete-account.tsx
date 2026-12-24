@@ -8,7 +8,7 @@ const focusRing =
 
 const messages: Record<string, string> = {
   confirm: "That does not match your email address. Type it exactly as shown above.",
-  subscription: "Your Pro subscription is still active. Open Manage billing on your dashboard and cancel it first, then come back here.",
+  subscription: "Your Pro subscription is still active. Open Manage billing on this page and cancel it first, then come back here.",
   signin: "Your session has ended. Log in again, then try once more.",
   unavailable: "Deleting accounts is not available right now. Please try again later or contact us.",
   error: "We could not delete your account just now. Nothing was removed. Please try again in a moment, or contact us.",
@@ -72,7 +72,7 @@ export function DeleteAccount({ email }: { email: string }) {
         <button
           type="submit"
           disabled={busy || typed.trim() === ""}
-          className={`inline-flex h-10 items-center justify-center rounded-lg border border-warning px-4 text-sm font-semibold text-warning-text hover:bg-raised disabled:cursor-not-allowed ${focusRing}`}
+          className="btn btn-danger inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold disabled:cursor-not-allowed"
         >
           {busy ? "Deleting…" : "Delete my account"}
         </button>

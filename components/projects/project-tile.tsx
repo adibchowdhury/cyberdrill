@@ -34,11 +34,11 @@ const icons = {
 } satisfies Record<PathIllustration, () => React.ReactNode>;
 
 /** A learning path's icon on a tile in its color. */
-export function ProjectTile({ pathSlug }: { pathSlug: string }) {
+export function ProjectTile({ pathSlug, small = false }: { pathSlug: string; small?: boolean }) {
   const path = learningPaths.find((item) => item.slug === pathSlug) ?? learningPaths[0];
   const Icon = icons[path.illustration];
   return (
-    <span className="projects-tile" style={{ "--c": path.color } as CSSProperties} aria-hidden="true">
+    <span className={small ? "projects-tile projects-tile-small" : "projects-tile"} style={{ "--c": path.color } as CSSProperties} aria-hidden="true">
       <Icon />
     </span>
   );

@@ -18,6 +18,7 @@ const columns = [
     title: "Company",
     links: [
       { href: "/about", label: "About" },
+      { href: "/support", label: "Help and support" },
       { href: "/contact", label: "Contact" },
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
@@ -38,8 +39,9 @@ export function SiteFooter() {
                 width={brandLogo.width}
                 height={brandLogo.height}
                 unoptimized
-                className="h-9 w-auto"
+                className="on-dark h-9 w-auto"
               />
+              <Image src={brandLogo.headerOnLight} alt="HackLynx home" width={brandLogo.width} height={brandLogo.height} loading="lazy" unoptimized className="on-light h-9 w-auto" />
             </Link>
             <p className="mt-3 max-w-xs text-sm text-muted">Learn IT and cybersecurity by doing the work.</p>
           </div>

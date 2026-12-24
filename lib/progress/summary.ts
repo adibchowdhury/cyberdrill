@@ -120,6 +120,32 @@ export function recentActivity(paths: PathLessons[], progress: PathProgress, lim
   return events.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }
 
+export type FinishedModule = { id: string; href: string; title: string; pathSlug: string; at: string };
+
+/** Modules with every lesson done, newest first. A module is finished when its last lesson was. */
+export function finishedModules(paths: PathLessons[], progress: PathProgress): FinishedModule[] {
+  const finished: FinishedModule[] = [];
+  for (const { slug, lessons } of paths) {
+    const modules = new Map<number, PublishedLesson[]>();
+    for (const lesson of lessons) modules.set(lesson.moduleNumber, [...(modules.get(lesson.moduleNumber) ?? []), lesson]);
+    for (const [number, group] of modules) {
+      const times = group.map((lesson) => lessonCompletedAt(progress, slug, number, lesson.lessonNumber) ?? "");
+      if (times.includes("")) continue;
+      finished.push({ id: `${slug}:${number}`, href: group[0].href.split("/lessons/")[0], title: group[0].moduleTitle, pathSlug: slug, at: times.reduce((a, b) => (a > b ? a : b)) });
+    }
+  }
+  return finished.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+export type FinishedProject = { project: CatalogProject; at: string };
+
+/** Finished projects, newest first. */
+export function finishedProjects(progress: PathProgress): FinishedProject[] {
+  return catalogProjects
+    .flatMap((project) => (progress.projectCompleted[project.slug] && project.status === "available" ? [{ project, at: progress.projectCompleted[project.slug] }] : []))
+    .sort((a, b) => b.at.localeCompare(a.at));
+}
+
 /** Monday to Sunday of the week `now` is in, on the learner's own clock, and the days with saved lesson or project activity. */
 export function weekActivity(progress: PathProgress, now: Date): { active: boolean[]; today: number; count: number } {
   const today = (now.getDay() + 6) % 7;

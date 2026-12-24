@@ -106,7 +106,7 @@ export function SubmitButton({ pending, children }: { pending: boolean; children
     <button
       type="submit"
       disabled={pending}
-      className="h-12 w-full cursor-pointer rounded-full bg-white text-[15px] font-semibold text-[#0b1322] outline-none hover:bg-[#dbe7ff] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1322] disabled:cursor-not-allowed disabled:opacity-60"
+      className="btn btn-white h-12 w-full cursor-pointer rounded-full text-[15px] font-semibold disabled:cursor-not-allowed"
     >
       {pending ? "Please wait…" : children}
     </button>

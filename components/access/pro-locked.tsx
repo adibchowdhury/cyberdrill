@@ -43,7 +43,7 @@ export function ProLocked({
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <Link
           href="/pricing"
-          className={`inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent shadow-sm hover:bg-primary-hover motion-safe:transition-colors ${focusRing}`}
+          className="btn btn-primary inline-flex h-11 items-center rounded-lg px-4 text-sm font-semibold"
         >
           See Pro pricing
         </Link>

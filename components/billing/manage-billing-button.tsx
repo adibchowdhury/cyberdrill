@@ -2,9 +2,6 @@
 
 import { useState } from "react";
 
-const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-wait disabled:opacity-60";
-
 /** Opens Stripe's customer portal: update the card, switch monthly or yearly, cancel, see invoices. */
 export function ManageBillingButton() {
   const [busy, setBusy] = useState(false);
@@ -33,7 +30,7 @@ export function ManageBillingButton() {
         type="button"
         disabled={busy}
         onClick={open}
-        className={`inline-flex h-10 items-center justify-center rounded-lg border border-line bg-background px-4 text-sm font-semibold text-foreground hover:bg-raised ${focusRing}`}
+        className="btn btn-secondary inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold"
       >
         {busy ? "Opening billing…" : "Manage billing"}
       </button>

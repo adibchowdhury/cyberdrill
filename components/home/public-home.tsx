@@ -12,10 +12,10 @@ import { finalCta, freeForNow, hero, journey, pricing } from "@/lib/home-content
 import { Mascot } from "@/components/brand/mascot";
 
 const primaryButton =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors";
+  "btn btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold";
 
 const outlineButton =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors";
+  "btn btn-secondary inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold";
 
 const journeyIcons = [GraduationCap, RefreshCw, BriefcaseBusiness] as const;
 

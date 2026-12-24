@@ -14,7 +14,13 @@ export function VisualBlock({ id }: { id: string }) {
     console.warn(`Missing visual: ${id}`);
   }, [Visual, id]);
 
-  if (Visual) return <Visual />;
+  if (Visual)
+    return (
+      // The diagrams are drawn for a dark screen, so they keep one in light mode.
+      <div data-theme="dark" className="lesson-visual">
+        <Visual />
+      </div>
+    );
   if (process.env.NODE_ENV === "production") return null;
   return (
     <div className="mt-6 rounded-xl border border-dashed border-muted px-4 py-3 text-[13px] text-muted">

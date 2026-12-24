@@ -15,8 +15,9 @@ export function BrandLink({ href }: { href: string }) {
         height={brandLogo.height}
         priority
         unoptimized
-        className="h-8 w-auto"
+        className="on-dark h-8 w-auto"
       />
+      <Image src={brandLogo.headerOnLight} alt="HackLynx" width={brandLogo.width} height={brandLogo.height} loading="lazy" unoptimized className="on-light h-8 w-auto" />
     </Link>
   );
 }

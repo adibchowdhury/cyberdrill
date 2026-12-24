@@ -3,9 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-wait disabled:opacity-60";
-
 type Plan = "monthly" | "yearly";
 
 /** Starts Stripe Checkout for a plan. Signed-out visitors go to log in first. */
@@ -47,7 +44,7 @@ export function SubscribeButtons() {
         type="button"
         disabled={busy !== null}
         onClick={() => subscribe("monthly")}
-        className={`inline-flex h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent shadow-sm hover:opacity-90 ${focusRing}`}
+        className="btn btn-primary inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold"
       >
         {busy === "monthly" ? "Opening checkout…" : "Subscribe monthly"}
       </button>
@@ -55,7 +52,7 @@ export function SubscribeButtons() {
         type="button"
         disabled={busy !== null}
         onClick={() => subscribe("yearly")}
-        className={`inline-flex h-11 items-center justify-center rounded-lg border border-line bg-background px-4 text-sm font-semibold text-foreground hover:bg-raised ${focusRing}`}
+        className="btn btn-secondary inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold"
       >
         {busy === "yearly" ? "Opening checkout…" : "Subscribe yearly"}
       </button>

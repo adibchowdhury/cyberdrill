@@ -70,7 +70,7 @@ function FreeForNow() {
         </ul>
         <Link
           href="/signup"
-          className={`mt-7 inline-flex h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent hover:bg-primary-hover ${focusRing}`}
+          className="btn btn-primary mt-7 inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold"
         >
           Create a free account
         </Link>
@@ -154,7 +154,7 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
           </ul>
           <Link
             href="/signup"
-            className={`mt-7 inline-flex h-11 items-center justify-center rounded-lg border border-line bg-background px-4 text-sm font-semibold text-foreground hover:bg-raised motion-safe:transition-colors ${focusRing}`}
+            className="btn btn-secondary mt-7 inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold"
           >
             Create a free account
           </Link>

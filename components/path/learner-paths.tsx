@@ -62,9 +62,9 @@ export function LearnerPaths({ paths }: { paths: LearnerPath[] }) {
 
   return (
     <div className="learner-paths">
-      <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Learning paths</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Learning paths</h1>
 
-      <section className="learner-banner mt-5" aria-labelledby="path-continue">
+      <section data-theme="dark" className="learner-banner mt-5" aria-labelledby="path-continue">
         {banner ? (
           <>
             <Image src={`/path/office-${banner.path.slug}.webp`} alt="" width={2000} height={800} unoptimized loading="eager" className="learner-office" />
@@ -73,16 +73,16 @@ export function LearnerPaths({ paths }: { paths: LearnerPath[] }) {
                 <PathArt name={banner.path.illustration} className="h-7 w-8 shrink-0" />
                 {banner.path.title}
               </p>
-              <h2 id="path-continue" className={`mt-3 line-clamp-3 font-bold tracking-tight text-balance text-white ${banner.title.length > 44 ? "text-2xl lg:text-3xl" : "text-3xl lg:text-4xl"}`} title={banner.title}>
+              <h2 id="path-continue" className={`mt-3 line-clamp-3 font-bold tracking-tight text-balance text-foreground ${banner.title.length > 44 ? "text-2xl lg:text-3xl" : "text-3xl lg:text-4xl"}`} title={banner.title}>
                 {banner.title}
               </h2>
               <p className="mt-3 text-base whitespace-pre-wrap text-foreground/85">{banner.detail}</p>
               <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3">
-                <Link href={banner.action.href} className={`inline-flex h-12 items-center gap-2.5 rounded-xl bg-primary px-6 font-semibold text-white hover:bg-primary-hover focus-visible:ring-offset-2 focus-visible:ring-offset-background ${focusRing}`}>
+                <Link href={banner.action.href} className="btn btn-primary inline-flex h-12 items-center gap-2.5 rounded-xl px-6 font-semibold">
                   {banner.action.label} <ArrowRight className="h-4.5 w-4.5" aria-hidden="true" />
                 </Link>
                 {banner.more ? (
-                  <Link href={banner.more} className={`rounded-md py-2 font-medium text-white hover:text-accent ${focusRing}`}>
+                  <Link href={banner.more} className={`rounded-md py-2 font-medium text-foreground hover:text-accent ${focusRing}`}>
                     View path
                   </Link>
                 ) : null}
@@ -102,7 +102,7 @@ export function LearnerPaths({ paths }: { paths: LearnerPath[] }) {
         )}
       </section>
 
-      <h2 className="mt-7 text-2xl font-bold tracking-tight text-white sm:text-3xl">All paths</h2>
+      <h2 className="mt-7 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">All paths</h2>
       <ul className="learner-cards mt-4">
         {lists.map((path) => {
           const started = progress ? pathActivityAt(path, progress) !== "" : false;
@@ -113,7 +113,7 @@ export function LearnerPaths({ paths }: { paths: LearnerPath[] }) {
                 <Image src={`/path/rack-${path.slug}.webp`} alt="" width={800} height={548} unoptimized loading="eager" className="h-full w-full object-cover object-top" />
               </div>
               <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
-                <h3 className="text-lg leading-snug font-bold text-white xl:text-xl">
+                <h3 className="text-lg leading-snug font-bold text-foreground xl:text-xl">
                   <Link href={pathHref(path.slug)} className="learner-link">
                     {path.title}
                   </Link>
@@ -123,7 +123,7 @@ export function LearnerPaths({ paths }: { paths: LearnerPath[] }) {
                     <Skeleton className="h-6 w-28" />
                   ) : started ? (
                     <>
-                      <div className="h-2 overflow-hidden rounded-full bg-[#2a3850]" aria-hidden="true">
+                      <div className="h-2 overflow-hidden rounded-full bg-track" aria-hidden="true">
                         <div className="h-full rounded-full bg-(--c)" style={{ width: `${percent.value}%` }} />
                       </div>
                       <p className="mt-2.5 text-sm text-foreground/85">{percent.label} complete</p>

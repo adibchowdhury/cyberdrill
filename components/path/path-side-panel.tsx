@@ -2,9 +2,6 @@ import Link from "next/link";
 import { projectHref, type Project } from "@/lib/path/data";
 import { projectAction, projectStatusLabel, type ProjectState } from "@/lib/path/progress";
 
-const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
 const cardClass = "rounded-xl bg-surface p-5";
 
 export function AvailableCard({ project, moduleNumber, status }: { project: Project; moduleNumber: number; status: ProjectState }) {
@@ -16,7 +13,7 @@ export function AvailableCard({ project, moduleNumber, status }: { project: Proj
       <p className="mt-3 text-sm text-muted">{projectStatusLabel(status)}</p>
       <Link
         href={projectHref(project.slug)}
-        className={`mt-4 inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary text-sm font-semibold text-on-accent hover:bg-primary-hover ${focusRing}`}
+        className="btn btn-primary mt-4 inline-flex h-10 w-full items-center justify-center rounded-lg text-sm font-semibold"
       >
         {projectAction(status)}
       </Link>

@@ -32,7 +32,7 @@ const PAGE = 24;
 const WIDE = "(min-width: 1024px)";
 
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-accent";
-const control = `h-12 w-full rounded-lg border border-[#33425c] bg-[#0b1220] text-base text-foreground hover:border-[#4b5e80] ${focusRing}`;
+const control = `h-12 w-full rounded-lg border border-edge bg-panel text-base text-foreground hover:border-edge-strong ${focusRing}`;
 
 const tabLabel: Record<ProjectTab, string> = { all: "All projects", "in-progress": "In progress", saved: "Saved", completed: "Completed" };
 
@@ -56,7 +56,7 @@ function Select({ label, value, onChange, children }: { label: string; value: st
 function Choices<T extends string>({ legend, options, chosen, onChange }: { legend: string; options: { value: T; label: string }[]; chosen: T[]; onChange: (chosen: T[]) => void }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="text-sm font-semibold text-white">{legend}</legend>
+      <legend className="text-sm font-semibold text-foreground">{legend}</legend>
       <div className="mt-2.5 flex flex-wrap gap-2">
         {options.map(({ value, label }) => {
           const on = chosen.includes(value);
@@ -66,7 +66,7 @@ function Choices<T extends string>({ legend, options, chosen, onChange }: { lege
               type="button"
               aria-pressed={on}
               onClick={() => onChange(options.map((option) => option.value).filter((item) => (item === value ? !on : chosen.includes(item))))}
-              className={`min-h-9 rounded-lg border px-3 py-1.5 text-left text-sm ${focusRing} ${on ? "border-primary bg-primary/25 text-white" : "border-[#33425c] text-foreground hover:border-[#4b5e80]"}`}
+              className={`btn min-h-9 rounded-lg px-3 py-1.5 text-left text-sm ${on ? "btn-primary btn-on" : "btn-secondary"}`}
             >
               {label}
             </button>
@@ -85,25 +85,25 @@ function Row({ project, records, selected, wide, onSelect }: { project: CatalogP
       <div className="relative flex items-center gap-3.5 py-3.5 pr-2 pl-4 sm:gap-5 sm:py-[1.125rem] sm:pr-4 sm:pl-7">
         <ProjectTile pathSlug={project.pathSlug} />
         <div className="min-w-0 flex-1">
-          <h3 className="text-base leading-snug font-bold text-white sm:text-lg">
+          <h3 className="text-base leading-snug font-bold text-foreground sm:text-lg">
             <button type="button" className="projects-pick" aria-expanded={wide ? undefined : selected} aria-pressed={wide ? selected : undefined} onClick={onSelect}>
               {project.title}
             </button>
           </h3>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 text-sm text-[#b6c2d6] sm:text-base">
+          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 text-sm text-soft sm:text-base">
             <span>{project.pathTitle}</span>
             <span aria-hidden="true">·</span>
             <span>{project.ticketType ? ticketTypeLabel(project.ticketType) : `Module ${project.moduleNumber}`}</span>
             {status === "not-started" ? null : (
-              <span className={`flex items-center gap-2 xl:ml-5 ${status === "completed" ? "text-success-text" : "text-[#4aa8ff]"}`}>
+              <span className={`flex items-center gap-2 xl:ml-5 ${status === "completed" ? "text-success-text" : "text-accent"}`}>
                 <span className="h-2.5 w-2.5 rounded-full bg-current" aria-hidden="true" />
                 {status === "completed" ? "Completed" : "In progress"}
               </span>
             )}
           </p>
         </div>
-        <button type="button" aria-pressed={saved} aria-label={`Save ${project.title}`} title={saved ? "Remove from saved" : "Save for later"} onClick={() => setProjectSaved(project.slug, !saved)} className={`relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-lg ${focusRing} ${saved ? "text-[#4aa8ff]" : "text-white hover:text-[#4aa8ff]"}`}>
-          <Bookmark className="h-6 w-6" strokeWidth={1.8} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
+        <button type="button" aria-pressed={saved} aria-label={`Save ${project.title}`} title={saved ? "Remove from saved" : "Save for later"} onClick={() => setProjectSaved(project.slug, !saved)} className={`btn relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-lg ${saved ? "btn-primary" : "btn-secondary"}`}>
+          <Bookmark className="h-5 w-5" strokeWidth={1.8} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
         </button>
       </div>
       {selected && !wide ? (
@@ -121,9 +121,9 @@ function Empty({ query, onQuery }: { query: ProjectsQuery; onQuery: (query: Proj
     ? "No projects match your search and filters."
     : { all: "No projects yet.", "in-progress": "You have no projects in progress.", saved: "You have no saved projects. Select the bookmark on a project to keep it here.", completed: "You have not completed a project yet." }[query.tab];
   return (
-    <div className="rounded-xl border border-[#2b3a55] bg-[#0b1220] p-6 sm:p-8">
-      <p className="text-lg text-white">{text}</p>
-      <button type="button" onClick={() => onQuery(narrowed ? { ...emptyProjectsQuery, tab: query.tab, sort: query.sort } : emptyProjectsQuery)} className={`mt-5 inline-flex h-11 items-center rounded-lg bg-primary px-5 font-semibold text-white hover:bg-primary-hover ${focusRing}`}>
+    <div className="rounded-xl border border-edge bg-panel p-6 sm:p-8">
+      <p className="text-lg text-foreground">{text}</p>
+      <button type="button" onClick={() => onQuery(narrowed ? { ...emptyProjectsQuery, tab: query.tab, sort: query.sort } : emptyProjectsQuery)} className="btn btn-primary mt-5 inline-flex h-11 items-center rounded-lg px-5 font-semibold">
         {narrowed ? "Clear search and filters" : "See all projects"}
       </button>
     </div>
@@ -136,10 +136,10 @@ function Loading() {
       <span className="sr-only">Loading your projects…</span>
       <div className="space-y-2.5">
         {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="h-24 animate-pulse rounded-xl bg-[#0b1220] motion-reduce:animate-none" />
+          <div key={index} className="h-24 animate-pulse rounded-xl bg-panel motion-reduce:animate-none" />
         ))}
       </div>
-      <div className="hidden h-[34rem] animate-pulse rounded-xl bg-[#0b1220] motion-reduce:animate-none lg:block" />
+      <div className="hidden h-[34rem] animate-pulse rounded-xl bg-panel motion-reduce:animate-none lg:block" />
     </div>
   );
 }
@@ -178,13 +178,13 @@ export function ProjectCatalog() {
 
   return (
     <div className="projects-page">
-      <h1 className="text-3xl font-bold tracking-tight text-white sm:text-[2.75rem] sm:leading-tight">Projects</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-[2.75rem] sm:leading-tight">Projects</h1>
 
       <div className="projects-tabs mt-3 sm:mt-4" role="group" aria-label="Show">
         {projectTabs.map((tab) => (
           <button key={tab} type="button" aria-pressed={query.tab === tab} className="projects-tab" onClick={() => go({ ...live, tab })}>
             {tabLabel[tab]}
-            {counts && (tab !== "saved" || counts.saved > 0) ? <span className="rounded-full bg-[#263145] px-2.5 py-0.5 text-sm font-semibold text-white tabular-nums">{counts[tab]}</span> : null}
+            {counts && (tab !== "saved" || counts.saved > 0) ? <span className="rounded-full bg-track px-2.5 py-0.5 text-sm font-semibold text-foreground tabular-nums">{counts[tab]}</span> : null}
           </button>
         ))}
       </div>
@@ -198,7 +198,7 @@ export function ProjectCatalog() {
             placeholder="Search by skill or project"
             value={typed}
             onChange={(event) => setDraft({ text: event.target.value, from: query.q })}
-            className={`${control} pr-3 pl-12 placeholder:text-[#b6c2d6] sm:pl-16`}
+            className={`${control} pr-3 pl-12 placeholder:text-soft sm:pl-16`}
           />
         </div>
         <div className="contents lg:grid lg:grid-cols-[minmax(0,40fr)_minmax(0,28fr)_minmax(0,33fr)] lg:gap-[inherit]">
@@ -210,10 +210,10 @@ export function ProjectCatalog() {
             </option>
           ))}
         </Select>
-        <button type="button" aria-expanded={filtersOpen} aria-controls="projects-filters" onClick={() => setFiltersOpen(!filtersOpen)} className={`${control} order-last col-span-2 flex items-center justify-center gap-2 px-2 sm:order-none xl:gap-3 sm:col-span-1`}>
+        <button type="button" aria-expanded={filtersOpen} aria-controls="projects-filters" onClick={() => setFiltersOpen(!filtersOpen)} className={`btn btn-secondary h-12 w-full rounded-lg text-base order-last col-span-2 flex items-center justify-center gap-2 px-2 sm:order-none xl:gap-3 sm:col-span-1`}>
           <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
           Filters
-          {filters > 0 ? <span className="rounded-full bg-primary px-2 text-sm font-semibold text-white">{filters}</span> : null}
+          {filters > 0 ? <span className="rounded-full bg-primary px-2 text-sm font-semibold text-on-accent">{filters}</span> : null}
         </button>
         <Select label="Sort" value={query.sort} onChange={(sort) => go({ ...live, sort: sort as ProjectSort })}>
           <option value="path">Path order</option>
@@ -224,7 +224,7 @@ export function ProjectCatalog() {
       </div>
 
       {filtersOpen ? (
-        <div id="projects-filters" className="mt-3 rounded-xl border border-[#33425c] bg-[#0b1220] p-5">
+        <div id="projects-filters" className="mt-3 rounded-xl border border-edge bg-panel p-5">
           <div className="flex flex-wrap gap-x-12 gap-y-5">
             <Choices legend="Ticket type" options={ticketTypes.map((type) => ({ value: type, label: ticketTypeLabel(type) }))} chosen={query.types} onChange={(types) => go({ ...live, types })} />
             <Choices legend="Priority" options={ticketPriorities.map((priority) => ({ value: priority, label: priority }))} chosen={query.priorities} onChange={(priorities) => go({ ...live, priorities })} />
@@ -235,7 +235,7 @@ export function ProjectCatalog() {
             )}
           </div>
           {filters > 0 ? (
-            <button type="button" onClick={() => go({ ...live, types: [], priorities: [], phases: [] })} className={`mt-5 rounded text-sm font-semibold text-accent hover:text-white ${focusRing}`}>
+            <button type="button" onClick={() => go({ ...live, types: [], priorities: [], phases: [] })} className={`mt-5 rounded text-sm font-semibold text-accent hover:text-foreground ${focusRing}`}>
               Clear filters
             </button>
           ) : null}
