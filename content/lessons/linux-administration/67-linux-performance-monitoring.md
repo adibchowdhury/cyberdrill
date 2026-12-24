@@ -176,7 +176,7 @@ Suppose `web01` shows a data disk with `%util` at 99 and `w_await` at 250 millis
 
 ### Finding who is causing the disk activity
 
-`iostat` tells you which disk is busy but not which program is using it. For that, use `iotop`, which is a separate package and must be run as root. The command `sudo iotop -o` lists only the processes that are actually doing I/O right now, with the amount read and written by each. On `web01` it might show a nightly backup job writing heavily at the same time as the web traffic peak, which is a scheduling problem you can solve by moving the backup.
+`iostat` tells you which disk is busy but not which program is using it. For that, use `iotop`, which is a separate package and normally has to be run as root (or by a user whose copy has been granted the `NET_ADMIN` capability). The command `sudo iotop -o` lists only the processes that are actually doing I/O right now, with the amount read and written by each. On `web01` it might show a nightly backup job writing heavily at the same time as the web traffic peak, which is a scheduling problem you can solve by moving the backup.
 
 ### Space is a performance problem too
 
@@ -246,7 +246,7 @@ Many performance faults are intermittent. A report that runs every afternoon, a 
 
 The collector wakes at a fixed interval, normally every 10 minutes, reads the kernel's counters and appends a record to a data file. Installing the package is not always enough, because on some distributions the collection is off until you enable it. On Debian and Ubuntu you set `ENABLED="true"` in `/etc/default/sysstat` and enable the service. On RHEL-family systems, a timer unit called `sysstat-collect.timer` runs the collection once the package is installed and its service is enabled. Unit names can differ between versions, so check your distribution's documentation for the exact ones.
 
-Each day's data goes into its own file named for the day of the month, such as `sa17` for the 17th. The files live in `/var/log/sysstat/` on Debian and Ubuntu and in `/var/log/sa/` on RHEL-family systems. Old files are removed after a number of days set by the `HISTORY` option in the sysstat configuration: the default is 7 days on Debian and Ubuntu and about 28 days on RHEL-family systems. Raise it if you want a longer record.
+Each day's data goes into its own file named for the day of the month, such as `sa17` for the 17th. The files live in `/var/log/sysstat/` on Debian and Ubuntu and in `/var/log/sa/` on RHEL-family systems. Old files are removed after a number of days set by the `HISTORY` option in the sysstat configuration: the upstream default is 7 days, which Debian and Ubuntu keep, while RHEL-family packages are commonly set to 28. Check `HISTORY` in your own configuration file (`/etc/sysconfig/sysstat` on RHEL-family systems, `/etc/sysstat/sysstat` on Debian and Ubuntu) and raise it if you want a longer record. The sysstat documentation advises using the collector's `-D` option if you keep more than 28 days, so older files are not overwritten.
 
 The most important limit follows from this design. `sar` can only show what was recorded. If collection was switched off when the problem happened, there is no data for that time, and enabling it afterwards will not recover it. For this reason, install and enable it on every server before you need it.
 
@@ -296,7 +296,7 @@ sudo systemctl enable --now sysstat
 
 - `sar` is part of the sysstat package. A collector saves samples, normally every 10 minutes, and `sar` reports them.
 - Collection must be enabled. Debian and Ubuntu use `/etc/default/sysstat`, and RHEL-family systems use `sysstat-collect.timer`.
-- Files are kept for a limited time (7 days by default on Debian and Ubuntu, about 28 on RHEL-family). Change `HISTORY` to keep more.
+- Files are kept for a limited time (7 days by default upstream and on Debian and Ubuntu; RHEL-family packages are commonly set to 28). Change `HISTORY` to keep more.
 - Reports: `-u` CPU, `-r` memory, `-q` load, `-b` disk totals, `-d` per-disk, `-n DEV` network.
 - `-s` and `-e` choose the time window, `-f` reads a file from another day.
 - Data exists only from when collection started.
