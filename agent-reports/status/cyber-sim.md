@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-24T08:43:37Z
-updated: 2026-12-24T08:55:59Z
-finished: 2026-12-24T08:55:59Z
-task: Fact checks C-T76, C-T78, C-T84
+started: 2026-12-24T09:42:00Z
+updated: 2026-12-24T09:50:00Z
+finished: 2026-12-24T09:50:00Z
+task: Fact checks C-T85, W-T97
 
-- 2026-12-24T08:55:59Z Opened fact-check PRs #2291, #2292 and the C-T84 one. Next free on my line: C-T85, W-T97.
+- 2026-12-24T09:50:00Z Opened fact-check PRs #2305 (C-T85) and #2307 (W-T97). My lines are done; nothing left to take.
