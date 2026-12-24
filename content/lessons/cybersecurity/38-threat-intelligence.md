@@ -280,7 +280,7 @@ Read it from top to bottom. `type` says this object is an indicator. `id` is its
 
 ### TAXII: the delivery
 
-**TAXII** stands for Trusted Automated eXchange of Indicator Information. It is a protocol that defines how a client program talks to a server to fetch or add STIX data. It runs over HTTPS, the same encrypted web protocol your browser uses. A TAXII server offers **collections**, which are named sets of STIX objects. A client authenticates, asks for the objects in a collection, and can ask only for those added since its last visit, so it receives just the new items.
+**TAXII** stands for Trusted Automated eXchange of Intelligence Information. It is a protocol that defines how a client program talks to a server to fetch or add STIX data. It runs over HTTPS, the same encrypted web protocol your browser uses. A TAXII server offers **collections**, which are named sets of STIX objects. A client authenticates, asks for the objects in a collection, and can ask only for those added since its last visit, so it receives just the new items.
 
 A simple way to remember the difference: STIX is the content, and TAXII is the delivery van. They are separate standards, and a TAXII server can carry STIX objects, but each can be used without the other. Both are open standards, so tools from different vendors can exchange data.
 
@@ -294,14 +294,14 @@ Other tools plug into this. A SIEM (a central system that collects logs, covered
 
 ### Rules for sharing
 
-Technology is the easy part of sharing. The harder part is deciding what may be shared and with whom. The **Traffic Light Protocol (TLP)**, published by the incident response organisation FIRST, labels each piece of information with how far it may travel. In TLP version 2.0 the labels are:
+Technology is the easy part of sharing. The harder part is deciding what may be shared and with whom. The **Traffic Light Protocol (TLP)**, published by the incident response organisation FIRST, labels each piece of information with how far it may travel. TLP version 2.0 has four labels: RED, AMBER, GREEN and CLEAR. A sender can also write AMBER+STRICT, a stricter form of AMBER. What each one allows:
 
 | Label | Who may receive it |
 | --- | --- |
-| TLP:RED | Named recipients only, with no further sharing |
+| TLP:RED | The individual recipients only (in a meeting, only the people present), with no further sharing |
 | TLP:AMBER+STRICT | Your own organisation only |
 | TLP:AMBER | Your organisation and clients who need to know to act |
-| TLP:GREEN | Your community, but not the public |
+| TLP:GREEN | Peers and partner organisations in your community, but not through public channels |
 | TLP:CLEAR | Anyone, with no restriction |
 
 The label belongs to the sender. If a sector group sends you a TLP:AMBER+STRICT report, forwarding it to a partner company is a breach of trust, even if you meant well.
