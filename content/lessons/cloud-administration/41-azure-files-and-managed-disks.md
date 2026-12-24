@@ -42,7 +42,7 @@ Managed disks come in tiers. In Azure they run from **Standard HDD**, which uses
 
 What a higher tier buys is mainly **IOPS**, the number of input and output operations per second, and throughput, the megabytes per second. Think of a database that does thousands of small reads every second: it is limited by IOPS, not by size. A larger or faster disk costs more, so match the tier to the measured need. Microsoft's pages list the exact numbers for each tier and they change, so check them when you design.
 
-Disks are also encrypted by default in both clouds, with keys managed by the provider unless you choose your own, which is why you rarely need to encrypt them yourself.
+Azure managed disks are encrypted at rest by default, with keys managed by Microsoft unless you choose your own, so you rarely need to encrypt them yourself. AWS is different: an EBS volume is encrypted only if you ask for it or if you turn on "encryption by default", a setting that applies to one Region at a time and does not change volumes that already exist. In an AWS account, check that setting.
 
 ### The unattached disk problem
 
@@ -54,10 +54,10 @@ List the disks and file shares you already have:
 
 ```bash
 az disk list --query "[].{name:name, sku:sku.name, sizeGb:diskSizeGb, state:diskState}" --output table
-az storage share list --account-name stfinance01 --auth-mode login --output table
+az storage share list --account-name stfinance01 --auth-mode login --enable-file-backup-request-intent --output table
 ```
 
-The first command prints one row per managed disk, showing its tier, size and whether it is attached. The `--query` part is a filter that picks four fields. The second lists the file shares in the `stfinance01` account, signing in with your own identity instead of a key.
+The first command prints one row per managed disk, showing its tier, size and whether it is attached. The `--query` part is a filter that picks four fields. The second lists the file shares in the `stfinance01` account, signing in with your own identity instead of a key. For file shares, the CLI requires `--enable-file-backup-request-intent` alongside `--auth-mode login`, and that option bypasses file and folder permissions, so you need a suitable data role on the account.
 
 A disk with `diskState: Unattached` is still billed. Finding unused disks is a classic saving (module 66).
 
@@ -89,13 +89,13 @@ Contoso's old Finance file server is seven years old. Somebody has to patch it, 
 
 ### What Azure Files gives you
 
-**Azure Files** offers fully managed file shares inside a **storage account**, the Azure resource you met in module 40. The share is reached over SMB, and on premium shares also over NFS version 4.1. Clients see an ordinary network path, so the Finance staff's spreadsheets and macros that expect a `\\server\share` location keep working. The AWS counterparts are Amazon FSx for Windows File Server for SMB and Amazon EFS for NFS.
+**Azure Files** offers fully managed file shares inside a **storage account**, the Azure resource you met in module 40. The share is reached over SMB, and also over NFS version 4.1 on solid-state (premium) shares. NFS on standard hard-disk shares was still a sign-up preview when this was checked. Clients see an ordinary network path, so the Finance staff's spreadsheets and macros that expect a `\\server\share` location keep working. The AWS counterparts are Amazon FSx for Windows File Server for SMB and Amazon EFS for NFS.
 
 You create a share inside a storage account and give it a **quota**, which is the maximum size you allow. You can raise the quota later, and a share never grows past it, which protects you from a runaway copy filling the account.
 
 ### Tiers
 
-The share runs on one of two kinds of hardware. **Standard** shares use hard-disk-based storage and are priced mainly by the amount of data you store. Within standard there are several access tiers, such as transaction optimised, hot and cool, trading the price of storing data against the price of reading it. **Premium** shares use solid state drives, give low latency and predictable performance, and are billed on the capacity you provision, whether you use it or not. Premium shares are created in a special kind of storage account, the FileStorage kind.
+The share runs on one of two kinds of hardware. **Standard** shares use hard-disk-based storage. They have two billing models. With pay-as-you-go billing you are charged mainly for the data you store, and you pick an access tier, such as transaction optimised, hot or cool, that trades the price of storing data against the price of reading it. With the newer provisioned v2 model, which Microsoft recommends for new shares, you set the capacity, IOPS and throughput yourself and pay for what you provision. **Premium** shares use solid state drives, give low latency and predictable performance, and are billed on the capacity you provision, whether you use it or not. Premium shares are created in a special kind of storage account, the FileStorage kind.
 
 For Finance's documents, standard is normally enough. Use premium when many users work with a large number of small files, or when an application needs consistent low latency. Choosing premium for an archive is a waste of money, because you pay for provisioned SSD capacity that sits idle.
 
@@ -151,7 +151,7 @@ Then use a connection made with an administrator's role or the key to set the NT
 ### Key ideas
 
 - Azure Files is a managed SMB and NFS share in a storage account, replacing a file server.
-- Standard shares are priced by use, premium shares by provisioned SSD capacity, and the account's redundancy applies to them.
+- Premium shares are billed by provisioned SSD capacity. Standard shares are billed by use or, with provisioned v2, by what you provision. The account's redundancy applies to them.
 - Access needs two layers to pass: an Azure RBAC role at the share, and NTFS permissions on folders.
 - An identity source such as Active Directory or Entra Kerberos lets users sign in as themselves.
 - Account keys are for setup only, and snapshots give a cheap way to restore earlier versions.
@@ -264,7 +264,7 @@ Tiering makes the first opening of a cold file slow, so it suits data that is mo
 
 This is the mistake with the largest consequences. Azure File Sync copies changes, including deletions. If a user deletes a folder on the server, the deletion is synced to Azure and to every other server. It is replication, not backup. You still need share snapshots or Azure Backup (module 45) so that a deleted or encrypted file can be restored from a point in time.
 
-Be aware too that changes made directly in the Azure share are found by a periodic change-detection job, not instantly, so a file edited in the cloud can take a while to appear on a server. Where possible, let people work through one side and avoid editing the same file in both places.
+Be aware too that changes made directly in the Azure share are found by a change-detection job that starts only once every 24 hours, so a file edited in the cloud can take up to a day to appear on a server. Where possible, let people work through one side and avoid editing the same file in both places.
 
 ### Using it for a migration
 
@@ -272,7 +272,7 @@ File Sync is also a gentle migration tool. Install the agent on the old file ser
 
 ### Keeping it healthy
 
-The Storage Sync Service shows the health of every endpoint and lists files that failed to sync. The usual causes are files that are open and locked, names with characters that are not allowed, and files over a limit. Fix them from the list. The agent also needs updates, because Microsoft supports only recent versions, and a server with an old agent can stop syncing. Do not point a server endpoint at the system volume's folders, because the agent and Windows use them heavily and cloud tiering is not supported on the system volume.
+The Storage Sync Service shows the health of every endpoint and lists files that failed to sync. The usual causes are files that are open and locked, names with characters that are not allowed, and files over a limit. Fix them from the list. The agent also needs updates, because Microsoft supports only recent versions, and a server with an old agent can stop syncing. A server endpoint on the system volume is allowed, but cloud tiering cannot be used on it, so keep the data on a separate data volume.
 
 ### In practice
 
@@ -291,7 +291,7 @@ In the portal the **Storage Sync Service** shows each endpoint's health and any 
 
 - Treating sync as backup.
 - Enabling cloud tiering with no free-space target and filling the server disk.
-- Pointing a sync group at a system folder or the root of the boot volume.
+- Putting a server endpoint on the system volume, where cloud tiering is not available.
 - Forgetting to keep the agent updated, so the server falls out of support.
 
 ### Key ideas
