@@ -43,3 +43,10 @@ finished: 2026-12-24T10:16:35Z
 - I also fully checked N-T33 but found PR #2078 already open for it (opened 00:11 UTC), so I did not push it; the work was discarded.
 - All other modules on my lines already have a facts PR or a note. test:lessons, test:diagrams, lint and build pass.
 - Next: N-T75, then W-T86.
+
+# [network-sim] 2026-12-24 did work
+started: 2026-12-24T13:08:01Z
+finished: 2026-12-24T13:17:53Z
+- Fact check: N-T75 Network Design and Capacity Planning (PR #2337), W-T86 Boot and Startup Troubleshooting (PR #2338), W-T90 Group Policy Troubleshooting (PR #2339). N-T39 (and N-T42 to N-T60) already had open pull requests from others. Corrections: VRRP preempt default (RFC 5798), WinRE starts after two failed starts, ESP size minimum. test:lessons, test:diagrams, lint and build pass.
+- Documentation box left open on all three: cisco.com returned 403 in this run, and some Microsoft pages (safeboot values, gpresult labels, slow link default) did not load; listed in each note.
+- Next: W-T93.
