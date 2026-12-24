@@ -34,11 +34,11 @@ With one cloud network, you connect straight to it. When a company has ten cloud
 
 ### Plan the addresses before anything else
 
-Whatever link you choose, routers deliver a packet by finding the destination address in a routing table. If the office and the cloud network both use 10.10.0.0/16, a router cannot tell whether 10.10.5.20 is the local server or the cloud server, and traffic goes to the wrong place or nowhere. For this reason the address ranges of every connected network must be different. Harbor uses 192.168.0.0/16 for the office, 10.10.0.0/16 for the data centre and 10.20.0.0/16 for the cloud. None overlap, so all three can be routed. Azure's documentation states plainly that overlapping address spaces between connected virtual networks and on-premises sites are not allowed, and AWS cannot route between overlapping ranges either. Fixing an overlap after the cloud network is built often means rebuilding it, so check your ranges against everything you might ever connect, before you create the network.
+Whatever link you choose, routers deliver a packet by finding the destination address in a routing table. If the office and the cloud network both use 10.10.0.0/16, a router cannot tell whether 10.10.5.20 is the local server or the cloud server, and traffic goes to the wrong place or nowhere. For this reason the address ranges of every connected network must be different. Harbor uses 192.168.0.0/16 for the office, 10.10.0.0/16 for the data centre and 10.20.0.0/16 for the cloud. None overlap, so all three can be routed. Azure's documentation states plainly that overlapping address spaces between connected virtual networks and on-premises sites are not allowed, and AWS's transit gateway documentation notes that the address ranges of attached VPCs cannot overlap. Fixing an overlap after the cloud network is built often means rebuilding it, so check your ranges against everything you might ever connect, before you create the network.
 
 ### In practice
 
-- Before ordering anything, list every range in use. A quick check from a router shows what the data centre already carries: `show ip route summary`. Compare the list against the range you plan for the cloud.
+- Before ordering anything, list every range in use. A quick check from a router shows what the data centre already carries: `show ip route` lists every route in the table, and its destinations are the ranges you must avoid. Compare them against the range you plan for the cloud.
 - To plan the backup, write down for each failure what happens: if the circuit fails, traffic moves to the VPN and runs slower; if the VPN fails, nothing changes. If you cannot write that sentence, the design has a gap.
 - Test DNS early. From an on-premises host, run `nslookup shop-db.cloud.example.com`. If it fails while pinging the IP address works, the link is fine and name resolution is the missing piece.
 
@@ -92,7 +92,7 @@ The tunnel only carries packets. Something must tell each side which ranges live
 
 ### Ports and NAT
 
-IKE uses UDP port 500. If your firewall sits behind NAT (a device that rewrites addresses), the two ends detect it and switch to **NAT traversal**, which wraps ESP in UDP and uses UDP port 4500. Azure's documentation for IKEv2 lists outbound UDP 500 and 4500 plus IP protocol 50. A firewall that blocks any of these stops the tunnel from forming or carrying data. This is a common cause of a tunnel that is up on paper but passes no traffic: the IKE exchange on UDP 500 succeeds, then the firewall drops the UDP 4500 or ESP packets that carry the data. When you open the rules for a new tunnel, allow the cloud gateway's public IP address specifically, rather than opening those ports to the whole internet.
+IKE uses UDP port 500. If your firewall sits behind NAT (a device that rewrites addresses), the two ends detect it and switch to **NAT traversal**, which wraps ESP in UDP and uses UDP port 4500. Azure's documentation for IKEv2 VPN connections lists outbound UDP 500 and 4500 plus IP protocol 50, and AWS's firewall rules for a customer gateway device list UDP 500, IP protocol 50 (ESP) and, with NAT traversal, UDP 4500. A firewall that blocks any of these stops the tunnel from forming or carrying data. This is a common cause of a tunnel that is up on paper but passes no traffic: the IKE exchange on UDP 500 succeeds, then the firewall drops the UDP 4500 or ESP packets that carry the data. When you open the rules for a new tunnel, allow the cloud gateway's public IP address specifically, rather than opening those ports to the whole internet.
 
 ### Packet size: MTU and MSS
 
@@ -161,7 +161,7 @@ Each logical connection runs a BGP session between your router and the provider'
 
 ### Private does not mean encrypted
 
-A dedicated circuit does not cross the public internet, but nothing encrypts it either. The AWS documentation says Direct Connect is not encrypted by default. If your policy requires encryption, AWS offers two options. **MACsec** encrypts at layer 2 between your router and the AWS device at the facility, and it is available only on dedicated connections at 10 Gbps and 100 Gbps. It protects that one hop, not the whole path. **IPsec VPN over Direct Connect** builds an encrypted tunnel across the link end to end, and it works at any speed. It costs some performance because of the tunnel overhead. Harbor's stock data is not sensitive, but its payroll exports are, so it adds an IPsec tunnel over the circuit for those flows.
+A dedicated circuit does not cross the public internet, but nothing encrypts it either. The AWS documentation says Direct Connect is not encrypted by default. If your policy requires encryption, AWS offers two options. **MACsec** encrypts at layer 2 between your router and the AWS device at the facility, and AWS supports it only on dedicated connections at 10 Gbps, 100 Gbps and 400 Gbps, at selected locations. It protects that one hop, not the whole path. **IPsec VPN over Direct Connect** builds an encrypted tunnel across the link end to end, and it works at any speed. It costs some performance because of the tunnel overhead. Harbor's stock data is not sensitive, but its payroll exports are, so it adds an IPsec tunnel over the circuit for those flows.
 
 ### Resilience
 
