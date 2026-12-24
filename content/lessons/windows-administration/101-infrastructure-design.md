@@ -75,7 +75,7 @@ Get-Volume | Select-Object DriveLetter, @{n='SizeGB';e={[math]::Round($_.Size/1G
 
 ## Lesson 2: Redundancy
 
-At 14:10 on a Tuesday the only domain controller at Harbor Logistics' head office restarts to install an update. For twenty minutes nobody can sign in, the file shares will not map and the mail client keeps asking for a password. Nothing was broken and nobody made a mistake, yet the business stopped. **Redundancy** is having more than one of something critical so that the loss of one does not stop the service. It is how you remove **single points of failure**, the components whose failure takes everything down. After this lesson you should be able to find the single points of failure in a design, choose how much redundancy each deserves, and explain why redundancy is not a backup.
+At 14:10 on a Tuesday the only domain controller at Harbor Logistics' head office restarts to install an update. For twenty minutes new sign-ins fail, the file shares will not map and the mail client keeps asking for a password. Nothing was broken and nobody made a mistake, yet the business stopped. **Redundancy** is having more than one of something critical so that the loss of one does not stop the service. It is how you remove **single points of failure**, the components whose failure takes everything down. After this lesson you should be able to find the single points of failure in a design, choose how much redundancy each deserves, and explain why redundancy is not a backup.
 
 ### Walk a request to find single points of failure
 
@@ -233,7 +233,7 @@ The most valuable layer in the network is **segmentation**: dividing the network
 
 The same thinking applies to accounts. **Least privilege** means each account has only the access its job requires. The most dangerous accounts are administrators, so Windows environments separate them into **tiers**. Tier 0 is everything that controls identity: domain controllers, the certificate authority and the accounts that manage them. Tier 1 is servers and applications. Tier 2 is user workstations. Each tier has its own administrator accounts, and a higher-tier account never signs in to a lower-tier machine. The reason is that signing in leaves credentials on the machine, and a compromised workstation could expose them. If a domain administrator once logged on to a Tier 2 laptop, an attacker on that laptop can steal the credential and own the domain. Microsoft now describes this idea inside a broader enterprise access model, but the tier separation remains a clear way to plan.
 
-Tier 0 work is best done from a **privileged access workstation**, a hardened computer used only for administration, with no email or web browsing. Where possible, grant administrator rights **just in time**, for a limited period when needed, instead of leaving them permanently assigned.
+Tier 0 work is best done from a **privileged access workstation**, a hardened computer used only for administration, with no email and no general web browsing. Where possible, grant administrator rights **just in time**, for a limited period when needed, instead of leaving them permanently assigned.
 
 ### Protect identity and data
 
