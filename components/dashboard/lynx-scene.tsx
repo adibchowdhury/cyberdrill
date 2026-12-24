@@ -14,7 +14,7 @@ const MUZZLE = "M237 301 Q276 279 310 311 L330 314V355H316 Q302 355 296 338Q277 
 const NOSE = "M310 311H348L341 326H317Z";
 const MIRROR = "translate(658 0) scale(-1 1)";
 
-const EDGE = "#2f6fff";
+const EDGE = "#4a5b78";
 const DARK = "#02040c";
 
 type Id = (name: string) => string;
@@ -35,8 +35,8 @@ const SCENES: Record<string, Scene> = {
     cover: (id) => (
       <>
         <path d="M206 290H514Q524 290 526 300L544 398H176L194 300Q196 290 206 290Z" fill={`url(#${id("panel")})`} stroke={EDGE} strokeWidth="2" />
-        <path d="M206 290H514" stroke="#b9d3ff" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M150 398H570L560 412H160Z" fill="#0d1838" stroke={EDGE} strokeWidth="1.5" />
+        <path d="M206 290H514" stroke="#dbe4f2" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M150 398H570L560 412H160Z" fill="#162033" stroke={EDGE} strokeWidth="1.5" />
         <path d="M360 314L387 324V347Q387 368 360 380Q333 368 333 347V324Z" fill="none" stroke="#fff" strokeWidth="5" strokeLinejoin="round" />
         <path d="M360 326V367Q345 359 345 346V332Z" fill="#0057ff" />
       </>
@@ -50,15 +50,15 @@ const SCENES: Record<string, Scene> = {
     cover: (id) => (
       <>
         <path d="M172 412Q160 384 188 366M262 412Q268 390 252 366M472 412Q470 388 488 366" fill="none" stroke={EDGE} strokeWidth="5" />
-        <path d="M150 292H570L588 312H132Z" fill="#101d44" stroke={EDGE} strokeWidth="1.5" />
+        <path d="M150 292H570L588 312H132Z" fill="#1a2436" stroke={EDGE} strokeWidth="1.5" />
         <rect x="132" y="312" width="456" height="66" rx="4" fill={`url(#${id("panel")})`} stroke={EDGE} strokeWidth="2" />
         {Array.from({ length: 12 }, (_, port) => (
           <g key={port} transform={`translate(${152 + port * 29 + (port > 5 ? 12 : 0)} 332)`}>
-            <path d="M0 28V8H6V2H16V8H22V28Z" fill="#02050f" stroke="#3b62bd" strokeWidth="1.5" />
+            <path d="M0 28V8H6V2H16V8H22V28Z" fill="#02050f" stroke="#3d4e6b" strokeWidth="1.5" />
             <circle data-led cx="11" cy="-8" r="2.8" fill={port % 4 === 2 ? "#fff" : "#4d8dff"} style={{ animationDelay: `${port * -0.53}s` }} />
           </g>
         ))}
-        <path d="M530 334H568M530 345H568M530 356H554" stroke="#3b62bd" strokeWidth="4" strokeLinecap="round" />
+        <path d="M530 334H568M530 345H568M530 356H554" stroke="#3d4e6b" strokeWidth="4" strokeLinecap="round" />
       </>
     ),
   },
@@ -74,8 +74,8 @@ const SCENES: Record<string, Scene> = {
             <rect x="140" width="440" height="58" rx="4" fill={`url(#${id("panel")})`} stroke={EDGE} strokeWidth="2" />
             {[0, 1, 2, 3, 4].map((bay) => (
               <g key={bay} transform={`translate(${216 + bay * 58} 11)`}>
-                <rect width="50" height="36" rx="3" fill="#02050f" stroke="#2b4a99" strokeWidth="1.5" />
-                <path d="M8 11H32M8 18H32M8 25H32" stroke="#2b4a99" strokeWidth="2.5" />
+                <rect width="50" height="36" rx="3" fill="#02050f" stroke="#33425c" strokeWidth="1.5" />
+                <path d="M8 11H32M8 18H32M8 25H32" stroke="#33425c" strokeWidth="2.5" />
                 <circle data-led cx="41" cy="27" r="2.8" fill={bay === 3 ? "#fff" : "#4d8dff"} style={{ animationDelay: `${bay * -0.7 - unit * 0.4}s` }} />
               </g>
             ))}
@@ -84,7 +84,7 @@ const SCENES: Record<string, Scene> = {
             ) : (
               <circle cx="178" cy="29" r="9" fill="none" stroke="#4d8dff" strokeWidth="3" />
             )}
-            <path d="M524 18H560M524 29H560M524 40H560" stroke="#2b4a99" strokeWidth="3" strokeLinecap="round" />
+            <path d="M524 18H560M524 29H560M524 40H560" stroke="#33425c" strokeWidth="3" strokeLinecap="round" />
           </g>
         ))}
       </>
@@ -102,8 +102,8 @@ const SCENES: Record<string, Scene> = {
         <path d="M172 303H182M190 303H200M208 303H218" stroke="#4d8dff" strokeWidth="5" strokeLinecap="round" />
         <path d="M184 336L204 351L184 366" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
         <rect data-led x="220" y="336" width="17" height="31" fill="#0057ff" />
-        <path d="M318 338H420M436 338H492M318 354H372M388 354H516M318 370H450" stroke="#2b4a99" strokeWidth="5" strokeLinecap="round" />
-        <path d="M184 392H300M318 392H392" stroke="#2b4a99" strokeWidth="5" strokeLinecap="round" />
+        <path d="M318 338H420M436 338H492M318 354H372M388 354H516M318 370H450" stroke="#33425c" strokeWidth="5" strokeLinecap="round" />
+        <path d="M184 392H300M318 392H392" stroke="#33425c" strokeWidth="5" strokeLinecap="round" />
       </>
     ),
   },
@@ -117,10 +117,10 @@ const SCENES: Record<string, Scene> = {
         <path
           data-drift
           d="M96 412Q92 352 146 350Q158 306 208 314Q236 276 286 298Q330 280 366 308Q412 278 456 306Q508 300 520 344Q584 340 590 412Z"
-          fill="#0b2a80"
+          fill="#22304a"
         />
         <path d="M70 412Q76 372 124 376Q144 334 196 348Q232 316 278 346Q320 326 352 352Q400 322 440 350Q492 336 508 376Q590 366 604 412Z" fill={`url(#${id("panel")})`} stroke={EDGE} strokeWidth="2" />
-        <path d="M150 392Q170 372 200 380M300 378Q324 362 350 378M430 382Q454 366 480 384" fill="none" stroke="#3b62bd" strokeWidth="4" strokeLinecap="round" />
+        <path d="M150 392Q170 372 200 380M300 378Q324 362 350 378M430 382Q454 366 480 384" fill="none" stroke="#3d4e6b" strokeWidth="4" strokeLinecap="round" />
       </>
     ),
   },
@@ -138,17 +138,17 @@ export function LynxScene({ theme, className }: { theme: string; className?: str
     <svg viewBox="60 0 550 410" className={className} aria-hidden="true" data-pose={name} preserveAspectRatio="xMidYMax meet">
       <defs>
         <linearGradient id={id("panel")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#101c42" />
-          <stop offset="1" stopColor="#060b1c" />
+          <stop offset="0" stopColor="#1a2436" />
+          <stop offset="1" stopColor="#0b111d" />
         </linearGradient>
         <linearGradient id={id("cloth")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#14245a" />
-          <stop offset=".6" stopColor="#0a1330" />
-          <stop offset="1" stopColor="#060b1c" />
+          <stop offset="0" stopColor="#1f2a3e" />
+          <stop offset=".6" stopColor="#121a2a" />
+          <stop offset="1" stopColor="#0b111d" />
         </linearGradient>
         <linearGradient id={id("rim")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4d8dff" />
-          <stop offset="1" stopColor="#0057ff" stopOpacity=".15" />
+          <stop offset="0" stopColor="#5d7092" />
+          <stop offset="1" stopColor="#33425c" stopOpacity=".4" />
         </linearGradient>
       </defs>
 
@@ -157,7 +157,7 @@ export function LynxScene({ theme, className }: { theme: string; className?: str
           {/* Cloak and hood */}
           <path d="M-262 420Q-250 318 -178 278Q-194 92 0 26Q194 92 178 278Q250 318 262 420Z" fill={`url(#${id("cloth")})`} stroke={`url(#${id("rim")})`} strokeWidth="2.5" strokeLinejoin="round" />
           <path d="M0 58Q-156 104 -146 268Q-112 330 0 372Q112 330 146 268Q156 104 0 58Z" fill={DARK} />
-          <path d="M-178 278Q-128 352 0 392Q128 352 178 278M0 392V420" fill="none" stroke="#24459c" strokeWidth="2.5" />
+          <path d="M-178 278Q-128 352 0 392Q128 352 178 278M0 392V420" fill="none" stroke="#33425c" strokeWidth="2.5" />
 
           <g transform={`rotate(${tilt} 0 190) scale(1.1) translate(-329 -119)`}>
             <path d={HEAD} fill="#0057ff" />
