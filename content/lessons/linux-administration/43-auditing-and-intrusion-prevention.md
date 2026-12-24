@@ -81,7 +81,7 @@ Lesson 1 decided what `web01` should record. This lesson turns that list into ru
 
 ### Watch rules: recording access to a file
 
-The simplest rule is a **watch**, which says "tell me when anyone touches this file or directory". Its form is `-w <path> -p <permissions> -k <key>`. The permissions are letters: `r` for read, `w` for write, `x` for execute and `a` for a change of attributes such as the owner or permission bits. `-p wa` therefore means "record writes and attribute changes". The **key** after `-k` is a label you choose. The kernel copies it into every event the rule produces, so you can search for `identity` later instead of reading raw records.
+The simplest rule is a **watch**, which says "tell me when anyone touches this file or directory". Its form is `-w <path> -p <permissions> -k <key>`. The permissions are letters: `r` for read, `w` for write, `x` for execute and `a` for a change of attributes such as the owner or permission bits. `-p wa` therefore means "record writes and attribute changes". The **key** after `-k` is a label you choose. The kernel copies it into every event the rule produces, so you can search for `identity` later instead of reading raw records. The `auditctl` manual page now marks the `-w` and `-p` watch form as deprecated for performance reasons and recommends the equivalent syscall form, but watches still work and remain the easiest rule to read, so this module uses them for plain file monitoring.
 
 For `web01`, the identity files need a watch on write and attribute change. Reads are not interesting here, because programs read `/etc/passwd` constantly to turn user ids into names. Watching reads would produce thousands of records an hour and teach you nothing.
 
