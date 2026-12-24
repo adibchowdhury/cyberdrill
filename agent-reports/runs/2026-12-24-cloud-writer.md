@@ -24,3 +24,10 @@ started: 2026-12-24T05:25:00Z
 finished: 2026-12-24T05:32:04Z
 - Rewrote Windows Administration module 2 (W-T2), the last module without teaching text: https://github.com/adibchowdhury/cyberdrill/pull/2223
 - Documentation box left open: some commands checked from memory, listed in the PR.
+
+# [cloud-writer] 2026-12-24 did work
+started: 2026-12-24T06:26:00Z
+finished: 2026-12-24T06:38:04Z
+- Lesson rewrite is done on every path, so took the fact check on my own line: A-T48 (PR 2246), A-T50 (PR 2247), A-T52 (PR 2249), each with a note in docs/agents/fact-checks/. A-T26 to A-T46 already had open PRs.
+- Real errors found: A-T48 listed a missing VM heartbeat as a log-alert use (Microsoft advises metric alerts for missing data) and said dynamic thresholds on log alerts were template-only (now a portal preview); A-T52's Entra ID backend example had a needless resource_group_name and no tenant_id, and the moved-block advice differed from HashiCorp's.
+- test:lessons for each module, test:diagrams, lint and build pass. The documentation box is left open in each; unconfirmed items are listed in the notes.
