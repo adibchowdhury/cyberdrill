@@ -335,7 +335,7 @@ When an application will not work, it is tempting to switch off SELinux or AppAr
 
 ### Logging and time
 
-Evidence and incident response both depend on logs, and logs depend on the clock. If web01's time is wrong by ten minutes, its log lines cannot be lined up with the firewall's, and an investigation becomes guesswork. Check the clock with `timedatectl`, which should say that the system clock is synchronised, and check the time service with `chronyc tracking`. On RHEL the journal is kept only in memory unless the directory `/var/log/journal` exists, which loses it at reboot; creating that directory makes systemd keep it on disk. Finally, send copies of important logs to another machine, because an attacker who takes over web01 can edit the logs on web01 but not those already stored elsewhere.
+Evidence and incident response both depend on logs, and logs depend on the clock. If web01's time is wrong by ten minutes, its log lines cannot be lined up with the firewall's, and an investigation becomes guesswork. Check the clock with `timedatectl`, which should say that the system clock is synchronised, and check the time service with `chronyc tracking`. By default (`Storage=auto` in `journald.conf`), systemd keeps the journal on disk only if the directory `/var/log/journal` exists; otherwise it is held in memory and lost at reboot. Check whether the directory exists on your server, and create it if you need the logs to survive a reboot. Finally, send copies of important logs to another machine, because an attacker who takes over web01 can edit the logs on web01 but not those already stored elsewhere.
 
 ### Automatic updates
 
