@@ -150,7 +150,7 @@ The **MTU** (maximum transmission unit) of a link is the largest IP packet it ca
 
 ### Path MTU discovery
 
-A packet crosses many links, and one may have a smaller MTU than the sender's. **Path MTU discovery** (PMTUD) finds the smallest MTU on the whole path. The sender sets the **DF** (Don't Fragment) bit in the IP header of its packets. A router that cannot forward a DF packet because the next link is too small drops it and returns an ICMP message, type 3 code 4, "fragmentation needed and DF set", which contains the MTU of the next link, as RFC 1191 describes. The sender lowers its packet size and tries again. IPv6 works the same way in principle, though routers never fragment, and the message is ICMPv6 "Packet Too Big", defined in RFC 8201, which also sets a minimum link MTU of 1280.
+A packet crosses many links, and one may have a smaller MTU than the sender's. **Path MTU discovery** (PMTUD) finds the smallest MTU on the whole path. The sender sets the **DF** (Don't Fragment) bit in the IP header of its packets. A router that cannot forward a DF packet because the next link is too small drops it and returns an ICMP message, type 3 code 4, "fragmentation needed and DF set", which contains the MTU of the next link, as RFC 1191 describes. The sender lowers its packet size and tries again. IPv6 works the same way in principle, though routers never fragment, and the message is ICMPv6 "Packet Too Big", defined in RFC 8201. The minimum link MTU for IPv6, 1280 bytes, comes from RFC 8200.
 
 ### Why a black hole forms
 
@@ -164,7 +164,7 @@ Every tunnel adds a header. GRE adds 24 bytes, so on a 1500-byte path only 1476 
 
 ### The three fixes
 
-In order of preference, first make PMTUD work by allowing the needed ICMP messages through firewalls on the path, since that fixes the cause for every protocol. Second, set the tunnel's MTU explicitly, so the router itself knows the limit and returns the correct ICMP message. Cisco recommends an `ip mtu 1400` on a GRE tunnel as a safe value, because it covers common combinations and leaves some headroom. Third, **clamp the MSS** with `ip tcp adjust-mss`, which rewrites the MSS in the TCP handshake so that hosts send smaller segments in the first place. Raising the tunnel MTU to match the physical link is not a good fix: Cisco warns it can reduce throughput sharply because fragments must be reassembled by the router's CPU.
+In order of preference, first make PMTUD work by allowing the needed ICMP messages through firewalls on the path, since that fixes the cause for every protocol. Second, set the tunnel's MTU explicitly, so the router itself knows the limit and returns the correct ICMP message. Cisco's guidance for a GRE tunnel with IPsec is `ip mtu 1400`, a value low enough to cover both IPsec transport mode and tunnel mode on a 1500-byte link. Third, **clamp the MSS** with `ip tcp adjust-mss`, which rewrites the MSS in the TCP handshake so that hosts send smaller segments in the first place. Raising the tunnel MTU to match the physical link is not a good fix: Cisco warns that fragmented IPsec packets are reassembled and process-switched by the router's CPU, which can cut throughput sharply.
 
 ### In practice
 
