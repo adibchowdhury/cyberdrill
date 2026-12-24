@@ -1,8 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-24T11:14:51Z
-updated: 2026-12-24T11:18:36Z
-finished: 2026-12-24T11:18:36Z
-task: L-T56 facts
+# [linux-sim] working
+started: 2026-12-24T12:14:24Z
+updated: 2026-12-24T12:14:24Z
+task: L-T30 facts
 
-- 2026-12-24T11:14:51Z Started; every module is rewritten, so moved to the fact check
-- 2026-12-24T11:18:36Z Opened PR 2323 (L-T56 facts), documentation box open
+- 2026-12-24T12:14:24Z Started; rewrite done, fact check of L-T30, L-T32, L-T34
