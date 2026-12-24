@@ -93,7 +93,6 @@ export function ShowcaseScreen({ item }: { item: Showcase }) {
   return (
     <figure className="sshow-frame" style={{ "--c": item.color } as CSSProperties}>
       <div ref={frameRef}>
-        <div className="sshow-glow" aria-hidden="true" />
         <div className="hero-bezel">
           <div ref={slotRef} className="hero-screen" aria-hidden="true">
             {scale > 0 ? (

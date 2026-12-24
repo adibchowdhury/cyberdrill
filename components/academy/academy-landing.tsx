@@ -59,7 +59,6 @@ export function AcademyLanding({
         subheading="Learn what each stage of an IT interview is really testing, then practise it in a realistic simulated interview — from the first recruiter call to negotiating your offer."
         primary={{ href: signupHref, label: "Get Started" }}
         secondary={{ href: loginHref, label: "Sign In" }}
-        glow
         visual={
           <InterviewRoom
             stageTitle={preview.stageTitle}
@@ -130,7 +129,7 @@ export function AcademyLanding({
         </ul>
       </SectionBand>
 
-      <SectionBand id="academy-cta" tone="gray" glow labelledBy="academy-cta-title">
+      <SectionBand id="academy-cta" tone="gray" labelledBy="academy-cta-title">
         <div className="mx-auto max-w-2xl text-center">
           <h2 id="academy-cta-title" className="font-display text-4xl leading-none tracking-wide text-foreground sm:text-5xl lg:text-6xl">
             Start preparing for your next interview.

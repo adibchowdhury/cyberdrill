@@ -126,7 +126,7 @@ export function PublicHome() {
         <FaqAccordion />
       </SectionBand>
 
-      <SectionBand id="final-cta" tone="gray" glow labelledBy="cta-title">
+      <SectionBand id="final-cta" tone="gray" labelledBy="cta-title">
         <div className="mx-auto max-w-2xl text-center">
           <Mascot size={64} className="mx-auto" />
           <h2 id="cta-title" className="mt-4 font-display text-4xl leading-none tracking-wide sm:text-5xl lg:text-6xl">

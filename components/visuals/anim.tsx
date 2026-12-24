@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePlayback, VisualFrame } from "@/components/visuals/frame";
 import { GlyphShape, type GlyphName } from "@/components/visuals/glyphs";
 
@@ -42,8 +42,8 @@ export type LegendItem = { color: string; label: string };
 
 const NARROW_BELOW = 560;
 
-type Timeline = { loop: number; glow: string };
-const TimelineContext = createContext<Timeline>({ loop: 8, glow: "" });
+type Timeline = { loop: number };
+const TimelineContext = createContext<Timeline>({ loop: 8 });
 
 export function useTimeline() {
   return useContext(TimelineContext);
@@ -106,7 +106,6 @@ function FigureBody({
   const svg = useRef<SVGSVGElement>(null);
   const measured = useNarrow(box);
   const narrow = measured && Boolean(size.narrow);
-  const glow = `glow-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
   const still = reduced || !active;
   useEffect(() => {
@@ -131,16 +130,7 @@ function FigureBody({
         aria-hidden="true"
         fontFamily="var(--font-sans)"
       >
-        <defs>
-          <filter id={glow} x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="3.5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        <TimelineContext.Provider value={{ loop, glow }}>{children(narrow)}</TimelineContext.Provider>
+        <TimelineContext.Provider value={{ loop }}>{children(narrow)}</TimelineContext.Provider>
       </svg>
       {items.length ? (
         <ul className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1.5">
@@ -217,13 +207,12 @@ export function Move({
   );
 }
 
-/** A glowing dot, the standard packet. */
-export function Dot({ color, r = 5.5, text, glow = true }: { color: string; r?: number; text?: string; glow?: boolean }) {
-  const { glow: filter } = useTimeline();
+/** A dot, the standard packet. */
+export function Dot({ color, r = 5.5, text }: { color: string; r?: number; text?: string }) {
   const radius = text ? Math.max(r, 8.5) : r;
   return (
     <>
-      <circle r={radius} fill={color} filter={glow ? `url(#${filter})` : undefined} />
+      <circle r={radius} fill={color} />
       {text ? (
         <text y={3.6} textAnchor="middle" fontSize={10} fontWeight={800} fill="#0b0b0e">
           {text}

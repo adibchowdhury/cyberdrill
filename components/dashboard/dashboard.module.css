@@ -24,9 +24,7 @@
   display: flex;
   flex-direction: column;
   border-color: #4f86ff;
-  background:
-    radial-gradient(ellipse 46% 95% at 70% 55%, #0b2f9a, transparent 78%),
-    linear-gradient(100deg, #081849, #050b22 80%);
+  background: linear-gradient(100deg, #0b1f5c, #070f2b 80%);
   padding-bottom: 0;
 }
 
@@ -80,7 +78,6 @@
   aspect-ratio: 1;
   border-radius: 1px;
   background: currentColor;
-  box-shadow: 0 0 5px 1px currentColor;
   translate: -50% -50%;
 }
 
@@ -325,10 +322,6 @@
     animation: blink 6.5s ease-in-out infinite;
   }
 
-  .lynx [data-glow] {
-    animation: glow 5s ease-in-out infinite;
-  }
-
   .lynx [data-lurk] {
     animation: lurk 7s ease-in-out infinite;
   }
@@ -369,11 +362,6 @@
 @keyframes blink {
   0%, 93%, 100% { transform: scaleY(1); }
   96% { transform: scaleY(0.08); }
-}
-
-@keyframes glow {
-  0%, 100% { opacity: 0.9; }
-  50% { opacity: 0.45; }
 }
 
 @keyframes lurk {
