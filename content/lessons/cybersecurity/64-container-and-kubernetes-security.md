@@ -143,11 +143,11 @@ Two containers started from the same image can be very different in risk, depend
 
 ### Why root in a container matters
 
-By default, many images run their process as **root**, the all-powerful user (user ID 0). Inside the container's namespaces, root is limited. But root inside the container is the same user ID as root on the host. If the process escapes through a kernel flaw or a misconfiguration, it arrives on the host as root. A process that runs as an ordinary, unprivileged user must also escape and then escalate. The fix is cheap: create a non-root user in the Dockerfile with a `USER` instruction, and in Kubernetes require it with `runAsNonRoot: true`, which makes the pod fail to start if the image tries to run as root.
+By default, many images run their process as **root**, the all-powerful user (user ID 0). Inside the container's namespaces, root is limited. But root inside the container is the same user ID as root on the host. If the process escapes through a kernel flaw or a misconfiguration, it arrives on the host as root. A process that runs as an ordinary, unprivileged user must also escape and then escalate. The fix is cheap: create a non-root user in the Dockerfile with a `USER` instruction, and in Kubernetes require it with `runAsNonRoot: true`, which makes Kubernetes refuse to start the container (it reports `CreateContainerConfigError`) if the image tries to run as root.
 
 ### Capabilities: splitting root into pieces
 
-Linux divides root's powers into units called **capabilities**: binding to low-numbered ports, changing file ownership, loading kernel modules, changing the system clock, and so on. A container started normally receives a default set. Most applications need none of them. Dropping all capabilities and adding back only what is proven necessary shrinks what a compromised process can do. If the application needs to listen on port 80 rather than a port above 1024, for instance, it needs one capability for that and no others.
+Linux divides root's powers into units called **capabilities**: binding to low-numbered ports, changing file ownership, loading kernel modules, changing the system clock, and so on. A container started normally receives a default set. Most applications need none of them. Dropping all capabilities and adding back only what is proven necessary shrinks what a compromised process can do. Ports below 1024 are privileged on Linux, so an application that must listen on port 80 needs one capability for that (`NET_BIND_SERVICE`) and no others. Better still, have it listen on a port of 1024 or above and let a service or load balancer map port 80 to it; the restricted profile (below) allows adding back only that one capability.
 
 ### The danger of privileged mode
 
@@ -163,7 +163,7 @@ Several more settings narrow the process further. A **read-only root filesystem*
 
 **seccomp** is a kernel filter on the system calls a process may make. Container runtimes ship a default profile that blocks dozens of rarely needed and risky calls, so a flaw that depends on one of them cannot be reached. In Kubernetes you ask for that profile with `seccompProfile: RuntimeDefault`; without it, pods may run with no filtering at all.
 
-Finally, **resource limits** on CPU and memory stop one container from starving its neighbours, whether through a bug or a deliberate attack. A container that tries to use more memory than its limit is stopped rather than taking the whole node down with it. Together these settings mean that even a successful attack on the web framework lands the intruder in a small, read-only, unprivileged box with few tools.
+Finally, **resource limits** on CPU and memory stop one container from starving its neighbours, whether through a bug or a deliberate attack. A container that uses more memory than its limit can be terminated by the kernel (an out-of-memory kill) instead of taking the whole node down with it. Together these settings mean that even a successful attack on the web framework lands the intruder in a small, read-only, unprivileged box with few tools.
 
 ### Pod Security Standards
 
@@ -234,7 +234,7 @@ A cluster is a shared system: many teams, many applications and one API server t
 
 **Role-based access control (RBAC)** is how Kubernetes decides whether a request to its API is allowed. It has four building blocks. A **Role** is a list of permitted actions on kinds of objects within one namespace, for example "get and list pods". A **ClusterRole** is the same list but cluster-wide. A **RoleBinding** attaches a role to a **subject** (a person, a group or a service account) in one namespace, and a **ClusterRoleBinding** does so across the whole cluster. Nothing is allowed unless a binding grants it.
 
-Least privilege applies in the usual way, with a few Kubernetes-specific traps. Avoid binding the built-in `cluster-admin` role, which can do anything, to people for daily work or to applications at all. Avoid wildcards (`*`) in the verbs or resources of a role. And watch for permissions that look modest but lead to more: the right to read secrets exposes every password in the namespace; the right to create pods lets someone run a pod that mounts a powerful service account or secret; and the right to edit roles and bindings lets someone give themselves anything.
+Least privilege applies in the usual way, with a few Kubernetes-specific traps. Avoid binding the built-in `cluster-admin` role, which can do anything, to people for daily work or to applications at all. Avoid wildcards (`*`) in the verbs or resources of a role. And watch for permissions that look modest but lead to more: the right to read secrets exposes every password in the namespace; the right to create pods lets someone run a pod that mounts a powerful service account or secret; and the rights to `escalate` roles, `bind` roles or `impersonate` other users let someone get around the API's built-in rule that you cannot grant permissions you do not already hold. Plain permission to edit roles and bindings is guarded by that rule, so treat those three verbs as administrator-level rights.
 
 ### Service accounts: the identity of a pod
 
@@ -252,7 +252,7 @@ The strongest pattern is **default deny**: first apply a policy to a namespace t
 
 ### Protecting the control plane
 
-Everything above relies on the API server being reachable only by the right people. Do not expose it, or the node management ports, to the internet; restrict them to a management network or VPN, because an exposed API server is found by internet scanners within hours and every guessed or leaked credential becomes a way in. Require strong authentication for administrators, with multi-factor sign-in through your identity provider (modules 6 and 48), and remove access when people change roles. Review the cluster's role bindings on a regular schedule, because permissions granted for a one-off task tend to stay forever, and cluster-wide rights quietly accumulate.
+Everything above relies on the API server being reachable only by the right people. Do not expose it, or the node management ports, to the internet; restrict them to a management network or VPN, because anything reachable from the internet is probed by automated scanners, and every guessed or leaked credential then becomes a way in. Require strong authentication for administrators, with multi-factor sign-in through your identity provider (modules 6 and 48), and remove access when people change roles. Review the cluster's role bindings on a regular schedule, because permissions granted for a one-off task tend to stay forever, and cluster-wide rights quietly accumulate.
 
 ### In practice
 
@@ -319,7 +319,7 @@ Watch also for **credential access**, such as reading the service account token 
 
 ### Tools and logs
 
-**Runtime security tools** watch the system calls containers make on each node and apply rules to them. Falco is an open-source example and its default rules include one for a terminal shell started in a container; many EDR and cloud security products offer similar coverage for containers. Tune any rule against normal activity first, such as an administrator's approved debugging session, so that the alerts you page someone for are worth waking up for.
+**Runtime security tools** watch the system calls containers make on each node and apply rules to them. Falco is an open-source example. Its default rules include "Terminal shell in container", which fires when a shell with an attached terminal starts (for instance through `kubectl exec`), and "Run shell untrusted", which fires when a shell starts below a program that should not need one, such as a web server; many EDR and cloud security products offer similar coverage for containers. Tune any rule against normal activity first, such as an administrator's approved debugging session, so that the alerts you page someone for are worth waking up for.
 
 Logs need extra thought, because containers are short-lived: when one stops, its local logs vanish with it. Ship logs off the node as they are written. Collect three kinds: application logs, node and container runtime logs, and **Kubernetes audit logs**, which record each request to the API server: who asked, what for and whether it was allowed. Audit logs show an attacker creating a privileged pod or reading secrets. Send everything to the SIEM (module 31) where it can be correlated with sign-in and network logs.
 
