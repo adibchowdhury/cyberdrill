@@ -730,7 +730,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: 1240px;
+  max-width: 1640px;
   height: 56px;
   margin-inline: auto;
   border-radius: 9999px;
@@ -806,7 +806,6 @@ html {
   --bar-face: rgb(170 200 250 / 8%);
   --bar-line: rgb(190 212 250 / 30%);
   --bar-shadow: 0 12px 30px -12px rgb(0 0 0 / 55%), inset 0 1px 0 rgb(255 255 255 / 24%);
-  max-width: 1640px;
   backdrop-filter: blur(6px) brightness(0.4) saturate(1.5);
 }
 
