@@ -16,13 +16,13 @@ The opposite risk is just as real. An update changes files on thousands of compu
 
 **Security updates** fix vulnerabilities. They are the most urgent kind, and the one most worth moving quickly on. **Cumulative updates** are the normal monthly package for Windows. "Cumulative" means each one contains everything from the earlier months, so a machine needs only the latest one to be fully current, and you do not have to install a year of updates in order. A cumulative update usually combines security fixes with ordinary bug fixes.
 
-**Definition updates** refresh the signatures that antivirus software uses to recognise malware. They arrive many times a day, are small, and rarely cause trouble, so it is normal to approve them automatically. **Feature updates** move a Windows client to a new version, with new behaviour and settings. They are large and can change how things work, so they need real testing. Windows Server follows a different model: Server releases get monthly cumulative updates, but no frequent feature changes.
+**Definition updates** refresh the signatures that antivirus software uses to recognise malware. They arrive very often (many organisations deploy them daily), are small, and rarely cause trouble, so it is normal to approve them automatically. **Feature updates** move a Windows client to a new version, with new behaviour and settings. They are large and can change how things work, so they need real testing. Windows Server follows a different model: Server releases get monthly cumulative updates, but no frequent feature changes.
 
 **Out-of-band updates** are released outside the normal monthly schedule, usually because a serious flaw is being attacked or a previous update caused a serious problem. Treat them as urgent, and still check them as you would any other update. Finally, **driver and firmware updates** come from hardware makers, often outside Windows Update. They deserve the same testing as everything else, because a bad firmware update can stop a computer starting at all.
 
 ### Patch Tuesday and the monthly rhythm
 
-Microsoft releases its regular security and cumulative updates on the second Tuesday of every month, known as **Patch Tuesday**. Because the date is predictable, you can plan around it. Administrators typically mark Patch Tuesday in the team calendar and put the next steps next to it: the day the first test machines get the update, the day the team reviews the results, and the day the rest of the company follows.
+Microsoft releases its regular monthly security updates on the second Tuesday of every month, commonly called **Patch Tuesday** (it is an informal name, not an official product term). Updates can also be released at other times. Because the date is predictable, you can plan around it. Administrators typically mark Patch Tuesday in the team calendar and put the next steps next to it: the day the first test machines get the update, the day the team reviews the results, and the day the rest of the company follows.
 
 Before approving anything, read the release notes. Microsoft lists known issues there, meaning problems it already knows about, sometimes with a workaround. Ten minutes of reading can tell you that a particular update affects print servers or a certain driver, which is exactly the kind of fact that would have saved Fabrikam's shipping desk.
 
@@ -40,7 +40,7 @@ The exact numbers are a business decision. A hospital may accept a slower pace f
 Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 10
 ```
 
-The `HotFixID` column shows names like `KB5000000` (an example), which you can look up in the release notes.
+The `HotFixID` column shows names like `KB5000000` (an example), which you can look up in the release notes. `Get-HotFix` reads the `Win32_QuickFixEngineering` class, which lists only updates delivered through Component Based Servicing (CBS). It does not list updates installed by Windows Installer (MSI) or every update that came from Windows Update, so a missing entry is a reason to check further and not proof that an update is absent.
 - Check the Windows build, which tells you the monthly update level the machine is at. The build number rises with each cumulative update:
 
 ```powershell
@@ -68,7 +68,7 @@ Get-ComputerInfo -Property WindowsProductName, OsVersion, OsBuildNumber
 ### Key terms
 
 - **Cumulative update**: a monthly package that includes all earlier fixes.
-- **Patch Tuesday**: the second Tuesday of each month, when Microsoft releases its regular updates.
+- **Patch Tuesday**: the informal name for the second Tuesday of each month, when Microsoft releases its regular security updates.
 - **Feature update**: an update that moves Windows to a new version.
 - **Out-of-band update**: an update released outside the normal monthly schedule.
 - **Patch cadence**: the written rule for how quickly each kind of update reaches each kind of machine.
@@ -169,7 +169,7 @@ Fabrikam has grown to the point where WSUS alone strains. Patch nights need to s
 
 ### How it relates to WSUS
 
-Configuration Manager does not replace the WSUS update catalogue. It uses WSUS behind the scenes. A site role called the **software update point (SUP)** runs alongside WSUS, tells WSUS to synchronise with Microsoft Update, and copies the update metadata into the Configuration Manager database. From then on you do your work in the Configuration Manager console, not in the WSUS console. This also means you should not approve updates directly in WSUS on a server that Configuration Manager manages, because the two would give clients conflicting instructions.
+Configuration Manager does not replace the WSUS update catalogue. It uses WSUS behind the scenes. A site role called the **software update point (SUP)** runs alongside WSUS, tells WSUS to synchronise with Microsoft Update, and copies the update metadata into the Configuration Manager database. From then on you do your work in the Configuration Manager console, not in the WSUS console. Microsoft's documentation says the software update point cannot be installed on a server that already serves as a standalone WSUS server or manages WSUS clients directly, so keep the two jobs apart: on a server that Configuration Manager manages, work in the Configuration Manager console and not in the WSUS console.
 
 When the software update point is installed, clients receive a policy telling them that software updates are enabled, and they use the Windows Update Agent to scan against the WSUS server on the software update point. The results are reported back, which is what makes detailed compliance reporting possible.
 
@@ -189,11 +189,11 @@ ADRs fit naturally with rings. A common pattern is to point the rule at the test
 
 Two ideas keep servers safe from badly timed restarts. A **deployment** can be **available**, meaning the user chooses when to install, or **required**, meaning it installs automatically by a **deadline**. For servers you almost always use required deployments with a deadline, because nobody is sitting at the console to click Install.
 
-A **maintenance window** is a period that you attach to a collection when updates may install and restart machines. Outside the window, nothing is installed on those machines even when the deadline has passed. Fabrikam's warehouse servers might have a window from 02:00 to 05:00 on Sundays. Restarts after installation can also be suppressed for servers, so a person decides when to reboot.
+A **maintenance window** is a period that you attach to a collection when updates may install and restart machines. A deployment runs only if it fits inside the window, and by default restarts caused by a deployment are not allowed outside it. The deployment's deadline-behaviour setting can override this when you choose it, so check that setting before you rely on the window. Fabrikam's warehouse servers might have a window from 02:00 to 05:00 on Sundays. Restarts after installation can also be suppressed for servers, so a person decides when to reboot.
 
 ### How clients prove they are patched
 
-Clients scan against the software update point on a schedule and report one of four states for each update. **Required** means the update applies and is not installed yet. **Installed** means it applies and is installed. **Not Required** means it does not apply to this machine. **Unknown** means the site has not received a state message from the machine, often because a scan failed or the machine has been offline. Microsoft's documentation also notes that a machine shows as Required while it is waiting for a restart to finish an installation. Clients also re-evaluate their deployments regularly (every seven days by default) and reinstall an update that has gone missing.
+Clients scan against the software update point on a schedule and report one of four states for each update. **Required** means the update applies and is not installed yet. **Installed** means it applies and is installed. **Not Required** means it does not apply to this machine. **Unknown** means the site has not received a state message from the machine, typically because the machine's scan did not succeed or because its state message has not yet been processed on the site server. Microsoft's documentation also notes that a machine shows as Required while it is waiting for a restart to finish an installation. Clients also re-evaluate their deployments regularly (every seven days by default) and reinstall an update that has gone missing.
 
 ### In practice
 
@@ -263,7 +263,7 @@ Stopping is easy to say and needs a plan for the machines that already have the 
 
 ### Rings without a WSUS server
 
-If you do not use WSUS, **Windows Update for Business** gives you a similar model for Windows clients. It is a set of policies (set by Group Policy or Intune) that make clients get updates directly from Windows Update. Instead of approving an update for a group, you set **deferral periods** that delay quality and feature updates by a number of days, and you assign different deferrals to different groups. Lesson 6 covers it further. The principle is the same either way: the earliest ring takes the risk, and the later rings benefit from what it learned.
+If you do not use WSUS, **Windows Update for Business** gives you a similar model for Windows clients. (Microsoft Learn now calls this feature Windows Update client policies; the older name is still widely used.) It is a set of policies (set by Group Policy or Intune) that make clients get updates directly from Windows Update. Instead of approving an update for a group, you set **deferral periods** that delay quality and feature updates by a number of days (up to 30 days for quality updates and 365 days for feature updates), and you assign different deferrals to different groups. Lesson 6 covers it further. The principle is the same either way: the earliest ring takes the risk, and the later rings benefit from what it learned.
 
 ### In practice
 
@@ -391,19 +391,19 @@ Get-WindowsUpdateLog
 
 ## Lesson 6: Moving from WSUS to modern update management
 
-Fabrikam's new IT manager reads that Microsoft has deprecated WSUS, and asks the obvious question: "Do we have to throw it all away?" No. In September 2024 Microsoft announced that WSUS is deprecated. That means it is still supported and still ships with Windows Server 2025, but it gets no new features, and Microsoft points customers to cloud-based update management. You will keep meeting WSUS for years, so the skill is not replacing it everywhere now. It is knowing what the modern options are, how a machine decides where to get its updates, and how to move groups of machines in safe steps.
+Fabrikam's new IT manager reads that Microsoft has deprecated WSUS, and asks the obvious question: "Do we have to throw it all away?" No. In September 2024 Microsoft announced that WSUS is deprecated. That means it is still supported and still ships with Windows Server 2025, but it gets no new features, and Microsoft points customers to cloud-based update management (Windows Autopatch and Intune for clients, Azure Update Manager for servers). Microsoft's feature-removal page also says the WSUS server role is planned to be removed in Windows Server 2028, while WSUS stays available and supported on earlier releases, including Windows Server 2025, for the length of their support lifecycle. That page describes 2028 as a preview, so plans can still change. You will keep meeting WSUS for years, so the skill is not replacing it everywhere now. It is knowing what the modern options are, how a machine decides where to get its updates, and how to move groups of machines in safe steps.
 
 ### The modern options
 
-**Windows Update for Business** is not a server that you install. It is a set of policies, delivered by Group Policy, Intune or other device management, that make clients get updates straight from Windows Update. Instead of approving an update for a group, you control timing with **deferral periods** (how many days to wait after release) and **deadlines** (when installation and restart are forced). These settings play the part of your rings.
+**Windows Update for Business** (Microsoft Learn now calls it Windows Update client policies) is not a server that you install. It is a free set of policies for Windows 10 and 11 Pro, Education and Enterprise editions, delivered by Group Policy, Intune or other device management, that make clients get updates straight from Windows Update. Instead of approving an update for a group, you control timing with **deferral periods** (how many days to wait after release) and **deadlines** (the number of days after an update is published by which it must be installed, with a grace period before a forced restart). These settings play the part of your rings.
 
 **Intune** can deliver those settings to managed devices from the cloud as update rings and feature update policies. **Windows Autopatch** goes further: for organisations with the right Microsoft 365 licences, it runs the staged rollout for you across enrolled devices. **Azure Update Manager** is the option for servers. It schedules and tracks updates on servers in Azure and on servers elsewhere that are connected through Azure Arc, using maintenance windows. It is the usual modern answer for servers, not for client PCs.
 
 ### How a machine decides where to look
 
-A computer scans for updates against one **scan source** at a time. If a WSUS policy is still applied, the machine scans against WSUS, even when you have also set Windows Update for Business policies. This mismatch is the classic reason for "the policy is set, but nothing happens". Before you change anything, find out where each machine is looking.
+A computer scans for updates against one **scan source** at a time, and what decides it depends on the Windows version. With no policies set, updates come from Windows Update. If only the WSUS server policy is set, all updates come from WSUS. On Windows 11, a WSUS server policy still wins over deferral policies unless you also set the scan source policy. On Windows 10, a WSUS server plus deferral policies can send scans to Windows Update through an older behaviour called dual scan, which Microsoft no longer recommends and does not support on Windows 11. When a WSUS server and the scan source policy are both set, the scan source policy decides. A leftover WSUS policy or a missing scan source policy is therefore a common reason for "the policy is set, but nothing happens". Before you change anything, find out where each machine is looking.
 
-Group Policy and Intune can both set the scan source separately for different kinds of update: quality updates, feature updates, drivers and other Microsoft products. That lets you move one kind at a time, which is a gentle way to migrate.
+Group Policy (and, through configuration service provider settings, Intune) can set the scan source separately for different kinds of update: feature updates, quality updates, drivers and firmware, and other Microsoft products. That lets you move one kind at a time, which is a gentle way to migrate.
 
 ### What you gain and what you must plan for
 
@@ -444,14 +444,14 @@ If the `WUServer` value holds your WSUS address, the machine is still pointed at
 
 - WSUS is deprecated but supported. It receives no new features, and Microsoft recommends cloud-based management for new designs.
 - Windows Update for Business uses deferrals and deadlines in place of approvals. Intune and Windows Autopatch deliver and run it from the cloud. Azure Update Manager handles servers.
-- A machine has one scan source. A leftover WSUS policy overrides new cloud policies, which is a common reason for silent failure.
+- A machine has one scan source. A leftover WSUS server policy, with no scan source policy to override it, can keep a machine on WSUS (always on Windows 11), which is a common reason for silent failure.
 - Move in waves, starting with a pilot group, and keep WSUS and its reports until the last group has moved.
 - Some machines will stay on WSUS or another tool, and you plan for them.
 
 ### Key terms
 
 - **Deprecated**: still supported, but receiving no new features and not recommended for new designs.
-- **Windows Update for Business**: policy-based update control that uses Windows Update directly.
+- **Windows Update for Business**: policy-based update control that uses Windows Update directly (now called Windows Update client policies on Microsoft Learn).
 - **Windows Autopatch**: a Microsoft service that manages update rings for enrolled devices.
 - **Azure Update Manager**: Azure's service for scheduling and tracking updates on servers.
 - **Scan source**: where a machine looks to find out which updates it needs.
