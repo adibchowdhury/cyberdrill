@@ -73,7 +73,7 @@ Two roles matter. The **controller** decides why and how personal data is proces
 
 ### The principles that shape security work
 
-Article 5 sets out seven principles: lawfulness, fairness and transparency; purpose limitation, meaning data is collected for a stated purpose and used for that purpose; data minimisation, meaning you collect only what you need; accuracy; storage limitation, meaning you do not keep data longer than needed; integrity and confidentiality; and accountability, which means you must be able to show you comply.
+Article 5 sets out six principles for processing personal data and adds a seventh duty, accountability, in its second paragraph. The six are: lawfulness, fairness and transparency; purpose limitation, meaning data is collected for a stated purpose and used for that purpose; data minimisation, meaning you collect only what you need; accuracy; storage limitation, meaning you do not keep data longer than needed; and integrity and confidentiality. The seventh, accountability, means you must be able to show you comply.
 
 For a security professional, "integrity and confidentiality" is the principle that applies most directly. It requires appropriate technical and organisational measures to protect the data, such as encryption and access control. But the others matter too. Data minimisation and storage limitation are security measures in disguise: data you never collected, or have already deleted, cannot be stolen.
 
@@ -142,7 +142,7 @@ How you prove compliance depends on how many card payments you handle. Smaller m
 
 HIPAA is a United States law. It applies to **covered entities**, which are healthcare providers, health plans and clearinghouses, and to their **business associates**, which are vendors that handle health data for them. Its **Security Rule** covers **electronic protected health information (ePHI)** and requires administrative, physical and technical safeguards. In practice that means a documented risk analysis, access control, audit controls that record who looked at what, and protection of data in transit. The rule is deliberately flexible: it does not name products, but asks that safeguards fit the size and risks of the organisation, which is why the documented risk analysis is the foundation of everything else.
 
-Its **Breach Notification Rule** requires covered entities to notify affected individuals without unreasonable delay and no later than 60 days after discovering a breach, and to tell the Department of Health and Human Services too, with timing that depends on how many people are affected. A business associate that handles ePHI must sign a **business associate agreement**, a contract that obliges it to protect the data.
+Its **Breach Notification Rule** requires covered entities to notify affected individuals without unreasonable delay and no later than 60 days after discovering a breach, and to tell the Department of Health and Human Services too: within 60 days for breaches of 500 or more people, and in an annual report for smaller ones. A business associate that handles ePHI must sign a **business associate agreement**, a contract that obliges it to protect the data.
 
 ### Reducing scope
 
