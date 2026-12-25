@@ -36,7 +36,7 @@ Quorum tells a node whether it may act. It does not help when a node hangs rathe
 
 Fencing needs a **fence agent** that matches your hardware. `fence_ipmilan` talks to the management controller (IPMI or BMC) built into most servers and can power-cycle the machine. `fence_scsi` uses SCSI persistent reservations on shared storage to lock a node out of the disk. Virtual machines use an agent for their hypervisor or cloud. The fence device must not share a weakness with the node it fences. A power switch on the same power feed, or a controller reached only over the same network, may fail together with the node.
 
-Production clusters keep the property `stonith-enabled=true`. It is tempting to turn it off to get a cluster to start in a lab, and it works, but it removes the protection that justifies the cluster. A cluster without fencing and with shared storage is not highly available. It is a data-corruption risk with extra steps.
+Production clusters keep the property `stonith-enabled=true`, which is the default. (Newer Pacemaker releases, from 3.0, call it `fencing-enabled`. The Red Hat releases this module follows use `stonith-enabled`, so check which name your version accepts.) It is tempting to turn it off to get a cluster to start in a lab, and it works, but it removes the protection that justifies the cluster. A cluster without fencing and with shared storage is not highly available. It is a data-corruption risk with extra steps.
 
 ### In practice
 
@@ -165,7 +165,7 @@ A **resource** is anything the cluster starts, stops and watches: a floating IP 
 
 ### The monitor operation
 
-Every resource needs a **monitor operation**: a check the cluster runs at a set interval, for example every 30 seconds. The monitor is how the cluster learns that a service has failed. Without one, Pacemaker starts the resource and assumes it stays up, so a crashed web server is never noticed and no recovery happens. On failure, the cluster's default is to try restarting the resource on the same node, and to move it elsewhere if that does not work.
+Every resource needs a **monitor operation**: a check the cluster runs at a set interval, for example every 30 seconds. The monitor is how the cluster learns that a service has failed. Without one, Pacemaker starts the resource and assumes it stays up, so a crashed web server is never noticed and no recovery happens. When you create a resource with `pcs`, it adds a monitor for you, using the interval the resource agent suggests or 60 seconds if the agent gives none, so you normally set the interval yourself and check it with `pcs resource config`. When a monitor reports a failure, the cluster's default is to restart the resource on the same node. It moves the resource elsewhere only when a start fails, or when the failure count passes the resource's `migration-threshold`, which Lesson 5 explains.
 
 ### Groups
 
@@ -354,7 +354,7 @@ The danger is forgetting the second command. A cluster left in maintenance mode 
 
 ### Failures, failure counts and cleanup
 
-Each time a resource fails on a node, Pacemaker adds to a **failure count** for that resource on that node. After too many failures, the cluster stops trying that resource there and the node is excluded for it, until you fix the cause. After the repair, the history is still there, so the cluster still avoids the node. **Cleanup** clears the history and makes the cluster look at the resource again:
+Each time a resource fails on a node, Pacemaker adds to a **failure count** for that resource on that node. What the count does depends on the resource option `migration-threshold`, the number of failures after which the node is no longer allowed to run that resource. Its default is `INFINITY`, a very large number, so by default a failing monitor leads to a restart on the same node again and again and never to a move. Set a small value, for example `pcs resource defaults update migration-threshold=3`, if you want a resource to move after three failures. There are two exceptions. A failed start sets the count to `INFINITY` at once, because the property `start-failure-is-fatal` is true by default, so the resource moves immediately. A failed stop makes the cluster fence the node when fencing is enabled, since it is the only safe way to start the resource elsewhere. Once a node is excluded, it stays excluded until the resource's `failure-timeout` passes or you clear the history, and repairing the cause does not clear it by itself. **Cleanup** clears the history and makes the cluster look at the resource again:
 
 ```bash
 sudo pcs resource cleanup web_srv
@@ -391,7 +391,7 @@ A clean `standby` shows that the cluster can move a service when everything is h
 - Standby moves resources off a node in an orderly way, so you can patch it. Unstandby brings it back.
 - `pcs resource move` creates a constraint, so follow it with `pcs resource clear`.
 - Maintenance mode stops the cluster reacting while you work, and must be switched off afterwards.
-- Failure counts exclude a node for a resource, and `pcs resource cleanup` clears them after the fix.
+- Failure counts exclude a node for a resource only once `migration-threshold` is reached (the default is `INFINITY`), and `pcs resource cleanup` clears them after the fix.
 - Test crashes and network cuts in a lab, and read the journal to see why Pacemaker decided what it did.
 
 ### Key terms
