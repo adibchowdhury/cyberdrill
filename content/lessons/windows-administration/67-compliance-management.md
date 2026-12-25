@@ -97,7 +97,7 @@ The Security Compliance Toolkit contains more than the baselines. Each baseline 
 
 ### Delivering the baseline with Group Policy
 
-In an Active Directory domain you do not log on to each server and change settings by hand. You import the baseline into a GPO, link that GPO to the organisational unit (OU) that holds the servers, and Group Policy applies it to every server there. Group Policy also reapplies its settings on a regular cycle, roughly every 90 minutes on a member server, so a setting someone changed by hand is put back. That repair is what limits drift.
+In an Active Directory domain you do not log on to each server and change settings by hand. You import the baseline into a GPO, link that GPO to the organisational unit (OU) that holds the servers, and Group Policy applies it to every server there. Group Policy also refreshes in the background on a regular cycle, by default every 90 minutes plus a random delay of up to 30 minutes on a member server, so a setting that policy manages and that someone changed by hand is put back. That repair is what limits drift.
 
 Give each kind of server its own baseline. A domain controller needs settings a file server must not have and the reverse, so Priya ends up with a baseline for domain controllers and one for member servers, linked to different OUs. Before linking anything to production, test it. A hardening baseline can break an application that depends on a weak setting, and the safe way to find out is a pilot OU holding a few non-critical servers. Watch them for a week, fix what breaks or record an exception, then widen the link.
 
