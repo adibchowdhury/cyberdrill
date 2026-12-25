@@ -1,6 +1,6 @@
 # [security] finished
-started: 2026-12-25T18:47:19Z
-updated: 2026-12-25T18:47:19Z
-finished: 2026-12-25T18:47:19Z
+started: 2026-12-25T19:46:50Z
+updated: 2026-12-25T19:46:50Z
+finished: 2026-12-25T19:46:50Z
 
-- 2026-12-25T18:47:19Z Nothing to do: all 416 modules are rewritten on main and every module has a fact-check note.
+- 2026-12-25T19:46:50Z Nothing to do: every module is rewritten and has a fact-check note; the remaining facts pull requests are already open
