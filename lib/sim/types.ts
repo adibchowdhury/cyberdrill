@@ -660,6 +660,20 @@ export type IntuneState = {
   users: Array<{ upn: string; name: string; enabled: boolean; sessionsRevoked: boolean }>;
 };
 
+export type ExchangeMessage = { id: string; received: string; sender: string; recipient: string; subject: string; delivered: string; events: Array<{ event: string; detail: string }> };
+export type ExchangeRule = { name: string; priority: number; enabled: boolean; mode: "Enforce" | "Audit"; subjectContains: string | null; fromOutside: boolean; redirectTo: string | null; banner: boolean; comments: string };
+export type ExchangeState = {
+  connected: boolean;
+  mailboxes: Array<{ address: string; display: string; type: "Shared" | "User" }>;
+  fullAccess: Record<string, string[]>;
+  sendAs: Record<string, string[]>;
+  rules: ExchangeRule[];
+  messages: ExchangeMessage[];
+  inbox: Record<string, string[]>;
+  detailRead: boolean;
+  tests: number;
+};
+
 export type DirectoryState = {
   // The address of this server, which clients must use for DNS.
   address: string;
@@ -1266,6 +1280,7 @@ export type MachineState = {
   adcs?: AdcsState;
   hybrid?: HybridState;
   intune?: IntuneState;
+  exchange?: ExchangeState;
   acctsec?: AccountSecState;
   iis?: IisState;
 

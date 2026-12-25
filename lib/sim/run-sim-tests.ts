@@ -8561,3 +8561,82 @@ test("Intune: the mistakes the lessons warn about do not pass", () => {
   assert.match(run(inStart(), "ps", IN_LOST[0]).text, /Status: Pending/);
   assert.equal(inTasks(inSteps(inStart(), [IN_LOST[0], IN_LOST[1]])).lost, false);
 });
+
+// ---- Exchange Online: fix email for a department ----
+const EX_PROJECT = ["windows-administration", "cloud-and-hybrid-administration", "exchange-online", "fix-email-for-a-department"] as const;
+const exStart = () => findSimProject(...EX_PROJECT)!.machine.create();
+const exSteps = (state: MachineState, lines: string[]) => lines.reduce((current, line) => run(current, "ps", line).state, state);
+const exTasks = (state: MachineState) => Object.fromEntries(findSimProject(...EX_PROJECT)!.tasks.map((task) => [task.id, task.check(state)]));
+const EX_CONNECT = "Connect-ExchangeOnline -UserPrincipalName admin@harborline.com";
+const EX_TRACE = ["Get-MessageTrace -RecipientAddress accounts@harborline.com", 'Get-MessageTrace -MessageId "<inv-4471@supplier.example>" | Get-MessageTraceDetail'];
+const EX_RULE = ['Disable-TransportRule -Identity "Route invoices to archive"'];
+const EX_RECOVER = ["Restore-RedirectedMessage -From archive-old@harborline.com -To accounts@harborline.com -SubjectContains invoice"];
+const EX_REMOVE = [
+  "Remove-MailboxPermission -Identity accounts@harborline.com -User jamie.lee@harborline.com -AccessRights FullAccess -Confirm:$false",
+  "Remove-RecipientPermission -Identity accounts@harborline.com -Trustee jamie.lee@harborline.com -AccessRights SendAs -Confirm:$false",
+];
+const EX_GRANT = ["Add-RecipientPermission -Identity accounts@harborline.com -Trustee finance-team -AccessRights SendAs -Confirm:$false"];
+const EX_CONFIRM = ['Send-TestMessage -From billing@supplier.example -To accounts@harborline.com -Subject "Invoice 4480 for December"'];
+
+test("Exchange Online: nothing is done at the start and nothing works before connecting", () => {
+  const start = exStart();
+  assert.deepEqual(Object.values(exTasks(start)), [false, false, false, false, false, false]);
+  assert.match(run(start, "ps", "Get-MessageTrace -RecipientAddress accounts@harborline.com").text, /not recognized/);
+  assert.match(run(start, "ps", "Get-MessageTrace").text, /Connect-ExchangeOnline/);
+  assert.match(run(start, "ps", "Connect-ExchangeOnline -UserPrincipalName admin@other.example").text, /does not belong/);
+  const connected = exSteps(start, [EX_CONNECT]);
+  assert.match(run(connected, "ps", "Get-Mailbox").text, /accounts@harborline.com\s+SharedMailbox/);
+  assert.match(run(connected, "ps", "Get-MessageTrace -RecipientAddress accounts@harborline.com").text, /Invoice 4471 for November\s+Delivered/);
+  assert.match(run(connected, "ps", "Get-MailboxPermission -Identity accounts@harborline.com").text, /jamie.lee@harborline.com\s+\{FullAccess\}/);
+  assert.match(run(connected, "ps", "Get-TransportRule | Format-Table Name, Priority").text, /Route invoices to archive\s+0\s+Enabled/);
+});
+
+test("Exchange Online: a learner can finish the project", () => {
+  let state = exSteps(exStart(), [EX_CONNECT, EX_TRACE[0]]);
+  assert.equal(exTasks(state).trace, false);
+  const detail = run(state, "ps", EX_TRACE[1]);
+  assert.match(detail.text, /Transport rule\s+Rule "Route invoices to archive" matched. Action: redirect to archive-old@harborline.com/);
+  state = detail.state;
+  assert.equal(exTasks(state).trace, true);
+  state = exSteps(state, EX_RULE);
+  assert.equal(exTasks(state).rule, true);
+  assert.match(run(state, "ps", "Get-MailboxMessage -Identity archive-old@harborline.com").text, /Invoice 4471/);
+  state = exSteps(state, EX_RECOVER);
+  assert.match(run(state, "ps", "Get-MailboxMessage -Identity accounts@harborline.com").text, /Invoice INV-2201/);
+  state = exSteps(state, EX_REMOVE);
+  assert.deepEqual([exTasks(state).remove, exTasks(state).grant], [true, false]);
+  state = exSteps(state, EX_GRANT);
+  assert.match(run(state, "ps", "Get-RecipientPermission -Identity accounts@harborline.com").text, /finance-team\s+\{SendAs\}/);
+  assert.equal(exTasks(state).confirm, false);
+  state = exSteps(state, EX_CONFIRM);
+  assert.match(run(state, "ps", "Get-MessageTrace -SenderAddress billing@supplier.example -RecipientAddress accounts@harborline.com").text, /Invoice 4480 for December/);
+  assert.deepEqual(Object.values(exTasks(state)), [true, true, true, true, true, true]);
+  assert.match(run(state, "ps", 'Get-TransportRule "External sender warning"').text, /Enabled\s+Enforce/);
+  const reloaded = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.deepEqual(Object.values(exTasks(reloaded)), [true, true, true, true, true, true]);
+});
+
+test("Exchange Online: the mistakes the lessons warn about do not pass", () => {
+  const ready = exSteps(exStart(), [EX_CONNECT]);
+  // Deleting the rule, or breaking the banner rule, is not the fix; removing only the redirect action is.
+  assert.equal(exTasks(exSteps(ready, ['Remove-TransportRule -Identity "Route invoices to archive" -Confirm:$false'])).rule, false);
+  assert.equal(exTasks(exSteps(ready, [...EX_RULE, 'Disable-TransportRule -Identity "External sender warning"'])).rule, false);
+  assert.equal(exTasks(exSteps(ready, ['Set-TransportRule "Route invoices to archive" -RedirectMessageTo $null'])).rule, true);
+  assert.equal(exTasks(exSteps(ready, ['Set-TransportRule "Route invoices to archive" -Mode Audit'])).rule, false);
+  // Testing before the fix shows the invoice still goes to the archive.
+  const stillBroken = exSteps(ready, EX_CONFIRM);
+  assert.equal(exTasks(stillBroken).confirm, false);
+  assert.match(run(stillBroken, "ps", 'Get-MessageTrace -MessageId "<test-1@supplier.example>" | Get-MessageTraceDetail').text, /redirect to archive-old@harborline.com/);
+  // Removing only Full Access leaves Send As, and the reverse.
+  assert.equal(exTasks(exSteps(ready, [EX_REMOVE[0]])).remove, false);
+  assert.equal(exTasks(exSteps(ready, [EX_REMOVE[1]])).remove, false);
+  // Granting people one by one is not the group, and Full Access alone is not Send As.
+  assert.equal(exTasks(exSteps(ready, [...EX_REMOVE, ...EX_GRANT, "Add-MailboxPermission -Identity accounts@harborline.com -User omar.haddad@harborline.com -AccessRights FullAccess"])).grant, false);
+  assert.equal(exTasks(exSteps(ready, [...EX_REMOVE])).grant, false);
+  // Bad input is refused.
+  assert.match(run(ready, "ps", "Remove-MailboxPermission -Identity accounts@harborline.com -User nobody@harborline.com -AccessRights FullAccess").text, /does not exist/);
+  assert.match(run(ready, "ps", "Add-MailboxPermission -Identity accounts@harborline.com -User finance-team -AccessRights FullAccess").text, /already exists/);
+  assert.match(run(ready, "ps", "Add-RecipientPermission -Identity nobody@harborline.com -Trustee finance-team -AccessRights SendAs").text, /couldn't be found/);
+  assert.match(run(ready, "ps", "Restore-RedirectedMessage -From accounts@harborline.com -To archive-old@harborline.com -SubjectContains payroll").text, /No messages matched/);
+  assert.match(run(ready, "ps", "Get-MessageTraceDetail -MessageId <nope>").text, /No message/);
+});
