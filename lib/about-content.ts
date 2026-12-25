@@ -1,108 +1,35 @@
-/** Everything the About page says. The founder section is the owner's own text: change it only when they ask. */
+/** Everything the About page says. What it says about the founder comes from the owner: add a fact only when they supply it. */
+
+export const aboutHero = {
+  title: ["Learn IT", "by doing the work."],
+  description:
+    "HackLynx is a training platform for IT and cybersecurity. Learn the fundamentals, practice on simulated systems, solve realistic tickets and get ready to talk about your work in an interview.",
+  primary: { label: "Start training", href: "/path" },
+  secondary: { label: "Meet the founder", href: "#founder" },
+} as const;
 
 export const mission = {
-  title: ["The mission: close the gap", "between studying and doing."],
-  description:
-    "Courses teach you the ideas. Employers ask what you have done with them. HackLynx teaches a topic first, then hands you the ticket it turns into at work.",
-  note: "Example tickets. The people and companies in them are made up.",
+  title: "Our mission",
+  statement: "HackLynx exists to turn what you study into work you can talk about in an interview.",
+  text: "Many people can list what they have studied. It is harder to describe a problem you have solved. Hands-on projects give you that answer: what was wrong, what you did, and how you knew it was fixed.",
+  steps: {
+    work: {
+      title: "You do the work",
+      ticket: "The company website is down",
+      tasks: ["Find the cause", "Fix it", "Prove the site is back"],
+    },
+    resume: {
+      title: "It earns a line on your resume",
+      line: "Restored a failed web server in a simulated environment: traced the fault in the logs, corrected it and verified the service.",
+    },
+    interview: {
+      title: "It answers the interview question",
+      question: "Tell me about a time you fixed something that was down.",
+      answer: "In a lab project, a company's website went down. I found the fault in the logs, fixed it, and tested the site before I closed the ticket.",
+    },
+  },
+  note: "Always say that it was a simulated project. It shows an employer how you think and what you can do, but nobody can promise you an interview or a job.",
 };
-
-export type GapTopic = {
-  id: string;
-  label: string;
-  book: { chapter: string; text: string[]; remember: string };
-  ticket: { id: string; title: string; from: string; request: string };
-  evidence: { title: string; lines: { text: string; kind?: "command" | "quiet" }[] };
-  questions: string;
-};
-
-export const gapTopics: GapTopic[] = [
-  {
-    id: "permissions",
-    label: "File permissions",
-    book: {
-      chapter: "Groups and permissions",
-      text: [
-        "Give permissions to groups, not to people. Then put each person in the groups their job needs.",
-        "When someone belongs to several groups, the access those groups allow adds up.",
-      ],
-      remember: "Access follows the group.",
-    },
-    ticket: {
-      id: "REQ-3184",
-      title: "Can't open the budget folder",
-      from: "Maria Lopez, Finance",
-      request: "I moved to Finance on Monday. Everyone else on my team can open the budget folder, but I get “Access is denied”.",
-    },
-    evidence: {
-      title: "Windows PowerShell",
-      lines: [
-        { text: "PS C:\\> (Get-ADPrincipalGroupMembership maria.lopez).Name", kind: "command" },
-        { text: "Domain Users" },
-        { text: "Interns" },
-      ],
-    },
-    questions: "What is missing, and who has to approve it? And once you fix it, why might it still fail until Maria signs in again?",
-  },
-  {
-    id: "dns",
-    label: "DNS",
-    book: {
-      chapter: "How names become addresses",
-      text: [
-        "People use names. Computers connect to IP addresses. DNS is the service that turns one into the other.",
-        "A computer asks its DNS server for a name, and the server answers with the address in its records.",
-      ],
-      remember: "Name in, address out.",
-    },
-    ticket: {
-      id: "INC-2719",
-      title: "The intranet is down in Denver",
-      from: "Sam Okafor, Denver office",
-      request: "Nobody here can open the intranet this morning. I called the Dallas office and it works fine for them.",
-    },
-    evidence: {
-      title: "Command Prompt",
-      lines: [
-        { text: "C:\\>nslookup intranet.contoso.com 10.20.0.10", kind: "command" },
-        { text: "Name:    intranet.contoso.com" },
-        { text: "Address:  10.0.10.44" },
-        { text: "C:\\>nslookup intranet.contoso.com 10.0.0.10", kind: "command" },
-        { text: "Name:    intranet.contoso.com" },
-        { text: "Address:  10.0.10.60" },
-      ],
-    },
-    questions: "Two DNS servers give two different answers. Which one is right, and why is the other out of date?",
-  },
-  {
-    id: "lockout",
-    label: "Account lockouts",
-    book: {
-      chapter: "Reading the Security log",
-      text: [
-        "Too many wrong passwords in a row lock an account, which slows down anyone trying to guess their way in.",
-        "With auditing on, Windows records each lockout in the Security log as event ID 4740.",
-      ],
-      remember: "4740 means locked out.",
-    },
-    ticket: {
-      id: "INC-2806",
-      title: "Account keeps locking",
-      from: "Help desk",
-      request: "James Carter has been locked out four times since 8:00 AM. He says he has not typed his password wrong once.",
-    },
-    evidence: {
-      title: "Event Viewer",
-      lines: [
-        { text: "Event 4740, Security", kind: "quiet" },
-        { text: "A user account was locked out." },
-        { text: "Account Name:          james.carter" },
-        { text: "Caller Computer Name:  OLD-LAPTOP-17" },
-      ],
-    },
-    questions: "Is someone attacking his account, or is an old laptop still trying his last password? How would you prove it?",
-  },
-];
 
 export const founder = {
   title: "Meet the founder",
@@ -112,43 +39,72 @@ export const founder = {
   intro: "I'm Adib, a cybersecurity professional and the founder of HackLynx.",
   bio: [
     "I have nearly half a decade of experience across multiple areas of technology, including software development, systems administration, networking, automation engineering, and cybersecurity. Throughout my career, I've worked in large corporate environments, gaining firsthand experience with the technologies, challenges, and responsibilities that IT professionals encounter every day.",
-    "Alongside my professional experience, I hold a bachelor's degree in Information Systems and a master's degree in Cybersecurity and Information Assurance.",
-    "My journey through education, certifications, and professional experience has given me a unique perspective on the challenges of breaking into the technology industry. It's also what inspired me to build HackLynx.",
-  ],
-};
-
-/** The founder's own credentials, from the same text. Add one only when the owner supplies it. */
-export const credentials = {
-  title: "Credentials",
-  certifications: [
-    { name: "Security+", covers: "Core security: threats, secure design, operations and risk." },
-    { name: "CySA+", covers: "Finding, analyzing and responding to attacks." },
-    { name: "PenTest+", covers: "Planning and carrying out authorized penetration tests." },
+    "Alongside my professional experience, I hold a bachelor's degree in Information Systems and a master's degree in Cybersecurity and Information Assurance, as well as the CompTIA Security+, CySA+, and PenTest+ certifications.",
   ],
   education: [
     { degree: "Master's degree", field: "Cybersecurity and Information Assurance" },
     { degree: "Bachelor's degree", field: "Information Systems" },
   ],
-  experience: ["Software development", "Systems administration", "Networking", "Automation engineering", "Cybersecurity"],
-};
-
-export const expect = {
-  title: "What to expect",
-  items: [
-    {
-      title: "No promises we can't keep",
-      text: "HackLynx is not a certification program, and it does not replace a degree or an industry certification. It builds practical skills, but it cannot guarantee an interview or a job.",
-    },
-    {
-      title: "A person reads your email",
-      text: "If something is wrong, confusing or missing, tell us.",
-      link: { label: "Contact HackLynx", href: "/contact" },
-    },
-  ],
-  free: {
-    title: "Free right now",
-    text: "Every path, lesson and project is open with a free account during early access.",
+  experience: {
+    length: "Nearly half a decade",
+    place: "Including large corporate environments",
+    fields: ["Cybersecurity", "Systems administration", "Networking", "Automation engineering", "Software development"],
   },
 };
 
-export const aboutCta = { title: "Pick a path and start.", action: { label: "Explore learning paths", href: "/path" } } as const;
+export const why = {
+  title: "Why I built HackLynx",
+  statement: "Studying IT and doing the job are two different skills.",
+  headings: ["When you study", "On the job"],
+  pairs: [
+    ["The question tells you the topic.", "The ticket says “it's not working”."],
+    ["There is one right answer.", "There are several fixes, and each one has a cost."],
+    ["You remember the command.", "You decide whether it is safe to run."],
+    ["You finish when you answer.", "You finish when you have proved it works."],
+  ],
+  text: "My journey through education, certifications, and professional experience has given me a unique perspective on the challenges of breaking into the technology industry. It's also what inspired me to build HackLynx.",
+};
+
+export const approach = {
+  title: "Our approach",
+  steps: [
+    { title: "Fundamentals", text: "Lessons explain how things work and why, from the basics up, so you understand what you are doing before you touch a system." },
+    { title: "Simulations", text: "Practice on simulated servers, networks and tools in your browser. There is nothing to install, and mistakes cost nothing." },
+    { title: "Hands-on projects", text: "Take a realistic ticket and work it through. You decide how to solve it, and your work is checked as you go." },
+    { title: "Interview preparation", text: "The Interview Academy covers each stage, from the first call to the offer. Simulated interviews are coming soon." },
+  ],
+};
+
+export const behind = {
+  title: "Behind the training",
+  statement: "Every scenario is designed to feel like a request that could land on your desk.",
+  ticket: {
+    id: "REQ-2041",
+    title: "Set up our first server",
+    request: "Our new server has Windows Server installed and is plugged into the network. Please finish setting it up so we can use it as our file server.",
+    from: "Dana Whitfield, Office Manager",
+    requirements: ["Named HQ-FS01, with a fixed address", "Ready to share files", "IT can manage it remotely"],
+    tasks: [
+      { text: "Rename the server", done: true },
+      { text: "Configure the network", done: true },
+      { text: "Install the File Server role", done: false },
+    ],
+    link: "Review lesson",
+  },
+  rules: [
+    { title: "A person asks for help", text: "The request comes from someone with a problem, in the words they would use. Working out what they need is part of the job." },
+    { title: "It gives you the goal, not the steps", text: "You get requirements, just as you would at work. How you meet them is up to you." },
+    { title: "Your work is what gets checked", text: "A task is only done when the result is right. If it is not, you can try again as often as you like." },
+    { title: "It builds on what you just learned", text: "Each project belongs to a module, so the lessons before it teach what you need." },
+  ],
+};
+
+export const start = {
+  title: "Start training",
+  free: "Every path, lesson and project is free right now with a free account.",
+  text: "Pick a path and open your first lesson.",
+  primary: { label: "Choose your path", href: "/path" },
+  secondary: { label: "See the projects", href: "/projects" },
+  note: "HackLynx is not a certification program and does not replace a degree or an industry certification.",
+  contact: { label: "Contact us", href: "/contact" },
+} as const;

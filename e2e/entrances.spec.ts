@@ -47,8 +47,8 @@ test("entrances still work after moving to another page and back", async ({ page
   await page.getByRole("contentinfo").getByRole("link", { name: "Contact" }).click();
   await expect(page.getByRole("heading", { name: "Contact", exact: true })).toBeVisible();
   await page.goBack();
-  await page.locator("#expect-heading").scrollIntoViewIfNeeded();
-  await expect(page.locator(".enter", { has: page.locator("#expect-heading") })).toHaveCSS("opacity", "1");
+  await page.locator("#start-title").scrollIntoViewIfNeeded();
+  await expect(page.locator(".enter", { has: page.locator("#start-title") })).toHaveCSS("opacity", "1");
 });
 
 test("reduced motion: everything is simply there", async ({ page }) => {
@@ -61,6 +61,6 @@ test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("everything is simply there", async ({ page }) => {
     await page.goto("/about");
-    await expect(page.locator(".enter", { has: page.locator("#expect-heading") })).toHaveCSS("opacity", "1");
+    await expect(page.locator(".enter", { has: page.locator("#start-title") })).toHaveCSS("opacity", "1");
   });
 });
