@@ -1,185 +1,141 @@
 import {
+  ACESFilmicToneMapping,
   AdditiveBlending,
-  AmbientLight,
   BoxGeometry,
   CanvasTexture,
   Color,
   DirectionalLight,
   Fog,
   Group,
+  HemisphereLight,
   InstancedBufferAttribute,
   InstancedMesh,
+  Material,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
+  MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
   PlaneGeometry,
+  PMREMGenerator,
+  RepeatWrapping,
   Scene,
   ShaderMaterial,
   TorusGeometry,
+  Vector2,
   WebGLRenderer,
 } from "three";
+import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { clear, hasGraphicsCard, TRIAL, TRIAL_SECONDS } from "@/components/account/skyline/scene";
+import { drawFronts } from "./faces";
+import { CEILING, HALF, LAMPS, RACK, section, SECTION, type Kind, type Part } from "./section";
 
 /** Meters a second. */
-const SPEED = 0.55;
-/** From the middle of the aisle to the front of the racks. */
-const HALF = 1.6;
-const RACK_HEIGHT = 3.4;
-const CEILING = 4.2;
-const EYE = 1.75;
-/** One rack along the aisle, and how many make a section. Sections that fall behind the camera move to the far end. */
-const PITCH = 0.8;
-const RACKS = 8;
-const SECTION = PITCH * RACKS;
-/** Two ceiling lights in every section. */
-const LAMPS = SECTION / 2;
+const SPEED = 0.32;
+const EYE = 1.22;
 /** What the aisle fades into, so it has no end. */
-const HAZE = "#1a2d55";
+const HAZE = "#3b3e42";
 
-/** Random numbers that are the same on every visit. */
-function seeded(seed: number) {
-  let value = seed;
-  return () => {
-    value = (value * 16807) % 2147483647;
-    return value / 2147483647;
-  };
-}
-
-type Kind = "box" | "led" | "cable";
-type Part = { kind: Kind; at: [number, number, number]; size: [number, number, number]; color: Color; blink: number };
-
-/** How much light from the ceiling reaches a spot on the racks: most at the top, right beside a lamp. */
-function lamplight(y: number, z: number) {
-  const beside = 0.5 + 0.5 * Math.cos((z / LAMPS) * Math.PI * 2);
-  return 0.34 + (0.3 + 0.7 * beside) * (0.25 + 0.75 * (y / RACK_HEIGHT));
-}
-
-/** The parts of one section: both rows of racks, the ceiling above them and its lamps. It runs from z = 0 to -SECTION. */
-function section(seed: number): Part[] {
-  const chance = seeded(seed);
-  const between = (low: number, high: number) => low + chance() * (high - low);
-  const pick = <T,>(items: T[]) => items[Math.floor(chance() * items.length)];
-  const parts: Part[] = [];
-  const box = (x: number, y: number, z: number, w: number, h: number, d: number, color: string, light = lamplight(y, z)) =>
-    parts.push({ kind: "box", at: [x, y, z], size: [w, h, d], color: new Color(color).multiplyScalar(light), blink: 0 });
-  /** A small light. `blink` is 0 for one that stays on, or its own pace. */
-  const led = (x: number, y: number, z: number, w: number, h: number, d: number, color: string, blink = 0) =>
-    parts.push({ kind: "led", at: [x, y, z], size: [w, h, d], color: new Color(color), blink });
-
-  for (const side of [-1, 1]) {
-    for (let rack = 0; rack < RACKS; rack++) {
-      const z = -(rack + 0.5) * PITCH;
-      const x = (inward: number) => side * (HALF + inward);
-      box(x(0.65), RACK_HEIGHT / 2, z, 1.05, RACK_HEIGHT, PITCH - 0.02, "#0d1730");
-      for (const edge of [-1, 1]) box(x(0.06), RACK_HEIGHT / 2, z + edge * (PITCH / 2 - 0.04), 0.14, RACK_HEIGHT, 0.055, "#3a5688");
-      box(x(0.05), RACK_HEIGHT - 0.06, z, 0.14, 0.13, PITCH - 0.03, "#4a69a0");
-      box(x(0.05), 0.07, z, 0.14, 0.14, PITCH - 0.03, "#22365c");
-      led(x(-0.025), RACK_HEIGHT - 0.06, z + 0.22, 0.01, 0.025, 0.1, "#5f9ef5");
-      // A thin line of light down one corner of the rack.
-      led(x(-0.015), RACK_HEIGHT / 2, z - PITCH / 2 + 0.012, 0.012, RACK_HEIGHT - 0.35, 0.014, rack % 2 ? "#173f88" : "#2a66cc");
-
-      const patched = chance() < 0.16;
-      let y = 0.2;
-      while (y < RACK_HEIGHT - 0.24) {
-        const cabling = patched && y > 1.3 && y < 1.95;
-        const height = cabling ? 0.12 : Math.min(pick([0.09, 0.09, 0.18, 0.18, 0.28]), RACK_HEIGHT - 0.15 - y);
-        const middle = y + height / 2;
-        y += height;
-        if (!cabling && chance() < 0.07) continue;
-        box(x(0.09), middle, z, 0.1, height - 0.016, PITCH - 0.15, pick(["#1f3258", "#263d6b", "#2c4576", "#1a2a4b"]));
-        if (cabling) {
-          for (let port = 0; port < 9; port++) {
-            const along = z - 0.26 + port * 0.065;
-            box(x(0.035), middle, along, 0.02, 0.05, 0.04, "#0a1224");
-            if (chance() < 0.75) parts.push({ kind: "cable", at: [x(0.03), middle, along], size: [between(0.03, 0.055), between(0.12, 0.24), 1], color: new Color(pick(["#3f7fe0", "#5b9bff", "#2a5fb8", "#9cc4ff"])).multiplyScalar(0.55), blink: 0 });
-          }
-          continue;
-        }
-        if (height > 0.15) {
-          // Drive bays, each with its own light.
-          const rows = height > 0.25 ? 2 : 1;
-          for (let row = 0; row < rows; row++) {
-            for (let bay = 0; bay < 7; bay++) {
-              const along = z - 0.27 + bay * 0.075;
-              const high = middle + (row - (rows - 1) / 2) * 0.12;
-              box(x(0.033), high, along, 0.02, 0.09, 0.062, "#37548a");
-              if (chance() < 0.28) led(x(0.018), high - 0.03, along, 0.01, 0.01, 0.018, pick(["#5f9ef5", "#3b7fe8", "#9cc4ff"]), chance() < 0.4 ? between(0.4, 1.6) : 0);
-            }
-          }
-        } else {
-          box(x(0.034), middle, z - 0.08, 0.012, height * 0.4, 0.34, "#0c152b");
-        }
-        led(x(0.034), middle, z + 0.27, 0.012, 0.014, 0.014, pick(["#3b7fe8", "#5f9ef5", "#b5d2ff"]), chance() < 0.3 ? between(0.3, 1.2) : 0);
-        if (chance() < 0.4) led(x(0.034), middle, z + 0.235, 0.012, 0.014, 0.014, "#2f6fd6", between(0.5, 2));
-      }
-    }
-    // A tray full of cables above each row.
-    box(side * (HALF + 0.35), CEILING - 0.42, -SECTION / 2, 0.6, 0.05, SECTION, "#2b416b", 0.8);
-    for (const edge of [0.06, 0.64]) box(side * (HALF + edge), CEILING - 0.37, -SECTION / 2, 0.025, 0.13, SECTION, "#4a69a0", 0.8);
-    for (let i = 0; i < 5; i++) box(side * (HALF + 0.15 + i * 0.1), CEILING - 0.36, -SECTION / 2, 0.06, 0.06, SECTION, i % 2 ? "#23477f" : "#36538a", 0.8);
-    for (let i = 0; i < 4; i++) box(side * (HALF + 0.35), CEILING - 0.18, -(i + 0.5) * (SECTION / 4), 0.03, 0.42, 0.03, "#4a69a0", 0.8);
-  }
-
-  for (let i = 0; i < 2; i++) {
-    const z = -(i + 1) * LAMPS;
-    box(0, CEILING - 0.05, z, 0.62, 0.1, 2.02, "#2b416b", 0.9);
-    led(0, CEILING - 0.11, z, 0.4, 0.03, 1.9, "#b4ccf6");
-  }
-  for (let i = 0; i < 4; i++) box(0, CEILING - 0.03, -(i + 0.5) * (SECTION / 4), HALF * 2, 0.07, 0.07, "#1c2d50", 0.9);
-  return parts;
-}
-
-/** A soft round glow for the ceiling around a lamp. */
-function halo() {
+/** A picture drawn once on a canvas. */
+function picture(size: number, draw: (context: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 64;
+  canvas.width = canvas.height = size;
   const context = canvas.getContext("2d");
-  if (context) {
-    const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gradient.addColorStop(0, "rgb(96 140 225 / 50%)");
-    gradient.addColorStop(1, "rgb(120 165 245 / 0%)");
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, 64, 64);
-  }
+  if (context) draw(context);
   return new CanvasTexture(canvas);
 }
 
-/** Dark polished tiles. The room is built a second time below them, and shows through more where the view is flatter. */
+/** What the metal reflects: a plain room with a row of ceiling lights. */
+function surroundings(renderer: WebGLRenderer) {
+  const room = new Scene();
+  const add = (w: number, h: number, d: number, x: number, y: number, z: number, light: number) => {
+    const mesh = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ color: new Color(light, light, light * 1.01) }));
+    mesh.position.set(x, y, z);
+    room.add(mesh);
+  };
+  room.background = new Color(0.3, 0.303, 0.308);
+  add(12, 0.1, 12, 0, 3, 0, 0.5);
+  add(12, 0.1, 12, 0, -2, 0, 0.14);
+  for (let i = -3; i <= 3; i++) add(1.6, 0.05, 0.4, 0, 2.9, i * 1.9, 9);
+  const maker = new PMREMGenerator(renderer);
+  const target = maker.fromScene(room, 0.03);
+  maker.dispose();
+  clear(room);
+  return target;
+}
+
+/** Polished floor tiles that show a soft reflection of the room. */
 function createFloor(length: number, haze: Fog) {
-  const material = new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: { travel: { value: 0 }, haze: { value: haze.color }, near: { value: haze.near }, far: { value: haze.far } },
-    vertexShader: /* glsl */ `
-      varying vec3 vPlace;
-      void main() {
-        vPlace = (modelMatrix * vec4(position, 1.0)).xyz;
-        gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform float travel, near, far;
-      uniform vec3 haze;
-      varying vec3 vPlace;
-      void main() {
-        vec3 away = cameraPosition - vPlace;
-        float flat_ = 1.0 - normalize(away).y;
-        vec2 tile = vec2(vPlace.x / 0.8, (vPlace.z - travel) / 0.8);
-        vec2 width = fwidth(tile);
-        vec2 edge = abs(fract(tile) - 0.5);
-        vec2 seam = smoothstep(vec2(0.492) - width, vec2(0.496) + width * 0.2, edge) * clamp(1.0 - width * 3.0, 0.0, 1.0);
-        float line = max(seam.x, seam.y);
-        vec3 color = mix(vec3(0.0035, 0.0075, 0.019), vec3(0.018, 0.036, 0.085), line);
-        float fog = smoothstep(near, far, length(away));
-        gl_FragColor = vec4(mix(color, haze, fog * 0.6), mix(0.8, 0.34, flat_ * flat_) + line * 0.1);
-        #include <colorspace_fragment>
-      }`,
+  const floor = new Reflector(new PlaneGeometry(HALF * 2 + 0.1, length), {
+    clipBias: 0.001,
+    shader: {
+      name: "AisleFloor",
+      uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, travel: { value: 0 }, haze: { value: haze.color }, near: { value: haze.near }, far: { value: haze.far } },
+      vertexShader: /* glsl */ `
+        uniform mat4 textureMatrix;
+        varying vec4 vUv;
+        varying vec3 vPlace;
+        void main() {
+          vUv = textureMatrix * vec4(position, 1.0);
+          vPlace = (modelMatrix * vec4(position, 1.0)).xyz;
+          gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform float travel, near, far;
+        uniform vec3 haze;
+        varying vec4 vUv;
+        varying vec3 vPlace;
+        float hash(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+        }
+        void main() {
+          vec3 away = cameraPosition - vPlace;
+          float distance_ = length(away);
+          vec2 p = vec2(vPlace.x + 0.3, vPlace.z - travel);
+          vec2 tile = p / ${RACK.toFixed(2)};
+          vec2 width = fwidth(tile);
+          vec2 edge = 0.5 - abs(fract(tile) - 0.5);
+          vec2 seam = (1.0 - smoothstep(vec2(0.003), vec2(0.005) + width, edge)) * clamp(1.0 - width * 2.5, 0.0, 1.0);
+          float line = max(seam.x, seam.y);
+          float shade = 0.9 + 0.2 * hash(floor(tile) + 3.0);
+          float speck = mix(noise(p * 260.0), 0.5, clamp(distance_ * 0.25, 0.0, 1.0));
+          float pool = 0.5 + 0.5 * cos((p.y / ${LAMPS.toFixed(4)} + 0.5) * 6.2832);
+          float corner = 0.45 + 0.55 * smoothstep(${HALF.toFixed(2)}, ${(HALF - 0.45).toFixed(2)}, abs(vPlace.x));
+          vec3 base = vec3(0.17, 0.174, 0.18) * shade * (0.82 + 0.36 * speck) * (0.6 + 0.4 * pool) * corner;
+
+          // The polish is a little uneven, which blurs the reflection, more so along the view.
+          vec2 uv = vUv.xy / vUv.w;
+          float wave = (noise(p * 3.0) - 0.5) * 0.0008;
+          float grain = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) - 0.5;
+          vec3 mirror = vec3(0.0);
+          float total = 0.0;
+          for (int i = 0; i < 13; i++) {
+            float a = (float(i) - 6.0 + grain) / 6.0;
+            float weight = exp(-a * a * 2.0);
+            vec2 shift = vec2(wave, a * 0.03);
+            mirror += texture2D(tDiffuse, clamp(uv + shift, 0.001, 0.999)).rgb * weight;
+            total += weight;
+          }
+          mirror /= total;
+          float reflects = 0.1 + 0.62 * pow(1.0 - normalize(away).y, 3.0);
+          vec3 color = mix(base, mirror, reflects * (1.0 - line * 0.7)) * (1.0 - line * 0.75);
+          gl_FragColor = vec4(mix(color, haze, smoothstep(near, far, distance_)), 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    },
   });
-  const floor = new Mesh(new PlaneGeometry(HALF * 2 + 3, length), material);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.z = -length / 2 + 4;
-  return { floor, travel: material.uniforms.travel };
+  floor.position.z = -length / 2 + 2;
+  return { floor, travel: (floor.material as ShaderMaterial).uniforms.travel };
 }
 
 /**
@@ -189,88 +145,187 @@ function createFloor(length: number, haze: Fog) {
  */
 export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: () => void) {
   let moving = !still && hasGraphicsCard();
-  // Small screens show less, so they get a shorter aisle and fewer pixels.
+  // Small screens show less, so they get a shorter aisle, smaller textures and fewer pixels.
   const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-  const count = small ? 6 : 9;
+  const count = small ? 4 : 6;
   const length = count * SECTION;
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
+  // Reading the shader logs would make the page wait for the graphics card.
+  renderer.debug.checkShaderErrors = false;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
   const scene = new Scene();
   scene.background = new Color(HAZE);
-  const haze = new Fog(HAZE, 5, length - SECTION - 1);
+  const haze = new Fog(HAZE, 3, length - SECTION - 0.5);
   scene.fog = haze;
-  const camera = new PerspectiveCamera(50, 1, 0.1, length + 10);
+  const camera = new PerspectiveCamera(50, 1, 0.05, length + 5);
   camera.position.set(0, EYE, 0);
 
-  const key = new DirectionalLight("#dfe9ff", 1.6);
-  key.position.set(0, 3, 2);
-  scene.add(new AmbientLight("#ffffff", 1.5), key);
+  // Neutral white light from above; each side light reaches the row of racks across from it.
+  scene.add(new HemisphereLight("#ffffff", "#8b8d90", 1.7));
+  for (const side of [-1, 1]) {
+    const light = new DirectionalLight("#fffdf8", 3.1);
+    light.position.set(side * 1.3, 1.1, 0.8);
+    scene.add(light);
+  }
+  const around = surroundings(renderer);
+  scene.environment = around.texture;
+  scene.environmentIntensity = 0.9;
 
   const time = { value: 0 };
-  const shapes = { box: new BoxGeometry(1, 1, 1), led: new BoxGeometry(1, 1, 1), cable: new TorusGeometry(1, 0.09, 4, 10, Math.PI) };
-  // Cables hang from the front of the rack, out into the aisle.
-  shapes.cable.rotateZ(-Math.PI / 2);
-  const matte = new MeshLambertMaterial();
-  const lit = new MeshBasicMaterial();
-  // Activity lights dim and come back, each at its own pace. Their size never changes.
-  lit.onBeforeCompile = (shader) => {
-    shader.uniforms.time = time;
-    shader.vertexShader = `attribute float blink;\nuniform float time;\nvarying float vOn;\n${shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      `#include <begin_vertex>
-      float beat = fract(time * blink + blink * 37.0);
-      vOn = blink > 0.0 ? mix(0.25, 1.0, step(0.35, beat)) : 1.0;`,
-    )}`;
-    shader.fragmentShader = `varying float vOn;\n${shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n      diffuseColor.rgb *= vOn;")}`;
+  const moved = { value: 0 };
+  /** Light falls in pools below the lamps and gets weaker towards the floor. */
+  const inRoom = (material: Material, change?: (shader: { vertexShader: string; fragmentShader: string }) => void) => {
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { time, moved });
+      shader.vertexShader = `varying vec3 vRoom;\n${shader.vertexShader.replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\n      vRoom = (inverse(viewMatrix) * mvPosition).xyz;",
+      )}`;
+      shader.fragmentShader = `uniform float time, moved;\nvarying vec3 vRoom;\n${shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `float pool = 0.5 + 0.5 * cos(((vRoom.z - moved) / ${LAMPS.toFixed(4)} + 0.5) * 6.2832);
+        float height = clamp(vRoom.y / 2.1, 0.0, 1.0);
+        float lamps = (0.68 + 0.32 * pool) * (0.5 + 0.5 * height);
+        outgoingLight = (outgoingLight - totalEmissiveRadiance) * lamps + totalEmissiveRadiance;
+        #include <opaque_fragment>`,
+      )}`;
+      change?.(shader);
+    };
+    return material;
   };
-  const glow = new MeshBasicMaterial({ map: halo(), transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false });
-  const sheet = new PlaneGeometry(1, 1);
-  const placer = new Object3D();
 
+  const sheet = drawFronts(small ? 1024 : 2048, renderer.capabilities.getMaxAnisotropy());
+  const mesh = picture(64, (context) => {
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, 64, 64);
+    context.globalCompositeOperation = "destination-out";
+    for (const [x, y] of [[16, 16], [48, 16], [0, 48], [32, 48], [64, 48]]) {
+      context.beginPath();
+      context.arc(x, y, 12.5, 0, 7);
+      context.fill();
+    }
+  });
+  mesh.wrapS = mesh.wrapT = RepeatWrapping;
+  mesh.repeat.set(55, 200);
+  mesh.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+  const materials: Record<Kind, Material> = {
+    metal: inRoom(new MeshStandardMaterial({ roughness: 0.48, metalness: 0.35 })),
+    cable: inRoom(new MeshStandardMaterial({ roughness: 0.6, metalness: 0 })),
+    door: inRoom(new MeshStandardMaterial({ roughness: 0.5, metalness: 0.5, map: mesh, transparent: true })),
+    lamp: new MeshBasicMaterial({ color: new Color(2.6, 2.6, 2.55) }),
+    face: inRoom(
+      new MeshStandardMaterial({
+        map: sheet.color,
+        emissive: "#ffffff",
+        emissiveIntensity: 2.2,
+        emissiveMap: sheet.light,
+        bumpMap: sheet.relief,
+        bumpScale: 1.6,
+        roughness: 1,
+        metalness: 1,
+        roughnessMap: sheet.finish,
+        metalnessMap: sheet.finish,
+      }),
+      (shader) => {
+        shader.vertexShader = `attribute vec4 rect;\nattribute float own;\nvarying float vOwn;\n${shader.vertexShader.replace(
+          "#include <uv_vertex>",
+          `#include <uv_vertex>
+          vec2 at = rect.xy + uv * rect.zw;
+          vMapUv = at;
+          vEmissiveMapUv = at;
+          vBumpMapUv = at;
+          vRoughnessMapUv = at;
+          vMetalnessMapUv = at;
+          vOwn = own;`,
+        )}`;
+        // Activity lights go off and on, each at its own pace.
+        shader.fragmentShader = `varying float vOwn;\n${shader.fragmentShader.replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+          float pace = texture2D(roughnessMap, vRoughnessMapUv).r;
+          totalEmissiveRadiance *= pace > 0.08 ? mix(0.12, 1.0, step(0.4, fract(floor(pace * 40.0) * 0.37 + vOwn + time * (0.5 + pace * 1.6)))) : 1.0;`,
+        )}`;
+      },
+    ),
+  };
+  const shapes = {
+    metal: new BoxGeometry(1, 1, 1),
+    lamp: new BoxGeometry(1, 1, 1),
+    face: new PlaneGeometry(1, 1),
+    door: new PlaneGeometry(1, 1),
+    cable: new TorusGeometry(1, 0.085, 5, 10, Math.PI).rotateZ(-Math.PI / 2),
+  };
+  const ceilingLook = picture(256, (context) => {
+    context.fillStyle = "#a9abac";
+    context.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) {
+      context.fillStyle = Math.random() < 0.5 ? "rgb(60 60 62 / 35%)" : "rgb(215 215 215 / 25%)";
+      context.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+  });
+  ceilingLook.wrapS = ceilingLook.wrapT = RepeatWrapping;
+  ceilingLook.repeat.set(6, 10);
+  const ceiling = inRoom(new MeshStandardMaterial({ map: ceilingLook, color: "#6d6f71", roughness: 0.95 }));
+  const glow = new MeshBasicMaterial({
+    map: picture(128, (context) => {
+      const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gradient.addColorStop(0, "rgb(255 253 246 / 40%)");
+      gradient.addColorStop(0.4, "rgb(255 253 246 / 13%)");
+      gradient.addColorStop(1, "rgb(255 253 246 / 0%)");
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 128, 128);
+    }),
+    transparent: true,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  // Far away the glow fades out, instead of piling up at the end of the aisle.
+  glow.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <fog_fragment>", "gl_FragColor.a *= 1.0 - smoothstep(fogNear, fogFar * 0.6, vFogDepth);");
+  };
+
+  const placer = new Object3D();
   /** One section of the room above the floor, as a group, so it can be moved on its own. */
   function build(index: number) {
     const group = new Group();
-    const parts = section(11 + index * 97);
-    for (const kind of ["box", "led", "cable"] as const) {
-      const list = parts.filter((part) => part.kind === kind);
-      if (!list.length) continue;
-      const mesh = new InstancedMesh(shapes[kind].clone(), kind === "led" ? lit : matte, list.length);
+    const byKind = new Map<Kind, Part[]>();
+    for (const part of section(23 + index * 131, sheet.faces)) {
+      const kind = part.kind;
+      byKind.set(kind, [...(byKind.get(kind) ?? []), part]);
+    }
+    for (const [kind, list] of byKind) {
+      const geometry = shapes[kind].clone();
+      const many = new InstancedMesh(geometry, materials[kind], list.length);
       list.forEach((part, i) => {
         placer.position.set(...part.at);
-        placer.rotation.set(0, 0, 0);
         placer.scale.set(...part.size);
-        // The loops open towards the rack they hang from.
-        if (kind === "cable") {
-          placer.scale.set(part.size[0], part.size[1] / 2, 0.08);
-          placer.rotation.y = part.at[0] > 0 ? Math.PI : 0;
-          placer.position.y -= part.size[1] / 2;
-        }
+        // Fronts and doors look into the aisle, and cables hang out into it.
+        placer.rotation.set(0, kind === "face" || kind === "door" ? (-part.side * Math.PI) / 2 : kind === "cable" && part.side > 0 ? Math.PI : 0, 0);
         placer.updateMatrix();
-        mesh.setMatrixAt(i, placer.matrix);
-        mesh.setColorAt(i, part.color);
+        many.setMatrixAt(i, placer.matrix);
+        many.setColorAt(i, new Color(part.color));
       });
-      if (kind === "led") mesh.geometry.setAttribute("blink", new InstancedBufferAttribute(new Float32Array(list.map((part) => part.blink)), 1));
-      mesh.computeBoundingSphere();
-      group.add(mesh);
+      if (kind === "face") {
+        geometry.setAttribute("rect", new InstancedBufferAttribute(new Float32Array(list.flatMap((part) => part.face!.rect)), 4));
+        geometry.setAttribute("own", new InstancedBufferAttribute(new Float32Array(list.map((_, i) => (i * 0.618) % 1)), 1));
+      }
+      many.computeBoundingSphere();
+      group.add(many);
     }
-    const ceiling = new Mesh(new PlaneGeometry(HALF * 2 + 3, SECTION), new MeshLambertMaterial({ color: "#0c1630" }));
-    ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.set(0, CEILING, -SECTION / 2);
-    group.add(ceiling);
+    const above = new Mesh(new PlaneGeometry(3.6, SECTION), ceiling);
+    above.rotation.x = Math.PI / 2;
+    above.position.set(0, CEILING, -SECTION / 2);
+    group.add(above);
+    for (let i = 0; i < 3; i++) {
+      const halo = new Mesh(new PlaneGeometry(2.6, 1.5), glow);
+      halo.position.set(0, CEILING - 0.03, -(i + 0.5) * LAMPS);
+      group.add(halo);
+    }
     return group;
   }
   const sections: Group[] = [];
-  const twins: Group[] = [];
-  const mirror = new Group();
-  mirror.scale.y = -1;
-  scene.add(mirror);
-  const halos = Array.from({ length: count * 2 }, () => {
-    const mesh = new Mesh(sheet, glow);
-    mesh.rotation.x = Math.PI / 2;
-    mesh.scale.set(3.6, 4.4, 1);
-    mesh.position.y = CEILING - 0.08;
-    scene.add(mesh);
-    return mesh;
-  });
   const { floor, travel } = createFloor(length, haze);
   scene.add(floor);
 
@@ -278,26 +333,24 @@ export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: (
   function draw() {
     // Every section moves towards the camera. Once it is behind it, it starts again at the far end.
     sections.forEach((group, index) => {
-      const behind = (((index * SECTION - gone) % length) + length) % length;
-      const z = SECTION - behind;
-      group.position.z = z;
-      twins[index].position.z = z;
-      halos[index * 2].position.z = z - LAMPS;
-      halos[index * 2 + 1].position.z = z - SECTION;
+      group.position.z = SECTION - ((((index * SECTION - gone) % length) + length) % length);
     });
-    travel.value = gone % SECTION;
+    travel.value = moved.value = gone % SECTION;
     renderer.render(scene, camera);
   }
 
   let size = "";
   let compiled = false;
+  const pixels = new Vector2();
   function resize() {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
     if (size === `${width}x${height}`) return;
     size = `${width}x${height}`;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 1.25 : 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height, false);
+    renderer.getDrawingBufferSize(pixels).multiplyScalar(0.5);
+    floor.getRenderTarget().setSize(Math.round(pixels.x), Math.round(pixels.y));
     camera.aspect = width / height;
     // Upright screens look a little wider, or the racks would only show far away.
     camera.fov = camera.aspect < 0.85 ? 62 : 50;
@@ -347,13 +400,16 @@ export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: (
       await new Promise((next) => setTimeout(next));
       if (stopped) return;
       const group = build(index);
-      const twin = group.clone();
       sections.push(group);
-      twins.push(twin);
       scene.add(group);
-      mirror.add(twin);
     }
+    // One after the other: only the last set of shaders that was asked for is waited for.
     await renderer.compileAsync(scene, camera);
+    if (stopped) return;
+    renderer.setRenderTarget(floor.getRenderTarget());
+    const mirrored = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    await mirrored;
     if (stopped) return;
     compiled = true;
     draw();
@@ -368,7 +424,9 @@ export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: (
     views.disconnect();
     renderer.setAnimationLoop(null);
     clear(scene);
-    glow.map?.dispose();
+    for (const texture of [sheet.color, sheet.light, sheet.relief, sheet.finish, mesh, ceilingLook, glow.map]) texture?.dispose();
+    around.dispose();
+    floor.dispose();
     renderer.dispose();
   };
 }
