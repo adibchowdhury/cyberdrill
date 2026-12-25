@@ -168,11 +168,11 @@ A typical generic scale runs from **ad hoc** (done by individuals, differently e
 
 Three published sources are common in security programmes, and each answers a slightly different question.
 
-The **NIST Cybersecurity Framework (CSF) 2.0** organises security outcomes under six functions: Govern, Identify, Protect, Detect, Respond and Recover. It also describes four **implementation tiers** (Partial, Risk Informed, Repeatable and Adaptive) that describe how rigorous an organisation's risk management practice is. NIST states that the tiers are not maturity levels to be chased upward; the right tier depends on the organisation's risk, so use them as a conversation tool rather than a scoreboard.
+The **NIST Cybersecurity Framework (CSF) 2.0** organises security outcomes under six functions: Govern, Identify, Protect, Detect, Respond and Recover. It also describes four **implementation tiers** (Partial, Risk Informed, Repeatable and Adaptive) that describe how rigorous an organisation's risk management practice is. NIST describes them as a progression from informal, ad hoc responses to agile, risk-informed and continuously improving ones, and says moving to a higher tier is encouraged when risks or mandates are greater or when a cost-benefit analysis shows it is feasible and worthwhile. So a higher tier is not automatically the goal for every organisation: choose the tier the risk justifies and use it to start a conversation, not as a scoreboard.
 
 The **CIS Critical Security Controls** list prioritised safeguards, and version 8.1 groups them into three **implementation groups**. Group 1 is the essential hygiene for any organisation with limited resources, and the groups above it add safeguards for larger or more exposed organisations. A 400-person company without a dedicated security team normally starts with group 1 and works up.
 
-The **Cybersecurity Capability Maturity Model (C2M2)** from the US Department of Energy was written for energy and critical infrastructure. It groups practices into domains and gives each a **maturity indicator level** from 0 to 3. Even if you are not in energy, its structure shows how a domain-by-domain maturity assessment is built.
+The **Cybersecurity Capability Maturity Model (C2M2)** was developed with the US energy industry and is published by the US Department of Energy, and it was written for energy and critical infrastructure. It groups practices into domains and rates each of its ten domains with a **maturity indicator level** from 0 (practices not performed) to 3 (managed). Even if you are not in energy, its structure shows how a domain-by-domain maturity assessment is built.
 
 You do not need all three. Pick one that fits your sector and size and keep using it. Changing models every year makes it impossible to show progress.
 
@@ -199,7 +199,7 @@ A maturity score moves slowly, perhaps once a year. Metrics tell you how things 
 | Hygiene | How well routine duties are done | Percentage of critical patches applied within policy |
 | Outcomes | What actually happened | Incidents by severity per quarter |
 
-A good metric has a clear definition, a known data source, an owner and a direction (up is good or down is good). "Percentage of critical patches within 14 days" is a metric; "patching status" is not. NIST SP 800-55 describes how to develop and use security measures, and its core advice is to tie every measure to a goal.
+A good metric has a clear definition, a known data source, an owner and a direction (up is good or down is good). "Percentage of critical patches within 14 days" is a metric; "patching status" is not. NIST SP 800-55 describes how to develop, prioritise and evaluate security measures. A sound habit, whatever the guide you use, is to tie every measure to a goal.
 
 Report **trends**, not single numbers. "MFA coverage is 88%" invites no reaction. "MFA coverage rose from 71% to 88% in a quarter, and the remaining 12% are contractors, due in Q4" shows direction and a plan. Beware of metrics that reward the wrong behaviour: counting "alerts closed" encourages closing alerts quickly rather than correctly.
 
