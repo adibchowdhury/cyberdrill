@@ -390,7 +390,7 @@ Now your code reads fields by name, not by position, and `administratively down`
 
 ### A trap: the result may not be a list
 
-There is one behaviour of `use_textfsm=True` that catches almost every beginner. If no template matches the command on that platform, Netmiko does not raise an error. It quietly returns the raw text instead, which is a string, and a script that loops over it as if it were rows will misbehave in a confusing way: looping over a string gives you single characters. If no template matches the command on that platform, Netmiko does not raise an error. It returns the raw text, which is a string. A script that loops over it as if it were rows will then misbehave in a confusing way. Always check what you got back:
+There is one behaviour of `use_textfsm=True` that catches almost every beginner. If no template matches the command on that platform, Netmiko does not raise an error. It quietly returns the raw text instead, which is a string, and a script that loops over it as if it were rows will misbehave in a confusing way: looping over a string gives you single characters. The same happens when a template exists but the output does not parse into any rows. If you would rather have an error, pass `raise_parsing_error=True` to `send_command`, and Netmiko raises `NetmikoParsingException` instead. Otherwise, always check what you got back:
 
 ```python
 rows = conn.send_command("show ip interface brief", use_textfsm=True)
