@@ -24,7 +24,7 @@ For an in-house application such as the camera feed, take addresses from `239.0.
 
 IGMP, the Internet Group Management Protocol, runs between a host and the router on its own network segment. When the loading-bay viewer starts, the host sends a **membership report** saying "I want group `239.10.10.1`". The router now knows it must deliver that group onto this segment.
 
-The router also has to learn when nobody wants the stream any more, and hosts disappear without warning. So one router on each segment acts as the **IGMP querier** and asks every 125 seconds, in a **general query**, "which groups does anyone still want?". Hosts that still want a group answer with a report, and the router keeps a list of groups that have at least one member. A host that leaves politely sends a leave message, and the router checks whether anyone else still wants the group. If a group's members stop answering, the router stops forwarding that group onto the segment. IGMP version 2 is common; **IGMPv3** adds the ability to name the source, which lesson 3 uses.
+The router also has to learn when nobody wants the stream any more, and hosts disappear without warning. So one router on each segment acts as the **IGMP querier** and asks regularly, in a **general query**, "which groups does anyone still want?". Hosts that still want a group answer with a report, and the router keeps a list of groups that have at least one member. A host that leaves politely sends a leave message, and the router checks whether anyone else still wants the group. If a group's members stop answering, the router stops forwarding that group onto the segment. The standard default query interval is 125 seconds (RFC 3376), but Cisco IOS routers send queries every 60 seconds by default, so check the interval on your own device. IGMP version 2 is the default on Cisco IOS interfaces; **IGMPv3** adds the ability to name the source, which lesson 3 uses.
 
 ### From a group address to an Ethernet address
 
@@ -34,7 +34,7 @@ Now consider what an ordinary switch does with such a frame. It learns where a M
 
 ### IGMP snooping and its querier
 
-**IGMP snooping** is the fix. The switch listens in on the IGMP reports and queries that pass through it and builds a table of which ports lead to members of which groups. It then sends each stream only to those ports, plus the port that leads to the router. Snooping is usually enabled per VLAN, and on many switches it is on by default. Link-local groups in `224.0.0.0/24` are always flooded and do not use snooping.
+**IGMP snooping** is the fix. The switch listens in on the IGMP reports and queries that pass through it and builds a table of which ports lead to members of which groups. It then sends each stream only to those ports, plus the port that leads to the router. Snooping is usually enabled per VLAN, and on many switches it is on by default. Groups in `224.0.0.0/24` are reserved for routing protocols and other network control traffic, so do not expect snooping to limit them.
 
 Snooping has one dependency that catches people out: it needs a **querier**. The switch's table entries expire unless members keep answering queries, and members only answer when asked. If no device on the VLAN sends queries, entries age out and the stream stops for everyone, usually after a few minutes. In a VLAN that has a multicast router, the router is the querier. In a purely layer 2 VLAN with no router, you configure a **snooping querier** on the switch.
 
@@ -202,7 +202,7 @@ Think of it as the difference between tuning in to a radio frequency and subscri
 
 ### What the host must support: IGMPv3
 
-A host has to name the source in its membership report, and the old IGMP cannot. IGMP version 2 reports carry only a group address. **IGMPv3** adds a source list. So SSM needs IGMPv3 on the receivers and on the router interfaces facing them. For hosts that support only IGMPv2 there is a router feature that maps a group to a source, but it is extra work to configure and maintain, so it is best avoided in a new design.
+A host has to name the source in its membership report, and the old IGMP cannot. IGMP version 2 reports carry only a group address. **IGMPv3** adds a source list. So SSM needs IGMPv3 on the receivers and on the router interfaces facing them. For hosts that cannot use IGMPv3, Cisco IOS documents workarounds (IGMP v3lite and URD), but they are extra work to configure and maintain, so they are best avoided in a new design.
 
 The choice of the source is also made by the **application or client**, not by the network. The host's software must be written to ask for a channel. Check this before you plan an SSM design, because a viewer program that only knows "group address" cannot use it.
 
@@ -245,7 +245,7 @@ R1# show ip mroute 232.10.10.1
 (10.1.1.50, 232.10.10.1), 00:01:12/00:02:18, flags: sTI
 ```
 
-The lowercase `s` marks an SSM group and `I` marks that the entry came from a host's source-specific report. There is no `(*,G)` entry for an SSM group. If a stream starts working only when the host runs a particular player or setting, check which IGMP version the host uses.
+The lowercase `s` flag marks an SSM group; the flags legend printed above your own `show ip mroute` output explains the others, so read it rather than guess. With SSM only source-specific trees are built, so there is no `(*,G)` entry for an SSM group. If a stream starts working only when the host runs a particular player or setting, check which IGMP version the host uses.
 
 ### Common mistakes
 
@@ -292,9 +292,9 @@ Do not mix up BUM replication with **tenant multicast**: applications inside the
 
 ### Why wireless treats multicast differently
 
-On a wired Ethernet link a frame is delivered reliably. On Wi-Fi, unicast frames are acknowledged, and the access point adapts the speed to each client's signal. Multicast and broadcast frames get neither. A multicast frame is sent without an acknowledgment and, by default, at a low **basic data rate**, so that even the farthest client can decode it. A high-bitrate video stream sent that way occupies the radio channel for a long time per packet, and the airtime is shared by every client on that access point, so one stream can slow everyone down.
+On a wired Ethernet link a frame is delivered reliably. On Wi-Fi, unicast frames are acknowledged, and the access point adapts the speed to each client's signal. Multicast and broadcast frames get neither. A multicast frame is sent without an acknowledgment, and Cisco's documentation says it is not retransmitted at the MAC layer. It is sent at one of the configured mandatory data rates, often a low **basic data rate**, so that even the farthest client can decode it. A high-bitrate video stream sent that way occupies the radio channel for a long time per packet, and the airtime is shared by every client on that access point, so one stream can slow everyone down.
 
-Many wireless controllers offer **multicast-to-unicast** conversion. The access point turns one multicast frame into a separate unicast frame for each interested client. Each copy is acknowledged and can use a higher rate, so delivery is reliable. The cost is that airtime use grows with every client, so it fits small groups and not hundreds of viewers. Controllers also decide how multicast reaches the access points over the CAPWAP tunnel, either as repeated unicast copies or by using multicast on the wired side, which the wired network must then support.
+Many wireless controllers offer **multicast-to-unicast** conversion. The access point turns one multicast frame into a separate unicast frame for each interested client. Each copy is a unicast frame, which is acknowledged and can use a higher rate, so delivery is more reliable. Cisco's Catalyst 9800 documentation notes that its multicast-to-unicast mode is limited to certain platforms, so check yours. The cost is that airtime use grows with every client, so it fits small groups and not hundreds of viewers. Controllers also decide how multicast reaches the access points over the CAPWAP tunnel, either as repeated unicast copies or by using multicast on the wired side, which the wired network must then support.
 
 ### Roaming and design rule
 
