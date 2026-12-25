@@ -84,7 +84,7 @@ Make this choice before you protect anything. Once items are protected in the va
 
 Three features protect backups from being removed. **Soft delete** keeps deleted backup data for a retention period, which is 14 days by default and can be extended up to 180 days, so that an accidental or malicious delete can be reversed. In Azure's public regions Microsoft now enforces soft delete and it cannot be switched off, but you should know it exists, since older documents and habits describe turning it off. The first 14 days cost nothing extra, and a longer period is charged as normal backup storage.
 
-**Immutable vaults** go further. Once immutability is enabled, nobody, even a Global Administrator, can reduce retention or remove recovery points early. That is the control that defeats a ransomware attacker who gets control of an administrator account and tries to delete the backups before encrypting the servers. **Multi-user authorisation (MUA)** adds a second person: risky vault operations require approval from a separate security owner, using an Azure resource called a Resource Guard. Each layer assumes the one before might be bypassed.
+**Immutable vaults** go further. Once immutability is enabled, recovery points cannot be deleted before they expire, and on a Recovery Services vault the policy retention cannot be reduced below the immutability period. If you lock the setting, it can never be turned off, so read the options carefully before you lock it. That is the control that defeats a ransomware attacker who gets control of an administrator account and tries to delete the backups before encrypting the servers. **Multi-user authorisation (MUA)** adds a second person: risky vault operations require approval from a separate security owner, using an Azure resource called a Resource Guard. Each layer assumes the one before might be bypassed.
 
 ### Who can do what
 
@@ -284,7 +284,7 @@ Skipping tests is how plans rot. Test after significant changes to the applicati
 
 ### How a real failover differs
 
-A **planned failover** is used when you know in advance that you will move, for example before expected storms. It shuts down the source machines first and replicates the last changes, so no data is lost. An **unplanned failover** is for when the source is already gone: you start from the latest available recovery point and accept losing whatever had not yet replicated. After a real failover you **commit** it, and then **reprotect** the VMs so that they replicate back toward the original region, ready for failback.
+A **planned failover** is used when you know in advance that you will move, for example before expected storms. It shuts down the source machines first and synchronises the last changes, so no data is lost. Microsoft documents a separate planned failover option for on-premises Hyper-V machines. For Azure VMs replicated between regions, you get the same effect by ticking **Shut down machine before beginning failover** and choosing the **Latest** recovery point, which processes all data received before it starts. An **unplanned failover** is for when the source is already gone: you start from the latest available recovery point and accept losing whatever had not yet replicated. After a real failover you **commit** it, and then **reprotect** the VMs so that they replicate back toward the original region, ready for failback.
 
 Finally, keep a short **runbook**. It says who decides to fail over, who runs the recovery plan, who tells the users, and where the credentials are kept. In a real outage, people should not have to work out who is in charge.
 
@@ -322,7 +322,7 @@ The `-Direction PrimaryToRecovery` option says you are testing a failover from t
 
 - **Test failover**: a rehearsal that starts replicated machines in an isolated network.
 - **Cleanup test failover**: deleting the test machines after a test.
-- **Planned failover**: a failover where the source is shut down cleanly first, losing no data.
+- **Planned failover**: a failover where the source is shut down cleanly first and the last changes are synchronised, losing no data.
 - **Commit**: confirming a real failover so the chosen recovery point is final.
 - **Reprotect**: reversing replication so the recovery site protects the machines and failback is possible.
 - **Runbook**: the written steps and responsibilities for a failover.
