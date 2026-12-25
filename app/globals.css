@@ -786,18 +786,34 @@ html {
   animation: hero-rise 700ms ease-out backwards;
 }
 
-/* Frosted glass over the city. Tinted enough to read over the white simulator and in light mode. */
+/* Clear glass over the city. What scrolls behind it is dimmed, so the menu still reads over the white simulator
+   and in light mode. */
 .home-chrome .top-bar-pill {
   --color-foreground: #ffffff;
-  --color-muted: #dbe6fa;
+  --color-muted: #eef4ff;
   --btn-face: rgb(255 255 255 / 14%);
   --btn-hover: rgb(255 255 255 / 22%);
   --btn-outline: rgb(255 255 255 / 30%);
-  --bar-face: rgb(41 62 110 / 80%);
+  --bar-face: rgb(170 200 250 / 8%);
   --bar-line: rgb(190 212 250 / 30%);
   --bar-shadow: 0 12px 30px -12px rgb(0 0 0 / 55%), inset 0 1px 0 rgb(255 255 255 / 24%);
   max-width: 1640px;
-  backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(6px) brightness(0.4) saturate(1.5);
+}
+
+/* At the top there is only sky behind the bar, so nothing is dimmed until the page scrolls. */
+@supports (animation-timeline: scroll()) {
+  .home-chrome .top-bar-pill {
+    animation: bar-dim linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 120px;
+  }
+}
+
+@keyframes bar-dim {
+  from {
+    backdrop-filter: blur(6px) brightness(1) saturate(1);
+  }
 }
 
 /* The logo's blue is hard to see on the glass, so it is a little brighter there. */
