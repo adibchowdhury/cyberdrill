@@ -27,9 +27,9 @@ import { createWater } from "./water";
 const SPEED = 2.6;
 /** Where a visit can begin: just before downtown in each city. */
 const STARTS = [46, 232, 392];
-const MOON = new Vector3(74, 84, -125);
+export const MOON = new Vector3(74, 84, -125);
 
-function sky() {
+export function sky() {
   const canvas = document.createElement("canvas");
   canvas.width = 4;
   canvas.height = 512;
@@ -47,8 +47,15 @@ function sky() {
   return texture;
 }
 
-/** The moon and stars, which stay still, and four clouds, which hardly move. */
-function heavens() {
+const CLOUDS = [
+  [-92, 86, 1.15],
+  [-20, 100, 0.7],
+  [58, 74, 0.9],
+  [140, 94, 1],
+];
+
+/** The moon and stars, which stay still, and the clouds, which hardly move. No star is placed where `empty` says so. */
+export function heavens(places = CLOUDS, empty: (x: number, y: number) => boolean = () => false) {
   const group = new Group();
   const moon = new Mesh(new CircleGeometry(6.5, 64), new MeshBasicMaterial({ color: "#dce8fb" }));
   moon.position.copy(MOON);
@@ -59,14 +66,10 @@ function heavens() {
     const mesh = new Mesh(star, starlight);
     mesh.position.set(between(-150, 150), between(56, 112), -130);
     mesh.scale.setScalar(between(0.25, 0.55));
+    if (empty(mesh.position.x, mesh.position.y)) continue;
     group.add(mesh);
   }
-  const clouds = [
-    [-92, 86, 1.15],
-    [-20, 100, 0.7],
-    [58, 74, 0.9],
-    [140, 94, 1],
-  ].map(([x, y, size]) => {
+  const clouds = places.map(([x, y, size]) => {
     const shape = new Shape();
     shape.moveTo(-15, 0);
     shape.quadraticCurveTo(-9, 3.2, -4, 2);
@@ -81,12 +84,28 @@ function heavens() {
   return { group, clouds };
 }
 
+export function lighting() {
+  const moonlight = new DirectionalLight("#dfe9ff", 1.5);
+  moonlight.position.set(34, 30, 30);
+  return [new HemisphereLight("#ffffff", "#7f8fb0", 2.1), moonlight];
+}
+
+/** Frees everything the graphics card holds for a scene. */
+export function clear(scene: Scene) {
+  scene.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    object.geometry.dispose();
+    for (const material of [object.material].flat()) material.dispose();
+  });
+  if (scene.background instanceof Texture) scene.background.dispose();
+}
+
 /** The skyline stops when `TRIAL` frames take longer than this many seconds. */
-const TRIAL_SECONDS = 1.8;
-const TRIAL = 30;
+export const TRIAL_SECONDS = 1.8;
+export const TRIAL = 30;
 
 /** False when the browser draws 3D without a graphics card, which would leave little time for the form. */
-function hasGraphicsCard() {
+export function hasGraphicsCard() {
   const context = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
   if (!context) return false;
   // Some browsers do not admit to it above, but the name of the renderer gives it away.
@@ -97,7 +116,7 @@ function hasGraphicsCard() {
 }
 
 /** Puts a position along the trip into the half-loop on either side of the view. */
-const around = (value: number, length: number) => ((((value + length / 2) % length) + length) % length) - length / 2;
+export const around = (value: number, length: number) => ((((value + length / 2) % length) + length) % length) - length / 2;
 
 /**
  * The skyline behind the account pages: Dallas, Chicago and New York at night, sliding past from right to left.
@@ -113,10 +132,7 @@ export function startSkyline(canvas: HTMLCanvasElement, still: boolean) {
   camera.position.set(0, 11, 130);
   camera.lookAt(0, 25, 0);
 
-  scene.add(new HemisphereLight("#ffffff", "#7f8fb0", 2.1));
-  const moonlight = new DirectionalLight("#dfe9ff", 1.5);
-  moonlight.position.set(34, 30, 30);
-  scene.add(moonlight);
+  scene.add(...lighting());
 
   const kit = createKit();
   filler(kit);
@@ -200,12 +216,7 @@ export function startSkyline(canvas: HTMLCanvasElement, still: boolean) {
     sizes.disconnect();
     views.disconnect();
     renderer.setAnimationLoop(null);
-    scene.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      object.geometry.dispose();
-      for (const material of [object.material].flat()) material.dispose();
-    });
-    if (scene.background instanceof Texture) scene.background.dispose();
+    clear(scene);
     water.dispose();
     renderer.dispose();
   };

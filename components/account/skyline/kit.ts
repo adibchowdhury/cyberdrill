@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Vector3 } from "three";
+import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Vector3 } from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 
 /** Length of the whole trip in scene units. After it, the skyline starts again. */
@@ -15,6 +15,47 @@ export type Kit = ReturnType<typeof createKit>;
 
 /** A piece of skyline that is moved as one: its place along the trip, and the offset it was built with. */
 export type Piece = { object: Object3D; at: number; offset: number };
+
+/** One window. Its light can be turned up and down: 0 is off, 1 is on, and up to 2 is a flare, brighter and larger. */
+export type Pane = {
+  x: number;
+  y: number;
+  z: number;
+  /** Has its light on when the skyline is built. */
+  lit: boolean;
+  glow: number;
+  /** Where `glow` is kept for the graphics card. */
+  index: number;
+  lights: InstancedBufferAttribute | null;
+};
+
+/** Sets the light of one window. */
+export function setGlow(pane: Pane, glow: number) {
+  pane.glow = glow;
+  if (!pane.lights) return;
+  pane.lights.setX(pane.index, glow);
+  pane.lights.needsUpdate = true;
+}
+
+/** Shaded like a wall while the light is off, and a flat colour when it is on. */
+function glass() {
+  const material = new MeshStandardMaterial({ roughness: 0.95 });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = `attribute vec3 light;\nattribute float glow;\nvarying vec3 vLight;\nvarying float vGlow;\n${shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+      float flare = clamp(glow - 1.0, 0.0, 1.0);
+      vLight = mix(light, vec3(1.0), flare);
+      vGlow = min(glow, 1.0);
+      transformed *= 1.0 + 0.7 * flare;`,
+    )}`;
+    shader.fragmentShader = `varying vec3 vLight;\nvarying float vGlow;\n${shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      "#include <opaque_fragment>\n      gl_FragColor.rgb = mix(gl_FragColor.rgb, vLight, vGlow);",
+    )}`;
+  };
+  return material;
+}
 
 /** A colour part of the way from one to another. */
 export const mix = (from: string, to: string, amount: number) => `#${new Color(from).lerp(new Color(to), amount).getHexString()}`;
@@ -44,6 +85,8 @@ export function createKit() {
   const finishes = { matte: new MeshStandardMaterial({ roughness: 0.95 }), lit: new MeshBasicMaterial() };
   const parts = new Map<string, { matrix: Matrix4; color: Color }[]>();
   const pieces: Piece[] = [];
+  const panes: Pane[] = [];
+  const glazing = new Map<number, { pane: Pane; matrix: Matrix4; off: Color; on: Color }[]>();
   const placer = new Object3D();
 
   /** One part: its shape, finish, centre, size, colour, and any turn in radians. */
@@ -58,6 +101,20 @@ export function createKit() {
     parts.set(key, list);
   };
 
+  /** One window: its centre, size, colour with the light off and on, and whether it starts with the light on. */
+  const pane = (x: number, y: number, z: number, width: number, height: number, depth: number, off: string, on: string, lit: boolean) => {
+    placer.position.set(x, y, z);
+    placer.scale.set(width, height, depth);
+    placer.rotation.set(0, 0, 0);
+    placer.updateMatrix();
+    const block = Math.floor(x / BLOCK);
+    const list = glazing.get(block) ?? [];
+    const one: Pane = { x, y, z, lit, glow: lit ? 1 : 0, index: list.length, lights: null };
+    list.push({ pane: one, matrix: placer.matrix.clone(), off: new Color(off), on: new Color(on) });
+    glazing.set(block, list);
+    panes.push(one);
+  };
+
   /** A wall of windows between two heights. `lit` is the share with the lights on. */
   const face = (x: number, front: number, width: number, bottom: number, top: number, lit: number, on = ["#dbe7ff", "#a9c6f5"], off = "#2b416b", gap = 1.05, floor = 1.35) => {
     const count = Math.max(2, Math.round((width - 0.4) / gap));
@@ -65,7 +122,7 @@ export function createKit() {
     for (let y = top - 0.9; y > bottom + 0.4; y -= floor) {
       for (let i = 0; i < count; i++) {
         const bright = chance() < lit;
-        p("box", bright ? "lit" : "matte", x - width / 2 + 0.2 + step * (i + 0.5), y, front + 0.01, 0.5, 0.72, 0.06, bright ? pick(on) : off);
+        pane(x - width / 2 + 0.2 + step * (i + 0.5), y, front + 0.01, 0.5, 0.72, 0.06, off, bright ? pick(on) : on[0], bright);
       }
     }
   };
@@ -77,7 +134,7 @@ export function createKit() {
     for (let y = top - 0.9; y > bottom + 0.4; y -= 1.35) {
       for (let k = 0; k < 5; k++) {
         for (const side of [-1, 1]) {
-          if (chance() < lit) p("box", "lit", x + (side * width) / 2, y, z + depth / 2 - (depth * (k + 0.5)) / 5, 0.06, 0.72, 0.5, "#a9c6f5");
+          if (chance() < lit) pane(x + (side * width) / 2, y, z + depth / 2 - (depth * (k + 0.5)) / 5, 0.06, 0.72, 0.5, color, "#a9c6f5", true);
         }
       }
     }
@@ -116,8 +173,28 @@ export function createKit() {
       group.add(mesh);
       blocks.set(block, group);
     }
+    const windows = glass();
+    for (const [block, list] of glazing) {
+      const geometry = shapes.box.clone();
+      const mesh = new InstancedMesh(geometry, windows, list.length);
+      const colors = new Float32Array(list.length * 3);
+      const lights = new InstancedBufferAttribute(new Float32Array(list.length), 1);
+      list.forEach(({ pane: one, matrix, off, on }, index) => {
+        mesh.setMatrixAt(index, matrix);
+        mesh.setColorAt(index, off);
+        on.toArray(colors, index * 3);
+        one.lights = lights;
+        setGlow(one, one.glow);
+      });
+      geometry.setAttribute("light", new InstancedBufferAttribute(colors, 3));
+      geometry.setAttribute("glow", lights);
+      mesh.computeBoundingSphere();
+      const group = blocks.get(String(block)) ?? new Group();
+      group.add(mesh);
+      blocks.set(String(block), group);
+    }
     return [...pieces, ...[...blocks].map(([block, object]) => ({ object, at: (Number(block) + 0.5) * BLOCK, offset: 0 }))];
   };
 
-  return { p, chance, between, pick, face, tower, bar, vault, pole, solid, hull, finish };
+  return { panes, p, pane, chance, between, pick, face, tower, bar, vault, pole, solid, hull, finish };
 }

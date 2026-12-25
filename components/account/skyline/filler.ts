@@ -58,7 +58,7 @@ function downtown(x: number) {
 }
 
 function building(kit: Kit, row: Row, index: number, x: number, width: number) {
-  const { p, chance, between, pick } = kit;
+  const { p, pane, chance, between, pick } = kit;
   const near = index === 0;
   const size = downtown(x) * row.peak + (1 - row.peak) * 0.35;
   const height = row.height[0] + (row.height[1] - row.height[0]) * size * between(near ? 0.3 : 0.45, near ? 1.9 : 1.15);
@@ -75,13 +75,13 @@ function building(kit: Kit, row: Row, index: number, x: number, width: number) {
     for (let y = top - 1; y > bottom + 0.5; y -= 1.45) {
       for (let i = 0; i < columns; i++) {
         const on = chance() < row.lit;
-        if (on) p("box", "lit", x - w / 2 + 0.25 + step * (i + 0.5), y, z + d / 2 + 0.01, 0.5, 0.75, 0.06, pick(row.bright));
-        else if (row.dark) p("box", "matte", x - w / 2 + 0.25 + step * (i + 0.5), y, z + d / 2 + 0.01, 0.5, 0.75, 0.06, row.dark);
+        // In the far rows, windows without a light do not show.
+        if (on || row.dark) pane(x - w / 2 + 0.25 + step * (i + 0.5), y, z + d / 2 + 0.01, 0.5, 0.75, 0.06, row.dark ?? color, on ? pick(row.bright) : row.bright[0], on);
       }
       if (index > 1) continue;
       for (let k = 0; k < 4; k++) {
         for (const side of [-1, 1]) {
-          if (chance() < row.lit) p("box", "lit", x + (side * w) / 2, y, z + d / 2 - (d * (k + 0.5)) / 4, 0.06, 0.75, 0.5, pick(row.bright));
+          if (chance() < row.lit) pane(x + (side * w) / 2, y, z + d / 2 - (d * (k + 0.5)) / 4, 0.06, 0.75, 0.5, color, pick(row.bright), true);
         }
       }
     }
