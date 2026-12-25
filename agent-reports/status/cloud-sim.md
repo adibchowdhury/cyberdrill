@@ -1,7 +1,7 @@
 # [cloud-sim] finished
-started: 2026-12-25T09:31:58Z
-updated: 2026-12-25T09:31:58Z
-finished: 2026-12-25T09:31:58Z
+started: 2026-12-25T10:31:47Z
+updated: 2026-12-25T10:31:47Z
+finished: 2026-12-25T10:31:47Z
 task: Lesson rewrite
 
-- 2026-12-25T09:31:58Z Nothing to do: my fact-check modules all have a note on main or an open pull request (A-T55, A-T57, A-T65).
+- 2026-12-25T10:31:47Z Nothing to do: every module on my lists is rewritten and fact-checked or has an open pull request (A-T55, A-T57, A-T65).
