@@ -97,7 +97,7 @@ For a small network a well-kept spreadsheet is enough, provided one person owns 
 
 ### Plan IPv6 as well
 
-IPv6 allocation is simpler to think about but easy to get wrong. A site commonly receives a /48 prefix, and each VLAN gets a /64 from it, which gives 65,536 subnets per site. The /64 is not a matter of taste: stateless address autoconfiguration (SLAAC) requires a 64-bit interface identifier, so a smaller subnet breaks it. Record IPv6 prefixes in the same plan as IPv4, so that one record shows both. Keeping the numbering parallel helps: if VLAN 20 is 10.20.4.0/24 in IPv4, give its IPv6 subnet the matching number in the site's /48, so that a person who knows one can guess the other. The addresses for infrastructure are still recorded individually, because no one can guess them.
+IPv6 allocation is simpler to think about but easy to get wrong. A /48 is a common size for a site's allocation, though providers also hand out other sizes (RFC 6177 leaves the choice to the operators and says a site should get at least one /64, and usually much more). Each VLAN gets a /64 from the site's block, and a /48 holds 65,536 of them. The /64 is not a matter of taste: stateless address autoconfiguration (SLAAC) requires a 64-bit interface identifier, so a smaller subnet breaks it. Record IPv6 prefixes in the same plan as IPv4, so that one record shows both. Keeping the numbering parallel helps: if VLAN 20 is 10.20.4.0/24 in IPv4, give its IPv6 subnet the matching number in the site's /48, so that a person who knows one can guess the other. The addresses for infrastructure are still recorded individually, because no one can guess them.
 
 ### In practice
 
@@ -159,7 +159,7 @@ A **baseline** is the minimum configuration that every device of a type must hav
 
 The baseline is also where security is made routine. Disable services nobody uses, and shut down unused ports. Use SSH version 2 for remote access and turn Telnet off, since Telnet sends everything, including passwords, as readable text. Prefer individual accounts with central authentication over one shared password, so that you can tell who did what.
 
-Be careful with how passwords are stored. On Cisco IOS, `service password-encryption` only applies a reversible type 7 encoding to passwords that would otherwise appear in plain text. It deters a casual glance at the screen and nothing more, because tools to reverse it are freely available. Use a strong hashing type for secrets: type 8 uses PBKDF2 with SHA-256, and type 9 uses scrypt. On current IOS you set one with, for example, `enable algorithm-type scrypt secret`, or with `username ... algorithm-type scrypt secret` for a local account.
+Be careful with how passwords are stored. On Cisco IOS, `service password-encryption` only applies a reversible type 7 encoding to passwords that would otherwise appear in plain text. It deters a casual glance at the screen and nothing more, because tools to reverse it are freely available. Use a strong one-way hash for secrets instead: type 9 uses scrypt. On current IOS you ask for it with the `algorithm-type scrypt` keyword, for example `username admin privilege 15 algorithm-type scrypt secret <password>` for a local account. Check which types your IOS version supports.
 
 ### Describe every used port
 
@@ -190,7 +190,7 @@ line vty 0 15
  login local
 ```
 
-`ip domain-name` is needed before SSH keys can be generated. `ntp server` points the clock at the time source. `logging host` sends log messages to the central server. `no ip http server` turns off the unencrypted web interface. `transport input ssh` on the VTY lines, the virtual terminals used for remote login, refuses Telnet. `login local` checks the username and password configured on the device. Now compare it with what is running:
+`ip domain-name` is needed, together with the hostname, before SSH keys can be generated. The fragment does not show the key itself: a device that acts as an SSH server also needs an RSA key pair, created with `crypto key generate rsa modulus 2048`, before `transport input ssh` is of any use. `ntp server` points the clock at the time source. `logging host` sends log messages to the central server. `no ip http server` turns off the unencrypted web interface. `transport input ssh` on the VTY lines, the virtual terminals used for remote login, refuses Telnet. `login local` checks the username and password configured on the device. Now compare it with what is running:
 
 ```text
 show running-config | include ntp|logging|ssh
