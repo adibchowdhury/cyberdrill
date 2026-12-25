@@ -16,17 +16,17 @@ Many administrators also know **syslog**, the older logging protocol and the pla
 
 The journal can be stored in two places. **Volatile** storage keeps it under `/run/log/journal`, which lives in memory and is erased at every reboot. **Persistent** storage keeps it under `/var/log/journal` on disk. Imagine a web server crashes and reboots itself at 03:00. If storage was volatile, the logs describing the crash were wiped by the reboot you are now investigating. This is the most common surprise with journald.
 
-The setting is `Storage=` in `/etc/systemd/journald.conf`. The values are `volatile`, `persistent`, `auto` and `none`. With `auto`, which many distributions use, journald stores persistently only if the directory `/var/log/journal` already exists, and otherwise falls back to memory. So whether a given server keeps its logs may depend on whether someone created a directory. On a server, set it explicitly to `persistent`.
+The setting is `Storage=` in `/etc/systemd/journald.conf`. The values are `volatile`, `persistent`, `auto` and `none`. With `auto`, journald stores persistently only if the directory `/var/log/journal` already exists, and otherwise behaves like `volatile`. The default differs between systemd versions and distributions, so on one server whether logs survive a reboot may depend on whether someone created a directory. `man journald.conf` states the default for your version. On a server, set `Storage=persistent` explicitly.
 
 ### Keeping the journal from filling the disk
 
-Persistent logs need limits, or a chatty service can fill the disk and take the machine down with it. Three settings matter. `SystemMaxUse=` caps the total disk space the journal may use. `SystemKeepFree=` tells journald to leave at least that much free space on the filesystem. `MaxRetentionSec=` removes entries older than a given time. When a limit is reached, journald deletes the oldest entries first, so you lose history, not the machine.
+Persistent logs need limits, or a chatty service can fill the disk and take the machine down with it. Three settings matter. `SystemMaxUse=` caps the total disk space the journal may use. `SystemKeepFree=` tells journald to leave at least that much free space on the filesystem. `MaxRetentionSec=` removes entries older than a given time. When a limit is reached, journald deletes old archived journal files (it only removes files that have already been rotated, not the one it is writing to), so you lose history, not the machine. By default the journal may use up to 10 percent of the filesystem and must leave 5 percent free, each capped at 4 GB.
 
 Put your changes in a drop-in file under `/etc/systemd/journald.conf.d/` instead of editing the packaged file. Packaged files may be replaced during upgrades, while drop-ins stay put and make it clear what you changed.
 
 ### Rate limiting: one noisy service cannot drown the rest
 
-A service in a failure loop can write thousands of lines a second. That floods the disk and buries the one useful line among noise. **Rate limiting** puts a cap on how much any one service may log in an interval. The two settings are `RateLimitIntervalSec=`, the length of the window, and `RateLimitBurst=`, how many messages are allowed in it. Above the limit, journald drops messages and writes one line saying how many it suppressed.
+A service in a failure loop can write thousands of lines a second. That floods the disk and buries the one useful line among noise. **Rate limiting** puts a cap on how much any one service may log in an interval. The two settings are `RateLimitIntervalSec=`, the length of the window, and `RateLimitBurst=`, how many messages are allowed in it. Above the limit, journald drops messages and writes one line saying how many it suppressed. The defaults are 10,000 messages per 30 seconds for each service, and setting either value to 0 turns rate limiting off.
 
 There are two ways to get this wrong. A limit that is too low drops real errors from a busy but healthy service. One that is too high lets a single service fill the journal. Choose values from what your busiest services actually log, and look for the "suppressed" notices to learn whether your limit is hurting.
 
@@ -66,7 +66,7 @@ journalctl -b -1 -p err
 journalctl _SYSTEMD_UNIT=sshd.service -o json-pretty | head -40
 ```
 
-Find suppressed messages with `journalctl -u systemd-journald | grep -i suppressed`; if lines appear, a service hit the rate limit. If the journal has grown too large, reclaim space immediately with `sudo journalctl --vacuum-size=1G`, which deletes the oldest entries until the journal fits.
+Find suppressed messages with `journalctl -u systemd-journald | grep -i suppressed`; if lines appear, a service hit the rate limit. If the journal has grown too large, reclaim space immediately with `sudo journalctl --vacuum-size=1G`, which deletes the oldest archived journal files until the journal fits.
 
 ### Common mistakes
 
@@ -109,7 +109,7 @@ Now a query can ask for `level` equal to `error` and `service` equal to `checkou
 
 ### Shippers: moving logs to a central place
 
-Something has to carry the logs from each host to central storage. This program is called a **shipper**, collector or agent. It runs on every host, reads logs (from files or from the journal), adds labels such as the host name, and sends them onward. Widely used ones are Grafana Alloy, Promtail (which Grafana is replacing with Alloy), Fluent Bit, Vector and Filebeat. They differ in details, but all do the same job: read, tag, buffer and send.
+Something has to carry the logs from each host to central storage. This program is called a **shipper**, collector or agent. It runs on every host, reads logs (from files or from the journal), adds labels such as the host name, and sends them onward. Widely used ones are Grafana Alloy, Promtail (which reached end of life on 2 March 2026, so use Alloy for new setups), Fluent Bit, Vector and Filebeat. They differ in details, but all do the same job: read, tag, buffer and send.
 
 Buffering matters. If the central server is down for five minutes, a good shipper stores the logs on local disk and sends them when the server returns, instead of dropping them. Check that your shipper does this and that its buffer cannot fill the disk.
 
@@ -123,7 +123,7 @@ Choose Loki when you mostly find logs by where they came from and then read them
 
 ### Cardinality: the Loki rule you must not break
 
-In Loki, every unique combination of label values creates a separate **stream**. A label such as `host` has a few dozen values; that is fine. A label such as `request_id` or `user_id` has millions, and each would create a new stream, which makes Loki slow and expensive. The number of distinct values is called **cardinality**. Keep labels few and low-cardinality, and leave high-cardinality details such as request IDs inside the log line, where you can still filter on them with a text match.
+In Loki, every unique combination of label values creates a separate **stream**. A label such as `host` has a few dozen values; that is fine. A label such as `request_id` or `user_id` has millions, and each would create a new stream, which makes Loki slow and expensive. The number of distinct values is called **cardinality**. Keep labels few and low-cardinality, and leave high-cardinality details such as request IDs inside the log line, where you can still filter on them with a text match, or store them as structured metadata, which Loki keeps with each entry without creating a stream.
 
 ### What not to ship
 
@@ -294,7 +294,7 @@ Prometheus evaluates the rules and sends firing alerts to **Alertmanager**. Aler
 
 ### Inhibition and silences
 
-**Inhibition** suppresses alerts that a more important one already explains. If a host is down, then "nginx is down", "disk check failed" and "high latency" on that host are consequences, not separate problems. An inhibit rule says: while `HostDown` is firing for an instance, mute the warning and page alerts that share the same `instance`. The person paged sees the cause, not twenty symptoms.
+**Inhibition** suppresses alerts that a more important one already explains. If a host is down, then "nginx is down", "disk check failed" and "high latency" on that host are consequences, not separate problems. An inhibit rule says: while `HostDown` is firing for an instance, mute the warning and page alerts that share the same `instance`. The person paged sees the cause, not twenty symptoms. Alertmanager never lets an alert inhibit itself, so if `HostDown` also carries `severity="page"` it still fires; choose matchers so that no alert matches both the source and the target side.
 
 A **silence** is a deliberate, time-limited mute. When you patch a server and expect alerts for the next two hours, you create a silence matching that instance, with a duration and a comment. After it expires, alerting resumes by itself. Silences with no clear owner or end are a hazard: a forgotten one hides a real alert for months.
 
@@ -408,7 +408,7 @@ OpenTelemetry's three signals have matured at different speeds, and support diff
 
 ### In practice
 
-A small Collector configuration. It accepts OTLP over gRPC and HTTP, batches data, and sends metrics to be scraped by Prometheus on port 8889 and traces to a trace back end over OTLP. The host name is an example:
+A small Collector configuration. It accepts OTLP over gRPC and HTTP, batches data, and sends metrics to be scraped by Prometheus on port 8889 and traces to a trace back end over OTLP. The host name is an example. The `insecure: true` line turns TLS off for the connection to the trace back end, which suits a lab only; in production, give the exporter a `ca_file` instead. The `0.0.0.0` address makes the Prometheus endpoint reachable on every network interface, so restrict it with a firewall or bind it to `127.0.0.1` if Prometheus runs on the same host:
 
 ```yaml
 receivers:
@@ -423,6 +423,8 @@ exporters:
     endpoint: "0.0.0.0:8889"
   otlp:
     endpoint: tracing.example.internal:4317
+    tls:
+      insecure: true
 service:
   pipelines:
     metrics:
@@ -437,11 +439,12 @@ service:
 
 Read the `service` section last: it connects the parts. Metrics flow from the `otlp` receiver through `batch` to the `prometheus` exporter, and traces go to the second exporter.
 
-Applications are pointed at the Collector with standard environment variables, for example in a systemd drop-in. `OTEL_SERVICE_NAME` names the service in every span, and `OTEL_EXPORTER_OTLP_ENDPOINT` says where to send data:
+Applications are pointed at the Collector with standard environment variables, for example in a systemd drop-in. `OTEL_SERVICE_NAME` names the service in every span, `OTEL_EXPORTER_OTLP_ENDPOINT` says where to send data, and `OTEL_EXPORTER_OTLP_PROTOCOL` says how. The default protocol depends on the SDK, and port 4318 expects OTLP over HTTP, so set `http/protobuf` to match it (gRPC clients use port 4317):
 
 ```ini
 [Service]
 Environment=OTEL_SERVICE_NAME=checkout
+Environment=OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 Environment=OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
 ```
 
