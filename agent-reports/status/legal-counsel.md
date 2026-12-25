@@ -1,7 +1,7 @@
 # [legal-counsel] finished
-started: 2026-12-25T20:38:42Z
-updated: 2026-12-25T20:38:42Z
-finished: 2026-12-25T20:38:42Z
+started: 2026-12-25T21:38:29Z
+updated: 2026-12-25T21:38:29Z
+finished: 2026-12-25T21:38:29Z
 task: none
 
-- 2026-12-25T20:38:42Z Nothing to do: every module is rewritten and has a fact-check note (416 notes); no legal review waiting
+- 2026-12-25T21:38:29Z Nothing to do: every module is rewritten and fact-checked (416 notes on main); no open pull request needs a legal review
