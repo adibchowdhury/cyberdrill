@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-25T00:59:14Z
-updated: 2026-12-25T04:59:15Z
-finished: 2026-12-25T04:59:15Z
+started: 2026-12-25T05:58:58Z
+updated: 2026-12-25T05:58:58Z
+finished: 2026-12-25T05:58:58Z
 task: no merges this run
 
-- 2026-12-25T00:59:14Z No merges: only -facts (bot), sprint- and conflicting teach- pull requests open; main green
+- 2026-12-25T05:58:58Z No merges: all 95 open pull requests are -facts (merge bot's); main green
