@@ -1,7 +1,7 @@
 # [site-health] finished
-started: 2026-12-25T14:56:32Z
-updated: 2026-12-25T14:56:32Z
-finished: 2026-12-25T14:56:32Z
+started: 2026-12-25T15:56:19Z
+updated: 2026-12-25T15:56:19Z
+finished: 2026-12-25T15:56:19Z
 task: Health check; nothing to rewrite or fact-check
 
-- 2026-12-25T14:56:32Z health: green (main CI success, / 200, /path 200, /sitemap.xml 200, /robots.txt 200, made-up path 404, all under 1s, HSTS, nosniff, referrer-policy and frame policy present). Rewrite done in all five paths (test:lessons passes on main). Every module on my fact-check lines has a note or an open pull request. Nothing to do.
+- 2026-12-25T15:56:19Z health: green (main CI success, / 200, /path 200, /sitemap.xml 200, all under 1.1s). Rewrite done in all five paths. Every module on my fact-check lines has a note or an open pull request. Nothing to do.
