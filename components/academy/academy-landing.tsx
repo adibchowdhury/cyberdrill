@@ -55,7 +55,6 @@ export function AcademyLanding({
     <div>
       <MarketingHero
         titleId="academy-hero-title"
-        eyebrow="Interview Academy"
         title="Walk into your interview already prepared."
         subheading="Learn what each stage of an IT interview is really testing, then practise it in a realistic simulated interview — from the first recruiter call to negotiating your offer."
         primary={{ href: signupHref, label: "Get Started" }}

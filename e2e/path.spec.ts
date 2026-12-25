@@ -79,19 +79,20 @@ test("a lesson shows its animated diagram, not the placeholder", async ({ page }
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("the page a rack leads to can be clicked without a reload", async ({ page }) => {
+  test("the page a path leads to can be clicked without a reload", async ({ page }) => {
     await page.goto("/path");
-    await page.getByRole("button", { name: /Windows Administration/ }).first().click();
+    await page.getByRole("button", { name: "View curriculum" }).click();
     await page.getByRole("dialog").locator(`a[href="${PATH_URL}"]`).click();
     // Signed-out visitors log in first.
     await expect(page).toHaveURL(/\/login\?next=/);
     await page.getByRole("button", { name: "Show password" }).click({ timeout: 10_000 });
 
-    // Going back shows the racks, ready to select again.
+    // Going back shows the paths, ready to choose again.
     await page.goBack();
     await expect(page).toHaveURL(/\/path$/);
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.getByRole("button", { name: /Linux Administration/ }).first().click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("tab", { name: /Linux/ }).click();
+    await page.getByRole("button", { name: "View curriculum" }).click();
+    await expect(page.getByRole("dialog", { name: "Linux Administration" })).toBeVisible();
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The sample projects shown below the server room on /path. Each one is a scripted
+ * The sample projects shown below the first screen on /path. Each one is a scripted
  * animation: commands are typed into a tool window while the ticket's tasks tick off.
  * Addresses and names are examples (RFC 5737 / 1918 addresses, contoso.com).
  */

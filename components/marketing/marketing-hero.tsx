@@ -28,7 +28,6 @@ function ActionLink({ href, className, children }: { href: string; className: st
 
 export function MarketingHero({
   titleId,
-  eyebrow,
   title,
   subheading,
   primary,
@@ -36,7 +35,6 @@ export function MarketingHero({
   visual,
 }: {
   titleId: string;
-  eyebrow?: string;
   title: ReactNode;
   subheading: string;
   primary: { href: string; label: string };
@@ -48,8 +46,7 @@ export function MarketingHero({
       <PageContainer className="relative pt-16 pb-12">
         <div className="grid items-center gap-12 min-[1024px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[1024px]:gap-14">
           <div className="min-w-0">
-            {eyebrow ? <p className="enter text-xs font-semibold tracking-[0.16em] text-accent uppercase">{eyebrow}</p> : null}
-            <h1 id={titleId} className="enter mt-3 font-display text-5xl leading-none tracking-wide text-foreground sm:text-6xl lg:text-7xl">
+            <h1 id={titleId} className="enter font-display text-5xl leading-none tracking-wide text-foreground sm:text-6xl lg:text-7xl">
               {title}
             </h1>
             <p className="enter [--order:1] mt-6 max-w-xl text-lg leading-8 text-muted">{subheading}</p>

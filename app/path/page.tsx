@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LearnerPaths } from "@/components/path/learner-paths";
-import { ServerRoom } from "@/components/path/server-room";
+import { PathsHero } from "@/components/path/paths-hero";
 import { ProjectsShowcase } from "@/components/path/projects-showcase";
 import { getViewer } from "@/lib/access";
 import { learningPaths } from "@/lib/path/paths";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 // The page is sent whole, not streamed: links to /path#projects need the sample projects to be there to scroll to.
 export const instant = false;
 
-/** Learners see their own progress. Signed-out visitors see the server room and sample projects. */
+/** Learners see their own progress. Signed-out visitors choose a path at the desk and see sample projects. */
 export default async function PathPage() {
   const viewer = await getViewer();
   if (viewer.signedIn) {
@@ -31,7 +31,7 @@ export default async function PathPage() {
   const paths = roomPaths();
   return (
     <>
-      <ServerRoom paths={paths} />
+      <PathsHero paths={paths} />
       <ProjectsShowcase paths={paths} />
     </>
   );

@@ -3,9 +3,18 @@ import { asViewer } from "./viewer";
 
 const PATHS = ["Windows Administration", "Linux Administration", "Network Engineering", "Cybersecurity", "Cloud Administration"];
 
-test("signed-out visitors get the server room, not a learner's page", async ({ page }) => {
+test("signed-out visitors choose a path, and do not get a learner's page", async ({ page }) => {
   await page.goto("/path");
-  await expect(page.getByRole("button", { name: /Windows Administration/ }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Learning paths" })).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(PATHS.length);
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("link", { name: "Explore path" })).toHaveAttribute("href", "/path/windows-administration");
+  await page.getByRole("tab", { name: /Network/ }).click();
+  await expect(panel.getByRole("heading", { name: "Network Engineering" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Explore path" })).toHaveAttribute("href", "/path/network-engineering");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: /Cybersecurity|Security/ })).toBeFocused();
+  await expect(panel.getByRole("heading", { name: "Cybersecurity" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "All paths" })).toHaveCount(0);
 });
 

@@ -2,11 +2,11 @@ import { getCurriculum, pathHref } from "@/lib/path/data";
 import { learningPaths } from "@/lib/path/paths";
 import { curriculumStats } from "@/lib/path/stats";
 
-/** One rack in the /path server room. Everything here comes from the curriculum except tools and careers. */
+/** One path on the first screen of /path. Everything here comes from the curriculum except tools and careers. */
 export type RoomPath = {
   slug: string;
   title: string;
-  /** One word for the small rack labels on phones. */
+  /** One word for the small tabs on phones. */
   shortTitle: string;
   description: string;
   color: string;
@@ -22,7 +22,7 @@ export type RoomPath = {
   careers: string[];
 };
 
-/** One-word rack labels for phones. */
+/** One-word tab labels for phones. */
 const shortTitles: Record<string, string> = {
   "windows-administration": "Windows",
   "linux-administration": "Linux",
@@ -58,7 +58,7 @@ const extras: Record<string, { tools: string[]; careers: string[] }> = {
   },
 };
 
-/** The paths in rack order (A-01 to A-05). Paths without a curriculum are left out. */
+/** The paths in order. Paths without a curriculum are left out. */
 export function roomPaths(): RoomPath[] {
   return learningPaths.flatMap((path) => {
     const curriculum = path.status === "available" ? getCurriculum(path.slug) : null;

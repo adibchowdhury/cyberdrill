@@ -8,7 +8,7 @@ import type { RoomPath } from "@/lib/path/room";
 import { Enter } from "@/components/layout/enter";
 
 /**
- * Sample projects, shown on /path below the server room: one section per path with an
+ * Sample projects, shown on /path below the first screen: one section per path with an
  * animated sample ticket, what the learner does, a few of the path's tools and a link into it.
  */
 export function ProjectsShowcase({ paths }: { paths: RoomPath[] }) {
