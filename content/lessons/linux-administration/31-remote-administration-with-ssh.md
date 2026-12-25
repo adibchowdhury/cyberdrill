@@ -36,7 +36,7 @@ SSH uses key pairs in two separate roles, and mixing them up is a common source 
 
 ### The configuration files
 
-The server reads `/etc/ssh/sshd_config`. Each line is a keyword and a value, such as `Port 22` or `PermitRootLogin no`. Modern packages also read every file ending in `.conf` in `/etc/ssh/sshd_config.d/`, which lets you keep your changes in a small separate file instead of editing the one the package owns. The client has its own files: `/etc/ssh/ssh_config` for the whole machine and `~/.ssh/config` for one user. Do not mix up the two names: `sshd_config` configures the server, `ssh_config` configures the client.
+The server reads `/etc/ssh/sshd_config`. Each line is a keyword and a value, such as `Port 22` or `PermitRootLogin no`. The file can pull in other files with an `Include` line, and many distributions ship a default `sshd_config` that includes every `.conf` file in `/etc/ssh/sshd_config.d/`. Where yours does, you can keep your changes in a small separate file instead of editing the one the package owns. Check for the `Include` line before you rely on it. The client has its own files: `/etc/ssh/ssh_config` for the whole machine and `~/.ssh/config` for one user. Do not mix up the two names: `sshd_config` configures the server, `ssh_config` configures the client.
 
 ### Changing the server safely
 
@@ -323,7 +323,7 @@ The third kind, `-D 1080`, turns the SSH client into a **SOCKS proxy**. Instead 
 
 By default, a listening port opened by `-L` or `-D` accepts connections only from the loopback address of the machine it is on, so only you can use it. You can bind it to other addresses, but that lets everyone on your network ride through your authentication. On the server side the `GatewayPorts` setting controls the same question for `-R`, and its default is also loopback only. Leave these at the defaults.
 
-Two flags keep tunnels tidy. `-N` tells SSH not to run a remote command, which suits a tunnel with no shell to use, and `-f` sends SSH to the background after authentication succeeds, so the terminal is free. The price of `-f` is that the tunnel keeps running until you find and stop it, for example with `pkill -f 'ssh -f -N'` or by looking up its process with `ps`. A server can also disable all forwarding with `AllowTcpForwarding no` in `sshd_config`, and hardened servers often do, so a forward that fails with a message such as "administratively prohibited" may be a deliberate policy rather than a fault.
+Two flags keep tunnels tidy. `-N` tells SSH not to run a remote command, which suits a tunnel with no shell to use, and `-f` sends SSH to the background once authentication is done and just before the command or tunnel starts, so the terminal is free. The price of `-f` is that the tunnel keeps running until you find and stop it, for example with `pkill -f 'ssh -f -N'` or by looking up its process with `ps`. A server can also disable all forwarding with `AllowTcpForwarding no` in `sshd_config`, and hardened servers often do, so a forward that fails with a message such as "administratively prohibited" may be a deliberate policy rather than a fault.
 
 ### Jump hosts
 
@@ -422,7 +422,7 @@ To see what settings `sshd` is really using after all the drop-in files are comb
 
 ### A second daemon for testing
 
-When you must change a risky setting on a remote machine, start a second, temporary `sshd` on a different port in debug mode: `sudo /usr/sbin/sshd -d -p 2222`. It handles a single connection, prints everything it decides, and exits. Connect to it with `ssh -p 2222`. Your normal service and your open session are untouched, so nothing is at risk. If you need the daemon to show even more, add further `-d` flags. Write the `/usr/sbin/sshd` path in full, because `sshd` starts a copy of itself and expects to be run by its absolute path, and the test needs the firewall to allow the temporary port as well.
+When you must change a risky setting on a remote machine, start a second, temporary `sshd` on a different port in debug mode: `sudo /usr/sbin/sshd -d -p 2222`. It handles a single connection, prints everything it decides, and exits. Connect to it with `ssh -p 2222`. Your normal service and your open session are untouched, so nothing is at risk. If you need the daemon to show even more, add further `-d` flags. Write the `/usr/sbin/sshd` path in full, because `sshd` re-executes itself and refuses to start from a bare name (`sshd requires execution with an absolute path`). The test also needs the firewall to allow the temporary port as well.
 
 ### Do not lock yourself out
 
