@@ -275,7 +275,7 @@ What the platform sees from outside has limits. For an Azure VM, it can see the 
 
 ### The agent and data collection rules
 
-The **Azure Monitor Agent (AMA)** is the program that collects data from inside a machine and sends it to Azure Monitor. It replaced the older Log Analytics agent, which Microsoft retired, so use AMA for new work. It runs on VMs in Azure, in other clouds and on-premises.
+The **Azure Monitor Agent (AMA)** is the program that collects data from inside a machine and sends it to Azure Monitor. Microsoft calls it the supported agent for collecting guest operating system data and treats the older Log Analytics agent as legacy, with a migration guide, so use AMA for new work. It runs on VMs in Azure, in other clouds and on-premises.
 
 Installing the agent does not collect anything by itself. What it collects is decided by a **data collection rule (DCR)**. A DCR says which data to collect, for example selected performance counters and Windows event log entries, and where to send it, such as a particular workspace. You associate the rule with machines, and the agent fetches it and checks for updates periodically. One rule can apply to hundreds of machines, which means a single change updates them all. Microsoft's documentation describes the DCR as configuration, not a place data passes through: the rule instructs, and the agent and the service do the work.
 
@@ -283,20 +283,20 @@ Servers outside Azure, such as Contoso's on-premises FS01, are connected through
 
 ### Querying logs with KQL
 
-You search the workspace with **Kusto Query Language (KQL)**. A query starts with the name of a table and sends the result through a series of steps joined by the pipe character `|`, much like PowerShell. Performance counters collected by the agent arrive in a table called `Perf`. The query below finds C: drives with less than 15 percent free space, keeping only each computer's most recent reading:
+You search the workspace with **Kusto Query Language (KQL)**. A query starts with the name of a table and sends the result through a series of steps joined by the pipe character `|`, much like PowerShell. Performance counters collected by the agent arrive in a table called `Perf`. The query below finds C: drives whose most recent reading shows less than 15 percent free space:
 
 ```text
 Perf
 | where ObjectName == "LogicalDisk" and CounterName == "% Free Space" and InstanceName == "C:"
-| where CounterValue < 15
 | summarize arg_max(TimeGenerated, CounterValue) by Computer
+| where CounterValue < 15
 ```
 
-Read it line by line. The first line picks the table. The second keeps only the rows for the C: drive's free-space counter. The third keeps values below 15. The fourth groups the rows by computer and, for each, keeps the row with the latest `TimeGenerated`, along with its value. The result is one line per server in trouble.
+Read it line by line. The first line picks the table. The second keeps only the rows for the C: drive's free-space counter. The third groups the rows by computer and, for each, keeps the row with the latest `TimeGenerated`, along with its value, using the `arg_max` function that Microsoft documents for returning the row that maximises an expression. The fourth keeps only the computers whose latest value is below 15. The order matters: if you filtered for low values first, a disk that was low yesterday and has since been cleaned up would still appear, because its last low reading would be the latest one left. The result is one line per server in trouble right now.
 
 ### From a query to an alert
 
-An **alert rule** has three parts: a scope (what it watches, such as a workspace or a VM), a condition (a metric above a threshold, or the result of a log query) and an **action group**. The action group says who is told and how: email, SMS, a voice call, a webhook that calls another system, or an automation runbook that tries a fix. When the condition is met the alert fires and runs the action group, and when the condition clears the alert is marked resolved. If a rule watches several resources, it is evaluated for each one separately. A rule with no action group still fires, but nobody is told, which is why it is a common mistake.
+An **alert rule** combines the resources it watches (its scope, such as a workspace or a VM) with a condition (a metric above a threshold, or the result of a log query). You attach an **action group** to it, which says who is told and how. Microsoft lists notifications such as email, SMS and push messages, and automation such as runbooks, webhooks and Azure functions. When the condition is met the alert fires and runs the action group, and when the condition clears the alert is marked resolved. If a rule watches several resources, it is evaluated for each one separately. A rule with no action group still fires, but nobody is told, which is why it is a common mistake.
 
 Display is done with **workbooks**, which are interactive reports built from queries, and with Azure dashboards. All of it follows the ideas of lesson 4.
 
@@ -329,7 +329,7 @@ To monitor a server:
 - A data collection rule says what the agent collects and where it goes, and one rule can apply to many machines.
 - Servers outside Azure join through Azure Arc.
 - KQL queries start with a table and pipe results through steps.
-- An alert rule combines a scope, a condition and an action group, and logs cost money by volume ingested and retained.
+- An alert rule combines a scope and a condition, with an action group attached, and logs cost money by the data ingested and stored.
 
 ### Key terms
 
