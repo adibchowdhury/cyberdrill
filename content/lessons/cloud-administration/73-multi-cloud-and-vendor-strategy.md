@@ -18,7 +18,7 @@ The first real difference you meet is how each provider organises what you own. 
 
 On Azure, your company has a **tenant**, which is its directory of users in Microsoft Entra ID. Beneath it you can create **management groups**, which collect subscriptions so you can apply rules to many at once. A **subscription** is the unit that holds resources and receives the bill, and inside it a **resource group** holds the resources that belong to one application or lifecycle.
 
-On AWS the top is an **organization**, managed by AWS Organizations. Under it sit **accounts**, and an account is both the container for resources and the main security and billing boundary. Accounts can be arranged into organizational units. AWS has no exact equivalent of a resource group as a required container; you group resources loosely with tags instead.
+On AWS the top is an **organization**, managed by AWS Organizations. Under it sit **accounts**, and an account is both the container for resources and the main security and billing boundary. Accounts can be arranged into organizational units. AWS has a Resource Groups service, but it is an optional way to collect resources by tag, not a container every resource must sit in, so you mostly group resources with tags.
 
 On Google Cloud the top is also an **organization**. Beneath it you can create **folders**, and the unit that holds resources and billing is the **project**. A common beginner mistake is to treat an Azure subscription, an AWS account and a Google Cloud project as identical. They play the same role, as the main container, but the surrounding structure differs.
 
@@ -33,7 +33,7 @@ On Google Cloud the top is also an **organization**. Beneath it you can create *
 
 Identity is where administrators most often get caught out. On Azure, people and applications live in Microsoft Entra ID, and you grant access with Azure role-based access control (RBAC). A **role assignment** says: this person or group has this role at this scope, where the scope might be a management group, subscription, resource group or single resource. Access flows downwards, so a role at the subscription applies to everything in it.
 
-AWS handles this inside each account with Identity and Access Management (IAM). You create users and **roles**, and you attach **policies**, which are documents written in JSON that list allowed and denied actions on named resources. A role is something a person or a service temporarily assumes, rather than a standing identity. Google Cloud also calls its system IAM, but you bind a role to a member (a user, group or service account) on a resource in the hierarchy, and permissions are inherited from organization to folder to project.
+AWS handles this inside each account with Identity and Access Management (IAM). You create users and **roles**, and you attach **policies**, which are documents written in JSON that list allowed and denied actions on named resources. A role is something a person or a service temporarily assumes, rather than a standing identity. Google Cloud also calls its system IAM, but you bind a role to a principal (a user, group or service account; older documentation calls this a member) on a resource in the hierarchy, and permissions are inherited from organization to folder to project.
 
 All three follow the same principle of least privilege: give only the access a job needs. The mechanics differ, so a permission model you build on one cannot simply be copied to another.
 
@@ -45,7 +45,7 @@ The reach of a virtual network differs, and it changes your design. An Azure VNe
 
 ### Where each one is usually chosen
 
-People often say Azure suits organisations already built on Microsoft 365, Windows Server and Active Directory, because identity and licensing connect neatly. AWS has the longest history and the widest list of services. Google Cloud is known for data analytics and Kubernetes. These are tendencies, not rules, and each provider is strong in many areas. Choose using the needs of the workload, the skills of the team and what the contract offers. A team that already knows Azure well will usually be more productive and safer on Azure than on a platform with a slightly better feature, because mistakes in an unfamiliar console are easy to make and expensive to fix.
+People often say Azure suits organisations already built on Microsoft 365, Windows Server and Active Directory, because identity and licensing connect neatly. AWS offers a very wide list of services. Google Cloud is known for data analytics and Kubernetes. These are tendencies, not rules, and each provider is strong in many areas. Choose using the needs of the workload, the skills of the team and what the contract offers. A team that already knows Azure well will usually be more productive and safer on Azure than on a platform with a slightly better feature, because mistakes in an unfamiliar console are easy to make and expensive to fix.
 
 ### In practice
 
@@ -268,7 +268,7 @@ Each of these has a named workload and a clear benefit. That is the test: can yo
 
 "To avoid lock-in" is the most common weak reason, because on its own it has no plan. Using two clouds does not remove lock-in; it gives you two sets of it. "To get the best price" is also weak when the cost of running two platforms, including staff time, is higher than the discount you hoped for.
 
-Resilience deserves a closer look, because it sounds convincing. Cloud regions and Availability Zones fail far more often than whole providers do, and a design that spans several zones or two Regions of the same provider handles that. Failing over between providers means keeping two copies of the data in step, two network setups and two deployments, and testing the switch regularly. Very few teams do that well, and an untested failover plan is worse than none, because people believe in it.
+Resilience deserves a closer look, because it sounds convincing. The failures a team is most likely to meet are of a single zone or Region, and a design that spans several zones or two Regions of the same provider handles those. Failing over between providers means keeping two copies of the data in step, two network setups and two deployments, and testing the switch regularly. Very few teams do that well, and an untested failover plan is worse than none, because people believe in it.
 
 ### What a second cloud adds to your work
 
