@@ -1,114 +1,87 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { PageHeader } from "@/components/journey/page-header";
+import styles from "@/components/about/about.module.css";
+import { BookAndTicket } from "@/components/about/book-and-ticket";
+import { Founder } from "@/components/about/founder";
 import { Enter } from "@/components/layout/enter";
+import { aboutCta, aboutHero, expect, gap } from "@/lib/about-content";
+import { EVERYTHING_FREE } from "@/lib/access-rules";
 
 export const metadata: Metadata = {
   title: "About",
-  description:
-    "HackLynx teaches IT and cybersecurity through lessons, a simulated Windows Server, and realistic IT tickets.",
+  description: "Why HackLynx exists, who is behind it, and what to expect from its IT and cybersecurity lessons and projects.",
   alternates: { canonical: "/about" },
 };
 
-const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-const steps = [
-  {
-    label: "01 Learn",
-    title: "Lessons",
-    text: "Short lessons explain the concepts behind Windows administration and networking, with commands and examples, common mistakes and key terms.",
-  },
-  {
-    label: "02 Practice",
-    title: "Hands-on practice",
-    text: "A simulated Windows Server in your browser lets you try commands in PowerShell, cmd and Explorer. Practice is still growing, and more of it is on the way.",
-  },
-  {
-    label: "03 Projects",
-    title: "Realistic IT tickets",
-    text: "Each module has a project written like an IT ticket. You do the work in the simulator and the ticket panel checks it, where a simulation exists.",
-  },
-];
-
-const available = [
-  "Five learning paths (Windows Administration, Linux Administration, Network Engineering, Cybersecurity and Cloud Administration), with lessons organized into phases and modules. Any module not yet published is marked Coming Soon.",
-  "A browser-based Windows Server 2025 desktop, plus simulators and scenario labs for the other paths. Each module has a hands-on project that the ticket panel checks automatically.",
-  "An Interview Academy with stages, modules and lessons for interview preparation.",
-];
-
-const planned = [
-  "A shareable project summary for your resume is planned, not available yet.",
-];
+const items: { title: string; text: string; link?: { label: string; href: string } }[] = [...(EVERYTHING_FREE ? [expect.free] : []), ...expect.items];
 
 export default function AboutPage() {
   return (
-    <div className="space-y-12">
-      <Enter>
-        <PageHeader
-          title="About HackLynx"
-          description="HackLynx teaches IT and cybersecurity through lessons, a simulated Windows Server, and realistic IT tickets."
-        />
-      </Enter>
-
-      <section aria-labelledby="how-heading" className="space-y-5">
-        <Enter as="h2" order={1} id="how-heading" className="text-xl font-semibold tracking-tight">
-          How it works: Learn, Practice, Projects
+    <div data-theme="dark" className={styles.about}>
+      <section aria-labelledby="about-title" className={`under-bar ${styles.hero}`}>
+        <Image src="/path/office-cybersecurity.webp" alt="" width={2000} height={800} unoptimized loading="eager" fetchPriority="high" className={styles.office} />
+        <Enter className={styles.heroText}>
+          <h1 id="about-title">
+            {aboutHero.title[0]} <span>{aboutHero.title[1]}</span>
+          </h1>
+          <p>{aboutHero.description}</p>
+          <div className={styles.actions}>
+            <Link href={aboutHero.primary.href} className="btn btn-primary">
+              {aboutHero.primary.label}
+            </Link>
+            <a href={aboutHero.secondary.href} className="btn btn-secondary">
+              {aboutHero.secondary.label}
+            </a>
+          </div>
         </Enter>
-        <ol className="grid gap-4 md:grid-cols-3">
-          {steps.map((step, index) => (
-            <Enter as="li" key={step.label} order={index + 1} className="rounded-lg border border-line bg-surface p-5">
-              <p className="font-mono text-[11px] tracking-[0.16em] text-cyan-text uppercase">{step.label}</p>
-              <h3 className="mt-2 text-base font-semibold">{step.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted">{step.text}</p>
-            </Enter>
-          ))}
-        </ol>
       </section>
 
-      <section aria-labelledby="status-heading" className="grid gap-8 md:grid-cols-2">
-        <Enter order={4}>
-          <h2 id="status-heading" className="text-xl font-semibold tracking-tight">
-            What you can use today
+      <section aria-labelledby="gap-title" className={styles.inner}>
+        <Enter>
+          <h2 id="gap-title">
+            {gap.title[0]} <span>{gap.title[1]}</span>
           </h2>
-          <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
-            {available.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+          <p className={styles.lead}>{gap.description}</p>
         </Enter>
-        <Enter order={5}>
-          <h2 className="text-xl font-semibold tracking-tight">Still being built</h2>
-          <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
-            {planned.map((item) => (
-              <li key={item}>{item}</li>
+        <Enter order={1}>
+          <BookAndTicket />
+        </Enter>
+        <p className={styles.note}>{gap.note}</p>
+      </section>
+
+      <Founder />
+
+      <section aria-labelledby="expect-heading" className={`${styles.inner} ${styles.expect}`}>
+        <Enter>
+          <h2 id="expect-heading">{expect.title}</h2>
+        </Enter>
+        <Enter order={1}>
+          <dl>
+            {items.map((item) => (
+              <div key={item.title}>
+                <dt>{item.title}</dt>
+                <dd>
+                  {item.text}
+                  {item.link ? (
+                    <>
+                      {" "}
+                      <Link href={item.link.href}>{item.link.label}</Link>
+                    </>
+                  ) : null}
+                </dd>
+              </div>
             ))}
-          </ul>
+          </dl>
         </Enter>
       </section>
 
-      <Enter as="section" aria-labelledby="expect-heading" className="max-w-2xl space-y-3">
-        <h2 id="expect-heading" className="text-xl font-semibold tracking-tight">
-          What HackLynx is not
-        </h2>
-        <p className="text-sm leading-6 text-muted">
-          HackLynx is not a certification program and does not replace accredited degrees or industry
-          certifications. It focuses on practical job skills, and it does not guarantee interviews, employment or
-          specific outcomes.
-        </p>
-      </Enter>
-
-      <Enter className="flex flex-wrap items-center gap-5">
-        <Link
-          href="/path"
-          className="btn btn-primary inline-flex h-11 items-center rounded-lg px-4 text-sm font-semibold"
-        >
-          Explore learning paths
+      <section aria-labelledby="about-cta" className={styles.cta}>
+        <h2 id="about-cta">{aboutCta.title}</h2>
+        <Link href={aboutCta.action.href} className="btn btn-primary btn-pop">
+          {aboutCta.action.label}
         </Link>
-        <Link href="/projects" className={`text-sm font-medium text-accent hover:text-accent-hover ${focusRing}`}>
-          View projects
-        </Link>
-      </Enter>
+      </section>
     </div>
   );
 }
