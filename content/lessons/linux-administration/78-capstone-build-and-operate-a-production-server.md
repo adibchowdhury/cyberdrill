@@ -125,7 +125,7 @@ The service is called `ssh` on Ubuntu and Debian and `sshd` on RHEL-family syste
 ```bash
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
-sudo ufw allow from 192.0.2.0/24 to any port 22 proto tcp
+sudo ufw allow proto tcp from 192.0.2.0/24 to any port 22
 sudo ufw allow 443/tcp
 sudo ufw enable
 ```
@@ -371,7 +371,7 @@ Then close the loop formally. Update the change ticket with the final state, agr
 
 This path was built to match what entry-level Linux roles ask for, and a capstone like this is the material for an interview answer. Roles that use these skills include Linux system administrator, junior systems engineer, IT support engineer with Linux duties, and junior DevOps or site reliability engineer.
 
-Certifications give employers a standard way to compare candidates. **CompTIA Linux+** covers system management, security, scripting and containers, and troubleshooting. **LPIC-1** from the Linux Professional Institute covers the shell, files, permissions, packages, boot and networking. **RHCSA**, the Red Hat Certified System Administrator, is a hands-on exam on Red Hat Enterprise Linux covering users, storage, systemd, networking, SELinux and containers. **LFCS**, the Linux Foundation Certified System Administrator, is also hands-on, across operations, networking, storage and services. Cloud certifications such as AWS Cloud Practitioner or Azure Fundamentals build on the cloud modules, and RHCE builds on automation with Ansible.
+Certifications give employers a standard way to compare candidates. **CompTIA Linux+** (version 8 at the time of writing) covers system management, services and user management, security, automation and scripting, and troubleshooting. **LPIC-1** from the Linux Professional Institute is two exams, 101 and 102, covering system architecture, installation and package management, commands and the shell, filesystems, administrative tasks, essential system services, networking and security. **RHCSA**, the Red Hat Certified System Administrator, is a hands-on exam on Red Hat Enterprise Linux (version 10 at the time of writing) covering users and groups, storage, systemd, networking and SELinux. **LFCS**, the Linux Foundation Certified System Administrator, is also hands-on, across operations deployment, networking, storage, essential commands, and users and groups. Cloud certifications such as AWS Cloud Practitioner or Azure Fundamentals build on the cloud modules, and Red Hat's Ansible-based engineer credential, which requires RHCSA, builds on automation.
 
 Treat the capstone as a lab for any of these. Each objective list asks you to do things such as configure a firewall, manage storage with LVM, set file permissions, schedule jobs, and fix a service that will not start. You have now done each of those on `web-01`, so rebuild it from your notes on a fresh virtual machine and time yourself. Where you have to look something up, you have found the topic to revise. The hands-on exams, RHCSA and LFCS, reward this kind of practice in particular, because they test whether you can complete tasks on a live system and not whether you recognise an answer.
 
