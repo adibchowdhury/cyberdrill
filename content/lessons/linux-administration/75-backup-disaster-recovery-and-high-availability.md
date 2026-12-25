@@ -266,7 +266,7 @@ If several servers could take over, **priority** decides who wins. The node with
 
 On Linux, the program that implements VRRP is **keepalived**. It runs as a service on each node and reads `/etc/keepalived/keepalived.conf`. It does one more important job. VRRP alone only notices when the *server* stops sending advertisements. But what if the machine is perfectly healthy while nginx has crashed? The virtual IP would stay on a server that cannot serve anything.
 
-keepalived solves this with **health check scripts**. You tell it to run a command every few seconds, such as "is nginx running?". If the check fails repeatedly, keepalived lowers that node's priority, the other node now has the higher priority, and the address moves. This is why a failover test must stop the *service* and not just the machine. With the check in place, the sequence becomes: nginx crashes on the master, the script fails twice in a row, keepalived lowers the master's priority below the backup's, the backup notices it now outranks the master and claims the address, and users are served by the second server within a few seconds. Without the check, users would see errors until someone logged in and noticed.
+keepalived solves this with **health check scripts**. You tell it to run a command every few seconds, such as "is nginx running?". If the check fails repeatedly, keepalived either takes that node out of service or, when you give the check a negative `weight`, subtracts that amount from the node's priority. Either way the other node now outranks it and the address moves. This is why a failover test must stop the *service* and not just the machine. With the check in place, the sequence becomes: nginx crashes on the master, the script fails twice in a row, keepalived subtracts the check's weight and the master's priority drops below the backup's, the backup notices it now outranks the master and claims the address, and users are served by the second server within a few seconds. Without the check, users would see errors until someone logged in and noticed.
 
 ### What failover does not do
 
@@ -286,6 +286,7 @@ vrrp_script chk_nginx {
     interval 2
     fall 2
     rise 2
+    weight -60
 }
 
 vrrp_instance VI_1 {
@@ -303,7 +304,7 @@ vrrp_instance VI_1 {
 }
 ```
 
-Read it from the top. `vrrp_script` defines the health check: it runs `systemctl is-active --quiet nginx` every 2 seconds, treats the node as failed after 2 bad results (`fall`) and as healthy again after 2 good ones (`rise`). `vrrp_instance` defines the group: this node starts as `MASTER` with priority 150 on `eth0`, sends advertisements every 1 second (`advert_int`), and owns the address `192.0.2.100/24`. `track_script` ties the health check to this group.
+Read it from the top. `vrrp_script` defines the health check: it runs `systemctl is-active --quiet nginx` every 2 seconds, treats the node as failed after 2 bad results (`fall`) and as healthy again after 2 good ones (`rise`). While the check is failing, `weight -60` subtracts 60 from the node's priority, so the master drops from 150 to 90, below the backup's 100. Without a `weight`, the default of 0 puts the whole VRRP instance into a failed state instead, which also releases the address. `vrrp_instance` defines the group: this node starts as `MASTER` with priority 150 on `eth0`, sends advertisements every 1 second (`advert_int`), and owns the address `192.0.2.100/24`. `track_script` ties the health check to this group.
 
 The second node has the same file with `state BACKUP` and a lower `priority`, such as 100. Everything else, including `virtual_router_id`, stays identical.
 
