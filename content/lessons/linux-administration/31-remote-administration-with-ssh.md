@@ -422,7 +422,7 @@ To see what settings `sshd` is really using after all the drop-in files are comb
 
 ### A second daemon for testing
 
-When you must change a risky setting on a remote machine, start a second, temporary `sshd` on a different port in debug mode: `sudo /usr/sbin/sshd -d -p 2222`. It handles a single connection, prints everything it decides, and exits. Connect to it with `ssh -p 2222`. Your normal service and your open session are untouched, so nothing is at risk. If you need the daemon to show even more, add further `-d` flags. Write the `/usr/sbin/sshd` path in full, because `sshd` re-executes itself under the name it was started with, so a bare `sshd` can fail to restart itself, and the test needs the firewall to allow the temporary port as well.
+When you must change a risky setting on a remote machine, start a second, temporary `sshd` on a different port in debug mode: `sudo /usr/sbin/sshd -d -p 2222`. It handles a single connection, prints everything it decides, and exits. Connect to it with `ssh -p 2222`. Your normal service and your open session are untouched, so nothing is at risk. If you need the daemon to show even more, add further `-d` flags. Write the `/usr/sbin/sshd` path in full, because `sshd` re-executes itself and refuses to start from a bare name (`sshd requires execution with an absolute path`). The test also needs the firewall to allow the temporary port as well.
 
 ### Do not lock yourself out
 
