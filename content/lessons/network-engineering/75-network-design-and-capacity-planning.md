@@ -217,7 +217,7 @@ interface Vlan20
  vrrp 20 priority 100
 ```
 
-Each switch has its own real address (`.2` and `.3`). The `vrrp 20 ip 10.20.20.1` line gives both the shared gateway address, and the higher priority (110 against 100) makes CORE-1 the one that answers while it is healthy. `preempt` makes CORE-1 take the role back after it recovers. Hosts use `10.20.20.1` as the gateway. Check with `show vrrp brief`. The exact commands vary by platform and software version, so check your device's documentation. To check the bundle of two uplinks and the spanning tree:
+Each switch has its own real address (`.2` and `.3`). The `vrrp 20 ip 10.20.20.1` line gives both the shared gateway address, and the higher priority (110 against 100) makes CORE-1 the one that answers while it is healthy. `preempt` makes CORE-1 take the role back after it recovers; the VRRP standard (RFC 5798) already allows preemption by default, so this line states the intent rather than switching on something new. Hosts use `10.20.20.1` as the gateway. Check with `show vrrp brief`. The exact commands vary by platform and software version, so check your device's documentation. To check the bundle of two uplinks and the spanning tree:
 
 ```text
 show etherchannel summary
