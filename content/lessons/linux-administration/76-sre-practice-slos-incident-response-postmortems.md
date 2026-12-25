@@ -1,6 +1,6 @@
 # Module 76: SRE Practice: SLOs, Incident Response and Postmortems
 
-Keeping a service running is partly technical and partly a matter of agreement: how reliable does it need to be, who does what when it breaks, and how does the team learn afterwards? Site Reliability Engineering (SRE) gives names and habits to these questions. This module covers service level objectives and error budgets, incident roles and severity, running a live incident, writing blameless postmortems, and keeping on-call sustainable. The practices come from the public Google SRE books and are widely adapted; your organisation's own policy always wins, so treat the examples here as a starting point. One example runs through every lesson: an online shop whose checkout service runs on a fleet of Linux web servers named `web-01`, `web-02` and so on.
+Keeping a service running is partly technical and partly a matter of agreement: how reliable does it need to be, who does what when it breaks, and how does the team learn afterwards? Site Reliability Engineering (SRE) gives names and habits to these questions. This module covers service level objectives and error budgets, incident roles and severity, running a live incident, writing blameless postmortems, and keeping on-call sustainable. The practices come mostly from the public Google SRE books and are widely adapted, and some terms, such as the scribe role, come from other incident-response guides; your organisation's own policy always wins, so treat the examples here as a starting point. One example runs through every lesson: an online shop whose checkout service runs on a fleet of Linux web servers named `web-01`, `web-02` and so on.
 
 ## Lesson 1: SLIs, SLOs and error budgets
 
@@ -219,7 +219,7 @@ Blameless does not mean that nothing is ever done about repeated carelessness; i
 
 A typical postmortem has a summary, the impact, a timeline, the root cause and contributing factors, what went well, what went badly, where the team got lucky, and the action items. "Where we got lucky" is worth including: an incident that happened during working hours with the right expert present was fortunate, and the next one may not be.
 
-The **timeline** records detection, escalation, mitigation and resolution in one time zone, usually UTC, with the source of each entry, such as the deploy log or the pager. Build it from records, not from memory. The impact is stated in measured terms: how long, how many requests or users, and how much of the error budget was spent. "A third of checkout requests failed for 26 minutes, which used about 60 percent of this month's budget" is something a manager can act on.
+The **timeline** records detection, escalation, mitigation and resolution in one time zone, usually UTC, with the source of each entry, such as the deploy log or the pager. Build it from records, not from memory. The impact is stated in measured terms: how long, how many requests or users, and how much of the error budget was spent. "A third of checkout requests failed for 26 minutes, which used about 20 percent of this month's budget (a third of requests failing for 26 minutes is roughly nine minutes of complete outage against a budget of 43.2)" is something a manager can act on.
 
 ### Where the facts come from
 
@@ -279,7 +279,7 @@ A pager goes off at 03:12 for the third night this week. The alert says "CPU hig
 
 ### How a rotation works
 
-An **on-call rotation** shares the duty of responding to pages among a team, so that no single person carries it permanently. It needs enough people that each takes a turn only now and then, and it normally has a primary, who gets paged first, and a secondary, who is paged if the primary does not respond. A rotation of two people is a recipe for exhaustion and for gaps whenever one of them is ill or on holiday. Local law and company policy govern working time and compensation for on-call work and vary by country and employer, so follow your own rules.
+An **on-call rotation** shares the duty of responding to pages among a team, so that no single person carries it permanently. It needs enough people that each takes a turn only now and then, and it normally has a primary, who gets paged first, and a secondary, who is paged if the primary does not respond. A rotation of two people is a recipe for exhaustion and for gaps whenever one of them is ill or on holiday. Google's SRE book suggests at least eight engineers for a single-site rotation, or six per site when two sites share it, with week-long shifts. Local law and company policy govern working time and compensation for on-call work and vary by country and employer, so follow your own rules.
 
 ### Pages must be urgent and actionable
 
