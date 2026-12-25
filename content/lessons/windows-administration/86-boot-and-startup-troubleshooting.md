@@ -84,7 +84,7 @@ Two things make WinRE so useful. It runs entirely from memory, so it does not lo
 
 ### Three ways to get into WinRE
 
-Windows starts WinRE for you when startup fails repeatedly. If the machine fails to complete a start two or three times in a row, the next start goes to the recovery environment and shows a "Preparing Automatic Repair" screen, followed by a blue menu. This is the route you will take when a server is already broken.
+Windows starts WinRE for you when startup fails repeatedly. If Windows fails to start twice in a row, the next start goes to the recovery environment and shows a "Preparing Automatic Repair" screen, followed by a blue menu. This is the route you will take when a server is already broken.
 
 If the server still runs, you can choose it. Hold the Shift key while selecting **Restart** from the sign-in screen or the Start menu, or run `shutdown /r /o /t 0`, which restarts into the advanced options menu. This is how you reach Safe Mode and the Startup Settings in lesson 4.
 
@@ -207,7 +207,7 @@ Each switch changes something different, so use only the ones the symptom calls 
 
 `bcdboot` builds a working set of boot files from a Windows folder. Given the path of an existing Windows installation, it copies fresh boot files to the system partition and creates a new BCD pointing at that installation. Because it starts from the Windows files themselves, it is the cleanest repair when the ESP is damaged, wiped by a partitioning tool or the BCD is missing.
 
-Using it on UEFI takes one extra step: the ESP has no drive letter in WinRE, so you assign one. In `diskpart`, run `list disk`, `select disk 0`, `list partition`, select the partition whose type is System (about 100 to 500 MB, FAT32), then `assign letter=S`. Then run `bcdboot D:\Windows /s S: /f UEFI`. The first argument is the Windows folder you found in lesson 2, `/s` names the target system partition and `/f UEFI` selects UEFI-style boot files. Restart, and the boot manager should find its entry.
+Using it on UEFI takes one extra step: the ESP has no drive letter in WinRE, so you assign one. In `diskpart`, run `list disk`, `select disk 0`, `list partition`, select the partition whose type is System (FAT32, usually a few hundred megabytes; Microsoft's minimum for new deployments is 200 MB), then `assign letter=S`. Then run `bcdboot D:\Windows /s S: /f UEFI`. The first argument is the Windows folder you found in lesson 2, `/s` names the target system partition and `/f UEFI` selects UEFI-style boot files. Restart, and the boot manager should find its entry.
 
 ### In practice
 
