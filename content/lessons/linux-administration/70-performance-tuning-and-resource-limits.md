@@ -87,13 +87,13 @@ The kernel exposes many of its settings as files under `/proc/sys`. They are not
 
 ### Making a change persistent
 
-After you have tested a value and are satisfied, you must save it where the system reads it at boot. The place is a file ending in `.conf` in `/etc/sysctl.d/`, for example `/etc/sysctl.d/90-custom.conf`. Each line has the form `name = value`. `sudo sysctl --system` loads all such files, and the system does the same at boot. The older `/etc/sysctl.conf` is also read, so you may meet settings there on an older server.
+After you have tested a value and are satisfied, you must save it where the system reads it at boot. The place is a file ending in `.conf` in `/etc/sysctl.d/`, for example `/etc/sysctl.d/90-custom.conf`. Each line has the form `name = value`. `sudo sysctl --system` loads all such files, and the system does the same at boot. The older `/etc/sysctl.conf` is also read, and `sysctl --system` reads it last, so a line there overrides the same parameter set in `/etc/sysctl.d/`. You may meet settings there on an older server.
 
 The files are read in order of file name, and when two files set the same parameter, the later one wins. That is why configuration files carry numbers at the start: a file named `90-custom.conf` is read after `10-defaults.conf` and overrides it. Use a number that places your file after the distribution's own files, and keep one small file per purpose, so that rolling a change back means deleting one file. When several administrators work on a server, a small file named for its purpose, such as `90-swappiness.conf`, also tells the next reader what it is for without any other documentation.
 
 ### Parameters you will meet
 
-`vm.swappiness` sets how willingly the kernel moves program memory to swap rather than dropping file cache. On current kernels it runs from 0 to 200, with a default of 60; lower values favour keeping program memory in RAM, which is why database vendors often suggest a low number. Setting it to 0 does not turn swap off, and under heavy pressure the kernel still uses it. `vm.dirty_ratio` and `vm.dirty_background_ratio` control how much unwritten file data may build up in memory before the kernel starts writing it out, as a percentage of memory, and affect how bursty disk writes are. `fs.file-max` is the system-wide limit on open files. `net.core.somaxconn` is the maximum length of the queue of waiting connections for a listening socket, which busy servers sometimes need to raise. `net.ipv4.ip_forward` turns on routing between network interfaces, which a router needs and an ordinary server does not.
+`vm.swappiness` sets how willingly the kernel moves program memory to swap rather than dropping file cache. On current kernels it runs from 0 to 200, with a default of 60; lower values favour keeping program memory in RAM, which is why database vendors often suggest a low number. Setting it to 0 does not turn swap off, and under heavy pressure the kernel still uses it. `vm.dirty_ratio` and `vm.dirty_background_ratio` control how much unwritten file data may build up in memory before the kernel starts writing it out, as a percentage of the memory that is free or can be reclaimed, and affect how bursty disk writes are. `fs.file-max` is the system-wide limit on open files. `net.core.somaxconn` is the limit on the backlog, the queue of waiting connections, for a listening socket; it defaults to 4096 on kernels from 5.4 on (it was 128 before), and busy servers sometimes need to raise it. `net.ipv4.ip_forward` turns on routing between network interfaces, which a router needs and an ordinary server does not.
 
 ### Disk schedulers are not in sysctl
 
@@ -168,7 +168,7 @@ For people and for programs started from a login, limits are set in `/etc/securi
 
 ### Services started by systemd are different
 
-Here is the trap. A service started by systemd does not go through a login, so it does not read `limits.conf`. If you raise the limit there and restart PostgreSQL, nothing changes. For a service, set the limit in its unit file with `LimitNOFILE=` (and `LimitNPROC=` and similar for other items), usually through a drop-in file made with `systemctl edit`. systemd's own default for `LimitNOFILE` is also different from the shell default, which is a reason to look at the value actually in force before you assume anything.
+Here is the trap. A service started by systemd does not go through a login, so it normally does not read `limits.conf`. If you raise the limit there and restart PostgreSQL, nothing changes. For a service, set the limit in its unit file with `LimitNOFILE=` (and `LimitNPROC=` and similar for other items), usually through a drop-in file made with `systemctl edit`. systemd's own default for `LimitNOFILE` is also set separately from the shell's (a soft limit of 1024 and a hard limit of 524288 in current systemd), which is a reason to look at the value actually in force before you assume anything.
 
 ### Seeing the limits of a running process
 
@@ -184,7 +184,7 @@ ulimit -Sn
 ulimit -Hn
 ```
 
-For an ordinary user, the soft value may be 1024 and the hard 1048576. Persist a higher open-file limit for a user who starts programs from a login, and check after the next login:
+For an ordinary user, the soft value is often 1024 and the hard value is much higher, such as 524288 or 1048576, depending on the system. Persist a higher open-file limit for a user who starts programs from a login, and check after the next login:
 
 ```bash
 echo 'appuser soft nofile 65536' | sudo tee -a /etc/security/limits.d/90-appuser.conf
@@ -238,7 +238,7 @@ systemd puts every service into its own cgroup, and arranges the cgroups into a 
 
 ### The directives that matter
 
-`CPUQuota=` caps the CPU time. `CPUQuota=50%` allows half of one CPU, and `CPUQuota=200%` allows two full CPUs. It is a hard ceiling: the service is paused when it has used its share, even if the other CPUs are idle. `CPUWeight=` is gentler. It sets relative priority when CPUs are contested, with a default of 100, so a weight of 50 gets half the share of a default-weight service when both want the CPU, but may use idle capacity freely.
+`CPUQuota=` caps the CPU time. `CPUQuota=50%` allows half of one CPU, and `CPUQuota=200%` allows two full CPUs. It is a hard ceiling: the service is throttled when it has used its share, even if the other CPUs are idle. `CPUWeight=` is gentler. It sets relative priority when CPUs are contested, with a default of 100, so a weight of 50 gets half the share of a default-weight service when both want the CPU, but may use idle capacity freely.
 
 For memory, there are two limits. `MemoryHigh=` is a soft limit: when the group goes above it, the kernel slows the group and reclaims its memory, but does not kill it. `MemoryMax=` is a hard limit: if the group goes over it and the kernel cannot reclaim enough, the kernel kills processes in the group. Setting `MemoryHigh` below `MemoryMax` gives the service a chance to slow down and survive a peak before it is killed. `IOWeight=` sets relative disk priority, and `TasksMax=` caps the number of processes and threads.
 
@@ -246,7 +246,7 @@ For memory, there are two limits. `MemoryHigh=` is a soft limit: when the group 
 
 Do not edit the vendor's unit file under `/usr/lib/systemd/system/`, because a package update replaces it. Create a **drop-in**, an override file stored in a `.d` folder beside the unit. `sudo systemctl edit batch-job.service` opens an editor on a new file, `/etc/systemd/system/batch-job.service.d/override.conf`, and when you save, it reloads systemd's configuration. If you edit a unit file by hand, run `sudo systemctl daemon-reload` yourself, or systemd keeps using the old version.
 
-To try a limit on a running service without restarting it, use `sudo systemctl set-property --runtime batch-job.service CPUQuota=50%`. With `--runtime` the change lasts only until the next reboot, which suits an experiment. Without `--runtime`, systemd saves the change as a drop-in file and so it persists.
+To try a limit on a running service without restarting it, use `sudo systemctl set-property --runtime batch-job.service CPUQuota=50%`. With `--runtime` the change lasts only until the next reboot, which suits an experiment. Without `--runtime`, systemd stores the change on disk, so it persists across reboots.
 
 ### Watching the result
 
@@ -324,7 +324,7 @@ Take several samples. One reading can be a fluke. `vmstat 1 10` gives ten second
 
 A limit that protects the server may hurt the thing it limits. If `batch-job` is capped at half a CPU, it may now take three hours instead of 90 minutes, and miss the deadline for the report. If its memory limit is too low, it may be killed halfway. So look at the job itself, not only at the server's graphs: its logs, its run time and whether it produced the right output.
 
-When a limit has been hit, systemd records it. `journalctl -u batch-job.service` shows the messages, and a kill by the memory limit appears as an `oom-kill` message or as a result of `oom-kill` in `systemctl status`. The cgroup's `memory.events` file counts how many times the limit was reached, which tells you whether the number you chose is too tight.
+When a limit has been hit, systemd records it. `journalctl -u batch-job.service` shows the messages, and a kill by the memory limit appears as an `oom-kill` message or as a result of `oom-kill` in `systemctl status`. The cgroup's `memory.events` file keeps counters: `high` counts the times the group was throttled for going over `MemoryHigh`, `max` counts the times usage was about to go over `MemoryMax`, and `oom_kill` counts processes killed. They tell you whether the number you chose is too tight.
 
 ### Make it persistent and test that
 
@@ -374,7 +374,7 @@ The first command removes the override, the second makes systemd re-read its con
 - Compare before and after with the same tool, the same method and similar load.
 - Take several samples over several runs; one reading proves little.
 - Look for side effects on the limited workload itself, using its logs, run time and output.
-- Systemd logs when a memory limit kills a process, and `memory.events` counts the hits.
+- Systemd logs when a memory limit kills a process, and `memory.events` counts the hits and the kills.
 - Make a change persistent, and test that it survives a restart.
 - Record what, why, the evidence and the rollback.
 
