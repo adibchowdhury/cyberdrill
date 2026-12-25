@@ -182,7 +182,7 @@ Red Hat Enterprise Linux, Rocky Linux, AlmaLinux and Fedora do not use `ufw`. Th
 
 ### Zones: a trust level per network
 
-A **zone** is a named set of rules for a level of trust. `public` is for networks you do not trust, `internal` and `home` and `work` are for networks you trust more, `dmz` is for servers exposed in a separate network segment, and `drop` discards everything. Each network interface, or each source address range, belongs to exactly one zone, and the rules of that zone apply to the traffic arriving through it. A new interface lands in the **default zone**, normally `public`. The `public` zone allows only a few services, typically SSH and the DHCP client, and rejects the rest.
+A **zone** is a named set of rules for a level of trust. `public` is for networks you do not trust, `internal` and `home` and `work` are for networks you trust more, `dmz` is for servers exposed in a separate network segment, and `drop` discards everything. Each network interface, or each source address range, belongs to exactly one zone, and the rules of that zone apply to the traffic arriving through it. A new interface lands in the **default zone**, normally `public`. The `public` zone allows only a few incoming services, typically SSH and the DHCPv6 client (the exact list depends on the distribution), and rejects the rest.
 
 This design lets one machine apply different rules to different networks without writing the sources into every rule. web01 could keep its interface in `public`, which exposes only web traffic, and place the admin network in `internal`, which also allows SSH.
 
