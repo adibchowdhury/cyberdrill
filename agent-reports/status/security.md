@@ -1,7 +1,6 @@
 # [security] finished
-started: 2026-12-25T04:46:30Z
-updated: 2026-12-25T04:55:00Z
-finished: 2026-12-25T04:55:00Z
-task: lesson rewrite (facts)
+started: 2026-12-25T05:46:30Z
+updated: 2026-12-25T05:47:19Z
+finished: 2026-12-25T05:47:19Z
 
-- 2026-12-25T04:55:00Z Opened #2362 (C-T34 facts). Nothing else left on my lines.
+- 2026-12-25T05:47:19Z Nothing to do: every module on my lines has a fact-check note or an open pull request.
