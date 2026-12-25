@@ -30,7 +30,7 @@ Three kinds of tool appear in nearly every SOC. A **SIEM** (security information
 
 ### Where triage sits in the response process
 
-Responding to an incident has stages. Older NIST guidance, SP 800-61 Revision 2, described a lifecycle of preparation, detection and analysis, containment, eradication and recovery, and post-incident activity. NIST replaced that publication in 2025 with Revision 3, which ties incident response to the functions of its Cybersecurity Framework 2.0, such as Detect, Respond and Recover. The labels have changed but the order of work has not: first you notice something, then you decide whether it matters, then you limit the damage and fix it, then you learn from it. Triage is the "decide whether it matters" step at the start, and it is the most frequent work a new analyst does.
+Responding to an incident has stages. Older NIST guidance, SP 800-61 Revision 2, described a lifecycle of preparation, detection and analysis, containment, eradication and recovery, and post-incident activity. NIST withdrew that publication in April 2025 and replaced it with Revision 3, which builds incident response on the functions of its Cybersecurity Framework 2.0: Detect, Respond and Recover for the response itself, supported by Govern, Identify and Protect. Revision 3 also treats learning as continuous rather than a step saved for the end. The labels have changed, but the basic sequence of work is still recognisable: first you notice something, then you decide whether it matters, then you limit the damage and fix it, then you learn from it. Triage is the "decide whether it matters" step at the start, and it is the most frequent work a new analyst does.
 
 ### In practice
 
@@ -418,7 +418,7 @@ A SOC reports to its manager that the mean time to respond fell from four hours 
 
 ### Averages hide the tail
 
-The mean time to respond adds up all the times and divides by the count. If nine incidents took thirty minutes and one took three days, the mean looks like a healthy seven hours or so, and it describes none of the incidents. The slow one is the one that mattered. Use the **median**, the middle value, which shows what is typical, together with a high **percentile** such as the 90th, which is the time that nine in ten cases beat. Then look at the slowest cases one by one and ask why they were slow. Medians and percentiles tell you about the experience of most cases and the worst of them, while a mean tells you about neither.
+The mean time to respond adds up all the times and divides by the count. If nine incidents took thirty minutes and one took three days, the mean works out at about seven and a half hours, and it describes none of the incidents. The slow one is the one that mattered. Use the **median**, the middle value, which shows what is typical, together with a high **percentile** such as the 90th, which is the time that nine in ten cases beat. Then look at the slowest cases one by one and ask why they were slow. Medians and percentiles tell you about the experience of most cases and the worst of them, while a mean tells you about neither.
 
 ### Volume is not workload
 
