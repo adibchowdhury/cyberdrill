@@ -462,7 +462,7 @@ Wingtip's responders reset Alex's password, and an hour later the rogue activity
 
 When you sign in, the application you use does not keep asking for your password. It receives **tokens**. An **access token** is a short-lived pass that the service checks on each request. A **refresh token** lasts longer and lets the application quietly obtain new access tokens without asking you to sign in again, which is why you stay signed in to your mail for weeks. An attacker who has stolen a refresh token can keep getting new access tokens after the owner changes the password, because the token was issued by an earlier sign-in and the reset does not undo it.
 
-Microsoft documents access tokens as valid for one hour by default. So even after you cut off the refresh token, an access token that was already issued can still work until it expires. Services that support **continuous access evaluation** can reject tokens sooner after a critical event such as a revocation, but not every service does, so plan for a gap of up to an hour. During that gap, watch the logs for the account and treat any activity as the attacker's, because by then you have already decided that the account is compromised.
+Microsoft documents the default access token lifetime as a random value between 60 and 90 minutes. So even after you cut off the refresh token, an access token that was already issued can still work until it expires. Services and clients that support **continuous access evaluation** can reject tokens in near real time after a critical event such as a revocation or account disablement, but not every service does, so plan for a gap of up to about an hour and a half. During that gap, watch the logs for the account and treat any activity as the attacker's, because by then you have already decided that the account is compromised.
 
 ### Revoking a user's sessions
 
@@ -524,7 +524,7 @@ aws iam delete-access-key --user-name build-bot --access-key-id <old-key-id>
 
 ### Key ideas
 
-- Tokens outlive passwords. Revoke sessions first, then reset the password, and expect access tokens to last up to about an hour.
+- Tokens outlive passwords. Revoke sessions first, then reset the password, and expect access tokens to last up to about 90 minutes where continuous access evaluation is not in use.
 - Remove MFA methods, devices, app consents and mail rules the attacker may have added.
 - Rotate a service principal secret by adding a new one, updating the workload and then deleting the old one, unless active abuse demands an immediate cut.
 - Review the principal's roles and changes, and move to managed identities where possible. AWS keys and role sessions follow the same pattern.
