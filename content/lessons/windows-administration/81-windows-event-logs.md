@@ -81,7 +81,7 @@ An event ID is only a number, and it is only unique within one source. The same 
 
 ### The System events that explain a restart
 
-A short list covers most restart investigations. Event **6005** from the Event Log service means the log service started, which happens early in every boot, so it marks the startup. Event **6006** means the service stopped, which happens at the end of a normal, clean shutdown. Event **6008** is written at startup when the previous shutdown was unexpected, and its message gives the time of that shutdown. Event **41** from Kernel-Power is also written at startup, and means the system rebooted without cleanly shutting down first. Microsoft documents that Windows checks for crash codes during the next startup and puts any it finds in the event, so a Stop error (the technical name for a blue screen) leaves a **bug check code** in event 41's details. Event **1074** is written when a process or a user starts a restart or shutdown on purpose, and it names the program, the reason and the user. Events **7034** and **7031** from the Service Control Manager say that a service stopped unexpectedly.
+A short list covers most restart investigations. Event **6005** from the Event Log service means the log service started, which happens early in every boot, so it marks the startup. Event **6006** means the service stopped, which happens at the end of a normal, clean shutdown. Event **6008** is written at startup when the previous shutdown was unexpected, and its message gives the time of that shutdown. Event **41** from Kernel-Power is also written at startup, and means the system rebooted without cleanly shutting down first. Microsoft documents that Windows checks for crash codes during the next startup and puts any it finds in the event, so a Stop error (the technical name for a blue screen) leaves a **bug check code** in event 41's details. Event 41 shows that code in decimal, so 159 means 0x9F, which is how bug check references write it. If the code is zero, the cause was probably not a Stop error: a power loss or a held-down power button leaves zeros. Event **1074** is written when a process or a user starts a restart or shutdown on purpose, and it names the program, the reason and the user. Events **7034** and **7031** from the Service Control Manager say that a service stopped unexpectedly.
 
 The first thing to understand is that 41 and 6008 describe an effect and not a cause. They only say the shutdown was not clean. To find out why, you look at the events before it, and at whether a 1074 exists, because a 1074 means somebody or something, such as Windows Update, asked for the restart and so it was not a crash at all.
 
@@ -299,9 +299,9 @@ In a **collector initiated** subscription, the collector has a list of named sou
 
 ### Preparing the collector and the sources
 
-On the collector, run `winrm quickconfig` to set up WinRM, and `wecutil qc` to set up the Event Collector service and start it automatically. Both need an elevated prompt. Microsoft's own examples use `winrm qc -q` and `wecutil qc /q` to run them without prompting.
+On each source computer, run `winrm quickconfig` to set up WinRM. On the collector, run `wecutil qc` to set up the Event Collector service and start it automatically. If you choose the **Minimize Bandwidth** or **Minimize Latency** delivery setting, which Microsoft describes below, run `winrm quickconfig` on the collector too. In a source initiated setup Microsoft's steps run both commands on the collector. All of these need an elevated prompt, and Microsoft's own examples use `winrm qc -q` and `wecutil qc /q` to run them without prompting.
 
-On the sources of a collector initiated subscription, WinRM must be running, and the collector's computer account must be allowed to read the logs. You grant that by adding the collector's computer account to the **Event Log Readers** group on each source. On the sources of a source initiated subscription, you enable the Group Policy setting **Computer Configuration > Administrative Templates > Windows Components > Event Forwarding > Configure target Subscription Manager** and enter the collector's address. After the policy applies, which you can force with `gpupdate /force`, the source contacts the collector.
+On the sources of a collector initiated subscription, WinRM must be running, and the collector's computer account must be allowed to read the logs. You grant that by adding the collector's computer account to the **Event Log Readers** group on each source. On the sources of a source initiated subscription, you enable the Group Policy setting under **Computer Configuration > Administrative Templates > Windows Components > Event Forwarding** that configures the target **Subscription Manager** (Microsoft's policy text is "Configure the server address, refresh interval, and issuer certificate authority of a target Subscription Manager") and enter the collector's address. To forward the Security log from a source initiated subscription, Microsoft also says to add the **NETWORK SERVICE** account to the **Event Log Readers** group on the source. After the policy applies, which you can force with `gpupdate /force`, the source contacts the collector.
 
 ### Choosing what to collect
 
@@ -313,7 +313,7 @@ The **event delivery optimisation** setting controls how quickly events travel. 
 
 In Event Viewer, choose **Subscriptions** in the left tree and then **Create Subscription**. Give it a name, choose **Collector initiated**, click **Select Computers** to add the sources, and click **Select Events** to choose the events. The check from the command line is `wecutil gs` followed by the subscription name, which prints its settings and the status for each source. When a source shows as active, read the **Forwarded Events** log on the collector.
 
-Forwarding only copies events written after the subscription starts. It does not bring in history, which means that a subscription cannot help you investigate something that already happened. It also does not replace a proper log archive for long-term retention.
+A subscription normally collects events as they are written after it starts. Microsoft's subscription format has a `ReadExistingEvents` option that can bring in older events, but do not count on it: set the subscription up before you need it, because it cannot be relied on to help you investigate something that already happened. It also does not replace a proper log archive for long-term retention.
 
 ### When events do not arrive
 
@@ -321,10 +321,15 @@ Work down a short list. Check that WinRM is running on the source. Check that th
 
 ### In practice
 
-On the collector:
+On each source computer, and on the collector if you use Minimize Bandwidth or Minimize Latency:
 
 ```cmd
 winrm quickconfig
+```
+
+On the collector:
+
+```cmd
 wecutil qc
 ```
 
@@ -344,16 +349,16 @@ If events do not arrive, check that WinRM is running on the source, that the col
 - Forgetting the permission step, so the subscription shows an access error.
 - Leaving the Forwarded Events log at the default size.
 - Treating a collector as a backup. Forwarding copies events but does not replace a managed log archive for long-term retention.
-- Expecting events from before the subscription was created. It collects new events as they are written.
+- Expecting events from before the subscription was created. It normally collects new events as they are written.
 
 ### Key ideas
 
 - A subscription copies selected events from source computers to a collector, where they appear in the Forwarded Events log.
 - WinRM carries the events and the Windows Event Collector service manages subscriptions.
 - Collector initiated subscriptions list the sources on the collector. Source initiated subscriptions use Group Policy to point sources at the collector and suit large or changing estates.
-- Prepare the collector with `winrm quickconfig` and `wecutil qc`. For collector initiated subscriptions, add the collector's computer account to Event Log Readers on each source.
+- Run `winrm quickconfig` on the sources and `wecutil qc` on the collector. For collector initiated subscriptions, add the collector's computer account to Event Log Readers on each source.
 - Collect only the events you need and size the Forwarded Events log for them.
-- A subscription collects new events only, and it is not a long-term archive.
+- A subscription normally collects new events, and it is not a long-term archive.
 
 ### Key terms
 
