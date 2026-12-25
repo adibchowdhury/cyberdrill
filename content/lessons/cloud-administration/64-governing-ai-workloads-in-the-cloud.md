@@ -36,7 +36,7 @@ Billing is the second reason. **Pay-as-you-go** deployments charge per token (a 
 
 Governance starts before creation. Decide who may create AI resources, in which regions, and which models are approved, and then enforce those decisions with Azure Policy (module 57). Policy can restrict locations and require settings such as disabled public access. Microsoft's documentation also shows a policy that blocks a particular deployment type by its SKU name, which is a useful way to stop a global deployment where residency rules forbid it. Record in the request ticket which deployment type was chosen and why: cost, data location and expected load. That note is what you will point to in an audit.
 
-For Contoso, the decision is this: a resource in a UK or EU region, a standard or data zone deployment type that matches the contract, pay-as-you-go while usage is unknown, and a review in three months to see whether steady load justifies reserved capacity.
+For Contoso, the decision is this: a resource in a UK or EU region, a standard or data zone deployment type that matches the contract (check the documentation's list of regions in each data zone instead of assuming a region belongs to one), pay-as-you-go while usage is unknown, and a review in three months to see whether steady load justifies reserved capacity.
 
 ### In practice
 
@@ -106,16 +106,13 @@ Once every application uses an identity, you can set **local authentication** to
 
 ### In practice
 
-- Disable public access and key authentication. The first command blocks internet callers; the second sets `disableLocalAuth` so keys stop working:
+- Disable public access and key authentication. `az resource update` sets a property on the resource directly. The first update sets `publicNetworkAccess` to `Disabled` to block internet callers; the second sets `disableLocalAuth` so keys stop working:
 
 ```bash
-az cognitiveservices account update \
-  --name aoai-contoso-prod --resource-group rg-ai \
-  --public-network-access Disabled
+ID=$(az cognitiveservices account show -n aoai-contoso-prod -g rg-ai --query id -o tsv)
 
-az resource update \
-  --ids $(az cognitiveservices account show -n aoai-contoso-prod -g rg-ai --query id -o tsv) \
-  --set properties.disableLocalAuth=true
+az resource update --ids "$ID" --set properties.publicNetworkAccess=Disabled
+az resource update --ids "$ID" --set properties.disableLocalAuth=true
 ```
 
 - Grant an app's managed identity permission to call the models, at the resource scope:
@@ -170,7 +167,7 @@ You can estimate cost before launching. Take the expected number of calls per mo
 
 Capacity is limited by **quota**, usually measured in **tokens per minute (TPM)** and requests per minute. In Azure OpenAI, quota is granted per subscription, per region and per model and deployment type, and you divide it between your deployments. If the support deployment is given most of it, another team's deployment gets what is left, and unused quota on one deployment is not available to another until you reassign it. Raising a quota can need a request and approval, so plan ahead, not on launch day.
 
-When a caller goes over its limit, the service answers with **HTTP 429**, "too many requests". This is called **throttling**, and it is normal behaviour, not an outage. A well-written client responds by waiting and trying again with **exponential backoff**: wait one second, then two, then four, and so on, up to a limit, and respect the `Retry-After` header if the service sends one. A client that retries immediately in a tight loop makes the overload worse and gets throttled for longer. Contoso's afternoon failures were exactly this: a retry loop with no delay.
+When a caller goes over its limit, the service answers with **HTTP 429**, "too many requests". This is called **throttling**, and it is normal behaviour, not an outage. A well-written client responds by waiting and trying again with **exponential backoff**: wait one second, then two, then four, and so on, up to a limit, and respect the wait time the service sends back. Azure OpenAI puts it in the `retry-after-ms` header of the 429 response; other services use the standard `Retry-After` header. A client that retries immediately in a tight loop makes the overload worse and gets throttled for longer. Contoso's afternoon failures were exactly this: a retry loop with no delay.
 
 ### Making cost visible and chargeable
 
@@ -213,7 +210,7 @@ az tag update --resource-id <resource-id> --operation merge --tags owner=support
 - Models are billed by input and output tokens, and output tokens usually cost more.
 - Prompts include instructions, attachments and the whole conversation history, so they are often much larger than the question.
 - Quota is limited per subscription, region and model, and you divide it between deployments.
-- A 429 response means throttling; clients should back off exponentially and honour `Retry-After`.
+- A 429 response means throttling; clients should back off exponentially and honour the retry wait the service returns.
 - Tag, budget and alert on AI resources, and use a gateway when teams share an endpoint.
 
 ### Key terms
@@ -287,7 +284,7 @@ Contoso's parent company runs on AWS, and its security team asks the question ev
 
 ### Access and network
 
-Access is controlled with IAM (module 12), not with a separate resource and role. A policy allows actions such as `bedrock:InvokeModel` on specific model ARNs, so you can approve a few models and leave the rest unreachable. Depending on the model and provider, access may need to be enabled or terms accepted before first use, so a policy alone does not always make a model usable. This is the equivalent of Azure's approved-models decision and its Cognitive Services OpenAI User role, and the same principle applies: give each application's role only the models it needs, never `bedrock:*` on all resources.
+Access is controlled with IAM (module 12), not with a separate resource and role. A policy allows actions such as `bedrock:InvokeModel` on specific model ARNs, so you can approve a few models and leave the rest unreachable. The `Converse` API is authorised by the same `bedrock:InvokeModel` permission, so denying that action blocks both. Bedrock enables models automatically the first time an account invokes them, but a third-party model can also need AWS Marketplace permissions, and some providers ask first-time customers for use-case details, so a policy alone does not always make a model usable. This is the equivalent of Azure's approved-models decision and its Cognitive Services OpenAI User role, and the same principle applies: give each application's role only the models it needs, never `bedrock:*` on all resources.
 
 For private networking, create an **interface VPC endpoint** for the Bedrock runtime. It places a private network interface in your VPC so calls travel on the AWS network, not the public internet, which is what a private endpoint does in Azure. You can then add policy conditions that require calls to come through that endpoint. As in Azure, a model must also be available in the Region you use, so check regional availability when you design.
 
