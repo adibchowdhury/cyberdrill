@@ -38,14 +38,14 @@ The discipline needs an owner. A source of truth that nobody updates becomes one
 
 ### In practice
 
-Ask the source of truth for the facts instead of reading a diagram. A REST query for the switches at one site might look like this (the token is a placeholder):
+Ask the source of truth for the facts instead of reading a diagram. A REST query for the switches at one site might look like this (the token is a placeholder; NetBox 4.5 and later use a `Bearer` header with a version 2 token, while older version 1 tokens use `Token` instead and are deprecated):
 
 ```bash
-curl -s -H "Authorization: Token $NETBOX_TOKEN" \
+curl -s -H "Authorization: Bearer $NETBOX_TOKEN" \
   "https://netbox.example.net/api/dcim/devices/?site=branch-01&role=access-switch"
 ```
 
-`curl` sends the request. `-s` hides the progress meter, and `-H` adds a header carrying your API token, which proves who you are. The address asks the devices endpoint to filter by site and role; check your version's API documentation for exact filter names, because they differ between versions. The reply is JSON listing each device with its name, model, rack and primary IP address. A script can use it to build the list of monitoring targets or to decide which devices a change touches.
+`curl` sends the request. `-s` hides the progress meter, and `-H` adds a header carrying your API token, which proves who you are. The address asks the devices endpoint to filter by site and role; the filter names here are an illustration, so check your NetBox instance's own API documentation (its filtering reference) for the exact names it accepts. The reply is JSON listing each device with its name, model, rack and primary IP address. A script can use it to build the list of monitoring targets or to decide which devices a change touches.
 
 ### Common mistakes
 
@@ -344,7 +344,7 @@ Write the checks as commands the pipeline can run and judge by itself, with a cl
 
 Because the intended state is in Git, the previous commit is the previous intended state. To undo a change you **revert** the commit, which creates a new commit that reverses the earlier one, then let the pipeline run again and redeploy. The history stays honest: it shows the change and its reversal. This works well for changes that rendering and pushing can fully undo.
 
-On the device, you have faster options for emergencies. Cisco IOS XE has a configuration archive and `configure replace`, which compares the running configuration with a saved complete file and applies the differences, and can revert on its own if not confirmed in time. Junos has `commit confirmed`. The module on change management described these. A pipeline can save the last known good configuration before each deployment, so both routes back exist.
+On the device, you have faster options for emergencies. Cisco IOS XE has a configuration archive and `configure replace`, which compares the running configuration with a saved complete file and applies the differences, and can revert on its own if not confirmed in time. Junos has a similar timed commit, `commit confirmed`. The module on change management described these. A pipeline can save the last known good configuration before each deployment, so both routes back exist.
 
 ### Credentials and a manual way in
 
@@ -369,7 +369,7 @@ jobs:
       - run: python render.py --all
 ```
 
-`on: pull_request` starts the job whenever a pull request is opened or updated. Each `run` line is a command: install the tools, run the tests, render every configuration. If `pytest` fails, the job stops and the pull request shows a red mark. Merging to `main` triggers a second job, not shown, that deploys to one pilot site, runs verification and, only if it passes, continues to the rest. If verification fails at the pilot, the team reverts the commit:
+`on: pull_request` starts the job whenever a pull request is opened or updated. The `actions/checkout` step copies your repository onto the runner, and its README names the current major version, so update the `@v4` tag when you copy this. Each `run` line is a command: install the tools, run the tests, render every configuration. If `pytest` fails, the job stops and the pull request shows a red mark. Merging to `main` triggers a second job, not shown, that deploys to one pilot site, runs verification and, only if it passes, continues to the rest. If verification fails at the pilot, the team reverts the commit:
 
 ```bash
 git revert <commit-id>
@@ -393,7 +393,7 @@ git push origin main
 - The pipeline definition is a file in Git and is reviewed like code.
 - Deploy to a pilot first, then verify, then continue.
 - The last stage verifies the result, so success means the network works.
-- Reverting a commit and re-running the pipeline is the Git rollback. Device features such as `configure replace` and `commit confirmed` are the fast rollback.
+- Reverting a commit and re-running the pipeline is the Git rollback. Device features such as `configure replace` with its `time` option are the fast rollback.
 - The pipeline account has limited rights and its secrets are kept in a secret store.
 - Keep a manual emergency procedure and record its changes afterwards.
 
