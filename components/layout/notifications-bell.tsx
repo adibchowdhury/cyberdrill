@@ -54,12 +54,12 @@ export default function NotificationsBell() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((current) => !current)}
-        className="btn btn-secondary relative grid h-9 w-9 place-items-center rounded-lg"
+        className="btn btn-secondary relative grid h-10 w-10 place-items-center rounded-full"
       >
         <Bell className="h-4.5 w-4.5" aria-hidden="true" />
         <span className="sr-only">{unread.length ? `Notifications, ${unread.length} unread` : "Notifications"}</span>
         {unread.length ? (
-          <span className="absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] leading-5 font-bold text-on-accent" aria-hidden="true">
+          <span className="absolute -top-1 -right-1 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] leading-5 font-bold text-on-accent" aria-hidden="true">
             {unread.length > 9 ? "9+" : unread.length}
           </span>
         ) : null}

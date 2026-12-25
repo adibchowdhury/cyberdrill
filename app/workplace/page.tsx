@@ -18,7 +18,7 @@ export default function WorkplacePage() {
   return (
     <Suspense
       fallback={
-        <div className="fixed inset-x-0 top-16 bottom-0 grid place-items-center bg-background">
+        <div className="fixed inset-x-0 top-[72px] bottom-0 grid place-items-center bg-background">
           <WorkplaceLoading progress={12} />
         </div>
       }

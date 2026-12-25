@@ -44,7 +44,7 @@ export function AccountDropdown({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((current) => !current)}
-        className="btn btn-primary grid h-9 w-9 place-items-center rounded-full text-sm font-semibold"
+        className="btn btn-primary grid h-10 w-10 place-items-center rounded-full text-sm font-semibold"
       >
         <span className="sr-only">Account</span>
         {initial}

@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { pageContainerClass } from "@/components/layout/page-container";
@@ -24,19 +23,6 @@ export function SiteChrome({
   const pathScreen = !workspace && (pathname === "/path" || pathname.startsWith("/path/"));
   const academyHome = pathname === "/interview-academy";
   const academy = academyHome || pathname.startsWith("/interview-academy/");
-  const [solid, setSolid] = useState(false);
-
-  useEffect(() => {
-    if (!home) return;
-    function onScroll() {
-      const hero = document.getElementById("hero");
-      const limit = hero ? Math.max(hero.offsetHeight - 64, 0) : 0;
-      setSolid(window.scrollY > limit);
-    }
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [home]);
 
   if (workspace) {
     return <div className="always-dark flex min-h-full flex-1 flex-col">{children}</div>;
@@ -101,7 +87,7 @@ export function SiteChrome({
       <>
         <div className="always-dark flex min-h-svh flex-col">
           {header}
-          <main id="main" className="relative flex flex-1 items-start justify-center overflow-hidden px-4 py-8 sm:items-center">
+          <main id="main" className="under-bar relative flex flex-1 items-start justify-center overflow-hidden px-4 pt-[104px] pb-8 sm:items-center">
             <SkylineBackdrop />
             <div className="relative flex w-full justify-center">{children}</div>
           </main>
@@ -113,7 +99,7 @@ export function SiteChrome({
 
   if (home) {
     return (
-      <div className={`home-chrome flex min-h-full flex-1 flex-col overflow-x-clip ${solid ? "is-solid" : ""}`}>
+      <div className="home-chrome flex min-h-full flex-1 flex-col overflow-x-clip">
         {header}
         <main id="main" className="w-full flex-1 overflow-x-clip">
           {children}

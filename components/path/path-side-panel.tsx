@@ -47,7 +47,7 @@ export function PathSidePanel({
   return (
     <aside
       aria-label="Your path"
-      className="hidden w-[320px] shrink-0 flex-col gap-4 self-start min-[1280px]:sticky min-[1280px]:top-[calc(4rem+1px)] min-[1280px]:flex"
+      className="hidden w-[320px] shrink-0 flex-col gap-4 self-start min-[1280px]:sticky min-[1280px]:top-20 min-[1280px]:flex"
     >
       <AvailableCard project={project} moduleNumber={moduleNumber} status={status} />
       <PathNote modules={modules} phases={phases} />

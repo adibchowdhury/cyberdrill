@@ -89,6 +89,9 @@
   --color-cyan-text: #1d4ed8;
   --color-expert: #7e22ce;
   --color-expert-text: #7e22ce;
+  --bar-face: #ffffff;
+  --bar-line: #dfe6f0;
+  --bar-shadow: 0 12px 28px -14px rgb(15 23 42 / 28%);
   --btn-face: #ffffff;
   --btn-hover: #f1f5fb;
   --btn-ink: #0f172a;
@@ -98,8 +101,7 @@
 /* The page itself, screens that are always dark, and dark parts of a light page. */
 :root:not([data-theme="light"]),
 :root:has(.always-dark),
-[data-theme="dark"],
-.home-chrome:not(.is-solid) > header {
+[data-theme="dark"] {
   color-scheme: dark;
   --on-dark: block;
   --on-light: none;
@@ -131,14 +133,16 @@
   --color-cyan-text: #60a5fa;
   --color-expert: #c084fc;
   --color-expert-text: #c084fc;
+  --bar-face: #162033;
+  --bar-line: #2b3850;
+  --bar-shadow: 0 14px 30px -14px rgb(0 0 0 / 70%);
   --btn-face: #1a2436;
   --btn-hover: #243149;
   --btn-ink: #f4f4f5;
   --btn-outline: #35435d;
 }
 
-[data-theme="dark"],
-.home-chrome:not(.is-solid) > header {
+[data-theme="dark"] {
   color: var(--color-foreground);
 }
 
@@ -583,29 +587,65 @@ body:has(.learner-paths, .projects-page) > header {
   background: var(--color-background);
 }
 
-.dash-chrome > header {
-  border-bottom-color: var(--color-line);
-  background-color: var(--color-background);
+/* The top bar: a rounded bar that floats over the page. Only the bar itself takes clicks, not the space around it.
+   It takes 72px at the top of a page; pages with a full picture slide up under it (.home-chrome, .under-bar). */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 72px;
+  padding: 12px 16px 0;
+  pointer-events: none;
+}
+
+.top-bar > * {
+  pointer-events: auto;
+}
+
+.top-bar-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 1240px;
+  height: 56px;
+  margin-inline: auto;
+  border-radius: 9999px;
+  background: var(--bar-face);
+  padding-inline: 8px;
+  box-shadow:
+    0 0 0 1px var(--bar-line),
+    var(--bar-shadow);
+}
+
+/* The links sit in the exact middle, whatever is on either side. */
+@media (min-width: 1024px) {
+  .top-bar-pill {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .top-bar-pill > :first-child {
+    justify-self: start;
+  }
+}
+
+.top-bar-pill > :first-child {
+  margin-left: 12px;
+}
+
+html {
+  scroll-padding-top: 88px;
+}
+
+.under-bar {
+  margin-top: -72px;
 }
 
 .home-chrome > header {
-  position: absolute;
-  top: 0;
+  position: fixed;
   right: 0;
   left: 0;
-  z-index: 40;
-  border-bottom-color: transparent;
-  background-color: transparent;
   animation: hero-rise 700ms ease-out both;
-}
-
-.home-chrome.is-solid > header {
-  position: fixed;
-  border-bottom-color: var(--color-line);
-  background-color: var(--color-background);
-  animation: none;
-  opacity: 1;
-  transform: none;
 }
 
 .home-chrome > footer {
@@ -695,12 +735,12 @@ body:has(.learner-paths, .projects-page) > header {
 }
 
 .sroom-room {
-  height: calc(100svh - 65px);
-  min-height: 520px;
+  height: 100svh;
+  min-height: 592px;
 }
 
 .sroom-list {
-  min-height: calc(100svh - 65px);
+  min-height: 100svh;
 }
 
 .sroom-canvas,
@@ -729,7 +769,7 @@ body:has(.learner-paths, .projects-page) > header {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 6vh 20px 0;
+  padding: calc(72px + 1.5vh) 20px 0;
   text-align: center;
 }
 
@@ -1083,9 +1123,9 @@ body:has(.learner-paths, .projects-page) > header {
 
   .projects-aside {
     position: sticky;
-    top: 84px;
+    top: 88px;
     align-self: start;
-    max-height: calc(100vh - 100px);
+    max-height: calc(100vh - 104px);
     overflow-y: auto;
   }
 }
