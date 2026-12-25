@@ -18,7 +18,7 @@ Because the tables never see each other, two of them can contain the same prefix
 
 Service providers use VRFs on a much larger scale. They combine them with MPLS and BGP so that hundreds of customers share one backbone, and a customer's routes travel between cities inside a tunnel. That setup needs **route distinguishers** and **route targets**. A route distinguisher (RD) is a label added to each prefix, so that two customers' identical `10.20.1.0/24` routes remain different inside the provider's BGP. A route target is a tag that controls which VRFs import or export a route.
 
-Inside a company you rarely need that. **VRF-lite** means VRFs used without MPLS: the router itself keeps the tables apart, and you connect VRFs to the rest of the network over separate links or VLAN subinterfaces. Cisco documents it as VRF-lite, also called multi-VRF CE, and describes it as letting overlapping IP addresses coexist. Route distinguishers and route targets still exist in the configuration syntax of some platforms, but in VRF-lite they rarely do real work, so you can usually ignore them until you meet MPLS.
+Inside a company you rarely need that. **VRF-lite** means VRFs used without MPLS: the router itself keeps the tables apart, and you connect VRFs to the rest of the network over separate links or VLAN subinterfaces. Cisco documents VRF-lite as extending limited provider-edge functionality to a customer-edge device, so that the device keeps separate VRF tables, and its VRF documentation states that overlapping IP addresses are allowed in different VRFs. Route distinguishers and route targets still exist in the configuration syntax of some platforms, but in VRF-lite they rarely do real work, so you can usually ignore them until you meet MPLS.
 
 ### Building a VRF step by step
 
@@ -28,7 +28,7 @@ On IOS and IOS XE, the current syntax is `vrf definition`. Creating the VRFs for
 2. Enter the interface and apply the VRF with `vrf forwarding`.
 3. Only then give the interface its IP address.
 
-The order in step 2 and 3 matters. Applying a VRF to an interface removes any IP address already configured on it, because the address belonged to the global table and is not valid in the new one. The router prints a warning, and the interface stays up with no address. So always apply the VRF first.
+The order in step 2 and 3 matters. Applying a VRF to an interface removes any IP address already configured on it, because the address belonged to the global table and is not valid in the new one. The router prints a notice that the interface's IPv4 address was removed, and you must configure the address again. So always apply the VRF first.
 
 ### Giving each VRF its routes
 
@@ -209,7 +209,7 @@ That is why a typical ticket reads: "I can SSH to the router, but `ping 192.0.2.
 
 A management network is valuable, so treat it as sensitive. Allow only the administrators' network to reach management addresses, apply access lists on the management interface and the VTY lines (the virtual terminals that SSH logs in to), and do not let management services listen on user-facing interfaces as well. Some platforms offer features that restrict which interfaces accept SSH or SNMP. These are extra layers, not replacements for the VRF.
 
-Plan for the access lists to apply to the right traffic. On IOS an access class on the VTY lines governs logins that arrive through the global table, and traffic that arrives through a VRF is only matched if the command includes the `vrf-also` keyword; check your platform's documentation for the exact behavior, because it is easy to believe a login is restricted when it is not.
+Plan for the access lists to apply to the right traffic. On IOS, an `access-class` on the VTY lines assumes that connections arrive only through the global table. Cisco's documentation shows that a Telnet attempt arriving through a VRF interface is refused unless the command ends in `vrf-also`, as in `access-class 8 in vrf-also`. Newer releases also offer a per-VRF form of the command, so check your platform's documentation for the exact behavior, because it is easy to believe a login is restricted when it is not.
 
 Two traps are worth knowing. If the only route to your AAA server lives in a VRF that the device does not use for authentication, nobody can log in, including you. And reusing user-network addresses in the management VRF makes later route leaking harder, so give management its own range.
 
