@@ -224,7 +224,7 @@ terraform {
 }
 ```
 
-`storage_account_name`, `container_name` and `key` are required. The `key` is the blob name, so choosing a different key per configuration gives each its own state in the same container. Then see what is tracked:
+`storage_account_name`, `container_name` and `key` are required. The `resource_group_name` line is there so the backend can look up the storage account key, a method HashiCorp does not recommend for new work. With Microsoft Entra ID authentication, as in lesson 6, you leave it out. The `key` is the blob name, so choosing a different key per configuration gives each its own state in the same container. Then see what is tracked:
 
 ```bash
 terraform state list
@@ -358,7 +358,7 @@ Take care with secrets. Module inputs and outputs travel through plans and logs.
 
 ### Renaming without rebuilding
 
-Terraform identifies a resource by its address in the code, for example `module.network.azurerm_virtual_network.this`. If you rename a module or a resource, Terraform sees an old address that has vanished and a new one that has appeared, and plans to destroy one and create the other. For a network or database that is a disaster. A `moved` block tells Terraform the object is the same, only its address changed, so it updates the state and does nothing to the real resource.  The block can be removed once everyone has applied it, although many teams leave it in as a record.
+Terraform identifies a resource by its address in the code, for example `module.network.azurerm_virtual_network.this`. If you rename a module or a resource, Terraform sees an old address that has vanished and a new one that has appeared, and plans to destroy one and create the other. For a network or database that is a disaster. A `moved` block tells Terraform the object is the same, only its address changed, so it updates the state and does nothing to the real resource.  HashiCorp advises keeping `moved` blocks in a module that other people use, because anyone still on the old address would otherwise plan to destroy the object. For a configuration only your own team applies, you can remove the block once everyone has applied it.
 
 ### In practice
 
@@ -423,7 +423,7 @@ Real teams run into three situations that the basics do not cover. They need sta
 
 Lesson 3 explained why teams use remote state. The practical details decide whether it is safe. On Azure the `azurerm` backend keeps the state as a blob in a storage account container. On AWS it is the `s3` backend, whose locking you switch on with `use_lockfile = true`.
 
-First, create the storage outside the configuration that uses it. Terraform cannot store its state in a place that does not exist yet, so a small script, or a separate tiny configuration with its own local state, creates the resource group, storage account and container once. Second, protect the account. State can hold secrets, so restrict who can read the container. Turn on blob versioning so you can recover an earlier state after a mistake. And prefer Microsoft Entra ID authentication over storage account keys: the backend setting is `use_azuread_auth = true`, and the identity needs a data-plane role on the container such as Storage Blob Data Contributor. HashiCorp's documentation lists keys and SAS tokens as options it does not recommend for new work.
+First, create the storage outside the configuration that uses it. Terraform cannot store its state in a place that does not exist yet, so a small script, or a separate tiny configuration with its own local state, creates the resource group, storage account and container once. Second, protect the account. State can hold secrets, so restrict who can read the container. Turn on blob versioning so you can recover an earlier state after a mistake. And prefer Microsoft Entra ID authentication over storage account keys: the backend setting is `use_azuread_auth = true`, together with the `tenant_id` (it can also come from the `ARM_TENANT_ID` environment variable), and the identity needs a data-plane role on the container such as Storage Blob Data Contributor. HashiCorp's documentation lists access keys and SAS tokens as options it does not recommend for new work, and recommends Entra ID with OpenID Connect or a managed identity for pipelines.
 
 Third, split state by environment and by area. One state for the whole company means one mistake can affect everything, and every plan is slow. Use separate keys such as `network/prod.tfstate` and `apps/prod.tfstate`. When one configuration needs a value from another, such as the network ID, it can read the other's outputs through the `terraform_remote_state` data source.
 
@@ -435,7 +435,7 @@ Suppose a resource group named `rg-legacy` was created in the portal two years a
 
 The modern way is an **`import` block**, with `to` naming the address in your code and `id` giving the real object's ID. Because it lives in code, the import goes through a pull request and appears in `terraform plan` as "will be imported", so reviewers see it before it happens. The older `terraform import` command still works, but it changes state immediately and leaves no trace in the code.
 
-Writing the matching resource block by hand is tedious for a complex resource. Terraform can draft it: write only the `import` block and run `terraform plan -generate-config-out=generated.tf`. Treat the output as a rough draft. Read it, delete read-only values and settings equal to the defaults, and keep adjusting until the plan after the import shows **no changes**. That final test matters. If you import and apply while the code is incomplete, the next plan will try to "correct" the real resource to match your incomplete code, perhaps removing its tags or changing its settings. Only when the plan is empty is the resource properly under management, and then you may remove the `import` block.
+Writing the matching resource block by hand is tedious for a complex resource. Terraform can draft it: write only the `import` block and run `terraform plan -generate-config-out=generated.tf`. Terraform needs a new file name for the output, and refuses to write over an existing file. The plan marks the resource as "will be imported", with a summary such as `1 to import, 0 to add, 0 to change, 0 to destroy`, and prints a warning that configuration generation is still experimental. Treat the output as a rough draft. Read it, delete read-only values and settings equal to the defaults, and keep adjusting until the plan after the import shows **no changes**. That final test matters. If you import and apply while the code is incomplete, the next plan will try to "correct" the real resource to match your incomplete code, perhaps removing its tags or changing its settings. Only when the plan is empty is the resource properly under management, and then you may remove the `import` block.
 
 ### The AzAPI provider
 
@@ -473,11 +473,11 @@ Point the configuration at shared state with the backend below. The names are ex
 ```hcl
 terraform {
   backend "azurerm" {
-    resource_group_name  = "rg-tfstate"
     storage_account_name = "sttfstateprod001"
     container_name       = "tfstate"
     key                  = "network/prod.tfstate"
     use_azuread_auth     = true
+    tenant_id            = "<tenant-id>"
   }
 }
 ```
