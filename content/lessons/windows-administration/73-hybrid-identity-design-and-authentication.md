@@ -18,7 +18,7 @@ The consequence is the main selling point of PHS. Once the data is in the cloud,
 
 With **pass-through authentication (PTA)**, no password data is stored in the cloud. When Jamie signs in, Entra ID holds the encrypted password request and hands it to a small program called an **authentication agent** running on a Contoso server. The agent decrypts it, checks it against Active Directory, and tells Entra ID yes or no. Because the check happens on-premises each time, on-premises rules apply immediately: if an administrator disables Jamie's account or the account is outside its allowed logon hours, the very next sign-in fails.
 
-The agents make only **outbound** connections to Microsoft, so no inbound firewall rule is needed. The trade is availability. If no agent can reach a domain controller, nobody can sign in to the cloud. That is why Microsoft advises installing more than one agent, and Contoso would run at least three on separate servers so patching one never stops sign-in.
+The agents make only **outbound** connections to Microsoft, so no inbound firewall rule is needed. The trade is availability. If no agent can reach a domain controller, nobody can sign in to the cloud. That is why Microsoft recommends a minimum of three agents in production, and Contoso would run them on separate servers so patching one never stops sign-in. Some advanced features, such as leaked-credential detection, also need the password hashes in the cloud, so Microsoft's guidance is to turn on PHS alongside PTA as well.
 
 ### Federation: your own sign-in service
 
@@ -74,7 +74,7 @@ Finish by writing a one-page decision: which method Contoso uses, what happens t
 
 - The choice is where the password is checked: in Entra ID (PHS), on-premises through agents (PTA) or in your own farm (federation).
 - PHS needs nothing on-premises at sign-in time, so it survives a domain controller outage.
-- PTA applies account changes at once but needs agents, and at least two or three of them.
+- PTA applies account changes at once but needs agents, and Microsoft recommends at least three.
 - Federation costs the most to run and is kept for special requirements.
 - The method is set per domain, and PHS can be kept as a backup.
 
@@ -110,7 +110,7 @@ Seamless SSO covers one situation: a domain-joined PC on the corporate network. 
 
 ### Entra Kerberos: the other direction
 
-Seamless SSO takes a domain sign-in to the cloud. **Microsoft Entra Kerberos** lets Entra ID itself issue Kerberos tickets that on-premises resources understand. A user who signed in with a cloud credential, for example a passkey or Windows Hello, can then open an on-premises file share without a password prompt, because the ticket looks right to the domain. For this, Entra ID needs a presence in your domain. Setup creates a **Microsoft Entra Kerberos server** object, which is a read-only domain controller object with its own `krbtgt_AzureAD` account. It does not create a real domain controller you must host or patch. It simply gives the domain a name to trust for these tickets. This is the foundation for **cloud Kerberos trust** in the next lesson.
+Seamless SSO takes a domain sign-in to the cloud. **Microsoft Entra Kerberos** lets Entra ID itself issue Kerberos tickets that on-premises resources understand. A user who signed in with a cloud credential, for example a passkey or Windows Hello, can then open an on-premises file share without a password prompt, because the ticket looks right to the domain. For this, Entra ID needs a presence in your domain. Setup creates a **Microsoft Entra Kerberos server** object, which appears in the domain as a read-only domain controller object named `AzureADKerberos`. It does not create a real domain controller you must host or patch. It simply gives the domain a name to trust for these tickets. This is the foundation for **cloud Kerberos trust** in the next lesson.
 
 ### In practice
 
@@ -132,7 +132,7 @@ Update-AzureADSSOForest -OnPremCredentials (Get-Credential)
 `New-AzureADSSOAuthenticationContext` asks you to sign in to the tenant, and `Update-AzureADSSOForest` performs the rollover with domain administrator credentials. Run it once for the forest. To see whether the Entra Kerberos server object exists, use the AzureADHybridAuthenticationManagement module:
 
 ```powershell
-Get-AzureADKerberosServer -Domain "corp.example.com" -UserPrincipalName "admin@example.com"
+Get-AzureADKerberosServer -Domain "corp.example.com" -UserPrincipalName "admin@example.com" -DomainCredential (Get-Credential)
 ```
 
 ### Common mistakes
@@ -176,7 +176,7 @@ Jamie unlocks the private key with a **PIN** or a biometric such as a fingerprin
 
 Jamie also needs file shares and apps that still live on-premises, where Active Directory expects Kerberos or a certificate, not an Entra ID signature. Windows Hello for Business has three **trust models** for bridging this.
 
-**Cloud Kerberos trust** uses the Entra Kerberos server from lesson 2. After Jamie signs in with Hello, Entra ID returns a partial Kerberos ticket, and a domain controller completes it into a real ticket. No certificate infrastructure is needed. Microsoft recommends it for hybrid deployments. **Key trust** and **certificate trust** are older. Key trust needs certificates on the domain controllers, and certificate trust needs those plus a certificate for each user, issued by a certificate authority you run. They still have uses, but building a PKI just for Hello is rarely worth it now. An important detail from Microsoft's documentation: if the certificate policy is enabled, certificate trust takes precedence over cloud Kerberos trust, so make sure it is not configured on machines meant to use cloud trust.
+**Cloud Kerberos trust** uses the Entra Kerberos server from lesson 2. After Jamie signs in with Hello, Entra ID returns a partial Kerberos ticket, and a domain controller completes it into a real ticket. No certificate infrastructure is needed. Microsoft recommends it for hybrid deployments. **Key trust** and **certificate trust** are older. Key trust needs certificates on the domain controllers, and certificate trust needs those plus a certificate for each user, issued by a certificate authority you run. They still have uses, but building a PKI just for Hello is rarely worth it now. Cloud Kerberos trust follows the rules for read-only domain controllers, so members of privileged built-in groups, such as Domain Admins, cannot use it to reach on-premises resources. An important detail from Microsoft's documentation: if the certificate policy is enabled, certificate trust takes precedence over cloud Kerberos trust, so make sure it is not configured on machines meant to use cloud trust.
 
 ### Enrolment and rollout
 
@@ -191,7 +191,7 @@ Compare Jamie's day with and without Hello. Without it, every sign-in is a passw
 First confirm the Kerberos server from lesson 2 exists, because cloud trust depends on it:
 
 ```powershell
-Get-AzureADKerberosServer -Domain "corp.example.com" -UserPrincipalName "admin@example.com"
+Get-AzureADKerberosServer -Domain "corp.example.com" -UserPrincipalName "admin@example.com" -DomainCredential (Get-Credential)
 ```
 
 Then set the policy, in Intune or Group Policy, to enable Windows Hello for Business and to **use cloud trust for on-premises authentication**. After Jamie has signed in with a PIN, check the state on the PC:
@@ -311,7 +311,7 @@ Some attributes have a different owner. In an Exchange hybrid setup, for example
 
 Everything so far flows from Active Directory to the cloud. **Group writeback** flows the other way. Suppose Contoso's file servers still use Active Directory security groups in their access control lists, but the team that decides who is in a group now works in Entra ID. With writeback, a **cloud-created** security group is created in Active Directory as a group object, so on-premises resources can use it in permissions, and the cloud membership stays the master.
 
-There is a catch you should plan for: the product has changed. Microsoft has retired older group writeback for Microsoft 365 groups in favour of newer provisioning, and Entra Cloud Sync can provision security groups to Active Directory. Check the current documentation for your sync tool before designing around it. Choose the direction per group, not per company. A group that controls access to cloud apps should be owned in Entra ID, and a group that controls an on-premises file share can be owned either place, as long as you pick one. Written-back groups usually go to a dedicated OU and are not managed by hand on-premises, since a manual change there is not carried back to the cloud. Note also that Microsoft's documentation warns that nested groups are not expanded: if you write back a group that contains another group, only the nested group object arrives, not its members, unless you bring them into scope too.
+There is a catch you should plan for: the product has changed. Microsoft has deprecated the preview of group writeback v2 in Entra Connect Sync, and Entra Cloud Sync is now the tool that provisions cloud security groups to Active Directory. Microsoft 365 groups written back to Active Directory can still use group writeback v1. Check the current documentation for your sync tool before designing around it. Choose the direction per group, not per company. A group that controls access to cloud apps should be owned in Entra ID, and a group that controls an on-premises file share can be owned either place, as long as you pick one. Written-back groups usually go to a dedicated OU and are not managed by hand on-premises, since a manual change there is not carried back to the cloud. Note also that Microsoft's documentation warns that nested groups are not expanded: if you write back a group that contains another group, only the nested group object arrives, not its members, unless you bring them into scope too.
 
 ### Planning the direction of travel
 
