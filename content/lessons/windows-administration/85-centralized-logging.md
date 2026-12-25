@@ -12,7 +12,7 @@ Windows Event Forwarding, usually shortened to WEF, is a feature of Windows itse
 
 The instructions that say what to collect are stored in a **subscription**. A subscription answers three questions: which computers to listen to, which events to select, and how quickly to deliver them. A collector can hold many subscriptions, for example one for sign-in events and another for events about services being installed.
 
-Events travel over **WinRM**, Windows Remote Management, the same remote-management service used by PowerShell remoting. WinRM listens on TCP port 5985 for HTTP and 5986 for HTTPS. Inside an Active Directory domain, the two machines prove who they are to each other with Kerberos, and the connection is encrypted with Kerberos even when the port is the plain HTTP one. That means the usual worry, that "HTTP" means readable on the wire, does not apply in a domain. HTTPS with certificates is for machines that cannot use Kerberos, such as ones outside the domain.
+Events travel over **WinRM**, Windows Remote Management, the same remote-management service used by PowerShell remoting. WinRM listens on TCP port 5985 for HTTP and 5986 for HTTPS. Inside an Active Directory domain, the two machines prove who they are to each other with Kerberos, and the connection is encrypted with Kerberos by default (NTLM is the fallback, and Group Policy can force Kerberos only) even when the port is the plain HTTP one. That means the usual worry, that "HTTP" means readable on the wire, does not apply in a domain. HTTPS with certificates is for machines that cannot use Kerberos, such as ones outside the domain.
 
 Follow the diagram below from left to right. Events begin in each source computer's own log, flow into the collector, and from there continue to a search system. That last hop is the subject of lesson 3.
 
@@ -34,11 +34,11 @@ Notice what Group Policy supplies for source-initiated forwarding: the address o
 
 A subscription selects events with an XML **query**, the same kind of filter Event Viewer builds when you choose "Filter Current Log". The query names a log, such as Security, and the event IDs you want. Contoso's first subscription might select Security events 4624 (successful sign-in), 4625 (failed sign-in) and 4740 (account locked out) from every server.
 
-Be selective. Forwarding everything from every machine produces a flood that fills the collector's disk and that nobody can read. Start from the questions you will need to answer, choose the events that answer them, and widen the query later. Remember also that WEF is passive. It only reads events that a machine already writes. It cannot turn on an audit policy, enlarge a log or enable a disabled log. If the Security log on FS02 is not recording failed sign-ins because the audit policy is off, no subscription will ever deliver them.
+Be selective. Forwarding everything from every machine produces a flood that fills the collector's disk and that nobody can read. Start from the questions you will need to answer, choose the events that answer them, and widen the query later. By default a subscription forwards only events written after the source received it, unless you turn on the "read existing events" option. Remember also that WEF is passive. It only reads events that a machine already writes. It cannot turn on an audit policy, enlarge a log or enable a disabled log. If the Security log on FS02 is not recording failed sign-ins because the audit policy is off, no subscription will ever deliver them.
 
 ### Delivery and what can go wrong
 
-A subscription also sets how quickly events move. **Normal** is the default: it favors reliable delivery and sends events in batches, with a delay of up to about 15 minutes. **Minimize Latency** sends within roughly 30 seconds, which is the right choice for alerts and critical events. **Minimize Bandwidth** batches for hours and suits slow links. Pick the slowest option your use can tolerate.
+A subscription also sets how quickly events move. **Normal** is the default: it favors reliable delivery and sends events in batches of five, or after a batch timeout of 15 minutes. **Minimize Latency** uses a timeout of 30 seconds, which is the right choice for alerts and critical events. **Minimize Bandwidth** uses a timeout of six hours and suits slow links. Pick the slowest option your use can tolerate.
 
 Two limits are worth knowing now. While a source is offline or cannot reach the collector, the source's own log is the buffer, so a log that is too small drops events before they ever leave. And if events are lost that way, the collector gets no notice and shows no gap. Collection is dependable only as long as the sources keep sensible log sizes, which lesson 5 returns to.
 
@@ -107,7 +107,7 @@ Reading an event 1 takes practice, so work through one. Suppose Contoso's collec
 
 ### Why the configuration file matters
 
-Out of the box, Sysmon logs process creation and a few other events, and a number of types, including network connections (3) and image loads (7), are off until a configuration turns them on. Switch everything on and a single busy server can write millions of events a day, most of them routine activity from Windows itself. That would fill disks, and, once forwarded, would overwhelm whatever receives them.
+Out of the box, Sysmon logs process creation and a few other events, and a number of types, including network connections (3) and image loads (7), are off until a configuration turns them on. Its default hash algorithm is SHA1, which the configuration file can change. Switch everything on and a single busy server can write millions of events a day, most of them routine activity from Windows itself. That would fill disks, and, once forwarded, would overwhelm whatever receives them.
 
 So Sysmon is driven by an **XML configuration file** with rules for each event type. A rule either includes events that match a condition or excludes them. A rule might say: log network connections only to ports 80 and 443, except those made by a particular browser. An exclusion beats an inclusion for the same event type, so you can say "log everything except this known noise". The file also chooses the hash algorithms (SHA256 is a sensible choice).
 
@@ -115,7 +115,7 @@ You rarely write the first version from nothing. Well-known community configurat
 
 ### What Sysmon does not do
 
-Sysmon is a recorder. It does not analyze events, and it does not try to hide itself from an attacker who has administrator rights. An intruder with that level of access can stop the service or find the configuration. This is another reason to forward Sysmon events away from the machine, as lesson 1 described, because a copy on the collector survives even if the local service is stopped. The collector still holds everything written before the stop, and a sudden silence from one server is itself a clue.
+Sysmon is a recorder. It does not analyze events, and Microsoft states that it does not attempt to hide itself from attackers. The service runs as a protected process, which blocks many interactions from user mode, but you should not count on a record that an intruder with full control of the machine could still try to interfere with. This is another reason to forward Sysmon events away from the machine, as lesson 1 described, because a copy on the collector survives even if the local service is stopped. The collector still holds everything written before the stop, and a sudden silence from one server is itself a clue.
 
 Sysmon is mainly about recording, not defense. Some newer event types can block file operations, such as event 27 for blocking executable file creation. Even so, treat prevention as the work of other tools, such as AppLocker or an endpoint protection product. Think of Sysmon as the security camera and those tools as the lock.
 
@@ -276,7 +276,7 @@ A handful of Windows Security event IDs answer most account questions, and they 
 | 4732 | A member was added to a security-enabled local group |
 | 1102 | The Security log was cleared |
 
-For `jsmith`, you want 4625 (the failures) and 4740 (the lockout). The lockout event is logged on the domain controller that handled it and carries the name of the computer the attempts came from, which tells you where to look next. Read the fields carefully. A 4625 event contains two account names: the account that reported the failure, often the machine itself, and the account that the sign-in attempted to use. Confusing the two sends you hunting for the wrong person.
+For `jsmith`, you want 4625 (the failures) and 4740 (the lockout). For a domain account, the lockout event is logged on the domain controller, and it carries the Caller Computer Name, the computer the attempts came from, which tells you where to look next. Read the fields carefully. A 4625 event contains two account names: the account that reported the failure, often the machine itself, and the account that the sign-in attempted to use. Confusing the two sends you hunting for the wrong person.
 
 ### How a search works
 
