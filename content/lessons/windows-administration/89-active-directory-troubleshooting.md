@@ -97,7 +97,7 @@ Forcing replication is a test, not a fix. If a connection is failing because of 
 
 ### An old danger: the tombstone lifetime
 
-When an object is deleted, AD keeps a marker for it, called a **tombstone**, for a period so that every DC learns about the deletion. That period is the **tombstone lifetime**, 180 days by default in current domains. A DC that has been disconnected longer than this cannot safely rejoin. It would still hold the objects that other DCs have already forgotten were deleted, and replication would bring them back to life as **lingering objects**. Windows blocks replication from such a DC for exactly this reason, and the usual remedy is to rebuild it.
+When an object is deleted, AD keeps a marker for it, called a **tombstone**, for a period so that every DC learns about the deletion. That period is the **tombstone lifetime**. For forests created on any currently supported version of Windows Server it is 180 days, but a forest that began on an old version may still use 60, because upgrading does not change the value. You can read it from the `tombstoneLifetime` attribute of the `CN=Directory Service,CN=Windows NT,CN=Services` object in the Configuration partition. A DC that has been disconnected longer than this cannot safely rejoin. It would still hold the objects that other DCs have already forgotten were deleted, and replication would bring them back to life as **lingering objects**. Windows blocks replication from such a DC for exactly this reason. The block shows up as error 8614 in `repadmin` and `dcdiag` output and as event 2042 in the Directory Service log. The usual remedy is to rebuild the DC, or to remove the lingering objects first and then resume replication.
 
 ### In practice
 
@@ -152,7 +152,8 @@ The numeric code in the `repadmin` output is the best clue, because it is the er
 - **1722, "The RPC server is unavailable".** The source DC could not be reached. Replication uses RPC (remote procedure call), which starts on TCP port 135 and then moves to a dynamic high port. Suspect a DNS name that resolves to the wrong address, a DC that is off, or a firewall that blocks port 135 or the dynamic range between the two sites.
 - **8524, "The DSA operation is unable to proceed because of a DNS lookup failure".** The GUID-based CNAME of the source DC cannot be resolved. Check DNS on the destination DC, and run `dcdiag /test:dns`.
 - **5, "Access is denied", and 8453, "Replication access was denied".** The DCs cannot authenticate to each other or the account lacks replication permission. Check the clocks first, then the secure channel (lesson 4), then the permissions on the partition.
-- **8606 and related lingering object errors.** A DC has returned after being offline longer than the tombstone lifetime, or deletions were not replicated in time. Do not force this through; the DC must be cleaned or rebuilt.
+- **8614, "Active Directory cannot replicate with this server because the time since the last replication with this server has exceeded the tombstone lifetime".** The DC has been out of contact for longer than the tombstone lifetime, or its clock jumped by that much. Check the clocks first. Do not force replication through; the DC must be cleaned of lingering objects or rebuilt.
+- **8606, "Insufficient attributes were given to create an object", and 8240, "There is no such object on the server".** These are signs of lingering objects. Do not force replication through; the objects must be removed (for example with `repadmin /removelingeringobjects` or Microsoft's Lingering Object Liquidator tool) or the DC rebuilt.
 
 A list of codes is only a starting point. The same code can have more than one cause: 1722 can come from a wrong DNS address, a stopped server or a closed port, and each has a different fix. Confirm the cause with a test before you change anything, because a change made on a guess can hide the real fault or add a second one. Write the code, your test and its result in your notes as you go.
 
@@ -210,7 +211,7 @@ After a fix, run `repadmin /syncall /AdeP`, then `repadmin /replsummary`, and co
 ### Key ideas
 
 - DCs find each other through DNS records, including a GUID-based CNAME, so DNS faults cause many replication failures.
-- 1722 points to reachability, 8524 to DNS, 5 and 8453 to access, time or secure channel, and 8606 to lingering objects.
+- 1722 points to reachability, 8524 to DNS, 5 and 8453 to access, time or secure channel, 8614 to a DC offline longer than the tombstone lifetime, and 8606 to lingering objects.
 - Kerberos tolerates five minutes of clock difference by default, and time flows down from the PDC emulator.
 - Check in order: error code, DNS, connectivity, time, ports, then permissions and design. Confirm the fix with `repadmin /replsummary`.
 
@@ -334,7 +335,7 @@ A **system state** backup holds the directory database, SYSVOL and the registry 
 
 There are two kinds of restore. A **non-authoritative restore** brings the DC back to the state in the backup and lets normal replication bring it up to date. It is the default, and what you want after a hardware failure. An **authoritative restore**, done with `ntdsutil` after the non-authoritative one, marks chosen objects as the newest version so they replicate out and replace what the other DCs have. It undoes deletions that have already spread, such as an OU deleted by mistake, which is why it needs care.
 
-Two rules protect you. Never restore a backup that is older than the tombstone lifetime, 180 days by default, because the restored DC would hold objects other DCs have long since deleted. And never roll a DC back with a virtual machine snapshot unless the hypervisor supports **VM-GenerationID** (a value that tells the DC it was rolled back) and the DC is a supported version: an unsupported rollback causes **USN rollback**, where the DC reuses sequence numbers that its partners have already seen, and its changes silently stop replicating.
+Two rules protect you. Never restore a backup that is older than the tombstone lifetime (180 days by default in new forests), because the restored DC would hold objects other DCs have long since deleted. And never roll a DC back with a virtual machine snapshot unless the hypervisor supports **VM-GenerationID** (a value that tells the DC it was rolled back) and the DC is a supported version: an unsupported rollback causes **USN rollback**, where the DC reuses sequence numbers that its partners have already seen, and its changes silently stop replicating.
 
 ### Accidental deletions: the Recycle Bin first
 
