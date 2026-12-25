@@ -18,11 +18,11 @@ A hub copies every frame to every port. A switch does not: it learns which addre
 
 To watch traffic that is not yours you have two options. The first is **port mirroring**, which Cisco calls **SPAN** (Switched Port Analyzer): you configure the switch to copy traffic from one port or a whole VLAN to a monitoring port, and you plug the capture machine into that port. The second is a **network tap**, a small passive device placed in the cable path that copies every frame, including damaged ones, without changing the link or depending on switch software. A tap costs money and means briefly unplugging the cable, so it is used for permanent monitoring points and where you need to see errors.
 
-A mirror port has a limit worth knowing now. If you copy both directions of a busy 1 Gbps port to a single 1 Gbps monitoring port, there is not always room for everything, and the switch drops some copies. Cisco's documentation warns that an oversubscribed destination can drop packets. A gap in the capture caused by this looks like network loss but never happened on the real network.
+A mirror port has a limit worth knowing now. If you copy both directions of a busy 1 Gbps port to a single 1 Gbps monitoring port, there is not always room for everything, and the switch drops some copies. Cisco's training material notes that an oversubscribed destination can lose packets. A gap in the capture caused by this looks like network loss but never happened on the real network.
 
 ### Taking a capture you can use
 
-A capture on a busy link produces more data than you can store or read. Three habits keep it manageable. Use a **capture filter** to save only the traffic you need, such as one server and one port. Limit the **snap length**, the number of bytes saved from each frame: `-s 0` means save whole frames, which you need to read the content, while a small value such as 128 saves only the headers, enough for timing and flags. And stop automatically after a number of packets, a size or a time, so a forgotten capture does not fill the disk.
+A capture on a busy link produces more data than you can store or read. Three habits keep it manageable. Use a **capture filter** to save only the traffic you need, such as one server and one port. Limit the **snap length**, the number of bytes saved from each frame: `-s 0` tells tcpdump to use its default of 262144 bytes, which is enough to save whole frames and is what you need to read the content, while a small value such as 128 saves only the headers, enough for timing and flags. And stop automatically after a number of packets, a size or a time, so a forgotten capture does not fill the disk.
 
 Time the capture to the problem. If a fault happens once an hour, start the capture shortly before and stop shortly after, or use a ring buffer that keeps only the last few files. A capture started after the fault tells you nothing about it.
 
@@ -42,7 +42,7 @@ Capture 10,000 packets between a client and a server on Linux, then open the fil
 sudo tcpdump -i eth0 -nn -s 0 -c 10000 -w issue.pcap host 192.0.2.10 and port 443
 ```
 
-`-i eth0` picks the interface, `-nn` skips name and port-name lookups so the capture is not slowed by DNS queries of its own, `-s 0` captures whole packets, `-c` stops after a count and `-w` saves a file. The last part is the capture filter. On a Cisco switch, mirror a port to a monitoring port:
+`-i eth0` picks the interface, `-nn` skips name and port-name lookups so the capture is not slowed by DNS queries of its own, `-s 0` uses the default snap length of 262144 bytes, so whole packets are saved, `-c` stops after a count and `-w` saves a file. The last part is the capture filter. On a Cisco switch, mirror a port to a monitoring port:
 
 ```text
 monitor session 1 source interface GigabitEthernet1/0/5 both
