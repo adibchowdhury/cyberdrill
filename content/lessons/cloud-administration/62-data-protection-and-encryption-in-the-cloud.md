@@ -236,7 +236,7 @@ Why choose a customer-managed key? There are three usual reasons: a contract or 
 
 ### How a service uses your key
 
-The service never receives the key itself. In Azure, a storage account with a CMK uses envelope encryption (Lesson 2): Azure Storage wraps the account's encryption key with your key in the vault, and for each read or write it asks the vault to unwrap it. To do that, the storage account needs an identity (module 14) with permission to use the key. Microsoft's documentation says the identity needs at least the `wrapkey`, `unwrapkey` and `get` permissions on the key, which the built-in role **Key Vault Crypto Service Encryption User** provides.
+The service never receives the key itself. In Azure, a storage account with a CMK uses envelope encryption (Lesson 2): Azure Storage wraps the account's encryption key with your key in the vault, and for each read or write it asks the vault to unwrap it. To do that, the storage account needs an identity (module 14) with permission to use the key. Microsoft's documentation says the identity needs at least the `wrapkey`, `unwrapkey` and `get` permissions on the key, which the built-in role **Key Vault Crypto Service Encryption User** provides. The identity can be system-assigned or user-assigned when you enable a customer-managed key on an existing storage account, as in the commands below. If you configure the key while creating the account, Microsoft requires a user-assigned identity.
 
 The vault has a requirement too. A key vault used for customer-managed keys must have **soft delete and purge protection** enabled, and the key must be an RSA key of 2048, 3072 or 4096 bits. These rules exist because deleting the key destroys the data's readability. In AWS the equivalent safety net is a waiting period: when you schedule a KMS key for deletion, it is not removed until a waiting period has passed (7 to 30 days), during which you can cancel.
 
@@ -337,7 +337,7 @@ Detection is never perfect. A policy that looks for nine-digit numbers will also
 
 ### Where data leaves from
 
-Data leaves through many doors: email, shared links on file-sharing services, cloud storage, endpoints such as laptops and USB drives, and web uploads. DLP products cover different doors. **Microsoft Purview DLP** policies act on labelled and detected data in Microsoft 365 services and on devices. **Amazon Macie** works on S3: it reports sensitive data it finds in buckets and raises findings when a bucket becomes public or unencrypted. Neither covers everything, so map the doors you have before you buy.
+Data leaves through many doors: email, shared links on file-sharing services, cloud storage, endpoints such as laptops and USB drives, and web uploads. DLP products cover different doors. **Microsoft Purview DLP** policies act on labelled and detected data in Microsoft 365 services and on devices. **Amazon Macie** works on S3: it reports sensitive data it finds in buckets and raises findings when a bucket becomes publicly accessible or when its default encryption setting is reset to the S3 default (SSE-S3). Neither covers everything, so map the doors you have before you buy.
 
 ### Prevent first, detect second
 
