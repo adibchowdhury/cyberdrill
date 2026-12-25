@@ -90,7 +90,7 @@ sudo apt install postgresql
 sudo apt install mariadb-server
 ```
 
-On the RHEL family, the package names are `postgresql-server` and `mariadb-server` and nothing starts automatically. PostgreSQL there also needs a one-time initialisation of its data directory before it can start: `sudo postgresql-setup --initdb`. Then enable the service so it comes back after a reboot, and start it in the same step:
+On the RHEL family, the package names are `postgresql-server` and `mariadb-server` and nothing starts automatically. Red Hat also offers several PostgreSQL versions as module streams, so on RHEL 9 you choose one with a command such as `sudo dnf module install postgresql:16/server` instead of installing the plain package. PostgreSQL there also needs a one-time initialisation of its data directory before it can start: `sudo postgresql-setup --initdb`. Then enable the service so it comes back after a reboot, and start it in the same step:
 
 ```bash
 sudo systemctl enable --now postgresql
@@ -502,9 +502,9 @@ sudo -u postgres touch /var/lib/postgresql/16/main/recovery.signal
 sudo systemctl start postgresql
 ```
 
-PostgreSQL replays the log until the target time, then **pauses** by default. Look at the data. If the dropped table is back, run `SELECT pg_wal_replay_resume();` to finish recovery and open the database for writes. If it is not, you can choose an earlier target and repeat.
+PostgreSQL replays the log until the target time, then **pauses** by default. Look at the data. If the dropped table is back, run `SELECT pg_wal_replay_resume();` to finish recovery and open the database for writes. If it is not the right moment, shut the server down and set a later target to carry on replaying. A target earlier than the point already reached cannot be used, so for that you restore the base backup again and start the replay over.
 
-For MariaDB, restore the last full backup and replay the binary logs up to the chosen moment:
+For MariaDB, restore the last full backup and replay the binary logs up to the chosen moment. The replay must begin at the binary log position the backup was taken at, so write that position down when you make each backup (`mariadb-dump` can record it in the dump with its `--master-data` option, whose name differs in newer versions). The command below shows only the stopping point:
 
 ```bash
 sudo mariadb-binlog --stop-datetime="2026-12-18 14:31:00" /var/lib/mysql/mysql-bin.000012 | sudo mariadb
