@@ -76,7 +76,7 @@ Build the scenario around the decisions you want to test, not around a tool or a
 
 A real incident does not arrive complete. Facts appear in pieces, some of them wrong and some of them urgent. In an exercise, the facilitator recreates this with **injects**: timed pieces of new information that are handed to the group during the session. An inject can be a log excerpt, an alert from a monitoring tool, a phone call from a journalist, a message from the director, or news that a backup is missing. Each inject should push the group to make a decision that tests a goal. If an inject only adds colour, it wastes time.
 
-The designer lists all injects on a **timeline**, often called the **master scenario events list (MSEL)** in HSEEP. For each inject it records the time, the content, who receives it, the expected action and the goal it tests. The expected action is important: it lets the facilitator notice when the group has drifted away from the plan, or when the plan itself has no answer. It is the designer's version of "what should happen according to our documents".
+The designer lists all injects on a **timeline**, called the **master scenario events list (MSEL)** in HSEEP and in NIST SP 800-84, where the controllers use it to run operations-based exercises. For each inject it records the time, the content, who receives it, the expected action and the goal it tests. The expected action is important: it lets the facilitator notice when the group has drifted away from the plan, or when the plan itself has no answer. It is the designer's version of "what should happen according to our documents".
 
 ### Complications that reveal trade-offs
 
@@ -217,7 +217,7 @@ The review is built on four plain questions:
 
 The first answer comes from the plan and the designer's expected actions. The second comes from the note-takers' log. The third needs thought, and the fourth turns thought into work. Many weak reviews stop at the second question. They describe the day and never decide anything.
 
-Hold the review within a few days, while memories are fresh. NIST's incident handling guidance (SP 800-61) treats "lessons learned" as a standard step after significant incidents, and the same method applies to exercises. HSEEP calls the written product an After-Action Report and Improvement Plan.
+Hold the review within a few days, while memories are fresh. NIST's incident response guidance (SP 800-61) treats lessons learned as part of improving after significant incidents, and the same method applies to exercises. HSEEP calls the written product an After-Action Report and Improvement Plan.
 
 ### Comparing results with the goals
 
