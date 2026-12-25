@@ -30,7 +30,7 @@ test.describe("signed out", () => {
   test("/projects shows signed-out visitors what the projects are", async ({ page }) => {
     await page.goto("/projects");
     await expect(page).toHaveURL(/\/projects$/);
-    await expect(page.locator("h1")).toContainText("Do the work.");
+    await expect(page.locator("h1")).toContainText("Practice the job");
     await expect(page.getByLabel("Primary").getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
     await page.getByRole("button", { name: "A branch needs file shares" }).click();
     await expect(page.getByText("How would you give two teams their own shared files?")).toBeVisible();

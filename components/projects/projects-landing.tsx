@@ -1,11 +1,11 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Enter } from "@/components/layout/enter";
-import { ShowcaseScreen } from "@/components/path/showcase-screen";
 import { InterviewStory } from "@/components/projects/interview-story";
 import { ProjectTile } from "@/components/projects/project-tile";
+import styles from "@/components/projects/projects-hero.module.css";
 import { learningPaths } from "@/lib/path/paths";
-import { showcases } from "@/lib/path/showcase";
 import { catalogProjects } from "@/lib/projects/catalog";
 import { landing } from "@/lib/projects/landing";
 
@@ -17,26 +17,23 @@ const groups = learningPaths
 
 /** /projects for signed-out visitors: what the projects are, and how they help in a job search. */
 export function ProjectsLanding() {
-  const sample = showcases.find((item) => item.id === "linux") ?? showcases[0];
   return (
     <div data-theme="dark" className="pland">
-      <section aria-labelledby="pland-title" className="pland-hero">
-        <Enter from="left" className="pland-copy">
+      <section aria-labelledby="pland-title" className={`under-bar ${styles.hero}`}>
+        <Image src="/path/office-cybersecurity.webp" alt="" width={2000} height={800} unoptimized loading="eager" fetchPriority="high" className={styles.office} />
+        <Enter className={styles.heroText}>
           <h1 id="pland-title">
             {landing.title[0]} <span>{landing.title[1]}</span>
           </h1>
           <p>{landing.description}</p>
-          <div className="pland-actions">
-            <Link href="/signup" className="btn btn-primary btn-pop">
+          <div className={styles.actions}>
+            <Link href="/signup" className="btn btn-primary">
               {landing.primary}
             </Link>
             <a href="#interview" className="btn btn-secondary">
               {landing.secondary}
             </a>
           </div>
-        </Enter>
-        <Enter from="right" order={1} className="min-w-0">
-          <ShowcaseScreen item={sample} pausable={false} />
         </Enter>
       </section>
 

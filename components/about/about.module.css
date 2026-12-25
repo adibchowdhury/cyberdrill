@@ -1,0 +1,544 @@
+/* The About page (app/about/page.tsx). Always dark, like the home page's first screen. */
+
+.about {
+  background: var(--color-background);
+  color: var(--color-foreground);
+}
+
+.about h1,
+.about h2 {
+  font-family: var(--font-display);
+  line-height: 0.98;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.about h1 {
+  font-size: clamp(3.2rem, 6vw, 6.6rem);
+}
+
+.about h2 {
+  font-size: clamp(2.6rem, 4.6vw, 4.4rem);
+}
+
+.about h1 span,
+.about h2 span {
+  display: block;
+  color: #6ea8ff;
+}
+
+.about :global(.btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 54px;
+  border-radius: 10px;
+  padding-inline: 24px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.inner {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 112px 40px;
+}
+
+.band {
+  background: var(--color-band);
+}
+
+.lead {
+  max-width: 42rem;
+  margin-top: 20px;
+  color: var(--color-soft);
+  font-size: 19px;
+  line-height: 1.6;
+}
+
+.note {
+  margin-top: 20px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+/* First screen: the founder */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: clamp(32px, 4vw, 72px);
+  align-items: center;
+  max-width: 1640px;
+  margin-inline: auto;
+  padding: 40px 40px 96px;
+}
+
+.heroText > p {
+  max-width: 30rem;
+  margin: 24px 0 32px;
+  font-size: clamp(20px, 1.8vw, 27px);
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.photo {
+  width: 100%;
+  height: auto;
+  max-height: 74vh;
+  border-radius: 14px;
+  object-fit: cover;
+  object-position: 60% 20%;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+
+.name {
+  font-size: 22px;
+  font-weight: 650;
+}
+
+.role {
+  color: var(--color-soft);
+  font-size: 16px;
+}
+
+.held {
+  display: flex;
+  gap: 8px;
+}
+
+.held li {
+  border-radius: 8px;
+  background: var(--color-raised);
+  padding: 8px 14px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.held span {
+  display: block;
+  color: var(--color-soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* The book and the ticket */
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 40px 0 24px;
+}
+
+.topics button {
+  height: 44px;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px var(--color-edge);
+  padding-inline: 20px;
+  color: var(--color-soft);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.topics button[aria-pressed="true"] {
+  box-shadow: none;
+  background: #dbe7ff;
+  color: #0b1322;
+}
+
+.topics button:focus-visible,
+.window pre:focus-visible,
+.expect a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.stack {
+  display: grid;
+}
+
+.pair {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  min-width: 0;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.pair[data-shown="true"] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 260ms ease-out;
+}
+
+/* A right-hand page: the shadow of the fold is on the left, the page edges on the right. */
+.book {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  margin-right: -28px;
+  border-radius: 3px 8px 8px 3px;
+  background: linear-gradient(90deg, #b9bdc7, #e3e6ec 5%, #f3f5f9 14%, #f3f5f9);
+  box-shadow:
+    3px 3px 0 #d3d8e2,
+    4px 4px 0 #8f97a8,
+    7px 7px 0 #d3d8e2,
+    8px 8px 0 #8f97a8,
+    0 34px 60px rgb(0 0 0 / 55%);
+  padding: 48px 44px 40px 56px;
+  color: #1b2434;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.book h3 {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.book p {
+  margin-top: 18px;
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.book .remember {
+  width: fit-content;
+  margin-top: 26px;
+  background: linear-gradient(transparent 12%, #ffe27a 12%, #ffe27a 88%, transparent 88%);
+  padding-inline: 4px;
+  font-weight: 700;
+}
+
+.job {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 14px;
+  background: linear-gradient(150deg, #17305c, #0d1a33 60%, #0b1528);
+  padding: 28px 28px 28px 60px;
+}
+
+.ticket {
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 20px 22px;
+  color: #17202f;
+}
+
+.ticket h3 {
+  margin-top: 2px;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.ticket p {
+  margin-top: 8px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.ticket .ticketId,
+.ticket .from {
+  margin-top: 0;
+  color: #51607a;
+  font-size: 14px;
+}
+
+.ticket .from {
+  margin-top: 10px;
+}
+
+.window {
+  flex: 1;
+  overflow: hidden;
+  margin-top: 16px;
+  border: 1px solid #2b3b58;
+  border-radius: 10px;
+  background: #0a0f1c;
+}
+
+.windowBar {
+  background: #1a2436;
+  padding: 8px 14px;
+  color: #d5deec;
+  font-size: 13px;
+}
+
+.window pre {
+  overflow-x: auto;
+  padding: 14px;
+  color: #cbd6e6;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.window pre span {
+  display: block;
+}
+
+.window pre span[data-kind="command"] {
+  color: #ffffff;
+}
+
+.window pre span[data-kind="command"]:not(:first-child) {
+  margin-top: 10px;
+}
+
+.window pre span[data-kind="quiet"] {
+  color: #93a4bd;
+}
+
+.questions {
+  margin-top: 20px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* The founder's story, beside the credentials */
+.story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 56px clamp(40px, 6vw, 96px);
+}
+
+.bio p {
+  margin-top: 22px;
+  color: var(--color-soft);
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+.record h3 {
+  margin-top: 36px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.certs {
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #1d4fae, #123067 55%, #0f2348);
+}
+
+.certs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 6px 24px;
+  align-items: center;
+  padding: 20px 28px;
+}
+
+.certs li + li {
+  border-top: 1px solid rgb(255 255 255 / 14%);
+}
+
+.certs strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 3.6vw, 3.4rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.certs span {
+  color: #d6e4ff;
+  font-size: 15px;
+}
+
+.certs p {
+  color: #e6eeff;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.degrees li {
+  margin-top: 14px;
+}
+
+.degrees strong {
+  display: block;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.degrees span {
+  color: var(--color-soft);
+  font-size: 16px;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.fields li {
+  border-radius: 8px;
+  background: var(--color-raised);
+  padding: 9px 14px;
+  font-size: 16px;
+}
+
+/* What to expect */
+.expect {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  gap: 40px clamp(40px, 6vw, 96px);
+}
+
+.expect dl > div {
+  border-top: 1px solid var(--color-edge);
+  padding-block: 24px;
+}
+
+.expect dl > div:first-child {
+  border-top: 0;
+  padding-top: 6px;
+}
+
+.expect dt {
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.expect dd {
+  max-width: 42rem;
+  margin-top: 6px;
+  color: var(--color-soft);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.expect a {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  padding: 96px 24px;
+  text-align: center;
+}
+
+@media (max-width: 1000px) {
+  .hero {
+    padding: 32px 24px 80px;
+  }
+
+  .inner {
+    padding: 80px 24px;
+  }
+
+  .pair,
+  .hero,
+  .story,
+  .expect {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .book {
+    margin: 0 20px -28px 0;
+  }
+
+  .job {
+    padding: 56px 24px 24px;
+  }
+
+}
+
+@media (max-width: 700px) {
+  .inner {
+    padding: 72px 16px;
+  }
+
+  .hero {
+    padding: 32px 16px 72px;
+  }
+
+  .certs li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 20px;
+  }
+
+  .held {
+    width: 100%;
+  }
+
+  .held li {
+    flex: 1;
+    padding-inline: 10px;
+  }
+
+  .about h1 {
+    font-size: min(14.4vw, 4.6rem);
+  }
+
+  .actions :global(.btn) {
+    flex: auto;
+    height: 50px;
+    padding-inline: 12px;
+    font-size: 15px;
+  }
+
+  .topics button {
+    padding-inline: 15px;
+    font-size: 14px;
+  }
+
+  .book {
+    margin-right: 12px;
+    padding: 30px 24px 28px 32px;
+  }
+
+  .book h3 {
+    font-size: 24px;
+  }
+
+  .book p {
+    font-size: 17px;
+  }
+
+  .job {
+    padding: 50px 14px 20px;
+  }
+
+  .ticket {
+    padding: 16px;
+  }
+
+  .window pre {
+    font-size: 12.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pair[data-shown="true"] {
+    transition: none;
+  }
+}

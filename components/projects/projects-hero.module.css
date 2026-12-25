@@ -1,0 +1,86 @@
+/* First screen: a desk at night. The left side darkens so the words stay easy to read. */
+.hero {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: min(100svh, 900px);
+  padding: 120px 40px 80px;
+  overflow: hidden;
+}
+
+.office {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 66%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 88% 50%;
+}
+
+.hero::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--color-background) 34%, rgb(8 13 24 / 70%) 44%, rgb(8 13 24 / 0%) 58%),
+    linear-gradient(0deg, var(--color-background), rgb(8 13 24 / 0%) 22%);
+  content: "";
+}
+
+.heroText {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1640px;
+  margin-inline: auto;
+}
+
+.heroText > p {
+  max-width: 29rem;
+  margin: 24px 0 32px;
+  font-size: clamp(18px, 1.45vw, 21px);
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 1000px) {
+  /* The words stand above the desk instead of beside it. */
+  .hero {
+    --desk: clamp(330px, 56vw, 520px);
+    align-items: start;
+    min-height: 0;
+    padding: 128px 24px calc(var(--desk) - 60px);
+  }
+
+  .office {
+    inset: auto 0 0;
+    width: 100%;
+    height: var(--desk);
+    object-position: 45% 100%;
+  }
+
+  .hero::after {
+    background: linear-gradient(180deg, var(--color-background) calc(100% - var(--desk)), rgb(8 13 24 / 0%) calc(100% - var(--desk) * 0.6), rgb(8 13 24 / 0%) calc(100% - 50px), var(--color-background));
+  }
+}
+
+@media (max-width: 700px) {
+  .hero {
+    padding: 112px 16px calc(var(--desk) - 60px);
+  }
+
+  .heroText h1 {
+    font-size: min(14.4vw, 4.6rem);
+  }
+
+  .actions :global(.btn) {
+    flex: auto;
+    height: 50px;
+    padding-inline: 12px;
+    font-size: 15px;
+  }
+}
