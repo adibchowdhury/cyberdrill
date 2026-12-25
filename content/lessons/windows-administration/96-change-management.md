@@ -328,19 +328,19 @@ Prepare and check the rollback before the window:
 ```powershell
 # Take a Hyper-V checkpoint of the VM and confirm it exists
 Checkpoint-VM -Name HQ-FS01 -SnapshotName "pre-CHG-2085"
-Get-VMCheckpoint -VMName HQ-FS01
+Get-VMSnapshot -VMName HQ-FS01
 
 # Confirm the latest backup completed
 Get-WBSummary
 ```
 
-`Checkpoint-VM` creates a checkpoint of the virtual machine named by `-Name`, and `-SnapshotName` gives it a label that links to the change. `Get-VMCheckpoint` lists the checkpoints of a VM, so you can see that it exists. `Get-WBSummary` shows the history of Windows Server Backup on this computer, including details of the last successful backup. These commands apply when HQ-FS01 is a Hyper-V virtual machine and Windows Server Backup is the backup tool; run `Checkpoint-VM` and `Get-VMCheckpoint` on the Hyper-V host.
+`Checkpoint-VM` creates a checkpoint of the virtual machine named by `-Name`, and `-SnapshotName` gives it a label that links to the change. `Get-VMSnapshot` lists the checkpoints of a VM, so you can see that it exists. Microsoft's cmdlet names still say snapshot, because checkpoints were called snapshots before Windows Server 2012 R2. `Get-WBSummary` shows the history of Windows Server Backup on this computer, including details of the last successful backup. These commands apply when HQ-FS01 is a Hyper-V virtual machine and Windows Server Backup is the backup tool; run `Checkpoint-VM` and `Get-VMSnapshot` on the Hyper-V host.
 
 Write the rollback steps as clearly as the forward steps:
 
 1. Announce the decision to roll back.
 2. Stop the services and shut down the VM.
-3. Restore the checkpoint (`Restore-VMCheckpoint`) or the backup.
+3. Restore the checkpoint (`Restore-VMSnapshot`) or the backup.
 4. Start the system and run the same verification checks.
 5. Tell users and update the change record with the outcome.
 
