@@ -156,7 +156,7 @@ SSSD, the System Security Services Daemon, runs on the Linux server and sits bet
 
 ### The configuration file
 
-SSSD reads `/etc/sssd/sssd.conf`. For safety the file must be a regular file, owned by root, with no access for anyone else, which means mode `600`. If it has any other permissions SSSD refuses to start. This is a common first failure when you create the file by hand.
+SSSD reads `/etc/sssd/sssd.conf`. For safety the file must be a regular file that only root (or the user SSSD runs as) can access, which in practice means owned by root with mode `600`. If it has any other permissions SSSD refuses to start. This is a common first failure when you create the file by hand.
 
 The file is divided into sections. The `[sssd]` section lists the `services` SSSD should run (normally `nss, pam`) and the `domains` it should use. Each domain then has its own `[domain/<name>]` section. A minimal one for our company:
 
@@ -173,9 +173,9 @@ ldap_search_base = dc=example,dc=com
 cache_credentials = True
 ```
 
-In a domain, three settings pick the back ends. `id_provider` says where identities come from (the identity job of lesson 1), `auth_provider` where passwords are checked (the authentication job), and `access_provider` who is allowed to log in at all. Typical values are `ldap`, `krb5`, `ipa`, `ad` and `simple`. If you leave `auth_provider` out, SSSD uses the `id_provider` where it can, which is why Active Directory and FreeIPA configurations are short: the one provider does everything. The settings `ldap_uri` and `ldap_search_base` tell the LDAP provider where the directory is and where to search.
+In a domain, three settings pick the back ends. `id_provider` says where identities come from (the identity job of lesson 1), `auth_provider` where passwords are checked (the authentication job), and `access_provider` who is allowed to log in at all. Identity providers include `ldap`, `ipa`, `ad` and `proxy`; authentication providers add `krb5`; and access providers add `permit`, `deny` and `simple`, a provider that allows or denies users from lists. The default access provider is `permit`. If you leave `auth_provider` out, SSSD uses the `id_provider` where it can, which is why Active Directory and FreeIPA configurations are short: the one provider does everything. The settings `ldap_uri` and `ldap_search_base` tell the LDAP provider where the directory is and where to search.
 
-Two more options change how users look. `cache_credentials = True` stores a hash of each password after a successful login so the user can authenticate offline. `use_fully_qualified_names = True` makes users appear as `alice@example.com` instead of `alice`. Active Directory setups default to the fully qualified form, because a forest can contain several domains with an `alice` each. Either is acceptable, but be consistent, since scripts and sudo rules will refer to whichever one you choose.
+Two more options change how users look. `cache_credentials = True` stores a hash of each password after a successful login so the user can authenticate offline. `use_fully_qualified_names = True` makes users appear as `alice@example.com` instead of `alice`. The default in `sssd.conf` is `False`, except for trusted domains and subdomains, where it is `True`, because a forest can contain several domains with an `alice` each. A domain configured by `realm join` may already have it set, so read the generated file. Either is acceptable, but be consistent, since scripts and sudo rules will refer to whichever one you choose.
 
 ### Connecting the system to SSSD
 
