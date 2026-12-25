@@ -58,7 +58,7 @@ export default async function SupportPage() {
         </li>
       </ul>
 
-      <AccountCard id="help" title="Help" className="mt-5 scroll-mt-20">
+      <AccountCard id="help" title="Help" className="mt-5">
         <div className="mt-4">
           {helpItems.map((item) => (
             <details key={item.question} className="group border-t border-line">
@@ -79,7 +79,7 @@ export default async function SupportPage() {
         </div>
       </AccountCard>
 
-      <AccountCard id="support-us" title="Support us" className="mt-5 scroll-mt-20">
+      <AccountCard id="support-us" title="Support us" className="mt-5">
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
           HackLynx is small, and word of mouth helps the most. Share it with someone who wants to work in IT, or tell us what you would change.
         </p>

@@ -1,17 +1,14 @@
 import { connection } from "next/server";
 import { BrandLink } from "@/components/layout/brand-link";
-import { PageContainer } from "@/components/layout/page-container";
 import { SiteHeader } from "@/components/layout/site-header";
 import { readProfile } from "@/lib/account/profile";
 import { createClient } from "@/lib/supabase/server";
 
 export function HeaderFallback() {
   return (
-    <PageContainer className="flex h-16 items-center gap-3">
+    <div className="top-bar-pill">
       <BrandLink href="/" />
-      <div className="ml-auto hidden h-9 w-[453px] lg:block" aria-hidden="true" />
-      <div className="ml-auto h-10 w-[86px] rounded-lg lg:hidden" aria-hidden="true" />
-    </PageContainer>
+    </div>
   );
 }
 

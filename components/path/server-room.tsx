@@ -197,7 +197,7 @@ export function ServerRoom({ paths }: { paths: RoomPath[] }) {
   const hideRoomUi = !flat && open >= 0;
 
   return (
-    <section ref={rootRef} data-theme="dark" aria-labelledby="paths-title" className={`sroom-root ${flat ? "sroom-list" : "sroom-room"} -mx-5 -mt-8 min-[760px]:-mx-8`}>
+    <section ref={rootRef} data-theme="dark" aria-labelledby="paths-title" className={`sroom-root ${flat ? "sroom-list" : "sroom-room"} -mx-5 -mt-[104px] min-[760px]:-mx-8`}>
       <canvas ref={canvasRef} className="sroom-canvas" aria-hidden="true" />
       <div className="sroom-shade" aria-hidden="true" />
 

@@ -59,7 +59,7 @@ export function LearningPath({
       <div className="mt-4 flex flex-col gap-8 min-[760px]:flex-row min-[760px]:items-start min-[760px]:gap-10">
       <nav
         aria-label={curriculum.title}
-        className="min-w-0 min-[760px]:sticky min-[760px]:top-[calc(4rem+1px)] min-[760px]:w-[260px] min-[760px]:shrink-0 min-[760px]:self-start"
+        className="min-w-0 min-[760px]:sticky min-[760px]:top-20 min-[760px]:w-[260px] min-[760px]:shrink-0 min-[760px]:self-start"
       >
         <p className="mb-3 text-xs font-medium tracking-[0.08em] text-muted uppercase">{curriculum.title}</p>
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 min-[760px]:mx-0 min-[760px]:flex-col min-[760px]:overflow-visible min-[760px]:px-0 min-[760px]:pb-0">

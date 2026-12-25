@@ -124,7 +124,7 @@ function WorkplaceView() {
   }
 
   return (
-    <div className="fixed inset-x-0 top-16 bottom-0 z-30" style={{ background: "linear-gradient(to bottom, #7ea0c4 0%, #c5d4e0 45%, #e7d2bc 100%)" }}>
+    <div className="fixed inset-x-0 top-[72px] bottom-0 z-30" style={{ background: "linear-gradient(to bottom, #7ea0c4 0%, #c5d4e0 45%, #e7d2bc 100%)" }}>
       {webgl === "unknown" ? (
         <div className="grid h-full place-items-center">
           <WorkplaceLoading progress={8} />

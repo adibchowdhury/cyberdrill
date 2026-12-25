@@ -49,10 +49,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col overflow-x-clip bg-background font-sans text-foreground">
         <SiteChrome
           header={
-            <header className="sticky top-0 z-40 border-b border-line bg-surface">
+            <header className="top-bar">
               <a
                 href="#main"
-                className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
+                className="sr-only focus:not-sr-only focus:absolute focus:top-5 focus:left-8 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
               >
                 Skip to content
               </a>
