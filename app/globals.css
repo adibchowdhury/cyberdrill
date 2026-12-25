@@ -1918,30 +1918,6 @@ html {
   font-size: clamp(2.6rem, 4.6vw, 4.4rem);
 }
 
-.pland-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-  gap: clamp(28px, 4vw, 64px);
-  align-items: center;
-  max-width: 1640px;
-  margin-inline: auto;
-  padding: 56px 40px 88px;
-}
-
-.pland-copy > p {
-  max-width: 32rem;
-  margin: 24px 0 32px;
-  color: var(--color-soft);
-  font-size: 19px;
-  line-height: 1.6;
-}
-
-.pland-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
 .pland .btn {
   display: inline-flex;
   align-items: center;
@@ -2173,18 +2149,12 @@ html {
 }
 
 @media (max-width: 1000px) {
-  .pland-hero {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 40px 24px 64px;
-  }
-
   .pland-inner {
     padding: 72px 24px;
   }
 }
 
 @media (max-width: 700px) {
-  .pland-hero,
   .pland-inner {
     padding-inline: 16px;
   }

@@ -1,17 +1,9 @@
 /** Everything the About page says. The founder section is the owner's own text: change it only when they ask. */
 
-export const aboutHero = {
-  title: ["Practice the job", "before you get it."],
+export const mission = {
+  title: ["The mission: close the gap", "between studying and doing."],
   description:
-    "Courses teach you the ideas. Employers ask what you have done with them. HackLynx is here to close that gap in IT and cybersecurity.",
-  primary: { label: "Explore learning paths", href: "/path" },
-  secondary: { label: "Meet the founder", href: "#founder" },
-} as const;
-
-export const gap = {
-  title: ["The book gives you the answer.", "The job gives you the problem."],
-  description:
-    "Reading is how you start. But at work, nobody tells you which chapter the problem came from. So HackLynx teaches the topic first, then hands you a ticket.",
+    "Courses teach you the ideas. Employers ask what you have done with them. HackLynx teaches a topic first, then hands you the ticket it turns into at work.",
   note: "Example tickets. The people and companies in them are made up.",
 };
 
@@ -112,42 +104,37 @@ export const gapTopics: GapTopic[] = [
   },
 ];
 
-export type Certification = {
-  name: string;
-  /** The official badge image from the owner's Credly account, in public/about/. Until it is there, the name is shown. */
-  badge: string | null;
-};
-
 export const founder = {
   title: "Meet the founder",
-  /** A photo in public/about/, or null until the owner sends one. */
-  photo: null as string | null,
+  photo: "/about/founder.webp",
   name: "Adib C.",
   role: "Founder & Cybersecurity Professional",
+  intro: "I'm Adib, a cybersecurity professional and the founder of HackLynx.",
   bio: [
-    "I'm Adib, a cybersecurity professional and the founder of HackLynx.",
     "I have nearly half a decade of experience across multiple areas of technology, including software development, systems administration, networking, automation engineering, and cybersecurity. Throughout my career, I've worked in large corporate environments, gaining firsthand experience with the technologies, challenges, and responsibilities that IT professionals encounter every day.",
     "Alongside my professional experience, I hold a bachelor's degree in Information Systems and a master's degree in Cybersecurity and Information Assurance.",
     "My journey through education, certifications, and professional experience has given me a unique perspective on the challenges of breaking into the technology industry. It's also what inspired me to build HackLynx.",
   ],
+};
+
+/** The founder's own credentials, from the same text. Add one only when the owner supplies it. */
+export const credentials = {
+  title: "Credentials",
   certifications: [
-    { name: "Security+", badge: null },
-    { name: "CySA+", badge: null },
-    { name: "PenTest+", badge: null },
-  ] as Certification[],
+    { name: "Security+", covers: "Core security: threats, secure design, operations and risk." },
+    { name: "CySA+", covers: "Finding, analyzing and responding to attacks." },
+    { name: "PenTest+", covers: "Planning and carrying out authorized penetration tests." },
+  ],
+  education: [
+    { degree: "Master's degree", field: "Cybersecurity and Information Assurance" },
+    { degree: "Bachelor's degree", field: "Information Systems" },
+  ],
+  experience: ["Software development", "Systems administration", "Networking", "Automation engineering", "Cybersecurity"],
 };
 
 export const expect = {
   title: "What to expect",
   items: [
-    {
-      title: "Five paths to choose from",
-      text: "Windows, Linux, networking, cybersecurity and cloud. Each one runs from the basics to advanced work.",
-    },
-    {
-      title: "Safe places to make mistakes",
-      text: "The servers, networks and companies are simulated and run in your browser. If you break something, nobody loses their data.",
-    },
     {
       title: "No promises we can't keep",
       text: "HackLynx is not a certification program, and it does not replace a degree or an industry certification. It builds practical skills, but it cannot guarantee an interview or a job.",

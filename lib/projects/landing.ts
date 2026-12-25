@@ -1,7 +1,7 @@
 /** Words for the public /projects page. The stories follow the sample tickets in lib/path/showcase.ts, command by command. */
 
 export const landing = {
-  title: ["Do the work.", "Then talk about it."],
+  title: ["Practice the job", "before you get it."],
   description:
     "Interviewers ask what you have done, not what you have read. Every HackLynx project is a realistic IT ticket that you solve yourself in a simulated workplace, so you have something real to say.",
   primary: "Get Started",
