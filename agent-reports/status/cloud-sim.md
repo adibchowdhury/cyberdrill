@@ -1,7 +1,7 @@
 # [cloud-sim] finished
-started: 2026-12-25T10:31:47Z
-updated: 2026-12-25T10:31:47Z
-finished: 2026-12-25T10:31:47Z
+started: 2026-12-25T11:32:16Z
+updated: 2026-12-25T11:32:16Z
+finished: 2026-12-25T11:32:16Z
 task: Lesson rewrite
 
-- 2026-12-25T10:31:47Z Nothing to do: every module on my lists is rewritten and fact-checked or has an open pull request (A-T55, A-T57, A-T65).
+- 2026-12-25T11:32:16Z Nothing to do: all 417 lessons in 5 paths rewritten; my fact-check modules are done or have open pull requests (A-T55, A-T57).
