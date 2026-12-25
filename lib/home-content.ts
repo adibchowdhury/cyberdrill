@@ -1,7 +1,6 @@
 export const hero = {
   description: "Master IT and cybersecurity through interactive lessons, hands-on simulations, and real-world projects.",
-  subheading:
-    "Master IT and cybersecurity through interactive lessons, hands-on simulations, and real-world projects. Build the technical skills employers expect and prove your competence with a portfolio of practical work.",
+  title: ["Build real skills", "for real jobs."],
   primary: "Start Learning",
   secondary: "Explore Learning Paths",
 } as const;

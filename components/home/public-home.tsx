@@ -2,13 +2,12 @@ import Link from "next/link";
 import { ArrowRight, BriefcaseBusiness, Check, GraduationCap, RefreshCw } from "lucide-react";
 import { FaqAccordion } from "@/components/home/faq-accordion";
 import { HomeFeatures } from "@/components/home/feature-section";
-import { HeroDemo } from "@/components/home/hero-demo";
+import { HomeHero } from "@/components/home/home-hero";
 import { Enter } from "@/components/layout/enter";
-import { MarketingHero } from "@/components/marketing/marketing-hero";
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { SectionBand } from "@/components/home/section";
 import { EVERYTHING_FREE } from "@/lib/access-rules";
-import { finalCta, freeForNow, hero, journey, pricing } from "@/lib/home-content";
+import { finalCta, freeForNow, journey, pricing } from "@/lib/home-content";
 import { Mascot } from "@/components/brand/mascot";
 
 const primaryButton =
@@ -22,25 +21,7 @@ const journeyIcons = [GraduationCap, RefreshCw, BriefcaseBusiness] as const;
 export function PublicHome() {
   return (
     <div>
-      <MarketingHero
-        variant="home"
-        sectionId="hero"
-        titleId="hero-title"
-        title={
-          <>
-            <Mascot mood="wave" size={72} className="hero-enter hero-d0 mb-4" />
-            <span className="hero-enter hero-d0 block text-[#F4F4F5] min-[1024px]:whitespace-nowrap">Build real skills</span>
-            <span className="hero-enter hero-d1 hero-headline-accent block min-[1024px]:whitespace-nowrap">for real jobs.</span>
-          </>
-        }
-        titleClassName="hero-headline font-display leading-[0.95] tracking-wide uppercase"
-        subheading={hero.subheading}
-        subheadingClassName="hero-enter hero-d2 hero-subhead mx-auto mt-8 max-w-[34rem] text-lg leading-8 text-[#F4F4F5] md:text-xl min-[1024px]:mx-0"
-        actionsClassName="hero-enter hero-d4 mt-8 flex flex-wrap items-center justify-center gap-3 min-[1024px]:justify-start"
-        primary={{ href: "/path/windows-administration", label: hero.primary }}
-        secondary={{ href: "/path", label: hero.secondary }}
-        visual={<HeroDemo />}
-      />
+      <HomeHero />
 
       <HomeFeatures />
 

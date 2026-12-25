@@ -27,68 +27,33 @@ function ActionLink({ href, className, children }: { href: string; className: st
 }
 
 export function MarketingHero({
-  variant = "page",
-  sectionId,
   titleId,
   eyebrow,
   title,
-  titleClassName,
   subheading,
-  subheadingClassName,
-  actionsClassName,
   primary,
   secondary,
   visual,
 }: {
-  variant?: "home" | "page";
-  sectionId?: string;
   titleId: string;
   eyebrow?: string;
   title: ReactNode;
-  titleClassName?: string;
   subheading: string;
-  subheadingClassName?: string;
-  actionsClassName?: string;
   primary: { href: string; label: string };
   secondary: { href: string; label: string };
   visual?: ReactNode;
 }) {
-  const home = variant === "home";
-
   return (
-    <section
-      id={sectionId}
-      aria-labelledby={titleId}
-      data-theme={home ? "dark" : undefined}
-      className={home ? "relative flex min-h-screen flex-col overflow-hidden bg-background" : "relative overflow-x-clip bg-background"}
-    >
-      {home ? (
-        <>
-          <div className="hero-overlay" aria-hidden="true" />
-          <div className="hero-noise" aria-hidden="true" />
-          <div className="hero-fade" aria-hidden="true" />
-        </>
-      ) : null}
-      <PageContainer className={home ? "relative z-10 flex flex-1 items-center pt-24 pb-12" : "relative pt-16 pb-12"}>
-        <div
-          className={
-            home
-              ? "grid w-full items-center gap-12 min-[1024px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[1024px]:gap-14"
-              : "grid items-center gap-12 min-[1024px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[1024px]:gap-14"
-          }
-        >
-          <div className={home ? "min-w-0 text-center min-[1024px]:text-left" : "min-w-0"}>
+    <section aria-labelledby={titleId} className="relative overflow-x-clip bg-background">
+      <PageContainer className="relative pt-16 pb-12">
+        <div className="grid items-center gap-12 min-[1024px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[1024px]:gap-14">
+          <div className="min-w-0">
             {eyebrow ? <p className="enter text-xs font-semibold tracking-[0.16em] text-accent uppercase">{eyebrow}</p> : null}
-            <h1
-              id={titleId}
-              className={
-                titleClassName ?? "enter mt-3 font-display text-5xl leading-none tracking-wide text-foreground sm:text-6xl lg:text-7xl"
-              }
-            >
+            <h1 id={titleId} className="enter mt-3 font-display text-5xl leading-none tracking-wide text-foreground sm:text-6xl lg:text-7xl">
               {title}
             </h1>
-            <p className={subheadingClassName ?? "enter [--order:1] mt-6 max-w-xl text-lg leading-8 text-muted"}>{subheading}</p>
-            <div className={actionsClassName ?? "enter [--order:2] mt-8 flex flex-wrap gap-3"}>
+            <p className="enter [--order:1] mt-6 max-w-xl text-lg leading-8 text-muted">{subheading}</p>
+            <div className="enter [--order:2] mt-8 flex flex-wrap gap-3">
               <ActionLink href={primary.href} className={marketingPrimaryButton}>
                 {primary.label}
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -98,7 +63,9 @@ export function MarketingHero({
               </ActionLink>
             </div>
           </div>
-          {home ? visual : <Enter from="right" order={3} className="min-w-0">{visual}</Enter>}
+          <Enter from="right" order={3} className="min-w-0">
+            {visual}
+          </Enter>
         </div>
       </PageContainer>
     </section>
