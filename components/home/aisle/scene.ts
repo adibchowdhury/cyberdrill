@@ -34,7 +34,7 @@ import { CEILING, HALF, LAMPS, RACK, section, SECTION, type Kind, type Part } fr
 const SPEED = 0.32;
 const EYE = 1.22;
 /** What the aisle fades into, so it has no end. */
-const HAZE = "#3b3e42";
+const HAZE = "#143262";
 
 /** A picture drawn once on a canvas. */
 function picture(size: number, draw: (context: CanvasRenderingContext2D) => void) {
@@ -49,14 +49,14 @@ function picture(size: number, draw: (context: CanvasRenderingContext2D) => void
 function surroundings(renderer: WebGLRenderer) {
   const room = new Scene();
   const add = (w: number, h: number, d: number, x: number, y: number, z: number, light: number) => {
-    const mesh = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ color: new Color(light, light, light * 1.01) }));
+    const mesh = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ color: new Color(light * 0.72, light * 0.86, light * 1.15) }));
     mesh.position.set(x, y, z);
     room.add(mesh);
   };
-  room.background = new Color(0.3, 0.303, 0.308);
-  add(12, 0.1, 12, 0, 3, 0, 0.5);
-  add(12, 0.1, 12, 0, -2, 0, 0.14);
-  for (let i = -3; i <= 3; i++) add(1.6, 0.05, 0.4, 0, 2.9, i * 1.9, 9);
+  room.background = new Color(0.09, 0.14, 0.27);
+  add(12, 0.1, 12, 0, 3, 0, 0.14);
+  add(12, 0.1, 12, 0, -2, 0, 0.06);
+  for (let i = -3; i <= 3; i++) add(1.6, 0.05, 0.4, 0, 2.9, i * 1.9, 3);
   const maker = new PMREMGenerator(renderer);
   const target = maker.fromScene(room, 0.03);
   maker.dispose();
@@ -109,7 +109,7 @@ function createFloor(length: number, haze: Fog) {
           float speck = mix(noise(p * 260.0), 0.5, clamp(distance_ * 0.25, 0.0, 1.0));
           float pool = 0.5 + 0.5 * cos((p.y / ${LAMPS.toFixed(4)} + 0.5) * 6.2832);
           float corner = 0.45 + 0.55 * smoothstep(${HALF.toFixed(2)}, ${(HALF - 0.45).toFixed(2)}, abs(vPlace.x));
-          vec3 base = vec3(0.17, 0.174, 0.18) * shade * (0.82 + 0.36 * speck) * (0.6 + 0.4 * pool) * corner;
+          vec3 base = vec3(0.03, 0.039, 0.058) * shade * (0.82 + 0.36 * speck) * (0.6 + 0.4 * pool) * corner;
 
           // The polish is a little uneven, which blurs the reflection, more so along the view.
           vec2 uv = vUv.xy / vUv.w;
@@ -127,9 +127,11 @@ function createFloor(length: number, haze: Fog) {
           mirror /= total;
           float reflects = 0.1 + 0.62 * pow(1.0 - normalize(away).y, 3.0);
           vec3 color = mix(base, mirror, reflects * (1.0 - line * 0.7)) * (1.0 - line * 0.75);
-          gl_FragColor = vec4(mix(color, haze, smoothstep(near, far, distance_)), 1.0);
+          gl_FragColor = vec4(color, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
+          // Last, like the haze on everything else, so the floor ends in exactly the same color.
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, sRGBTransferOETF(vec4(haze, 1.0)).rgb, smoothstep(near, far, distance_));
         }`,
     },
   });
@@ -161,10 +163,10 @@ export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: (
   const camera = new PerspectiveCamera(50, 1, 0.05, length + 5);
   camera.position.set(0, EYE, 0);
 
-  // Neutral white light from above; each side light reaches the row of racks across from it.
-  scene.add(new HemisphereLight("#ffffff", "#8b8d90", 1.7));
+  // The room is dark: a little cool light from above and a blue tinge in the shadows. Each side light reaches the row of racks across from it.
+  scene.add(new HemisphereLight("#8fb4f5", "#2f5cb4", 1.15));
   for (const side of [-1, 1]) {
-    const light = new DirectionalLight("#fffdf8", 3.1);
+    const light = new DirectionalLight("#cfe0ff", 0.95);
     light.position.set(side * 1.3, 1.1, 0.8);
     scene.add(light);
   }
@@ -214,12 +216,12 @@ export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: (
     metal: inRoom(new MeshStandardMaterial({ roughness: 0.48, metalness: 0.35 })),
     cable: inRoom(new MeshStandardMaterial({ roughness: 0.6, metalness: 0 })),
     door: inRoom(new MeshStandardMaterial({ roughness: 0.5, metalness: 0.5, map: mesh, transparent: true })),
-    lamp: new MeshBasicMaterial({ color: new Color(2.6, 2.6, 2.55) }),
+    lamp: new MeshBasicMaterial({ color: new Color(0.3, 0.48, 0.86) }),
     face: inRoom(
       new MeshStandardMaterial({
         map: sheet.color,
         emissive: "#ffffff",
-        emissiveIntensity: 2.2,
+        emissiveIntensity: 3,
         emissiveMap: sheet.light,
         bumpMap: sheet.relief,
         bumpScale: 1.6,
@@ -271,9 +273,9 @@ export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: (
   const glow = new MeshBasicMaterial({
     map: picture(128, (context) => {
       const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
-      gradient.addColorStop(0, "rgb(255 253 246 / 40%)");
-      gradient.addColorStop(0.4, "rgb(255 253 246 / 13%)");
-      gradient.addColorStop(1, "rgb(255 253 246 / 0%)");
+      gradient.addColorStop(0, "rgb(120 165 245 / 22%)");
+      gradient.addColorStop(0.4, "rgb(120 165 245 / 7%)");
+      gradient.addColorStop(1, "rgb(120 165 245 / 0%)");
       context.fillStyle = gradient;
       context.fillRect(0, 0, 128, 128);
     }),

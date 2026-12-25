@@ -312,7 +312,7 @@
 .home-hero::after {
   position: absolute;
   inset: 0;
-  background: radial-gradient(48% 56% at 18% 50%, rgb(9 10 12 / 88%), rgb(9 10 12 / 0%));
+  background: radial-gradient(48% 56% at 18% 50%, rgb(5 9 18 / 88%), rgb(5 9 18 / 0%));
   content: "";
   pointer-events: none;
 }
@@ -391,7 +391,7 @@
   }
 
   .home-hero::after {
-    background: linear-gradient(rgb(9 10 12 / 45%), rgb(9 10 12 / 84%) 14%, rgb(9 10 12 / 80%) 44%, rgb(9 10 12 / 0%) 66%);
+    background: linear-gradient(rgb(5 9 18 / 45%), rgb(5 9 18 / 84%) 14%, rgb(5 9 18 / 80%) 44%, rgb(5 9 18 / 0%) 66%);
   }
 
   .home-hero-stage {
@@ -514,7 +514,7 @@
 }
 
 .home-hero-room {
-  background: radial-gradient(60% 55% at 50% 50%, #3b3e42, #131416 70%);
+  background: radial-gradient(60% 55% at 50% 50%, #143262, #070d1a 70%);
 }
 
 /* Keeps the browser's saved-login colors from covering the glass fields. */

@@ -39,6 +39,8 @@ export function drawFronts(size: number, anisotropy: number): Sheet {
   /** The top left corner of the front that is being drawn. */
   let left = 0;
   let top = 0;
+  /** The color of the drive lights on it. */
+  let tone = GREEN;
 
   /** A rectangle in millimeters, shaded from `from` at the top to `to` at the bottom. */
   const box = (x: number, y: number, w: number, h: number, from: string, to = from, { rough = 0.6, metal = 0.2, high = 0.5 }: Surface = {}, round = 0) => {
@@ -112,12 +114,12 @@ export function drawFronts(size: number, anisotropy: number): Sheet {
       holes(x + 1.6, y + 3, w - 3.2, h * 0.5, 2.7, 0.85);
       box(x + 2, y + h * 0.6, w - 4, h * 0.2, "#c0c4c8", "#8d9195", { ...steel, high: 0.9 }, 1);
       box(x + 2, y + h * 0.82, w - 4, 4.4, "#8a2433", "#641825", { rough: 0.5, metal: 0, high: 0.95 }, 1);
-      led(x + w / 2, y + h * 0.955, GREEN, 0.95, chance() < 0.45 ? 0.15 + chance() * 0.8 : 0);
+      led(x + w / 2, y + h * 0.955, tone, 0.95, chance() < 0.45 ? 0.15 + chance() * 0.8 : 0);
     } else {
       holes(x + 3, y + 1.6, w * 0.5, h - 3.2, 2.7, 0.85);
       box(x + w * 0.6, y + 2, w * 0.17, h - 4, "#c0c4c8", "#8d9195", { ...steel, high: 0.9 }, 1);
       box(x + w * 0.8, y + 2, 4.4, h - 4, "#8a2433", "#641825", { rough: 0.5, metal: 0, high: 0.95 }, 1);
-      led(x + w * 0.94, y + h / 2, GREEN, 0.95, chance() < 0.45 ? 0.15 + chance() * 0.8 : 0);
+      led(x + w * 0.94, y + h / 2, tone, 0.95, chance() < 0.45 ? 0.15 + chance() * 0.8 : 0);
     }
   };
   /** Power button, status lights and a USB port. */
@@ -134,6 +136,7 @@ export function drawFronts(size: number, anisotropy: number): Sheet {
   const draw: Record<Front, (height: number) => void> = {
     drives(height) {
       chassis(height);
+      tone = chance() < 0.55 ? BLUE : GREEN;
       ears(height);
       for (let cage = 0; cage < 3; cage++) {
         const filled = cage < 1 || chance() < 0.75;
@@ -152,6 +155,7 @@ export function drawFronts(size: number, anisotropy: number): Sheet {
     },
     bigDrives(height) {
       chassis(height);
+      tone = chance() < 0.55 ? BLUE : GREEN;
       ears(height);
       const h = (height - 6) / 3;
       for (let row = 0; row < 3; row++) {
@@ -162,13 +166,14 @@ export function drawFronts(size: number, anisotropy: number): Sheet {
           holes(x + 14, y + 4, 62, h - 9, 3.4, 1.15);
           box(x + 80, y + 3, 15, h - 7, "#8d9195", "#5d6165", { ...steel, high: 0.9 }, 1);
           box(x + 97, y + 3, 6, h - 7, "#8a2433", "#641825", { rough: 0.5, metal: 0, high: 0.95 }, 1);
-          led(x + 6, y + h * 0.35, GREEN, 1.1, chance() < 0.5 ? 0.15 + chance() * 0.8 : 0);
+          led(x + 6, y + h * 0.35, tone, 1.1, chance() < 0.5 ? 0.15 + chance() * 0.8 : 0);
           led(x + 6, y + h * 0.68, chance() < 0.06 ? AMBER : GREEN, 1.1);
         }
       }
     },
     server(height) {
       chassis(height);
+      tone = chance() < 0.55 ? BLUE : GREEN;
       ears(height);
       for (let row = 0; row < 2; row++) for (let i = 0; i < 4; i++) drive(26 + i * 72, 2.5 + row * 19.8, 71.4, 19.4);
       box(316, 2.5, 118, height - 5, "#bfc2c5", "#969a9d", { rough: 0.42, metal: 0.7, high: 0.62 }, 1);
@@ -240,6 +245,7 @@ export function drawFronts(size: number, anisotropy: number): Sheet {
       light.fillRect(left + 213, top + height - 21, 56, 13);
     },
     storage(height) {
+      tone = BLUE;
       chassis(height, "#101112");
       ears(height);
       box(25, 2, 432, height - 4, "#2e3033", "#1a1b1d", { rough: 0.5, metal: 0.5, high: 0.5 }, 2);
@@ -251,7 +257,7 @@ export function drawFronts(size: number, anisotropy: number): Sheet {
           box(x, y, 82, h, "#878b90", "#595d61", { rough: 0.45, metal: 0.55, high: 0.72 }, 1.5);
           holes(x + 5, y + 5, 56, h - 10, 4, 1.4);
           box(x + 64, y + 4, 13, h - 8, "#a5a9ac", "#74787b", { ...steel, high: 0.92 }, 1.5);
-          led(x + 70, y + h - 8, GREEN, 1.4, chance() < 0.5 ? 0.15 + chance() * 0.8 : 0);
+          led(x + 70, y + h - 8, tone, 1.4, chance() < 0.5 ? 0.15 + chance() * 0.8 : 0);
         }
       }
     },
