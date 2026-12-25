@@ -114,9 +114,9 @@ Take the nginx web servers in this module as an example. The nginx package, the 
 
 ### Cleaning an image before you save it
 
-There is a trap in the last step. The temporary machine Packer used has been running, so it has state that must not be copied to every clone. cloud-init has recorded that it already ran, so it would skip its work on the clones. And `/etc/machine-id`, a unique identifier that systemd and some network software use to recognise a machine, would be identical on every host, which can even cause two hosts to receive the same DHCP lease.
+There is a trap in the last step. The temporary machine Packer used has been running, so it has state that must not be copied to every clone. cloud-init has recorded that it already ran, so it would skip its work on the clones. And `/etc/machine-id`, a unique identifier that systemd and some network software use to recognise a machine, would be identical on every host, so software that relies on it to tell machines apart treats the clones as one.
 
-So the last provisioner cleans up. `cloud-init clean` resets cloud-init so that it runs again on the next boot (adding `--logs` also removes its logs). Truncating `/etc/machine-id` to an empty file makes systemd generate a new identifier on first boot. Also remove anything that identifies the build, such as the build user's SSH keys and shell history.
+So the last provisioner cleans up. `cloud-init clean` resets cloud-init so that it runs again on the next boot (adding `--logs` also removes its logs). Truncating `/etc/machine-id` to an empty file makes systemd give each clone its own identifier at boot; the systemd documentation says an image deployed to many machines should have the file empty or missing. `cloud-init clean --machine-id` does the same job for you on systemd hosts, resetting the file so a new ID is generated on the next boot. Also remove anything that identifies the build, such as the build user's SSH keys and shell history.
 
 ### In practice
 
@@ -204,7 +204,7 @@ sudo less /var/log/cloud-init-output.log
 - Leaving the build user's SSH keys or shell history in the image.
 - Putting per-host settings into the image, which forces a rebuild for a hostname change.
 - A missing `#cloud-config` first line, so the file is ignored or treated as a script.
-- Not cleaning `/etc/machine-id` and cloud-init state, so clones share an identity and may get the same DHCP lease.
+- Not cleaning `/etc/machine-id` and cloud-init state, so clones share an identity.
 - Using a moving base image such as "latest" without recording which one was used.
 
 ### Key ideas
@@ -291,7 +291,7 @@ terraform plan -var image_id=ami-0123456789abcdef0 -out=tfplan
 terraform apply tfplan
 ```
 
-`terraform fmt -check` reports files that are not formatted in the standard style, and `terraform validate` checks the syntax and references without contacting the cloud. The plan is saved to `tfplan`, and the apply uses that saved plan.
+`terraform fmt -check` reports files that are not formatted in the standard style, and `terraform validate` checks the syntax and references without contacting the cloud or reading remote state, which is why it needs `terraform init` to have run first so the providers are installed (`terraform init -backend=false` is enough in a CI job that only validates). The plan is saved to `tfplan`, and `terraform apply tfplan` carries out exactly that plan without asking for confirmation, because passing the saved file counts as approval. Treat `tfplan` as sensitive: it can contain values in cleartext.
 
 Inspect what Terraform manages:
 
@@ -377,7 +377,7 @@ molecule init scenario default
 molecule test
 ```
 
-`molecule init scenario` creates the test files, and `molecule test` runs the whole sequence: create, converge (apply the role), idempotence, verify and destroy.
+`molecule init scenario` creates the test files, and `molecule test` runs the whole sequence: install dependencies, clear any old instance, create, converge (apply the role), idempotence (apply it again), verify and destroy.
 
 A GitHub Actions job that lints and tests on every pull request (other CI systems use the same steps):
 
