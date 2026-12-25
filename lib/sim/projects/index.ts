@@ -1,4 +1,5 @@
 import { manageLaptopsWithIntune } from "./manage-laptops-with-intune";
+import { modernizePatching } from "./modernize-patching";
 import { connectOnPremisesAdToTheCloud } from "./connect-on-premises-ad-to-the-cloud";
 import { closeACertificateTemplateHole } from "./close-a-certificate-template-hole";
 import { secureAccountsAfterAnAudit } from "./secure-accounts-after-an-audit";
@@ -109,6 +110,7 @@ export const projects: SimProject[] = [
   blockUnapprovedSoftware,
   connectOnPremisesAdToTheCloud,
   manageLaptopsWithIntune,
+  modernizePatching,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

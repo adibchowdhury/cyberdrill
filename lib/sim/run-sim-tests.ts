@@ -8561,3 +8561,86 @@ test("Intune: the mistakes the lessons warn about do not pass", () => {
   assert.match(run(inStart(), "ps", IN_LOST[0]).text, /Status: Pending/);
   assert.equal(inTasks(inSteps(inStart(), [IN_LOST[0], IN_LOST[1]])).lost, false);
 });
+
+// ---- Modern update management: modernize patching ----
+const PT_PROJECT = ["windows-administration", "cloud-and-hybrid-administration", "modern-update-management", "modernize-patching"] as const;
+const ptStart = () => findSimProject(...PT_PROJECT)!.machine.create();
+const ptSteps = (state: MachineState, lines: string[]) => lines.reduce((current, line) => run(current, "ps", line).state, state);
+const ptTasks = (state: MachineState) => Object.fromEntries(findSimProject(...PT_PROJECT)!.tasks.map((task) => [task.id, task.check(state)]));
+const PT_RINGS = ["New-UpdateRing -Name 'Pilot' -AssignTo Laptops-Pilot -QualityDeferralDays 0 -DeadlineDays 5", "New-UpdateRing -Name 'Broad' -AssignTo Laptops-Broad -QualityDeferralDays 7 -DeadlineDays 5"];
+const PT_FEATURE = ["New-FeatureUpdatePolicy -Name 'Stay on tested version' -TargetVersion 24H2 -AssignTo All-Laptops"];
+const PT_WSUS = ["Remove-WsusPolicy"];
+const PT_ARC = ["Connect-AzConnectedMachine -Name DC01,SRV-APP03,SRV-FS01,SRV-SQL01,SRV-PRINT01 -Tag PatchGroup=Wave2", "Connect-AzConnectedMachine -Name DC02 -Tag PatchGroup=Wave3"];
+const PT_ASSESS = ["Start-UpdateAssessment", "Get-UpdateAssessment"];
+const PT_CONFIGS = [
+  "New-MaintenanceConfiguration -Name 'Wave 1 test' -Tag PatchGroup=Wave1 -StartDay Friday -StartTime 22:00 -DurationHours 2",
+  "New-MaintenanceConfiguration -Name 'Wave 2' -Tag PatchGroup=Wave2 -StartDay Saturday -StartTime 22:00 -DurationHours 4",
+  "New-MaintenanceConfiguration -Name 'Wave 3 second DC' -Tag PatchGroup=Wave3 -StartDay Sunday -StartTime 22:00 -DurationHours 3",
+];
+const PT_FIX = ["Invoke-UpdateFix -Fix FreeDiskSpace -ErrorCode 0x80070002", "Invoke-UpdateFix -Fix DISM -ErrorCode 0x800f0922"];
+
+test("modern update management: nothing is done at the start", () => {
+  const start = ptStart();
+  assert.deepEqual(Object.values(ptTasks(start)), [false, false, false, false, false]);
+  assert.match(run(start, "ps", "Get-UpdateSourceReport").text, /Old WSUS policy\s+31/);
+  assert.match(run(start, "ps", "Get-UpdateManagerMachine").text, /DC01\s+On-premises\s+Not enabled/);
+  assert.match(run(start, "ps", "Get-UpdateFailure").text, /LT-0077\s+0x800f0922/);
+  assert.match(run(start, "ps", "Get-UpdateFailure").text, /SRV-APP03/);
+  assert.match(run(start, "ps", "Get-UpdateAssessment").text, /No assessment/);
+  assert.match(run(start, "ps", "Get-Content C:\\Notes\\patching-notes.txt").text, /Windows 11 24H2/);
+});
+
+test("modern update management: a learner can finish the project", () => {
+  let state = ptSteps(ptStart(), PT_RINGS);
+  assert.match(run(state, "ps", "Get-UpdateRingStatus").text, /Broad\s+200\s+169\s+31/);
+  state = ptSteps(state, PT_FEATURE);
+  assert.deepEqual([ptTasks(state).rings, ptTasks(state).feature, ptTasks(state).wsus], [true, true, false]);
+  state = ptSteps(state, PT_WSUS);
+  assert.match(run(state, "ps", "Get-UpdateRingStatus").text, /Broad\s+200\s+200\s+0/);
+  assert.equal(ptTasks(state).wsus, true);
+  state = ptSteps(state, [...PT_ARC, ...PT_ASSESS, ...PT_CONFIGS]);
+  assert.match(run(state, "ps", "Get-UpdateManagerMachine").text, /DC02\s+On-premises\s+Connected\s+Wave3\s+Wave 3 second DC \(Sunday 22:00\)/);
+  assert.equal(ptTasks(state).servers, true);
+  assert.equal(ptTasks(state).failures, false);
+  state = ptSteps(state, PT_FIX);
+  assert.match(run(state, "ps", "Get-UpdateFailure").text, /No failed updates/);
+  assert.deepEqual(Object.values(ptTasks(state)), [true, true, true, true, true]);
+  const reloaded = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.deepEqual(Object.values(ptTasks(reloaded)), [true, true, true, true, true]);
+});
+
+test("modern update management: the mistakes the lessons warn about do not pass", () => {
+  // Rings: everyone in one ring, a 60-day deferral, no deadline match or a swapped deferral.
+  assert.match(run(ptStart(), "ps", "New-UpdateRing -Name Slow -AssignTo All-Laptops -QualityDeferralDays 60").text, /at most 30 days/);
+  assert.equal(ptTasks(ptSteps(ptStart(), ["New-UpdateRing -Name One -AssignTo All-Laptops -QualityDeferralDays 0 -DeadlineDays 5"])).rings, false);
+  assert.equal(ptTasks(ptSteps(ptStart(), ["New-UpdateRing -Name Pilot -AssignTo Laptops-Pilot -QualityDeferralDays 0 -DeadlineDays 5", "New-UpdateRing -Name Broad -AssignTo Laptops-Broad -QualityDeferralDays 7 -DeadlineDays 14"])).rings, false);
+  assert.equal(ptTasks(ptSteps(ptStart(), ["New-UpdateRing -Name Pilot -AssignTo Laptops-Pilot -QualityDeferralDays 7 -DeadlineDays 5", "New-UpdateRing -Name Broad -AssignTo Laptops-Broad -QualityDeferralDays 0 -DeadlineDays 5"])).rings, false);
+  assert.match(run(ptStart(), "ps", "New-UpdateRing -Name Zero -AssignTo Laptops-Pilot -DeadlineDays 0 -GracePeriodDays 0").text, /no warning/);
+  // Rings made but the WSUS policy left in place: 31 laptops still ignore them.
+  assert.equal(ptTasks(ptSteps(ptStart(), PT_RINGS)).wsus, false);
+  assert.equal(ptTasks(ptSteps(ptStart(), PT_WSUS)).wsus, false);
+  // A wrong version, or only part of the estate, is not the pin.
+  assert.equal(ptTasks(ptSteps(ptStart(), ["New-FeatureUpdatePolicy -Name p -TargetVersion 25H2 -AssignTo All-Laptops"])).feature, false);
+  assert.equal(ptTasks(ptSteps(ptStart(), ["New-FeatureUpdatePolicy -Name p -TargetVersion 24H2 -AssignTo Laptops-Pilot"])).feature, false);
+  // Servers: scheduling before assessing, skipping Arc, one window for both DCs, a window that is too short, and an untagged server.
+  assert.match(run(ptSteps(ptStart(), PT_ARC), "ps", PT_CONFIGS[1]).text, /assessment first/);
+  assert.match(run(ptStart(), "ps", "Connect-AzConnectedMachine -Name AZ-APP01 -Tag PatchGroup=Wave2").text, /Azure virtual machine/);
+  assert.equal(ptTasks(ptSteps(ptStart(), [...PT_ASSESS, ...PT_CONFIGS])).servers, false);
+  const oneWindow = ptSteps(ptStart(), ["Connect-AzConnectedMachine -Name DC01,DC02,SRV-APP03,SRV-FS01,SRV-SQL01,SRV-PRINT01 -Tag PatchGroup=Wave2", ...PT_ASSESS, PT_CONFIGS[0], PT_CONFIGS[1]]);
+  assert.equal(ptTasks(oneWindow).servers, false);
+  const shortWindow = ptSteps(ptStart(), [...PT_ARC, ...PT_ASSESS, PT_CONFIGS[0], PT_CONFIGS[1].replace("DurationHours 4", "DurationHours 2"), PT_CONFIGS[2]]);
+  assert.equal(ptTasks(shortWindow).servers, false);
+  assert.match(run(shortWindow, "ps", "Get-UpdateFailure").text, /SRV-APP03/);
+  const noTag = ptSteps(ptStart(), ["Connect-AzConnectedMachine -Name DC01,DC02,SRV-APP03,SRV-FS01,SRV-SQL01,SRV-PRINT01", ...PT_ASSESS, ...PT_CONFIGS]);
+  assert.equal(ptTasks(noTag).servers, false);
+  assert.equal(ptTasks(ptSteps(ptStart(), [...PT_ARC, ...PT_ASSESS, ...PT_CONFIGS])).failures, false);
+  // Failures: the wrong fix or a bare retry leaves the same error; the server is not fixed on the device.
+  const wrong = ptSteps(ptStart(), ["Invoke-UpdateFix -Fix DISM -ErrorCode 0x80070002", "Invoke-UpdateFix -Fix Retry -ErrorCode 0x800f0922", "Invoke-UpdateFix -Fix FreeDiskSpace -ErrorCode 0x800f0922"]);
+  assert.match(run(wrong, "ps", "Invoke-UpdateFix -Fix SFC -Device LT-0077").text, /failed again with 0x800f0922/);
+  assert.equal(ptTasks(wrong).failures, false);
+  assert.match(run(ptStart(), "ps", "Invoke-UpdateFix -Fix FreeDiskSpace -Device SRV-APP03").text, /maintenance configuration/);
+  const half = ptSteps(ptStart(), [PT_FIX[0]]);
+  assert.match(run(half, "ps", "Get-UpdateFailure").text, /LT-0077/);
+  assert.doesNotMatch(run(half, "ps", "Get-UpdateFailure").text, /LT-0041/);
+  assert.equal(ptTasks(half).failures, false);
+});

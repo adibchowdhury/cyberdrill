@@ -660,6 +660,18 @@ export type IntuneState = {
   users: Array<{ upn: string; name: string; enabled: boolean; sessionsRevoked: boolean }>;
 };
 
+export type PatchServer = { name: string; location: "Azure" | "On-premises"; arc: boolean; tags: Record<string, string>; patchHours: number };
+export type PatchState = {
+  groups: Record<string, number>;
+  rings: Array<{ name: string; group: string; deferralDays: number; deadlineDays: number; graceDays: number }>;
+  featurePolicies: Array<{ name: string; version: string; groups: string[] }>;
+  wsusDevices: number;
+  servers: PatchServer[];
+  configs: Array<{ name: string; tag: string; day: string; start: string; durationHours: number; classifications: string[]; reboot: string }>;
+  assessed: boolean;
+  failures: Array<{ device: string; code: string; cause: "disk" | "corruption" | "window"; detail: string; fixed: boolean }>;
+};
+
 export type DirectoryState = {
   // The address of this server, which clients must use for DNS.
   address: string;
@@ -1266,6 +1278,7 @@ export type MachineState = {
   adcs?: AdcsState;
   hybrid?: HybridState;
   intune?: IntuneState;
+  patching?: PatchState;
   acctsec?: AccountSecState;
   iis?: IisState;
 
