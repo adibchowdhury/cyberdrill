@@ -26,12 +26,19 @@ import {
   WebGLRenderer,
 } from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
-import { clear, hasGraphicsCard, TRIAL, TRIAL_SECONDS } from "@/components/account/skyline/scene";
+import { clear, hasGraphicsCard } from "@/components/account/skyline/scene";
 import { drawFronts } from "./faces";
 import { CEILING, HALF, LAMPS, RACK, section, SECTION, type Kind, type Part } from "./section";
 
-/** Meters a second: an easy walk. */
-const SPEED = 1;
+/** Meters a second: a slow, floating walk. */
+const SPEED = 0.45;
+/** The most pixels drawn at once. A large, sharp screen shows them a little enlarged, so the movement stays smooth. */
+const PIXELS = 1_500_000;
+const FEWEST_PIXELS = 500_000;
+/** The number of frames looked at to tell whether the computer keeps up, and the longest they may take on average. */
+const SAMPLE = 45;
+const LATE = 0.0205;
+const TOO_LATE = 0.06;
 const EYE = 1.22;
 /** What the aisle fades into, so it has no end. */
 const HAZE = "#143262";
@@ -118,8 +125,8 @@ function createFloor(length: number, haze: Fog) {
           float grain = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) - 0.5;
           vec3 mirror = vec3(0.0);
           float total = 0.0;
-          for (int i = 0; i < 13; i++) {
-            float a = (float(i) - 6.0 + grain) / 6.0;
+          for (int i = 0; i < 9; i++) {
+            float a = (float(i) - 4.0 + grain) / 4.0;
             float weight = exp(-a * a * 2.0);
             vec2 shift = vec2(wave, a * 0.03);
             mirror += texture2D(tDiffuse, clamp(uv + shift, 0.001, 0.999)).rgb * weight;
@@ -347,15 +354,15 @@ export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: (
   let compiled = false;
   const pixels = new Vector2();
   /** Lowered on a slow computer. */
-  let sharpness = 1.5;
+  let budget = PIXELS;
   function resize() {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
     if (size === `${width}x${height}`) return;
     size = `${width}x${height}`;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, sharpness));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5, Math.sqrt(budget / (width * height))));
     renderer.setSize(width, height, false);
-    renderer.getDrawingBufferSize(pixels).multiplyScalar(0.5);
+    renderer.getDrawingBufferSize(pixels).multiplyScalar(0.4);
     floor.getRenderTarget().setSize(Math.round(pixels.x), Math.round(pixels.y));
     camera.aspect = width / height;
     // Upright screens look a little wider, or the racks would only show far away.
@@ -373,21 +380,23 @@ export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: (
       const gap = (now - last) / 1000;
       frames += 1;
       spent += Math.min(gap, 0.5);
-      if (frames === TRIAL) {
-        slow = spent > TRIAL_SECONDS ? slow + 1 : 0;
+      if (frames === SAMPLE) {
+        const average = spent / SAMPLE;
+        slow = average > LATE ? slow + 1 : 0;
         frames = 0;
         spent = 0;
         // One slow moment is no reason to change anything.
-        if (slow === 3) {
+        if (slow === 2) {
           slow = 0;
-          if (sharpness <= 0.6) {
+          if (budget > FEWEST_PIXELS) {
+            budget = Math.max(FEWEST_PIXELS, budget * 0.7);
+            size = "";
+            resize();
+          } else if (average > TOO_LATE) {
             moving = false;
             renderer.setAnimationLoop(null);
             return;
           }
-          sharpness = sharpness > 1 ? 1 : 0.6;
-          size = "";
-          resize();
         }
       }
       // A long gap means the tab was hidden: carry on from where it stopped.
