@@ -175,7 +175,7 @@ backup_dir="${1:?usage: backup.sh <directory>}"
 tar -czf "/backups/$(basename "$backup_dir").tar.gz" "$backup_dir"
 ```
 
-Run `./backup.sh` with no argument and it prints `backup.sh: line 4: 1: usage: backup.sh <directory>` and exits with a non-zero status. Without the `${1:?...}` form, `set -u` would still stop it, but with a less helpful message. To see what a colleague's script is really doing, run `bash -x ./script.sh 2>&1 | less` and read the `+` lines.
+Run `./backup.sh` with no argument and it prints `./backup.sh: line 3: 1: usage: backup.sh <directory>` and exits with a non-zero status. Without the `${1:?...}` form, `set -u` would still stop it, but with a less helpful message. To see what a colleague's script is really doing, run `bash -x ./script.sh 2>&1 | less` and read the `+` lines.
 
 ### Common mistakes
 
@@ -208,7 +208,7 @@ Stopping on errors is the first half of robustness. The second half is what the 
 
 ### Signals and the trap command
 
-A **signal** is a short message the operating system sends to a process. `SIGINT` is sent when you press `Ctrl+C`. `SIGTERM` is the polite "please stop" that the `kill` command and `systemd` send by default. `SIGKILL` (`kill -9`) cannot be caught: the kernel simply ends the process. The `trap` command lets a script say "when this signal arrives, run these commands first". Its form is `trap 'commands' SIGNAL`, and you write the signal name without the `SIG` prefix.
+A **signal** is a short message the operating system sends to a process. `SIGINT` is sent when you press `Ctrl+C`. `SIGTERM` is the polite "please stop" that the `kill` command and `systemd` send by default. `SIGKILL` (`kill -9`) cannot be caught: the kernel simply ends the process. The `trap` command lets a script say "when this signal arrives, run these commands first". Its form is `trap 'commands' SIGNAL`, and the `SIG` prefix on the signal name is optional, so `INT` and `SIGINT` mean the same.
 
 Besides real signals, Bash offers pseudo-signals. `EXIT` fires whenever the script is about to end, no matter why: it reached the last line, called `exit`, was stopped by `set -e`, or received a signal that ended it. `ERR` fires when a command fails in a place where `set -e` would stop the script. Because `EXIT` covers every way out, it is the standard place for cleanup.
 
@@ -252,6 +252,8 @@ trap 'echo "backup failed at line $LINENO" >&2' ERR
 
 Note the single quotes: they delay the expansion of `$LINENO` until the trap runs, which is what you want. With double quotes the line number of the `trap` command itself would be baked in.
 
+One limit matters for scripts built around functions, as in lesson 1. By default a function does not inherit the `ERR` trap, so a command that fails inside a function does not fire it. The trap fires once the function returns a failure to its caller, and `$LINENO` then names the line that called the function. Add `set -E` (also called errtrace) near the top, next to the other `set` options, and the trap also fires at the failing command inside the function, so the line number points at the real problem.
+
 For interruption, trap `INT` and `TERM` to exit with a recognisable code. By convention a process ended by signal number N exits with 128 + N, so Ctrl+C gives 130:
 
 ```bash
@@ -262,7 +264,7 @@ The `exit` inside the trap also triggers the `EXIT` trap, so cleanup still happe
 
 ### Only one copy at a time
 
-If the nightly job takes longer than expected, `cron` may start the next run while the first is still going, and both write to the same files. A lock prevents that. The tool for this is `flock`, which takes an advisory lock on a file. The lock belongs to an open file descriptor and is released automatically when the process ends, even after a crash, so there is no stale lock to clean up:
+If the nightly job takes longer than expected, `cron` may start the next run while the first is still going, and both write to the same files. A lock prevents that. The tool for this is `flock`, which takes an advisory lock on a file. The lock belongs to an open file descriptor and is released automatically when the process ends, even after a crash, so there is no stale lock to clean up. One exception: a child process that your script starts inherits the open descriptor, so a background job that outlives the script keeps the lock until it ends. The script looks like this:
 
 ```bash
 exec 9>/var/lock/backup.lock
