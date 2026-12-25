@@ -18,7 +18,7 @@ The **size** of a VM decides how many virtual CPUs and how much memory it has, a
 
 ### What you pay for, and when
 
-A VM is billed for compute while it is **running**. The important detail is how you stop it. If you shut down from inside Windows, the operating system stops, but Azure still holds the hardware for you, so compute billing continues. If you stop the VM from the Azure portal or with PowerShell or the CLI, Azure **deallocates** it: it releases the hardware, and compute charges stop. Even then, the VM's disks and any static public IP addresses still cost money, because they continue to exist. For Contoso's monthly reporting server, the sensible routine is to deallocate the VM after each reporting run and start it before the next one, which cuts the compute bill to the few days it is actually needed. Before you deallocate, check that nothing depends on the VM's dynamic public address, because a dynamic address can change after the VM starts again.
+A VM is billed for compute while it is **running**. The important detail is how you stop it. If you shut down from inside Windows, the operating system stops, but Azure still holds the hardware for you, so compute billing continues. If you stop the VM from the Azure portal or with PowerShell or the CLI, Azure **deallocates** it: it releases the hardware, and compute charges stop. Even then, the VM's disks and any static public IP addresses still cost money, because they continue to exist. For Contoso's monthly reporting server, the sensible routine is to deallocate the VM after each reporting run and start it before the next one, which cuts the compute bill to the few days it is actually needed. Before you deallocate, check that nothing depends on a dynamic public address, because a dynamic address is released when the VM is deallocated and a different one is assigned at the next start. A static address, which the command in "In practice" creates, stays the same but keeps costing money.
 
 ### Names and repeatability
 
@@ -34,10 +34,10 @@ Connect-AzAccount
 New-AzResourceGroup -Name rg-prod -Location eastus
 $cred = Get-Credential
 New-AzVM -ResourceGroupName rg-prod -Name vm-report01 -Location eastus `
-    -Image Win2022Datacenter -Size Standard_D2s_v5 -Credential $cred
+    -Image Win2022AzureEdition -Size Standard_D2s_v5 -Credential $cred
 ```
 
-`Connect-AzAccount` signs you in. `New-AzResourceGroup` creates the container. `Get-Credential` asks for the administrator name and password and stores them in `$cred` so the password does not appear in the script. `New-AzVM` then creates the VM and, because you gave only the basics, creates default networking resources for you.
+`Connect-AzAccount` signs you in. `New-AzResourceGroup` creates the container. `Get-Credential` asks for the administrator name and password and stores them in `$cred` so the password does not appear in the script. `New-AzVM` then creates the VM. Because you gave only the basics, it also creates default networking resources: a virtual network, a public IP address (static by default) and a network security group that opens TCP ports 3389 (Remote Desktop) and 5985 (WinRM) for a Windows VM. Those open ports are a risk, and lessons 3 and 5 show how to filter and close them. `Win2022AzureEdition` is one of the short image names the cmdlet accepts, here Windows Server 2022 Azure Edition, a Datacenter image built for Azure.
 
 - Check the result and the power state:
 
@@ -85,11 +85,11 @@ Contoso's reporting server is running, and the administrator saves the first dat
 
 ### The three kinds of disk
 
-In Azure, VM disks are **managed disks**: you choose a type and a size, and Azure handles the storage behind them, including where the data physically lives. A VM can have up to three kinds of disk. The **OS disk** holds Windows itself and is created from the image you chose. It is the C: drive. Most VMs also get a **temporary disk**, shown as D: on many sizes, which sits on local storage in the physical host. The temporary disk is fast and free, but its contents are lost when the VM moves to a different host or is redeployed, so it is suitable only for things you can recreate, such as scratch files and cache. The third kind is the **data disk**, which you add yourself. A data disk is a managed disk that persists independently of the VM, so it survives restarts and moves, and it is where the application's data belongs. Each VM size limits how many data disks it can have.
+In Azure, the disks you add to a VM are **managed disks**: you choose a type and a size, and Azure handles the storage behind them, including where the data physically lives. A VM can have up to three kinds of disk, although the temporary disk is not itself a managed disk. The **OS disk** holds Windows itself and is created from the image you chose. It is the C: drive. Most VMs also get a **temporary disk**, shown as D: on many sizes, which sits on local storage in the physical host. The temporary disk is fast and free, but its contents can be lost during a maintenance event, when you redeploy the VM, and when you stop (deallocate) it, so it is suitable only for things you can recreate, such as scratch files and cache. A normal restart of the VM keeps its contents. Some newer VM sizes have no temporary disk at all. The third kind is the **data disk**, which you add yourself. A data disk is a managed disk that persists independently of the VM, so it survives restarts and moves, and it is where the application's data belongs. Each VM size limits how many data disks it can have.
 
 ### Choosing a disk type
 
-Disks come in several types that trade cost against speed. The speed that matters is how many input and output operations per second a disk can do, and how many megabytes per second it can transfer. **Standard HDD** is the cheapest and slowest, suited to backups and rarely used data. **Standard SSD** is a step up and suits light workloads such as small web servers. **Premium SSD** suits production servers and databases that need steady, low-latency performance. **Ultra Disk** is for the most demanding workloads, such as large transaction databases. Choose the type from what the workload needs, not from what sounds safest. Also remember that a disk's speed depends on its size and on the VM size, since each VM size caps the total disk throughput it can use, so a fast disk on a small VM may not perform as expected. For Contoso's reporting server, a Standard SSD data disk is probably enough, but a busy database server would justify Premium SSD.
+Disks come in several types that trade cost against speed. The speed that matters is how many input and output operations per second a disk can do, and how many megabytes per second it can transfer. **Standard HDD** is the cheapest and slowest, suited to backups and rarely used data. **Standard SSD** is a step up and suits light workloads such as small web servers. **Premium SSD** suits production servers and databases that need steady, low-latency performance. **Premium SSD v2** is a newer type that lets you set size and performance separately. **Ultra Disk** is for the most demanding workloads, such as large transaction databases. Choose the type from what the workload needs, not from what sounds safest. Also remember that a disk's speed depends on its size and on the VM size, since each VM size caps the total disk throughput it can use, so a fast disk on a small VM may not perform as expected. For Contoso's reporting server, a Standard SSD data disk is probably enough, but a busy database server would justify Premium SSD.
 
 ### Durability is not backup
 
@@ -138,7 +138,7 @@ Each command passes its result to the next: find raw disks, give them a GPT part
 ### Key ideas
 
 - A VM has an OS disk, usually a temporary disk and optional data disks.
-- The temporary disk loses its contents when the VM moves hosts, so never store data there.
+- The temporary disk can lose its contents when the VM moves hosts, is redeployed or is deallocated, so never store data there.
 - Disk types run from Standard HDD to Ultra Disk; choose by the workload's input and output needs.
 - Replication is durability, not backup.
 - Disks are encrypted at rest by default and can be enlarged but not shrunk.
@@ -148,7 +148,7 @@ Each command passes its result to the next: find raw disks, give them a GPT part
 - **Managed disk**: a virtual disk whose storage Azure manages for you.
 - **OS disk**: the disk that holds Windows.
 - **Data disk**: an added managed disk that keeps application data and persists independently.
-- **Temporary disk**: local, fast storage that is lost when the VM changes host.
+- **Temporary disk**: local, fast storage that can be lost when the VM changes host or is deallocated.
 - **Premium SSD**: a managed disk type for production workloads needing steady performance.
 - **Encryption at rest**: encrypting stored data so that the raw media is unreadable.
 
@@ -230,7 +230,7 @@ An **availability set** is a grouping of VMs inside one datacentre that tells Az
 
 ### Availability zones
 
-An **availability zone** is a physically separate datacentre within a region, with its own power, cooling and network. A supported region has three. If you put two VMs in different zones, the loss of an entire datacentre leaves the other VM running. Not every region has zones, so check the region you picked in lesson 1. Remember that a VM placed in a zone stays in that zone, and a VM that is not placed in any zone is called regional, with no promise about which datacentre holds it. Zones protect against more than sets do, but they cost the same, and often they are the better choice where they exist.
+An **availability zone** is a physically separate location within a region, made of one or more datacentres, with its own power, cooling and network. A region that supports zones has at least three. If you put two VMs in different zones, the loss of an entire datacentre leaves the other VM running. Not every region has zones, so check the region you picked in lesson 1. Remember that a VM placed in a zone stays in that zone, and a VM that is not placed in any zone is called regional, with no promise about which datacentre holds it. Zones protect against more than sets do, but they cost the same, and often they are the better choice where they exist.
 
 ### Why two VMs and a load balancer
 
@@ -251,7 +251,7 @@ Do not confuse these ideas. Availability keeps the service running through hardw
 
 ```powershell
 New-AzVM -ResourceGroupName rg-prod -Name vm-web01 -Location eastus -Zone 1 `
-    -Image Win2022Datacenter -Size Standard_D2s_v5 -Credential $cred
+    -Image Win2022AzureEdition -Size Standard_D2s_v5 -Credential $cred
 ```
 
 `-Zone 1` places the VM in the first availability zone of the region. A second VM in zone 2 completes the pair.
@@ -290,7 +290,7 @@ Automated scanners test every public address for an open RDP port, continuously,
 
 ### Option 1: Azure Bastion
 
-**Azure Bastion** is a managed service that you deploy into your virtual network. It gives you an RDP or SSH session through the Azure portal, over HTTPS (TLS on port 443), and it connects to the VM over the private network. The VM needs no public IP and no open RDP port, so scanners find nothing. Bastion comes in several tiers: Developer, a free shared option for testing that supports one VM at a time; Basic; Standard, which adds features such as connecting with the RDP client already on your computer; and Premium. For the dedicated tiers, you create a subnet named exactly `AzureBastionSubnet`. Bastion is billed from when it is deployed, whether you use it or not, so it suits teams that connect regularly. The Bastion host needs its own public IP address, but that belongs to the Bastion service, not to your VM, and the VM stays private. For a lab with one VM, the free Developer tier may be enough; for production use, pick a dedicated tier.
+**Azure Bastion** is a managed service that you deploy into your virtual network. It gives you an RDP or SSH session through the Azure portal, over HTTPS (TLS on port 443), and it connects to the VM over the private network. The VM needs no public IP and no open RDP port, so scanners find nothing. Bastion comes in several tiers: Developer, a free shared option for testing that supports one VM at a time; Basic; Standard, which adds features such as connecting with the RDP client already on your computer; and Premium. For the dedicated tiers, you create a subnet named exactly `AzureBastionSubnet`, of size /26 or larger. Bastion is billed from when it is deployed, whether you use it or not, so it suits teams that connect regularly. The dedicated tiers need their own public IP address (a Premium deployment can be made private-only without one), but that belongs to the Bastion service, not to your VM, and the VM stays private. For a lab with one VM, the free Developer tier may be enough; for production use, pick a dedicated tier.
 
 ### Option 2: a VPN
 
@@ -298,7 +298,7 @@ A **virtual private network (VPN)** joins your network to the Azure VNet through
 
 ### Option 3: just-in-time access
 
-**Just-in-time (JIT) VM access** is a feature of Microsoft Defender for Cloud. The NSG keeps the RDP rule closed. When an administrator needs to connect, they request access to a specific VM for a set time from their current IP address. If approved, Azure opens the rule for that address only, and closes it when the time ends. This keeps a public IP possible but exposes it for minutes, not forever. It requires the Defender for Cloud plan that includes it, so check cost and licensing.
+**Just-in-time (JIT) VM access** is a feature of Microsoft Defender for Cloud. The NSG keeps the RDP rule closed. When an administrator needs to connect, they request access to a specific VM for a set time from their current IP address. If approved, Azure opens the rule for that address only, and closes it when the time ends. This keeps a public IP possible but exposes it for minutes, not forever. It requires the Defender for Servers Plan 2 of Defender for Cloud, so check cost and licensing.
 
 ### Protect the accounts too
 
