@@ -169,7 +169,7 @@ The payoff of connecting apps to the tenant shows on the day an employee leaves.
 
 ### Controlling who can reach the app
 
-A new enterprise application does not automatically mean only the right people can use it. The setting **User assignment required** decides. With it turned on, only users and groups you assign to the app can sign in, and anyone else is refused. With it off, any user in the tenant who knows the link can reach the app. For an app meant for one department, turn it on and assign a **group**: assign the `Finance` group from the first lesson, and any person added to that group gets the app the moment they join, with no further ticket. In some cases, assigning groups to apps requires a suitable paid licence, so check the app's requirements.
+A new enterprise application does not automatically mean only the right people can use it. The setting **User assignment required** decides. With it turned on, only users and groups you assign to the app can sign in, and anyone else is refused. With it off, any user in the tenant who knows the link can reach the app. For an app meant for one department, turn it on and assign a **group**: assign the `Finance` group from the first lesson, and any person added to that group gets the app the moment they join, with no further ticket. Assigning a group to an app needs Entra ID P1 or P2, and the assignment does not reach members of nested groups, so assign the group that holds the users directly.
 
 ### Consent: what the app is allowed to read
 
@@ -222,13 +222,13 @@ On Monday Jamie comes back from a holiday and cannot remember the password. Rese
 
 ### How a user proves who they are without the password
 
-A password reset is dangerous if it is easy: anyone who can reset a password owns the account. SSPR therefore asks for other evidence, called **authentication methods**. The Microsoft Authenticator app on the user's phone can send a notification or a code. A phone number can receive a text message or a call. An email address can receive a code, and a security key can be touched. The user must have **registered** these ahead of time, which links them to the account. At reset time, Entra ID asks for one or two of them, and only then lets the user choose a new password.
+A password reset is dangerous if it is easy: anyone who can reset a password owns the account. SSPR therefore asks for other evidence, called **authentication methods**. The Microsoft Authenticator app on the user's phone can send a notification or a code, and a hardware or software OATH token can supply a code. A phone number can receive a text message or a call. An email address can receive a code. (A security key or passkey is a sign-in method, not a way to reset a password through SSPR.) The user must have **registered** these ahead of time, which links them to the account. At reset time, Entra ID asks for one or two of them, and only then lets the user choose a new password.
 
 The key consequence is that SSPR only works for people who set it up before they needed it. Jamie has to register while able to sign in. A Jamie who forgot the password and never registered a method cannot self-serve and still needs the help desk.
 
 ### What you decide as the administrator
 
-You make three decisions. First, **who**: all users, or only a selected group. Start with a pilot group, such as the IT department, then widen. Second, **how many methods** must be satisfied: one or two. Requiring two is the safer choice, because a single stolen phone or hijacked mailbox is then not enough. Third, **which methods** are allowed. Not all methods are equal: text messages can be intercepted by criminals who convince a phone company to move a number, and email accounts can be compromised, so the Authenticator app is stronger than either, and a security key stronger still.
+SSPR for cloud users needs a Microsoft Entra ID P1 licence or higher. You make three decisions. First, **who**: all users, or only a selected group. Start with a pilot group, such as the IT department, then widen. Second, **how many methods** must be satisfied: one or two. Requiring two is the safer choice, because a single stolen phone or hijacked mailbox is then not enough. Third, **which methods** are allowed. Not all methods are equal: text messages can be intercepted by criminals who convince a phone company to move a number, and email accounts can be compromised, so the Authenticator app is stronger than either. Authenticator and the OATH tokens count as a single method for this purpose, so a policy that needs two methods cannot be met with an Authenticator notification plus an OATH code.
 
 Administrator accounts are treated more strictly. By default they can use SSPR but under a fixed two-method policy that you cannot weaken, and you should always test SSPR as a user who holds no admin role.
 
