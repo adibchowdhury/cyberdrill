@@ -16,7 +16,7 @@ export type Kit = ReturnType<typeof createKit>;
 /** A piece of skyline that is moved as one: its place along the trip, and the offset it was built with. */
 export type Piece = { object: Object3D; at: number; offset: number };
 
-/** One window. Its light can be turned up and down: 0 is off, 1 is on, and up to 2 is a flare, brighter and larger. */
+/** One window. Its light is off at 0 and on at 1. */
 export type Pane = {
   x: number;
   y: number;
@@ -44,10 +44,8 @@ function glass() {
     shader.vertexShader = `attribute vec3 light;\nattribute float glow;\nvarying vec3 vLight;\nvarying float vGlow;\n${shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
-      float flare = clamp(glow - 1.0, 0.0, 1.0);
-      vLight = mix(light, vec3(1.0), flare);
-      vGlow = min(glow, 1.0);
-      transformed *= 1.0 + 0.7 * flare;`,
+      vLight = light;
+      vGlow = glow;`,
     )}`;
     shader.fragmentShader = `varying vec3 vLight;\nvarying float vGlow;\n${shader.fragmentShader.replace(
       "#include <opaque_fragment>",

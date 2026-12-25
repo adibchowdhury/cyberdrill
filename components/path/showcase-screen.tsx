@@ -44,7 +44,7 @@ function lineTone(line: ShowcaseLine) {
   return typeof line === "string" ? undefined : line.tone;
 }
 
-export function ShowcaseScreen({ item }: { item: Showcase }) {
+export function ShowcaseScreen({ item, pausable = true }: { item: Showcase; pausable?: boolean }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -177,7 +177,7 @@ export function ShowcaseScreen({ item }: { item: Showcase }) {
         <div className="hero-stand" aria-hidden="true" />
         <div className="hero-stand-foot" aria-hidden="true" />
       </div>
-      {reduced ? null : (
+      {reduced || !pausable ? null : (
         <button type="button" aria-pressed={paused} onClick={() => setPaused((value) => !value)} className="sshow-pause">
           {paused ? <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /> : <Pause className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
           {paused ? "Play demo animation" : "Pause demo animation"}

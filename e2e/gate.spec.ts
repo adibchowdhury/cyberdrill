@@ -27,9 +27,18 @@ test.describe("signed out", () => {
     expect(body).not.toContain(`${PATH_URL}</loc>`);
   });
 
-  test("/projects sends signed-out visitors to the sample projects on /path", async ({ page }) => {
+  test("/projects shows signed-out visitors what the projects are", async ({ page }) => {
     await page.goto("/projects");
-    await expect(page).toHaveURL(/\/path#projects$/);
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(page.locator("h1")).toContainText("Do the work.");
+    await expect(page.getByLabel("Primary").getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "A branch needs file shares" }).click();
+    await expect(page.getByText("How would you give two teams their own shared files?")).toBeVisible();
+    await expect(page.locator(".projects-page")).toHaveCount(0);
+  });
+
+  test("/path#projects scrolls to the sample projects", async ({ page }) => {
+    await page.goto("/path#projects");
     await expect(page.locator("#projects")).toBeInViewport({ ratio: 0.1 });
     await expect(page.getByRole("heading", { name: /Build a Windows file server/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Start free" })).toHaveAttribute("href", "/signup");

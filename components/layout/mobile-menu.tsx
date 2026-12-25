@@ -13,7 +13,7 @@ const signInClass =
   "inline-flex h-9 items-center justify-start rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent";
 
 const getStartedClass =
-  "btn btn-primary inline-flex h-9 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold";
+  "btn btn-primary btn-pop inline-flex h-10 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold";
 
 export function MobileMenu({
   open,

@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Pause, Play } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
@@ -18,7 +17,6 @@ export function HeroDemo() {
   const [tabVisible, setTabVisible] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [ready, setReady] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
   const [scale, setScale] = useState(0);
 
   useEffect(() => {
@@ -82,7 +80,7 @@ export function HeroDemo() {
   const showLive = allowLive && mounted && scale > 0;
 
   return (
-    <figure className="home-hero-figure">
+    <figure>
       <div ref={sceneRef} className="home-hero-screen">
         <div ref={slotRef} className="relative aspect-[1280/800] overflow-hidden">
           <Image
@@ -100,17 +98,11 @@ export function HeroDemo() {
               className={`absolute top-0 left-0 origin-top-left transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
               style={{ width: 1280, height: 800, transform: `scale(${scale})` }}
             >
-              <LiveDemo playing={inView && tabVisible && !userPaused} onReady={() => setReady(true)} />
+              <LiveDemo playing={inView && tabVisible} onReady={() => setReady(true)} />
             </div>
           ) : null}
         </div>
       </div>
-      {showLive ? (
-        <button type="button" onClick={() => setUserPaused((value) => !value)} className="home-hero-pause">
-          {userPaused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
-          {userPaused ? "Play demo" : "Pause demo"}
-        </button>
-      ) : null}
       <p className="sr-only">Demo: a Windows Server is configured with PowerShell while the project&apos;s five tasks are checked off.</p>
     </figure>
   );

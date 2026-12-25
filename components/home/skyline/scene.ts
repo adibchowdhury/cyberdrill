@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Scene, ShaderMaterial, WebGLRenderer } from "three";
+import { Fog, PerspectiveCamera, Scene, ShaderMaterial, WebGLRenderer } from "three";
 import { filler } from "@/components/account/skyline/filler";
 import { createKit, LOOP, setGlow, type Pane } from "@/components/account/skyline/kit";
 import { newYork } from "@/components/account/skyline/new-york";
@@ -10,10 +10,15 @@ const CENTER = 460;
 /** Seconds between two lights changing: first while the evening fills up, then for good. */
 const FILLING = 0.03;
 const SETTLED = 0.11;
-/** How bright a light is at the moment it goes on, before it settles at 1. */
-const FLARE = 2;
 /** Lights that change one after another are at least this far apart. */
 const APART = 7;
+/** Darker than on the sign-in pages, so the headline and the simulator stand out. */
+const SKY = ["#070d1b", "#13213f", "#2a3f6b"];
+/** The buildings are this much taller than on the sign-in pages. */
+const TALL = 1.3;
+/** Where the waterfront is in the picture, from -1 at the bottom to 1 at the top, and its angle below the horizon. */
+const SHORE = -0.835;
+const DIP = Math.atan(11 / 124);
 /** Seconds between two pictures. */
 const FRAME = 1 / 40;
 
@@ -28,7 +33,9 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, onReady: ()
   let moving = !still && hasGraphicsCard();
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
   const scene = new Scene();
-  scene.background = sky();
+  scene.background = sky(SKY);
+  // The far rows melt into the darker sky.
+  scene.fog = new Fog("#1d2f55", 135, 270);
   const camera = new PerspectiveCamera(35, 1, 1, 600);
   camera.position.set(0, 11, 130);
   scene.add(...lighting());
@@ -38,6 +45,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, onReady: ()
   newYork(kit);
   for (const { object, at, offset } of kit.finish()) {
     object.position.x = around(at - CENTER, LOOP) - at + offset;
+    object.scale.y = TALL;
     scene.add(object);
   }
   // Nothing in the sky behind the headline, where stars look like specks on the letters.
@@ -46,7 +54,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, onReady: ()
       [58, 74, 0.9],
       [140, 94, 1],
     ],
-    (x, y) => x > -98 && x < 2 && y > 74 && y < 106,
+    (x, y) => x > -84 && x < 4 && y > 40 && y < 84,
   );
   scene.add(group);
   const water = createWater(MOON);
@@ -58,7 +66,6 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, onReady: ()
   const across = (pane: Pane) => Math.abs(around(pane.x - CENTER, LOOP));
   /** Windows that are in the picture and near enough to notice. */
   let watched: Pane[] = [];
-  const fading = new Map<Pane, number>();
   let recent: Pane[] = [];
   let clock = 0;
   let next = 0.6;
@@ -73,12 +80,10 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, onReady: ()
   function flip(on: boolean) {
     for (let tries = 0; tries < 60; tries++) {
       const pane = any(watched);
-      if (!pane || fading.has(pane) || pane.glow > 0.5 === on) continue;
+      if (!pane || pane.glow > 0.5 === on) continue;
       if (recent.some((other) => Math.hypot(other.x - pane.x, other.y - pane.y) < APART)) continue;
       recent = [...recent.slice(-7), pane];
-      // A new light flares for a moment, so it catches the eye.
-      if (on) setGlow(pane, FLARE);
-      fading.set(pane, on ? 1 : 0);
+      setGlow(pane, on ? 1 : 0);
       lit += on ? 1 : -1;
       return;
     }
@@ -90,11 +95,6 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, onReady: ()
       const filling = lit < watched.length * 0.3;
       next += filling ? FILLING : SETTLED;
       flip(filling ? Math.random() < 0.9 : Math.random() < 0.5);
-    }
-    for (const [pane, to] of fading) {
-      const step = gap / (pane.glow > 1 ? 1.1 : 0.4);
-      setGlow(pane, to > pane.glow ? Math.min(to, pane.glow + step) : Math.max(to, pane.glow - step));
-      if (pane.glow === to) fading.delete(pane);
     }
   }
 
@@ -112,12 +112,12 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, onReady: ()
     renderer.setSize(width, height, false);
     water.getRenderTarget().setSize(Math.round(width * ratio * 0.6), Math.round(height * ratio * 0.6));
     camera.aspect = width / height;
-    // Upright screens look higher, so the city sits below the text.
-    const upright = camera.aspect < 0.85;
-    camera.fov = upright ? 50 : 35;
-    camera.lookAt(0, upright ? 47 : 33, 0);
+    camera.fov = camera.aspect < 0.85 ? 42 : 28;
+    // Tilted so the waterfront is always at the same height in the picture.
+    const half = Math.tan((camera.fov * Math.PI) / 360);
+    camera.rotation.x = Math.atan(-SHORE * half) - DIP;
     camera.updateProjectionMatrix();
-    watched = kit.panes.filter((pane) => pane.z > -45 && across(pane) < 52 * camera.aspect);
+    watched = kit.panes.filter((pane) => pane.z > -45 && across(pane) < 44 * camera.aspect);
     lit = watched.filter((pane) => pane.glow > 0.5).length;
     if (compiled) draw();
   }
@@ -134,8 +134,6 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, onReady: ()
       if (spent > TRIAL_SECONDS) {
         moving = false;
         renderer.setAnimationLoop(null);
-        for (const [pane, to] of fading) setGlow(pane, to);
-        draw();
         return;
       }
       if (frames === TRIAL) {

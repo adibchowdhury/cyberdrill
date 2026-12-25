@@ -69,7 +69,7 @@ export function SiteHeader({ email, name }: { email: string | null; name: string
             <Link href="/login" className={navLinkClass(true)}>
               Sign In
             </Link>
-            <Link href="/signup" className="btn btn-primary inline-flex h-10 items-center rounded-full px-5 text-sm font-semibold">
+            <Link href="/signup" className="btn btn-primary btn-pop inline-flex h-10 items-center rounded-full px-6 text-sm font-semibold">
               Get Started
             </Link>
           </div>
