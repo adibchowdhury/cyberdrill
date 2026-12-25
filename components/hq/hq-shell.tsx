@@ -159,7 +159,7 @@ export function HqShell() {
   };
 
   return (
-    <div className="fixed inset-x-0 top-[72px] bottom-0 flex flex-col bg-background">
+    <div className="fixed inset-x-0 top-(--bar-height) bottom-0 flex flex-col bg-background">
       <div
         className="relative min-h-0 flex-1 overflow-hidden"
         onPointerMove={(event) => {

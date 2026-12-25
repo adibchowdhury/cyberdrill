@@ -403,10 +403,6 @@
 }
 
 /* /path for signed-in learners (components/path/learner-paths.tsx) */
-body:has(.learner-paths, .projects-page) > header {
-  background-color: var(--color-background);
-}
-
 /* The path pages have their own padding; this lines the page up with the top bar instead. */
 .learner-paths,
 .projects-page {
@@ -587,13 +583,17 @@ body:has(.learner-paths, .projects-page) > header {
   background: var(--color-background);
 }
 
-/* The top bar: a rounded bar that floats over the page. Only the bar itself takes clicks, not the space around it.
-   It takes 72px at the top of a page; pages with a full picture slide up under it (.home-chrome, .under-bar). */
+/* The top bar. Visitors get a rounded bar that floats over the page; only the bar itself takes clicks, not the space
+   around it. Pages with a full picture slide up under it (.home-chrome, .under-bar). --bar-height is the room it takes. */
+:root {
+  --bar-height: 72px;
+}
+
 .top-bar {
   position: sticky;
   top: 0;
   z-index: 40;
-  height: 72px;
+  height: var(--bar-height);
   padding: 12px 16px 0;
   pointer-events: none;
 }
@@ -633,12 +633,34 @@ body:has(.learner-paths, .projects-page) > header {
   margin-left: 12px;
 }
 
+/* Signed-in learners get a full-width bar. Until the header arrives, a sign-in cookie decides (memberScript). */
+:root:has(.top-bar-full),
+:root[data-member]:has(.top-bar-wait) {
+  --bar-height: 65px;
+
+  .top-bar {
+    border-bottom: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+    padding: 0;
+    pointer-events: auto;
+  }
+
+  .top-bar:is(.dash-chrome > *),
+  body:has(.learner-paths, .projects-page) > .top-bar {
+    background-color: var(--color-background);
+  }
+
+  .top-bar-wait {
+    visibility: hidden;
+  }
+}
+
 html {
-  scroll-padding-top: 88px;
+  scroll-padding-top: calc(var(--bar-height) + 16px);
 }
 
 .under-bar {
-  margin-top: -72px;
+  margin-top: calc(-1 * var(--bar-height));
 }
 
 .home-chrome > header {
@@ -1123,9 +1145,9 @@ html {
 
   .projects-aside {
     position: sticky;
-    top: 88px;
+    top: calc(var(--bar-height) + 16px);
     align-self: start;
-    max-height: calc(100vh - 104px);
+    max-height: calc(100vh - var(--bar-height) - 32px);
     overflow-y: auto;
   }
 }

@@ -127,7 +127,7 @@ function CatalogView({
   return (
     <div className="mt-8 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-8">
       <aside className="hidden lg:block">
-        <div className="sticky top-20 max-h-[calc(100vh-5rem)] overflow-y-auto pb-8">
+        <div className="sticky top-[calc(var(--bar-height)+8px)] max-h-[calc(100vh-var(--bar-height)-8px)] overflow-y-auto pb-8">
           <LessonFilters idPrefix="desktop" showHeading {...filterProps} />
         </div>
       </aside>

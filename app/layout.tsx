@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { Bebas_Neue, Geist, Geist_Mono } from "next/font/google";
 import { ProgressSync } from "@/components/auth/progress-sync";
-import { HeaderFallback, HeaderSession } from "@/components/layout/header-actions";
+import { HeaderFallback, HeaderSession, memberScript } from "@/components/layout/header-actions";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { themeScript } from "@/lib/theme";
@@ -44,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: `${themeScript};${memberScript}` }} />
       </head>
       <body className="flex min-h-full flex-col overflow-x-clip bg-background font-sans text-foreground">
         <SiteChrome
