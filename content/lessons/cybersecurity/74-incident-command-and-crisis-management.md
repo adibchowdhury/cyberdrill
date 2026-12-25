@@ -39,7 +39,7 @@ The IC also needs authority before the incident starts. The incident response pl
 
 ### Keeping the structure manageable
 
-A good rule from ICS is **span of control**: one person can supervise about three to seven others well, with five often given as the ideal. Beyond that, attention thins out and people are left without direction. As an incident grows, the IC does not take on more direct reports. Instead they add a layer. The technical lead, for example, appoints a lead for the file servers and a lead for the user accounts, and those two report to the technical lead. The IC still talks to only a few people.
+A good rule from ICS is **span of control**: how many people one supervisor can direct well. FEMA gives one supervisor to five subordinates as the optimal ratio, and calls it a guideline, because real incidents often need different ratios. Beyond what a leader can follow, attention thins out and people are left without direction. As an incident grows, the IC does not take on more direct reports. Instead they add a layer. The technical lead, for example, appoints a lead for the file servers and a lead for the user accounts, and those two report to the technical lead. The IC still talks to only a few people.
 
 Long incidents add a second problem: fatigue. A responder who has been awake for eighteen hours makes mistakes, such as typing a command on the wrong server. A plan for long incidents includes **handovers**, which are short written briefings (what happened, what is under way, what is blocked, what is next), and a rule that people are rotated off shift and sent home to sleep. The IC is not exempt: after a day or so, a rested deputy should take over.
 
@@ -63,7 +63,7 @@ Here is how the first hour at Harbourline should run. The on-call analyst declar
 - The **incident commander (IC)** owns the response: sets priorities, approves actions and makes the call when people disagree. The IC coordinates and does not do the hands-on work.
 - Common roles are technical lead, communications lead, legal and privacy lead, business or operations lead, liaison and scribe.
 - Roles belong to functions, not job titles. Write down who holds each role and a named deputy.
-- **Span of control**: one person manages about three to seven people well. Add a layer of leads as the team grows.
+- **Span of control**: about five people per supervisor is the ICS guideline, adjusted to the incident. Add a layer of leads as the team grows.
 - Plan **handovers** and rotation for long incidents, because fatigue causes mistakes.
 - The IC's authority must be written into the plan in advance.
 
