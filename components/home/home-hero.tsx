@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { HeroDemo } from "@/components/home/hero-demo";
 import { HeroSkyline } from "@/components/home/skyline/hero-skyline";
 import { hero } from "@/lib/home-content";
 
@@ -9,7 +9,7 @@ export function HomeHero() {
     <section id="hero" aria-labelledby="hero-title" data-theme="dark" className="home-hero">
       <HeroSkyline />
       <div className="home-hero-stage">
-        <div>
+        <div className="home-hero-text">
           <h1 id="hero-title" className="hero-enter hero-d0 font-display uppercase">
             {hero.title[0]} <span>{hero.title[1]}</span>
           </h1>
@@ -23,15 +23,8 @@ export function HomeHero() {
             </Link>
           </div>
         </div>
-        <div className="home-hero-screen hero-enter hero-d3">
-          <Image
-            src="/images/sim-demo-poster.png"
-            alt="The simulated Windows Server: a ticket with its five tasks checked off, next to the PowerShell window where they were done."
-            width={1280}
-            height={800}
-            priority
-            unoptimized
-          />
+        <div className="hero-enter hero-d3">
+          <HeroDemo />
         </div>
       </div>
     </section>
