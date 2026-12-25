@@ -164,7 +164,7 @@ The instance from the last lesson is running, but it is a plain Ubuntu server: n
 
 cloud-init is a program included in the official images of nearly every major distribution and supported by all the large clouds. It runs very early during the first boot of an instance, before you could possibly have logged in. It asks the provider's **metadata service**, a small internal web service that every instance can reach, who it is: its name, its network settings and the public keys that were selected at launch. It also reads the **user data**, a block of text that you supplied when you launched the instance. From these two sources it sets the hostname, installs your SSH key for the default user, grows the disk to fill its volume and then does whatever the user data says.
 
-The first boot is the key event. cloud-init remembers that it has configured this instance, and on later reboots it skips the steps that are meant to run once. That is why changing the user data of a running instance changes nothing: the instance has already booted for the first time.
+The first boot is the key event. cloud-init remembers that it has configured this instance, and on later reboots it skips the steps that are meant to run once. Strictly, cloud-init's documentation calls these steps once-per-instance: it recognises a first boot by the instance, so a new instance started from an image made from this one runs them again. That is why changing the user data of a running instance changes nothing: the instance has already booted for the first time.
 
 ### Two formats for user data
 
