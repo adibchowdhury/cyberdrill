@@ -27,17 +27,18 @@ import { createWater } from "./water";
 const SPEED = 2.6;
 /** Where a visit can begin: just before downtown in each city. */
 const STARTS = [46, 232, 392];
-export const MOON = new Vector3(74, 84, -125);
+const MOON = new Vector3(74, 84, -125);
 
-/** The night sky, from the top of the picture down to the skyline. */
-export function sky(colors = ["#111c34", "#2f4877", "#6582b4"]) {
+function sky() {
   const canvas = document.createElement("canvas");
   canvas.width = 4;
   canvas.height = 512;
   const context = canvas.getContext("2d");
   if (context) {
     const gradient = context.createLinearGradient(0, 0, 0, 512);
-    [0, 0.42, 0.72].forEach((stop, index) => gradient.addColorStop(stop, colors[index]));
+    gradient.addColorStop(0, "#111c34");
+    gradient.addColorStop(0.42, "#2f4877");
+    gradient.addColorStop(0.72, "#6582b4");
     context.fillStyle = gradient;
     context.fillRect(0, 0, 4, 512);
   }
@@ -53,22 +54,21 @@ const CLOUDS = [
   [140, 94, 1],
 ];
 
-/** The moon and stars, which stay still, and the clouds, which hardly move. No star is placed where `empty` says so. */
-export function heavens(places = CLOUDS, empty: (x: number, y: number) => boolean = () => false) {
+/** The moon and stars, which stay still, and the clouds, which hardly move. */
+function heavens() {
   const group = new Group();
-  const moon = new Mesh(new CircleGeometry(6.5, 64), new MeshBasicMaterial({ color: "#dce8fb", fog: false }));
+  const moon = new Mesh(new CircleGeometry(6.5, 64), new MeshBasicMaterial({ color: "#dce8fb" }));
   moon.position.copy(MOON);
   const star = new CircleGeometry(0.5, 10);
-  const starlight = new MeshBasicMaterial({ color: "#c9d9f5", fog: false });
+  const starlight = new MeshBasicMaterial({ color: "#c9d9f5" });
   const { between } = createKit();
   for (let i = 0; i < 80; i++) {
     const mesh = new Mesh(star, starlight);
     mesh.position.set(between(-150, 150), between(56, 112), -130);
     mesh.scale.setScalar(between(0.25, 0.55));
-    if (empty(mesh.position.x, mesh.position.y)) continue;
     group.add(mesh);
   }
-  const clouds = places.map(([x, y, size]) => {
+  const clouds = CLOUDS.map(([x, y, size]) => {
     const shape = new Shape();
     shape.moveTo(-15, 0);
     shape.quadraticCurveTo(-9, 3.2, -4, 2);
@@ -83,7 +83,7 @@ export function heavens(places = CLOUDS, empty: (x: number, y: number) => boolea
   return { group, clouds };
 }
 
-export function lighting() {
+function lighting() {
   const moonlight = new DirectionalLight("#dfe9ff", 1.5);
   moonlight.position.set(34, 30, 30);
   return [new HemisphereLight("#ffffff", "#7f8fb0", 2.1), moonlight];
@@ -115,7 +115,7 @@ export function hasGraphicsCard() {
 }
 
 /** Puts a position along the trip into the half-loop on either side of the view. */
-export const around = (value: number, length: number) => ((((value + length / 2) % length) + length) % length) - length / 2;
+const around = (value: number, length: number) => ((((value + length / 2) % length) + length) % length) - length / 2;
 
 /**
  * The skyline behind the account pages: Dallas, Chicago and New York at night, sliding past from right to left.

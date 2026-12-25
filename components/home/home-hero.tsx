@@ -1,13 +1,13 @@
 import Link from "next/link";
+import { HeroAisle } from "@/components/home/aisle/hero-aisle";
 import { HeroDemo } from "@/components/home/hero-demo";
-import { HeroSkyline } from "@/components/home/skyline/hero-skyline";
 import { hero } from "@/lib/home-content";
 
-/** The first screen of the home page: New York at night, with the simulator in front of it. */
+/** The first screen of the home page: the aisle of a data center, with the simulator in front of it. */
 export function HomeHero() {
   return (
     <section id="hero" aria-labelledby="hero-title" data-theme="dark" className="home-hero">
-      <HeroSkyline />
+      <HeroAisle />
       <div className="home-hero-stage">
         <div className="home-hero-text">
           <h1 id="hero-title" className="hero-enter hero-d0 font-display uppercase">
