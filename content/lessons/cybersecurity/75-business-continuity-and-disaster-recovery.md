@@ -85,7 +85,7 @@ A simple way to keep them apart: RTO is about the clock after the failure, and R
 
 ### The longest the business can survive
 
-There is a third number. The **maximum tolerable downtime (MTD)**, sometimes called maximum allowable outage, is the longest the business can survive without the process at all, beyond which the damage may be permanent. The RTO must be shorter than the MTD, with room left over for checking the system and restarting the work that was held up. If the MTD is two days, an RTO of two days leaves no margin, and a target of eight hours is safer.
+There is a third number. The **maximum tolerable downtime (MTD)** is the total outage the owner of the process is willing to accept, counting every kind of impact. Beyond it the damage is considered unacceptable and may be permanent. (An older edition of NIST SP 800-34 called this the maximum allowable outage.) The RTO must be shorter than the MTD, with room left over for checking the system and restarting the work that was held up. If the MTD is two days, an RTO of two days leaves no margin, and a target of eight hours is safer.
 
 ### Dependencies hide the real answer
 
@@ -140,7 +140,7 @@ The cheapest approach is also the slowest: copy the data regularly, and after a 
 
 When the building or data centre itself is lost, you need somewhere else to run. Recovery sites come in three grades.
 
-A **cold site** is space with power and network connections but little or no equipment. It is cheap, and it takes days or weeks to fit out and restore. A **warm site** has hardware and connectivity ready, with data restored from recent backups or replication, so it takes hours to a day or two. A **hot site** is a fully equipped duplicate that is running, or can take over, within minutes, kept current by continuous replication. It is the most expensive, because you pay for a second environment that normally sits waiting.
+A **cold site** is space with power and network connections but little or no equipment. It is cheap, and it takes a long time to fit out and restore, often days or weeks. A **warm site** has hardware and connectivity ready, with data restored from recent backups or replication, so it takes much less time than a cold site. NIST SP 800-34 rates the setup time of a cold site as long, a warm site as medium and a hot site as short, without fixing hours; the figures you plan with come from your own testing. A **hot site** is a fully equipped duplicate that is running, or can take over, very quickly, kept current by continuous replication. It is the most expensive, because you pay for a second environment that normally sits waiting.
 
 ### Cloud disaster recovery
 
