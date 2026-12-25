@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { pageContainerClass } from "@/components/layout/page-container";
 import { ProjectCatalog } from "@/components/projects/project-catalog";
+import { ProjectsLanding } from "@/components/projects/projects-landing";
 import { getViewer } from "@/lib/access";
 import { pageMeta } from "@/lib/site";
 
@@ -11,9 +12,13 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
-/** The catalog is for signed-in learners; signed-out visitors see the sample projects on /path instead. */
+/** Signed-in learners get the catalog. Signed-out visitors see what the projects are and how they help in a job search. */
 export default async function ProjectsPage() {
   const viewer = await getViewer();
-  if (!viewer.signedIn) redirect("/path#projects");
-  return <ProjectCatalog />;
+  if (!viewer.signedIn) return <ProjectsLanding />;
+  return (
+    <div className={`${pageContainerClass} py-8`}>
+      <ProjectCatalog />
+    </div>
+  );
 }

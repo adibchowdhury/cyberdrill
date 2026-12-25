@@ -41,7 +41,7 @@ export function SiteChrome({
     );
   }
 
-  if (academyHome) {
+  if (academyHome || pathname === "/projects") {
     return (
       <>
         {header}
