@@ -308,11 +308,11 @@
   background: var(--color-background);
 }
 
-/* Darkens the city a little behind the text. */
+/* Darkens the room a little behind the text. */
 .home-hero::after {
   position: absolute;
   inset: 0;
-  background: radial-gradient(44% 48% at 20% 50%, rgb(10 18 36 / 72%), rgb(10 18 36 / 0%));
+  background: radial-gradient(48% 56% at 18% 50%, rgb(6 12 26 / 88%), rgb(6 12 26 / 0%));
   content: "";
   pointer-events: none;
 }
@@ -370,14 +370,13 @@
 
 .home-hero-screen {
   border: 1px solid rgb(255 255 255 / 22%);
-  border-radius: 20px;
+  border-radius: 15px;
   background: #0e0e12;
-  padding: 9px;
   box-shadow: 0 30px 70px rgb(0 0 0 / 60%);
 }
 
 .home-hero-screen > div {
-  border-radius: 11px;
+  border-radius: 14px;
 }
 
 @media (max-width: 1150px) {
@@ -392,7 +391,7 @@
   }
 
   .home-hero::after {
-    background: linear-gradient(rgb(10 18 36 / 0%) 4%, rgb(10 18 36 / 74%) 26%, rgb(10 18 36 / 0%) 62%);
+    background: linear-gradient(rgb(6 12 26 / 45%), rgb(6 12 26 / 84%) 14%, rgb(6 12 26 / 80%) 44%, rgb(6 12 26 / 0%) 66%);
   }
 
   .home-hero-stage {
@@ -437,12 +436,11 @@
   }
 
   .home-hero-screen {
-    border-radius: 12px;
-    padding: 5px;
+    border-radius: 9px;
   }
 
   .home-hero-screen > div {
-    border-radius: 7px;
+    border-radius: 8px;
   }
 }
 .hero-bezel {
@@ -515,8 +513,8 @@
   background: linear-gradient(#111c34, #2f4877 42%, #6582b4 72%, #53709f 86%, #14213b 86%);
 }
 
-.home-hero .account-sky {
-  background: linear-gradient(#070d1b, #13213f 42%, #2a3f6b 72%, #22365f 91%, #0b1424 91%);
+.home-hero-room {
+  background: radial-gradient(60% 55% at 50% 50%, #1a2d55, #0a1326 70%);
 }
 
 /* Keeps the browser's saved-login colors from covering the glass fields. */
@@ -795,7 +793,7 @@ html {
   animation: hero-rise 700ms ease-out backwards;
 }
 
-/* Clear glass over the city. What scrolls behind it is dimmed, so the menu still reads over the white simulator
+/* Clear glass over the hero. What scrolls behind it is dimmed, so the menu still reads over the white simulator
    and in light mode. */
 .home-chrome .top-bar-pill {
   --color-foreground: #ffffff;
@@ -809,7 +807,7 @@ html {
   backdrop-filter: blur(6px) brightness(0.4) saturate(1.5);
 }
 
-/* At the top there is only sky behind the bar, so nothing is dimmed until the page scrolls. */
+/* At the top only the ceiling of the data center is behind the bar, so it is dimmed less until the page scrolls. */
 @supports (animation-timeline: scroll()) {
   .home-chrome .top-bar-pill {
     animation: bar-dim linear both;
@@ -820,7 +818,7 @@ html {
 
 @keyframes bar-dim {
   from {
-    backdrop-filter: blur(6px) brightness(1) saturate(1);
+    backdrop-filter: blur(6px) brightness(0.6) saturate(1.1);
   }
 }
 
