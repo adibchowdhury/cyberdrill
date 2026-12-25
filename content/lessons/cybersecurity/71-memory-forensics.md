@@ -69,7 +69,7 @@ The result of acquisition is a **memory image**, a single file that holds a copy
 
 ### Tools by platform
 
-On Windows, common acquisition tools include **WinPmem**, **Magnet RAM Capture** and **DumpIt**. On Linux, the usual tools are **AVML**, which captures from a running system without needing a custom kernel module, and **LiME**, a kernel module that must be built to match the running kernel. All of them work by reading physical memory at a low level, which is more reliable than asking the operating system politely for its memory, because a hostile program can lie to the operating system but has a harder time lying to a driver that reads the hardware.
+On Windows, common acquisition tools include **WinPmem**, **Magnet RAM Capture** and **DumpIt**. On Linux, the usual tools are **AVML**, which captures from a running system as a single static program without needing a custom kernel module (it cannot capture when the kernel's lockdown feature is enabled), and **LiME**, a kernel module that must be built to match the running kernel. All of them work by reading physical memory at a low level, which is more reliable than asking the operating system politely for its memory, because a hostile program can lie to the operating system but has a harder time lying to a driver that reads the hardware.
 
 Virtual machines have an easier route. Because a VM's memory is a file or a block of the hypervisor's memory, the hypervisor can **suspend** the machine or take a snapshot that includes memory, which produces a memory file (for VMware, a `.vmem` file) without running any tool inside the guest. This leaves the guest operating system and any malware in it untouched, and it is the preferred method where you control the hypervisor. For a cloud VM, check in advance what your provider offers, because the options differ and some need to be set up before an incident.
 
@@ -133,7 +133,7 @@ You now have a memory image of `WS-FIN-07`, a file of many gigabytes. On its own
 
 Every operating system keeps its own bookkeeping in memory: a data structure for each process, one for each network connection, one for each open file. The layout of these structures differs between versions of the operating system. Volatility 3 handles this with **symbol tables**, data that describes where each structure's fields sit for a particular operating system build. It uses them to find the structures in the image and read them correctly. If the symbols do not match the operating system in the image, the output is empty or wrong, so the first step is always to confirm what Volatility sees.
 
-You run it from the command line, giving the image with `-f` and then the name of a **plugin**, a module that answers one kind of question. The general form is `vol -f <image> <plugin>`. Depending on how you installed it, the command may be `vol`, `vol.py` or `python3 vol.py`. To see which plugins your version has, run its help. Plugin names and locations have changed between releases (for example, the injected-code plugin is shown under `windows.malware.malfind` in current API documentation), so check the names in your own version before relying on a tutorial.
+You run it from the command line, giving the image with `-f` and then the name of a **plugin**, a module that answers one kind of question. The general form is `vol -f <image> <plugin>`. Depending on how you installed it, the command may be `vol`, `vol.py` or `python3 vol.py`. To see which plugins your version has, run its help. Plugin names have changed between releases: the injected-code plugin is now `windows.malware.malfind`, and the older name `windows.malfind` is a deprecated alias that the project scheduled for removal in June 2026, so older tutorials may use a name your version no longer has. Check the names in your own version before relying on a tutorial.
 
 ### Processes: what was running
 
@@ -151,7 +151,7 @@ A **handle** is a reference a process holds to an open object: a file, a registr
 
 ### Injected code
 
-`windows.malfind` looks for memory regions that are readable, writable and executable, and that are not backed by a file on disk. Ordinary programs seldom need memory like this, but code injected into a process by an attacker often lives in it. Lesson 4 explains how to judge these hits. For now, remember that the plugin reports where it found suspicious memory, not that the memory is malicious: it hands you a process, an address and the first bytes of the region, and the judgement is yours. Each hit should be followed by the process tree, the command line and the network view for the same process.
+`windows.malware.malfind` (often called just `malfind`) looks for memory regions that are readable, writable and executable, and that are not backed by a file on disk. Ordinary programs seldom need memory like this, but code injected into a process by an attacker often lives in it. Lesson 4 explains how to judge these hits. For now, remember that the plugin reports where it found suspicious memory, not that the memory is malicious: it hands you a process, an address and the first bytes of the region, and the judgement is yours. Each hit should be followed by the process tree, the command line and the network view for the same process.
 
 Linux images work on the same principle, with plugins such as `linux.pslist` and `linux.bash`, provided you have symbol tables that match the kernel.
 
@@ -241,7 +241,7 @@ Defenders can also use this knowledge before an incident. Endpoint security tool
 Work from the lead outward:
 
 ```bash
-vol -f host01-memory.raw windows.malfind
+vol -f host01-memory.raw windows.malware.malfind
 vol -f host01-memory.raw windows.pstree --pid 3128
 vol -f host01-memory.raw windows.netscan
 ```
