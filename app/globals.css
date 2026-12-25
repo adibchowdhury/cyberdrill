@@ -91,8 +91,6 @@
   --color-expert-text: #7e22ce;
   --btn-face: #ffffff;
   --btn-hover: #f1f5fb;
-  --btn-shine: transparent;
-  --btn-lip: #b9c4d6;
   --btn-ink: #0f172a;
   --btn-outline: #cbd5e3;
 }
@@ -133,12 +131,10 @@
   --color-cyan-text: #60a5fa;
   --color-expert: #c084fc;
   --color-expert-text: #c084fc;
-  --btn-face: #2b3a54;
-  --btn-hover: #34466a;
-  --btn-shine: #50648a;
-  --btn-lip: #18233a;
+  --btn-face: #1a2436;
+  --btn-hover: #243149;
   --btn-ink: #f4f4f5;
-  --btn-outline: transparent;
+  --btn-outline: #35435d;
 }
 
 [data-theme="dark"],
@@ -170,52 +166,37 @@
   display: var(--on-light);
 }
 
-/* Raised buttons: a solid edge below the face, and the button goes down onto it when pressed. */
+/* Buttons: one flat face. The outline is drawn inside, so it never changes a button's size. */
 .btn {
   --face: var(--btn-face);
   --face-hover: var(--btn-hover);
-  --shine: var(--btn-shine);
-  --lip: var(--btn-lip);
   --ink: var(--btn-ink);
   border: 0;
   background-color: var(--face);
   color: var(--ink);
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 var(--shine),
-    0 4px 0 var(--lip);
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The outline is only seen in light mode, where the button is white on a white card. */
 .btn-secondary {
-  box-shadow:
-    inset 0 0 0 1px var(--btn-outline),
-    inset 0 1px 0 var(--shine),
-    0 4px 0 var(--lip);
+  box-shadow: inset 0 0 0 1px var(--btn-outline);
 }
 
 .btn-primary {
   --face: #2563eb;
-  --face-hover: #2f6df2;
-  --shine: #6d9bf8;
-  --lip: #163e9c;
+  --face-hover: #1d4ed8;
   --ink: #ffffff;
 }
 
 .btn-danger {
   --face: #dc2626;
-  --face-hover: #e53535;
-  --shine: #f58a8a;
-  --lip: #8f1616;
+  --face-hover: #b91c1c;
   --ink: #ffffff;
 }
 
 .btn-white {
   --face: #ffffff;
-  --face-hover: #eaf1ff;
-  --shine: #ffffff;
-  --lip: #9db0d0;
+  --face-hover: #e4ebf7;
   --ink: #0b1322;
 }
 
@@ -223,8 +204,6 @@
 .btn-tint {
   --face: var(--c);
   --face-hover: color-mix(in srgb, var(--c) 82%, #fff);
-  --shine: color-mix(in srgb, var(--c) 55%, #fff);
-  --lip: color-mix(in srgb, var(--c) 55%, #000);
   --ink: #061424;
 }
 
@@ -232,22 +211,9 @@
   background-color: var(--face-hover);
 }
 
-.btn:active:not(:disabled),
-.btn-on {
-  transform: translateY(4px);
-  box-shadow: inset 0 2px 0 var(--lip);
-}
-
-/* A press on the top edge still counts once the button has moved down. */
-.btn:active::before {
-  content: "";
-  position: absolute;
-  inset: -4px 0 0;
-}
-
 .btn:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 6px;
+  outline-offset: 2px;
 }
 
 .btn:disabled {
@@ -257,10 +223,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .btn {
-    transition:
-      transform 0.08s ease-out,
-      box-shadow 0.08s ease-out,
-      background-color 0.15s;
+    transition: background-color 0.15s;
   }
 }
 

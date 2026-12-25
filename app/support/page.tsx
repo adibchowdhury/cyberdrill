@@ -83,7 +83,7 @@ export default async function SupportPage() {
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
           HackLynx is small, and word of mouth helps the most. Share it with someone who wants to work in IT, or tell us what you would change.
         </p>
-        <div className="mt-5 flex flex-wrap gap-x-3 gap-y-4 pb-1">
+        <div className="mt-5 flex flex-wrap gap-3">
           <CopyLink url={siteUrl()} />
           <a href={supportMailto("Feedback")} className="btn btn-secondary inline-flex h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold">
             <Mail className="h-4 w-4" aria-hidden="true" />

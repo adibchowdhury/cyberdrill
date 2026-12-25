@@ -42,7 +42,7 @@ function ReportForm({ page, onClose }: { page: string; onClose: () => void }) {
         <legend className="mb-2.5 text-sm font-semibold">What kind of issue?</legend>
         <div className="flex flex-wrap gap-x-2.5 gap-y-3.5 pb-1">
           {reportKinds.map((option) => (
-            <button key={option.id} type="button" aria-pressed={kind === option.id} onClick={() => setKind(option.id)} className={`btn h-9 rounded-lg px-3 text-sm font-semibold ${kind === option.id ? "btn-primary btn-on" : "btn-secondary"}`}>
+            <button key={option.id} type="button" aria-pressed={kind === option.id} onClick={() => setKind(option.id)} className={`btn h-9 rounded-lg px-3 text-sm font-semibold ${kind === option.id ? "btn-primary" : "btn-secondary"}`}>
               {option.label}
             </button>
           ))}

@@ -66,7 +66,7 @@ function Choices<T extends string>({ legend, options, chosen, onChange }: { lege
               type="button"
               aria-pressed={on}
               onClick={() => onChange(options.map((option) => option.value).filter((item) => (item === value ? !on : chosen.includes(item))))}
-              className={`btn min-h-9 rounded-lg px-3 py-1.5 text-left text-sm ${on ? "btn-primary btn-on" : "btn-secondary"}`}
+              className={`btn min-h-9 rounded-lg px-3 py-1.5 text-left text-sm ${on ? "btn-primary" : "btn-secondary"}`}
             >
               {label}
             </button>

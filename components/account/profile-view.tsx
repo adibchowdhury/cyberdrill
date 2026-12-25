@@ -90,7 +90,7 @@ export function ProfileView({ profile, name, memberSince, paths }: { profile: Pr
     <div className="space-y-5">
       <section aria-labelledby="profile-name" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-primary text-2xl font-bold text-on-accent shadow-[0_5px_0_#163e9c] sm:h-20 sm:w-20 sm:text-3xl" aria-hidden="true">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-primary text-2xl font-bold text-on-accent sm:h-20 sm:w-20 sm:text-3xl" aria-hidden="true">
             {[...name][0]?.toUpperCase()}
           </span>
           <div className="min-w-0 flex-1 basis-60">

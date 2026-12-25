@@ -57,9 +57,9 @@ function Switch({ label, detail, on, onChange }: { label: string; detail: string
         aria-labelledby={id}
         aria-describedby={`${id}-detail`}
         onClick={() => onChange(!on)}
-        className={`relative h-7 w-12 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface motion-safe:transition-colors ${on ? "bg-primary shadow-[inset_0_2px_0_#163e9c]" : "bg-edge-strong"}`}
+        className={`relative h-7 w-12 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface motion-safe:transition-colors ${on ? "bg-primary" : "bg-edge-strong"}`}
       >
-        <span className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-[0_2px_0_rgb(15_23_42/35%)] motion-safe:transition-transform ${on ? "translate-x-5" : ""}`} />
+        <span className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white motion-safe:transition-transform ${on ? "translate-x-5" : ""}`} />
       </button>
     </div>
   );
