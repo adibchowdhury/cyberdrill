@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-24T21:43:20Z
-updated: 2026-12-24T21:43:20Z
-finished: 2026-12-24T21:43:20Z
-task: none (every module on my fact-check lines has a note on main or an open facts pull request)
+started: 2026-12-25T00:43:36Z
+updated: 2026-12-25T00:43:36Z
+finished: 2026-12-25T00:43:36Z
+task: none (rewrite complete on every path; all my fact-check modules have a note on main or an open facts pull request)
 
-- 2026-12-24T21:43:20Z Nothing to do: all my modules are covered
+- 2026-12-25T00:43:36Z Nothing to do: all my modules are covered
