@@ -11,6 +11,7 @@ const initialState: AuthState = { error: null, message: null };
 
 export function SignupForm() {
   const next = safeNext(useSearchParams().get("next"), "");
+  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   const [state, formAction, pending] = useActionState(signup, initialState);
   const id = useId();
   const hintId = useId();
@@ -32,7 +33,24 @@ export function SignupForm() {
       <p id={hintId} className="pl-5 text-left text-xs text-white/85">
         At least 8 characters.
       </p>
-      {state.error ? <FormError id={errorId}>{state.error}</FormError> : null}
+      {state.error ? (
+        <FormError id={errorId}>
+          {state.error}
+          {state.accountExists ? (
+            <>
+              {" "}
+              <Link href={loginHref} className="underline">
+                Log in instead
+              </Link>{" "}
+              or{" "}
+              <Link href="/forgot-password" className="underline">
+                reset your password
+              </Link>
+              .
+            </>
+          ) : null}
+        </FormError>
+      ) : null}
       <SubmitButton pending={pending}>Sign up</SubmitButton>
       <p className="text-left text-xs leading-5 text-white/85">
         By creating an account you agree to the{" "}
@@ -47,7 +65,7 @@ export function SignupForm() {
       </p>
       <p className="pt-1 text-sm text-white/85">
         Already have an account?{" "}
-        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className={accountLink}>
+        <Link href={loginHref} className={accountLink}>
           Log in
         </Link>
       </p>

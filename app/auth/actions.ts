@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { signInErrorMessage, signUpErrorMessage } from "@/lib/auth/messages";
+import { emailAlreadyRegistered, signInErrorMessage, signUpErrorMessage } from "@/lib/auth/messages";
 import { safeNext } from "@/lib/auth/next";
 import { clearRecoveryCookie, hasRecoveryCookie } from "@/lib/auth/recovery";
 import { isNewAccount, notifyOwner } from "@/lib/notify-owner";
@@ -13,6 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 export type AuthState = {
   error: string | null;
   message: string | null;
+  /** Sign-up only: the email already has an account, so the form offers log in and password reset. */
+  accountExists?: boolean;
 };
 
 const PASSWORD_LENGTH_ERROR = "Password must be at least 8 characters.";
@@ -61,6 +63,9 @@ export async function signup(_state: AuthState, formData: FormData): Promise<Aut
     options: origin ? { emailRedirectTo: `${origin}${confirmPath}` } : undefined,
   });
 
+  if (emailAlreadyRegistered(data.user, error)) {
+    return { error: signUpErrorMessage({ code: "user_already_exists" }), message: null, accountExists: true };
+  }
   if (error) {
     return { error: signUpErrorMessage(error), message: null };
   }

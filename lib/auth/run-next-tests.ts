@@ -1,4 +1,4 @@
-import { signInErrorMessage, signUpErrorMessage } from "./messages";
+import { emailAlreadyRegistered, signInErrorMessage, signUpErrorMessage } from "./messages";
 import { safeNext } from "./next";
 
 const FB = "/fallback";
@@ -27,5 +27,13 @@ const messageCases: [string, string][] = [
 ];
 for (const [got, want] of messageCases) if (!got.includes(want)) { failed++; console.error("message should include", want, "got", got); }
 if (signInErrorMessage({ code: "x", message: "SECRET raw text" }).includes("SECRET")) { failed++; console.error("raw provider text leaked"); }
+const registeredCases: [boolean, boolean, string][] = [
+  [emailAlreadyRegistered({ identities: [] }, null), true, "confirmed account"],
+  [emailAlreadyRegistered(null, { code: "user_already_exists" }), true, "provider error"],
+  [emailAlreadyRegistered({ identities: [{}] }, null), false, "new or unconfirmed account"],
+  [emailAlreadyRegistered(null, { code: "weak_password" }), false, "other error"],
+  [emailAlreadyRegistered(null, null), false, "no user"],
+];
+for (const [got, want, name] of registeredCases) if (got !== want) { failed++; console.error("emailAlreadyRegistered:", name); }
 if (failed) process.exit(1);
 console.log(`safeNext: ${ok.length + bad.length + 2} cases passed`);
