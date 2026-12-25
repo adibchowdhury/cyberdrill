@@ -159,7 +159,7 @@ During the incident, evidence answers the questions that decide what you do next
 
 ### The order of volatility
 
-Not all evidence lasts. RFC 3227, the internet guidance on evidence collection, lists the **order of volatility**: collect the data that disappears fastest first. In practice that means CPU state and memory contents, then network connections and running processes, then temporary files, then data on disk, and finally logs held elsewhere and backups, which are the most durable. A reboot or power-off loses the first group at once. This is why Lesson 1 warned against "pulling the plug": the memory of an infected machine can show the malware's decrypted code, its network connections and keys that are never written to disk.
+Not all evidence lasts. RFC 3227, the internet guidance on evidence collection, lists the **order of volatility**: collect the data that disappears fastest first. RFC 3227's example order is: processor registers and cache; then the routing table, ARP cache, process table, kernel statistics and memory; then temporary file systems; then disk; then remote logging and monitoring data; then physical configuration and network topology; and finally archival media, which are the most durable. A reboot or power-off loses the first group at once. This is why Lesson 1 warned against "pulling the plug": the memory of an infected machine can show the malware's decrypted code, its network connections and keys that are never written to disk.
 
 ### Keeping evidence trustworthy
 
@@ -397,7 +397,7 @@ It also makes the investigation harder, because the next sign-in from the attack
 
 ### When the account is privileged
 
-A compromised administrator account widens the scope considerably. Contain it, and then treat every system it could reach as suspect and check them for new accounts and changed settings. If a domain administrator, or the directory itself, is compromised, eradication may include resetting the password of the `krbtgt` account (the account whose secret signs Kerberos tickets) twice, with enough time between the two resets for replication and for existing tickets to expire. That step is disruptive, so it needs the incident lead's approval and a tested runbook (module 55). Do not improvise it.
+A compromised administrator account widens the scope considerably. Contain it, and then treat every system it could reach as suspect and check them for new accounts and changed settings. If a domain administrator, or the directory itself, is compromised, eradication may include resetting the password of the `krbtgt` account (the account whose secret signs Kerberos tickets) twice. Microsoft's guidance is to wait at least 10 hours between the two resets, because that is the default maximum lifetime of a user or service ticket (wait longer if your policy sets a longer lifetime), and to allow for replication. That step is disruptive, so it needs the incident lead's approval and a tested runbook (module 55). Do not improvise it.
 
 ### The worked case
 
