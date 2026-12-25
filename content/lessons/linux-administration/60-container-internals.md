@@ -393,11 +393,13 @@ The **exit code** is the strongest early clue, because it tells you how the proc
 | --- | --- |
 | 0 | The process finished normally |
 | 1 | A general application error |
-| 125 to 127 | The engine could not run the command: not found or not executable |
+| 125 | The container engine itself failed, for example because of a wrong option |
+| 126 | The command was found but could not be run, for example because it is not executable |
+| 127 | The command was not found |
 | 137 | Killed by signal 9 (128 plus 9), often by the OOM killer |
 | 139 | A segmentation fault (128 plus 11) |
 
-Any code above 128 means the process was ended by a signal, and the signal number is the code minus 128. `podman inspect` shows the exit code, and also an `OOMKilled` flag that tells you straight away whether the memory limit was the cause.
+By the usual shell convention, a code above 128 means the process was ended by a signal, and the signal number is the code minus 128. `podman inspect` shows the exit code, and also an `OOMKilled` flag that tells you straight away whether the memory limit was the cause.
 
 ### When the logs are empty
 
