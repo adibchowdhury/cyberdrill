@@ -24,7 +24,7 @@ Microsoft says it will manage the update for a significant portion of Windows de
 
 **DBX updates** are a separate stream. They add known-vulnerable boot components to the revocation list so the firmware refuses them. This is a clear security gain, but it can stop old boot media, imaging tools and some recovery discs from starting, because the revoked component may be what they use. Treat a DBX update as a change that needs testing, not a background patch.
 
-Because the update changes firmware variables, behaviour differs between hardware models and firmware versions. Microsoft's page names BitLocker hardening among the scenarios that depend on Secure Boot trust. Firmware changes can also make BitLocker, which seals its key to the boot measurements (module 54), ask for its recovery key, although the Microsoft page opened for this check does not say so. Back up recovery keys before you begin as a precaution.
+Because the update changes firmware variables, behaviour differs between hardware models and firmware versions. Microsoft's page names BitLocker hardening among the scenarios that depend on Secure Boot trust. Firmware changes can also make BitLocker, which seals its key to the boot measurements (module 54), ask for its recovery key. Back up recovery keys before you begin as a precaution.
 
 ### Checking a machine and planning the rollout
 
