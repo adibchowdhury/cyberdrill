@@ -24,6 +24,16 @@ export function signInErrorMessage(error: AuthFailure) {
   }
 }
 
+/**
+ * Whether a sign-up used an email that already has a confirmed account. With email confirmation on,
+ * Supabase reports success with a made-up user that has no identities, and sends no email.
+ * An unconfirmed account keeps its identity and gets a new confirmation email, so it does not count.
+ */
+export function emailAlreadyRegistered(user: { identities?: unknown[] } | null, error: AuthFailure | null) {
+  if (error) return error.code === "user_already_exists" || error.code === "email_exists";
+  return user?.identities?.length === 0;
+}
+
 export function signUpErrorMessage(error: AuthFailure) {
   switch (error.code) {
     case "weak_password":
@@ -33,7 +43,7 @@ export function signUpErrorMessage(error: AuthFailure) {
       return "Enter a valid email address.";
     case "user_already_exists":
     case "email_exists":
-      return "An account with that email already exists. Sign in instead, or reset your password.";
+      return "An account with that email already exists.";
     case "over_request_rate_limit":
     case "over_email_send_rate_limit":
       return TRY_LATER;
