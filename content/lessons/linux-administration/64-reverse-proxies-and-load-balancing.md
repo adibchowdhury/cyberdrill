@@ -111,7 +111,7 @@ location / {
 }
 ```
 
-With this, every request for `/` and below is passed to the application on port 8081. That alone works, but the backend would see unhelpful values. The proxy opens a new connection, so the backend's idea of the client address is the proxy, and by default nginx sets the `Host` header it sends to the backend's own address instead of the name the visitor used. An application that serves several sites by name, or builds links from the host name, would then answer wrongly. The fix is to set headers explicitly with `proxy_set_header`:
+With this, every request for `/` and below is passed to the application on port 8081. That alone works, but the backend would see unhelpful values. The proxy opens a new connection, so the backend's idea of the client address is the proxy, and by default nginx sets the `Host` header it sends to the name written in `proxy_pass` instead of the name the visitor used. With a plain address that is the backend's address, and with an `upstream` group it is the group's name, such as `app_backends`. An application that serves several sites by name, or builds links from the host name, would then answer wrongly. The fix is to set headers explicitly with `proxy_set_header`:
 
 - `Host $host` sends the original host name.
 - `X-Real-IP $remote_addr` carries the client's address.
@@ -176,7 +176,7 @@ One more cause appears on systems with SELinux enforcing, which is the default o
 
 - You stop one backend while requests arrive. nginx quietly retries on the other backend, so clients still get `200`. The error log records the refused connection, which is how you find the failure, because the client saw nothing. If both backends are stopped, clients see `502`.
 - After editing the file, `sudo nginx -t` prints `nginx: configuration file ... test is successful`, and only then do you reload. If it prints a line number and a message instead, nothing has changed on the running server.
-- The application answers with a page for the wrong site. The log shows the backend's own name in the `Host` header. You add `proxy_set_header Host $host;` and reload.
+- The application answers with a page for the wrong site. The backend's log shows `app_backends`, the name from `proxy_pass`, in the `Host` header instead of `app.example.com`. You add `proxy_set_header Host $host;` and reload.
 
 ### Common mistakes
 
@@ -246,10 +246,10 @@ A backend would see the balancer's address as the client. In `mode http`, add th
 
 ### Validate, reload, try
 
-As with nginx, never apply an untested file. `haproxy -c -f` parses the file and reports whether it is valid. A reload starts a new process with the new configuration and lets the old one finish its connections, so visitors do not notice it. If the check fails, the old configuration keeps running, which is why you test first.
+As with nginx, never apply an untested file. `haproxy -c -f` parses the file and exits with status 0 if it is valid and non-zero if it is not; it prints a success message only when you add `-V`. Scripts should rely on the exit status. A reload starts a new process with the new configuration and lets the old one finish its connections, so visitors do not notice it. If the check fails, the old configuration keeps running, which is why you test first.
 
 ```bash
-sudo haproxy -c -f /etc/haproxy/haproxy.cfg
+sudo haproxy -c -V -f /etc/haproxy/haproxy.cfg
 sudo systemctl reload haproxy
 ```
 
@@ -279,7 +279,7 @@ For one or two sites that already use nginx as a web server, nginx as a proxy is
 
 ### In practice
 
-- You write the file above and run `sudo haproxy -c -f /etc/haproxy/haproxy.cfg`. It prints `Configuration file is valid`, and you reload the service.
+- You write the file above and run `sudo haproxy -c -V -f /etc/haproxy/haproxy.cfg`. It prints `Configuration file is valid`, and you reload the service.
 - A colleague wants to balance a PostgreSQL service on port 5432. You use `mode tcp` in that frontend and backend, since HAProxy cannot parse the database protocol as HTTP.
 - You run the `curl` loop four times and see `app1`, `app2`, `app1`, `app2`, which confirms round robin works.
 
@@ -360,7 +360,7 @@ Here, three failed attempts within 30 seconds mark the server unavailable for 30
 
 ### Removing a server on purpose
 
-Health checks also help with planned work. Before updating a backend, you want the balancer to stop sending it new requests but let current ones finish. That is called **draining**. HAProxy supports it through its runtime API, a management socket that you enable in the `global` section, or by setting the server's state in the configuration. Draining before a restart means no visitor sees an error because of your maintenance. The routine is short: drain the server, wait until its current connections have finished, update or restart it, check that its `/health` answers and put it back. Doing one backend at a time keeps the service up throughout.
+Health checks also help with planned work. Before updating a backend, you want the balancer to stop sending it new requests but let current ones finish. That is called **draining**. HAProxy supports it through its runtime API, a management socket that you enable with a `stats socket` line in the `global` section. The command `set server app_servers/app1 state drain` stops new requests to `app1` while existing ones finish, and `state ready` puts it back. Draining before a restart means no visitor sees an error because of your maintenance. The routine is short: drain the server, wait until its current connections have finished, update or restart it, check that its `/health` answers and put it back. Doing one backend at a time keeps the service up throughout.
 
 ### In practice
 
@@ -395,7 +395,7 @@ So far the example service speaks plain HTTP. Browsers warn about that, search e
 
 TLS needs two files that you met in the encryption and certificates module: a **certificate**, a signed document that ties the name `app.example.com` to a public key, and the matching **private key**. Both live on the proxy and nowhere else. The private key is the secret that proves the proxy is who it says, so it must be readable only by root or the proxy's own user.
 
-A free certificate comes from **Let's Encrypt**, a certificate authority that issues certificates automatically. The usual client is `certbot`. Let's Encrypt must first confirm that you control the name, which it normally does by making a request to port 80 of the server, so port 80 must be reachable from the internet while you ask. For example, `sudo certbot certonly --standalone -d app.example.com` obtains a certificate if nothing else is using port 80, and `--nginx` or `--webroot` do the same through a running server. The files are written to `/etc/letsencrypt/live/app.example.com/`. Certificates are valid for a limited time (90 days at the time of writing, and Let's Encrypt has announced shorter lifetimes), so renewal has to be automatic: certbot installs a timer that renews them.
+A free certificate comes from **Let's Encrypt**, a certificate authority that issues certificates automatically. The usual client is `certbot`. Let's Encrypt must first confirm that you control the name, which it normally does by making a request to port 80 of the server, so port 80 must be reachable from the internet while you ask. For example, `sudo certbot certonly --standalone -d app.example.com` obtains a certificate if nothing else is using port 80, and `--nginx` or `--webroot` do the same through a running server. The files are written to `/etc/letsencrypt/live/app.example.com/`. Certificates are valid for a limited time (90 days at the time of writing; Let's Encrypt has announced that this will shrink to 45 days by 2028), so renewal has to be automatic: certbot installs a timer that renews them.
 
 ### nginx terminating TLS
 
