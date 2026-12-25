@@ -18,7 +18,7 @@ Windows loads programs from disk, and the first launch is slow because many file
 
 That detail is useful for spotting disguises. A genuine copy of `svchost.exe` runs from `C:\Windows\System32`, so a Prefetch file whose hash matches a run from `C:\Users\Public` is the same name running from the wrong place, and worth a close look.
 
-For an investigator a Prefetch file holds three useful things: the **run count**, the times of the most recent runs (up to eight on current Windows 10 and 11) and the list of files and folders the program touched at startup. Because it exists only if the program started, Prefetch is the strongest of the three artefacts for proving execution. Two cautions apply. Prefetch is enabled by default on desktop Windows but usually disabled on Windows Server, so its absence on a server tells you little. And Windows keeps only a limited number of files (about 1,024 on current versions), so on a busy machine old entries are pushed out.
+For an investigator a Prefetch file holds three useful things: the **run count**, the times of the most recent runs (forensic references give up to eight on Windows 8 and later) and the list of files and folders the program touched at startup. Because it exists only if the program started, Prefetch is the strongest of the three artefacts for proving execution. Two cautions apply. Prefetch is controlled by the `EnablePrefetcher` registry value, and it may be switched off, especially on servers, so its absence tells you little until you have checked that setting. And Windows keeps only a limited number of files (forensic references give 1,024 for current Windows 10 and 11), so on a busy machine old entries are pushed out.
 
 ### Amcache: what Windows saw, with a hash
 
