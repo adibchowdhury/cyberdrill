@@ -118,9 +118,16 @@ type LessonCache = {
 };
 
 let cache: LessonCache | null = null;
+let checkedAt = 0;
 
+/**
+ * Pages ask about thousands of lessons at a time, so the folders are not looked at for every question.
+ * A deployed site never changes its files; while writing lessons, new files show up within a second.
+ */
 function lessonCache() {
+  if (cache && (process.env.NODE_ENV === "production" || Date.now() - checkedAt < 1000)) return cache;
   const stamp = contentStamp();
+  checkedAt = Date.now();
   if (cache?.stamp === stamp) return cache;
   const loaded = loadLessons();
   cache = { stamp, ...loaded };
