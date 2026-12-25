@@ -69,7 +69,7 @@ export function MarketingHero({
           <div className="hero-fade" aria-hidden="true" />
         </>
       ) : null}
-      <PageContainer className={home ? "relative z-10 flex flex-1 items-center pt-16 pb-12" : "relative pt-16 pb-12"}>
+      <PageContainer className={home ? "relative z-10 flex flex-1 items-center pt-24 pb-12" : "relative pt-16 pb-12"}>
         <div
           className={
             home

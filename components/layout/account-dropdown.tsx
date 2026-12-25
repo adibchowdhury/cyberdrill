@@ -53,7 +53,7 @@ export function AccountDropdown({
         id={panelId}
         hidden={!open}
         className={`absolute z-50 w-64 rounded-xl border border-line bg-surface p-3 shadow-md ${
-          placement === "above" ? "bottom-full left-0 mb-2" : "right-0 mt-3"
+          placement === "above" ? "bottom-full left-0 mb-2" : "right-0 mt-4"
         }`}
       >
         <div className="mb-2 border-b border-line px-2 pb-3">

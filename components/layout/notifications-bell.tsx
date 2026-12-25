@@ -68,7 +68,7 @@ export default function NotificationsBell() {
         id={panelId}
         hidden={!open}
         aria-label="Notifications"
-        className="absolute inset-x-3 top-full z-50 mt-2 max-h-[min(34rem,calc(100svh-6rem))] overflow-y-auto rounded-2xl border border-line bg-surface shadow-md sm:inset-x-auto sm:right-0 sm:mt-3 sm:w-[25rem]"
+        className="absolute inset-x-3 top-full z-50 mt-2 max-h-[min(34rem,calc(100svh-6rem))] overflow-y-auto rounded-2xl border border-line bg-surface shadow-md sm:inset-x-auto sm:right-0 sm:mt-4 sm:w-[25rem]"
       >
         <div className="sticky top-0 flex min-h-14 items-center justify-between gap-4 border-b border-line bg-surface px-5">
           <h2 className="font-bold">Notifications</h2>
