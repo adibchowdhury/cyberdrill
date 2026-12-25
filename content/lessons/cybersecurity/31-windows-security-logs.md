@@ -24,7 +24,7 @@ Event IDs are only meaningful together with their provider. The same number can 
 
 ### Where logs live and why they disappear
 
-Each log is stored as an `.evtx` file, by default in `C:\Windows\System32\winevt\Logs`. Each has a **maximum size**, and by default, when it fills, Windows overwrites the oldest events. The Security log defaults to 20 MB, which on a busy server can hold only a few hours. This is the first reason evidence is missing: by the time you look, the weekend has already been overwritten. The remedies are a larger limit and forwarding events to a central system (module 30), so that the record outlives the machine.
+Each log is stored as an `.evtx` file, by default in `C:\Windows\System32\winevt\Logs`. Each has a **maximum size**, and by default, when it fills, Windows overwrites the oldest events. The default limit is modest (check the real figure with `Get-WinEvent -ListLog Security`, shown below), and on a busy server a small limit can hold only a few hours. This is the first reason evidence is missing: by the time you look, the weekend has already been overwritten. The remedies are a larger limit and forwarding events to a central system (module 30), so that the record outlives the machine.
 
 ### Audit policy decides what exists
 
@@ -215,7 +215,7 @@ Three patterns appear repeatedly, and each looks different in the log.
 
 ### Remote Desktop and Network Level Authentication
 
-Remote Desktop has a trap for analysts. If **Network Level Authentication** (NLA) is on, the user is authenticated before the remote session is created. Failed attempts are then logged as logon type **3**, not 10, because no session ever started. A filter for type 10 only will miss the guessing and show only the successes. Look for RDP-related failures in both types, and treat the combination of type, account and source address as the signal, not the type alone. Remember also that with NLA on, a successful RDP logon is typically recorded twice, once as type 3 when authentication happens and again as type 10 when the session is created, so do not count the pair as two different attempts.
+Remote Desktop has a trap for analysts. If **Network Level Authentication** (NLA) is on, the user is authenticated before the remote session is created. Failed attempts are then typically logged as logon type **3**, not 10, because no session ever started. A filter for type 10 only will miss the guessing and show only the successes. Look for RDP-related failures in both types, and treat the combination of type, account and source address as the signal, not the type alone. Remember also that with NLA on, a successful RDP logon can be recorded twice, once as type 3 when authentication happens and again as type 10 when the session is created, so do not count the pair as two different attempts.
 
 ### In practice
 
@@ -360,7 +360,7 @@ Finally, report facts and say what you could not see. "No successful logon from 
 The analyst starts with `wevtutil`, asking for the twenty newest failed logons from the last 24 hours:
 
 ```cmd
-wevtutil qe Security /q:"*[System[(EventID=4625) and TimeCreated[timeDiff(@SystemTime) <= 86400000]]]" /c:20 /rd:true /f:text
+wevtutil qe Security /q:"*[System[(EventID=4625) and TimeCreated[timediff(@SystemTime) <= 86400000]]]" /c:20 /rd:true /f:text
 ```
 
 `qe Security` queries the Security log. The `/q` part is the XPath filter: events with ID 4625 created within 86,400,000 milliseconds (24 hours) of now. `/c:20` limits the output to 20 events, `/rd:true` reads newest first, and `/f:text` prints readable text.
