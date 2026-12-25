@@ -8,7 +8,7 @@ Picture the monthly email from finance: "Our cloud bill is 40 percent higher tha
 
 ### Which tool, and where
 
-Azure's tool is **Microsoft Cost Management**, found in the portal under Cost Management + Billing. AWS's is **Cost Explorer**, part of AWS Billing and Cost Management. Cost Explorer must be turned on once for an account before it shows any data, and it then fills with history over the following hours. Both tools read the same raw material, the usage records the provider produces as your resources run, and price them into charts and tables.
+Azure's tool is **Microsoft Cost Management**, found in the portal under Cost Management + Billing. AWS's is **Cost Explorer**, part of AWS Billing and Cost Management. Cost Explorer must be turned on once for an account, by opening it for the first time in the console, before it shows any data. After that the current month appears in about 24 hours and the rest of the history, up to the previous 13 months, takes a few days longer. Both tools read the same raw material, the usage records the provider produces as your resources run, and price them into charts and tables.
 
 Throughout this lesson, picture a company with five Azure subscriptions: two for production, one for development, one for testing and one shared network subscription. The finance email concerns the whole company, so the first decision is where to look.
 
@@ -32,11 +32,11 @@ Azure can also show costs as **amortised**. When you pay for a reservation (modu
 
 ### Why today's chart is wrong
 
-Costs are not instant. Resources report usage to the billing system, which then prices it, and that can take several hours or, for some services, longer. So the last day or two on the chart is incomplete, and a drop at the right-hand edge is almost always just data still arriving, not savings. Wait a day before you judge, and be careful about comparing a month that is still in progress with a finished one. Remember also that months differ in length: a 31-day month will cost about 10 percent more than a 28-day one for the same steady workload, which is not a problem to investigate.
+Costs are not instant. Resources report usage to the billing system, which then prices it. In Azure, cost data for Enterprise Agreement and Microsoft Customer Agreement subscriptions is typically available within 8 to 24 hours, and pay-as-you-go subscriptions can take up to 72 hours. AWS Cost Explorer refreshes at least once every 24 hours. So the last day or two on the chart is incomplete, and a drop at the right-hand edge is almost always just data still arriving, not savings. Wait a day before you judge, and be careful about comparing a month that is still in progress with a finished one. Remember also that months differ in length: a 31-day month will cost about 10 percent more than a 28-day one for the same steady workload, which is not a problem to investigate.
 
 ### What the numbers can hide
 
-Credits, discounts and taxes can change what you see depending on the view. A team might look cheap this month only because a one-off credit was applied to its subscription. When a number looks surprising, check whether you are viewing costs before or after credits, and whether tax is included, before you spend time on a theory. The same care applies to currency: a company billed in several currencies may see charts move because exchange rates moved, not because usage did. Azure offers a view in the billing currency and AWS reports in US dollars unless configured otherwise, so note which one a figure is in whenever you quote it to someone else.
+Credits, discounts and taxes can change what you see depending on the view. Azure Cost Management shows estimated costs that do not factor in credits, so its figures can differ from the invoice. Taxes are also treated separately from usage. When a number looks surprising, check whether credits and tax are included in the view you are reading before you spend time on a theory. The same care applies to currency: a company billed in several currencies may see charts move because exchange rates moved, not because usage did. Note the currency shown whenever you quote a figure to someone else.
 
 ### In practice
 
@@ -89,7 +89,7 @@ The important fact to learn early is that, by default, a budget **does not stop 
 
 ### Building the budget
 
-In Azure, a budget belongs to a scope (a subscription, a resource group or a management group) and a **period**, such as a month. In AWS, **AWS Budgets** can track cost, but also usage, reservation coverage and Savings Plans coverage, which are useful once you buy commitments. Choose the amount from last month's actual spend plus any planned growth, rather than from a guess. A budget that is far too high never fires, and one that is far too low fires every month until everyone ignores it.
+In Azure, a budget belongs to a scope (a subscription, a resource group or a management group) and a reset **period** of a month, a quarter or a year. A budget can have up to five alert thresholds and five email addresses. In AWS, **AWS Budgets** can track cost, but also usage, reservation coverage and Savings Plans coverage, which are useful once you buy commitments. Choose the amount from last month's actual spend plus any planned growth, rather than from a guess. A budget that is far too high never fires, and one that is far too low fires every month until everyone ignores it.
 
 ### Thresholds, actual and forecast
 
@@ -99,7 +99,7 @@ The forecast alert is the more useful of the two for prevention. An alert at 100
 
 ### Where alerts go, and what they can do
 
-Alerts normally go to email addresses. Both clouds can also call an automation. In Azure, a budget can trigger an **action group** (module 48), which can send messages to a chat channel, open a ticket or start an automation. In AWS, a budget can notify an SNS topic. AWS Budgets actions can go further and, once a threshold is crossed, attach a restrictive IAM or service control policy, or stop specific EC2 or RDS instances. In Azure you can run a runbook from an action group.
+Alerts normally go to email addresses. Both clouds can also call an automation. In Azure, a budget on a subscription or resource group scope can trigger an **action group** (module 48), which can send messages to a chat channel, open a ticket or start an automation. Action groups are not supported on a management group budget. In AWS, a budget can notify an SNS topic. AWS Budgets actions can go further and, once a threshold is crossed, attach a restrictive IAM or service control policy, or stop specific EC2 or RDS instances. In Azure you can run a runbook from an action group.
 
 Be careful with automatic shutdown. Stopping a development virtual machine overnight is harmless, but stopping a production database because the month's budget was crossed on a busy day can be a disaster. Apply automatic actions to non-production scopes, and send humans an alert for production.
 
@@ -122,6 +122,24 @@ A budget needs an owner. An alert that goes to a shared mailbox nobody reads, or
   "TimeUnit": "MONTHLY",
   "BudgetType": "COST"
 }
+```
+
+The notification file holds one alert: an email when actual spend goes above 80 percent of the budget. `ThresholdType` is `PERCENTAGE`, so the 80 means 80 percent of the 200 dollars, which is 160 dollars:
+
+```json
+[
+  {
+    "Notification": {
+      "NotificationType": "ACTUAL",
+      "ComparisonOperator": "GREATER_THAN",
+      "Threshold": 80,
+      "ThresholdType": "PERCENTAGE"
+    },
+    "Subscribers": [
+      { "SubscriptionType": "EMAIL", "Address": "cloud-team@example.com" }
+    ]
+  }
+]
 ```
 
 ```bash
@@ -176,7 +194,7 @@ Spelling matters. Azure tag names are not case-sensitive, but a team that writes
 
 ### How the clouds differ
 
-In AWS, a tag must be **activated** as a **cost allocation tag** in the Billing console before it appears in cost reports. Activation takes up to a day to take effect, and it works forwards only: tags added later do not relabel past costs. Many teams discover this when they first try to report on last quarter.
+In AWS, a tag must be **activated** as a **cost allocation tag** in the Billing console before it appears in cost reports. A new tag key can take up to 24 hours to appear on the activation page, and an activation can take up to 24 hours to reach Cost Explorer and the exports. Activation works forwards: tags added later do not relabel costs from before the resource carried them. Many teams discover this when they first try to report on last quarter. From the management account or a standalone account you can request a **backfill**, which applies each tag key's current activation status to the previous 12 months. It makes the tag visible for months when the resources already carried it, but it cannot add a tag to usage from before the resource was tagged.
 
 In Azure, the surprise is inheritance. Tags on a resource group are not copied to the resources inside it automatically, so a group tagged `CostCenter = 1042` can hold resources with no tag at all. A related trap is that some resource types do not support tags, and some usage lines, such as bandwidth, appear on the bill without a tag of their own. Expect a small untagged remainder even in a well-run organisation, and decide in advance how much is acceptable, for example under five percent. Cost Management has a **tag inheritance** setting that applies the tags of a subscription or resource group to the usage records of its resources, and Azure Policy can add missing tags or refuse to create untagged resources (module 57). Know which of the two your organisation relies on before you design reports.
 
@@ -213,7 +231,7 @@ aws ec2 create-tags --resources i-0abc1234567890def \
 
 - Tagging inconsistently: `CostCentre`, `cost-center` and `CostCenter` become three different groups.
 - Forgetting to activate the tag in AWS and wondering why it is missing from reports.
-- Expecting tags to appear on past costs.
+- Expecting tags to appear on past costs from before the resource was tagged, even after a backfill.
 - Putting personal names in tags that nobody will update when people move.
 - Assuming a resource group's tags reach its resources.
 
@@ -221,7 +239,7 @@ aws ec2 create-tags --resources i-0abc1234567890def \
 
 - A tag is a name and value pair; cost analysis can group and filter by it.
 - Agree a small set: owner, cost centre, environment and application, spelled one way.
-- AWS needs tags activated as cost allocation tags and only applies them going forward.
+- AWS needs tags activated as cost allocation tags; a backfill reaches back 12 months but cannot tag usage from before the resource had the tag.
 - Azure does not copy resource group tags to resources by default; use tag inheritance or policy.
 - Some costs cannot be tagged; measure the untagged share and enforce tags at creation.
 
@@ -250,7 +268,7 @@ For this reason showback is the usual starting point. Chargeback needs three thi
 
 Some costs serve everyone: the central network, the monitoring workspace, the support plan. They cannot be tagged to one team, so you divide them by a rule. Common rules are an even split, a split in proportion to each team's direct spending, or a split by a usage measure such as the number of gigabytes of logs each team sends. None is perfect. The best rule is the one people understand and agree to, so write it down and agree it with finance and the team leads before the first report.
 
-The tools support this directly. Azure Cost Management has **cost allocation rules** that redistribute shared costs between subscriptions, resource groups or tags. AWS offers **Cost Categories**, which group costs by account, tag or service into named categories for reporting, with rules that can also split charges.
+The tools support this directly. Azure Cost Management has **cost allocation rules** that redistribute shared costs between subscriptions, resource groups or tags (creating one needs an Enterprise Administrator account on an Enterprise Agreement, or a billing account owner on a Microsoft Customer Agreement). AWS offers **Cost Categories**, which group costs by account, tag or service into named categories for reporting, with rules that can also split charges.
 
 ### Getting the report to the right people
 
@@ -428,7 +446,7 @@ az costmanagement export create --name focus-daily \
   --recurrence-period from="2027-01-01T00:00:00Z" to="2027-12-31T00:00:00Z"
 ```
 
-The command above creates a standard cost export. Selecting the FOCUS dataset may be portal-only or need a newer CLI extension, so verify it in your environment.
+The command above creates a standard actual-cost export. The `--type` option of this command accepts only `ActualCost`, `AmortizedCost` and `Usage`, so the FOCUS dataset is chosen in the portal. FOCUS exports are not supported at management group scope, and not for some older billing account types, so check that your scope offers them.
 - Once data from two clouds is in the same columns, one query answers both: total `EffectiveCost` by `ServiceName` and by a `Tags` key such as `cost-center`.
 - Hold a short monthly review: the top three cost movers, the owners' explanations, and one action each. Write the decision down.
 
