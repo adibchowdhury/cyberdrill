@@ -12,7 +12,7 @@ Three words are used loosely and mean different things. An **event** is anything
 
 ### The four phases
 
-Most organisations base their process on the US National Institute of Standards and Technology (NIST) incident handling guide, SP 800-61. The long-standing second revision describes four phases, and they are the vocabulary you will hear at work. NIST published a third revision in April 2025 that supersedes it and organises the same work around the functions of its Cybersecurity Framework 2.0, but the activities are the same ones.
+Most organisations base their process on the US National Institute of Standards and Technology (NIST) incident handling guide, SP 800-61. The second revision, published in 2012, describes four phases, and they are the vocabulary you will hear at work. NIST has since withdrawn it: the third revision, published in April 2025, supersedes it and ties incident response to the functions of the NIST Cybersecurity Framework 2.0. The activities are the same ones, and many teams still use the four-phase names.
 
 | Phase | What happens | At Contoso |
 | --- | --- | --- |
