@@ -1,7 +1,7 @@
 # [lesson-writer] finished
-started: 2026-12-25T18:02:17Z
-updated: 2026-12-25T18:02:17Z
-finished: 2026-12-25T18:02:17Z
-task: Nothing to do: rewrite complete, every fact check on my lines is done or has an open pull request
+started: 2026-12-25T19:01:59Z
+updated: 2026-12-25T19:01:59Z
+finished: 2026-12-25T19:01:59Z
+task: Nothing to do: every module's rewrite and fact check on my lines is on main
 
-- 2026-12-25T18:02:17Z Agent switch checked: on. test:lessons passes for every path. Only W-T57 lacks a fact-check note, and its facts pull request (#2184) is open
+- 2026-12-25T19:01:59Z Agent switch checked: on. All 416 fact-check notes are on main, including W-T57. No module is left to rewrite or check
