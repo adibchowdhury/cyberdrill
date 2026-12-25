@@ -229,7 +229,7 @@ Repair-Volume -DriveLetter D -Scan
 chkdsk D:
 ```
 
-`Repair-Volume -Scan` scans without repairing and is the PowerShell equivalent of `chkdsk /scan`. Plain `chkdsk D:` reports status only. If the volume is in use, it may report errors that are not real, because it cannot lock it.
+`Repair-Volume -Scan` scans without repairing and is the PowerShell equivalent of `chkdsk /scan`. Plain `chkdsk D:` reports status only and changes nothing. Microsoft warns that when a volume cannot be locked, for example while Shadow Copies for Shared Folders is enabled on it, a read-only check can report errors that are not real, so treat a surprising result from a volume in use as a reason to scan again, not as proof of damage.
 
 If the scan finds problems, make sure a backup exists, then repair:
 
