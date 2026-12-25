@@ -312,7 +312,7 @@
 .home-hero::after {
   position: absolute;
   inset: 0;
-  background: radial-gradient(48% 56% at 18% 50%, rgb(5 9 18 / 88%), rgb(5 9 18 / 0%));
+  background: radial-gradient(48% 56% at 18% 50%, rgb(5 9 18 / 78%), rgb(5 9 18 / 0%));
   content: "";
   pointer-events: none;
 }
@@ -391,7 +391,7 @@
   }
 
   .home-hero::after {
-    background: linear-gradient(rgb(5 9 18 / 45%), rgb(5 9 18 / 84%) 14%, rgb(5 9 18 / 80%) 44%, rgb(5 9 18 / 0%) 66%);
+    background: linear-gradient(rgb(5 9 18 / 30%), rgb(5 9 18 / 70%) 14%, rgb(5 9 18 / 64%) 44%, rgb(5 9 18 / 0%) 66%);
   }
 
   .home-hero-stage {

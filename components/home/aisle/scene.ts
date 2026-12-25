@@ -30,8 +30,8 @@ import { clear, hasGraphicsCard, TRIAL, TRIAL_SECONDS } from "@/components/accou
 import { drawFronts } from "./faces";
 import { CEILING, HALF, LAMPS, RACK, section, SECTION, type Kind, type Part } from "./section";
 
-/** Meters a second. */
-const SPEED = 0.32;
+/** Meters a second: an easy walk. */
+const SPEED = 1;
 const EYE = 1.22;
 /** What the aisle fades into, so it has no end. */
 const HAZE = "#143262";
@@ -99,9 +99,10 @@ function createFloor(length: number, haze: Fog) {
         void main() {
           vec3 away = cameraPosition - vPlace;
           float distance_ = length(away);
-          vec2 p = vec2(vPlace.x + 0.3, vPlace.z - travel);
+          // The pattern repeats with every section, so nothing changes when the loop starts over.
+          vec2 p = vec2(vPlace.x + 0.3, mod(vPlace.z - travel, ${SECTION.toFixed(2)}));
           vec2 tile = p / ${RACK.toFixed(2)};
-          vec2 width = fwidth(tile);
+          vec2 width = fwidth(vec2(vPlace.x, vPlace.z) / ${RACK.toFixed(2)});
           vec2 edge = 0.5 - abs(fract(tile) - 0.5);
           vec2 seam = (1.0 - smoothstep(vec2(0.003), vec2(0.005) + width, edge)) * clamp(1.0 - width * 2.5, 0.0, 1.0);
           float line = max(seam.x, seam.y);
@@ -143,7 +144,8 @@ function createFloor(length: number, haze: Fog) {
 /**
  * The aisle of a data center, seen from its middle, gliding forward without an end. `onReady` is called once the first
  * picture is there. Throws when the browser has no WebGL. `still` draws one picture and never moves. The same happens
- * without a graphics card, and the camera stops where it is when the computer cannot keep up.
+ * without a graphics card, and a computer that
+ * cannot keep up gets a less sharp picture first, and a still one only when that does not help.
  */
 export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: () => void) {
   let moving = !still && hasGraphicsCard();
@@ -344,12 +346,14 @@ export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: (
   let size = "";
   let compiled = false;
   const pixels = new Vector2();
+  /** Lowered on a slow computer. */
+  let sharpness = 1.5;
   function resize() {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
     if (size === `${width}x${height}`) return;
     size = `${width}x${height}`;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, sharpness));
     renderer.setSize(width, height, false);
     renderer.getDrawingBufferSize(pixels).multiplyScalar(0.5);
     floor.getRenderTarget().setSize(Math.round(pixels.x), Math.round(pixels.y));
@@ -363,19 +367,28 @@ export function startAisle(canvas: HTMLCanvasElement, still: boolean, onReady: (
   let last: number | null = null;
   let frames = 0;
   let spent = 0;
+  let slow = 0;
   function tick(now: number) {
     if (last !== null) {
       const gap = (now - last) / 1000;
       frames += 1;
       spent += Math.min(gap, 0.5);
-      if (spent > TRIAL_SECONDS) {
-        moving = false;
-        renderer.setAnimationLoop(null);
-        return;
-      }
       if (frames === TRIAL) {
+        slow = spent > TRIAL_SECONDS ? slow + 1 : 0;
         frames = 0;
         spent = 0;
+        // One slow moment is no reason to change anything.
+        if (slow === 3) {
+          slow = 0;
+          if (sharpness <= 0.6) {
+            moving = false;
+            renderer.setAnimationLoop(null);
+            return;
+          }
+          sharpness = sharpness > 1 ? 1 : 0.6;
+          size = "";
+          resize();
+        }
       }
       // A long gap means the tab was hidden: carry on from where it stopped.
       const step = Math.min(gap, 0.1);
