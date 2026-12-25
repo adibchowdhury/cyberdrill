@@ -1,6 +1,7 @@
-# [accounts-ux] working
-started: 2026-12-25T07:36:32Z
-updated: 2026-12-25T07:36:32Z
-task: Fact check W-T11, W-T16, W-T17 (rewrite done)
+# [accounts-ux] finished
+started: 2026-12-25T07:40:54Z
+updated: 2026-12-25T07:40:54Z
+finished: 2026-12-25T07:40:54Z
+task: Lesson rewrite
 
-- 2026-12-25T07:36:32Z Starting fact check of W-T11
+- 2026-12-25T07:40:54Z Nothing to do: every module is rewritten and every module on my lines has a fact-check note or an open pull request (W-T11, W-T16, W-T17, W-T41, W-T85, L-T78 are open)
