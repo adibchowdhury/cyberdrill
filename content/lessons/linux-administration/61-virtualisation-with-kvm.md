@@ -68,7 +68,7 @@ sudo systemctl enable --now libvirtd
 sudo virsh list --all
 ```
 
-An empty table with the headings `Id`, `Name` and `State` is a good result: the service works and there are no VMs yet. Everything libvirt manages for the whole host lives behind the connection called `qemu:///system`. Run as root, or through `sudo`, `virsh` uses it. A normal user who runs `virsh` without `sudo` connects to a separate per-user connection, `qemu:///session`, which has its own empty list of VMs. This is the cause of the classic "my VM vanished" confusion, and Lesson 3 returns to it. To manage system VMs without typing `sudo`, add your account to the `libvirt` group (on some Ubuntu releases the group is called `libvirtd`) and sign in again.
+An empty table with the headings `Id`, `Name` and `State` is a good result: the service works and there are no VMs yet. Everything libvirt manages for the whole host lives behind the connection called `qemu:///system`. Run as root, or through `sudo`, `virsh` uses it. A normal user who runs `virsh` without `sudo` connects to a separate per-user connection, `qemu:///session`, which has its own empty list of VMs. This is the cause of the classic "my VM vanished" confusion, and Lesson 3 returns to it. To manage system VMs without typing `sudo`, add your account to the `libvirt` group (on some Ubuntu releases the group is called `libvirtd`) and sign in again. Group membership only grants permission to use the system connection. It does not always make it the default, so if `virsh list --all` is still empty, name the connection with `virsh -c qemu:///system` or set the `LIBVIRT_DEFAULT_URI` environment variable to `qemu:///system`.
 
 ### In practice
 
@@ -134,7 +134,7 @@ The backslashes at the end of lines only continue one command across several lin
 
 ### Why the OS variant matters
 
-`--os-variant` looks optional, but it changes how well the VM performs. libvirt keeps a database of operating systems that records which virtual hardware each one handles best. When it knows the guest is Debian 12, it gives the guest fast **paravirtualised** devices, called virtio, which are designed to be driven efficiently by a guest that knows it is virtual. When it does not know, it falls back to slower emulation of real hardware that every operating system understands. Recent versions of `virt-install` also accept the same value under the name `--osinfo`.
+`--os-variant` decides how well the VM performs. libvirt keeps a database of operating systems that records which virtual hardware each one handles best. When it knows the guest is Debian 12, it gives the guest fast **paravirtualised** devices, called virtio, which are designed to be driven efficiently by a guest that knows it is virtual. Without that knowledge a guest would need slower emulation of real hardware that every operating system understands. For ISO and URL installs, `virt-install` first tries to recognise the operating system from the install media, and since 2022 it stops with an error in the common case where it can neither detect nor be told the variant, instead of quietly building a slow VM. Pass `--os-variant` whenever you know it. Recent versions of `virt-install` also accept the same value under the name `--osinfo`, which is the preferred name, and `virt-install --osinfo list` prints the accepted values.
 
 List the names the database knows with `osinfo-query os`, and filter it, for example `osinfo-query os | grep -i debian`. The short ID in the first column is what you pass. If your release is newer than your database, pick the closest older version, or update the `osinfo-db` package.
 
@@ -146,7 +146,7 @@ The disk image is stored in libvirt's default storage location, `/var/lib/libvir
 
 ### Servers with no desktop
 
-Most servers have no graphical session, so there is nothing to open a graphical console on. For these, give the installer a text console over the VM's virtual serial port. This needs `--location`, which points at an installation tree such as a distribution mirror or a mounted ISO, instead of `--cdrom`. With `--location`, `virt-install` can pass kernel arguments, and the installer needs one to know it should use the serial console:
+Most servers have no graphical session, so there is nothing to open a graphical console on. For these, give the installer a text console over the VM's virtual serial port. This needs `--location`, which points at an installation tree such as a distribution mirror, instead of `--cdrom`. The `virt-install` manual says an ISO file can also be given to `--location`, but that works for some install media and not others, so if the installer does not start, point `--location` at a mirror URL instead. With `--location`, `virt-install` can pass kernel arguments, and the installer needs one to know it should use the serial console:
 
 ```bash
 sudo virt-install \
@@ -172,7 +172,7 @@ For many similar machines, this is the better way. You build or download one goo
 
 ### Common mistakes
 
-- Choosing a wrong or missing `--os-variant`, so the guest gets slow, emulated hardware.
+- Choosing a wrong `--os-variant`, so the guest gets slow, emulated hardware, or omitting it and letting `virt-install` stop with an error.
 - Creating a VM when the filesystem holding `/var/lib/libvirt/images` has no room for the disk.
 - Assuming a VM is finished because it is running. If the installer has not completed, the VM is still a blank machine.
 - Installing several VMs by hand one at a time, instead of building one and cloning it, which Lesson 5 covers.
@@ -253,7 +253,7 @@ If the VM is running, a change you make with `virsh edit` applies only the next 
 
 ### Removing a VM
 
-`virsh undefine test-base` removes the definition from libvirt. It does not touch the disk image, so the file stays in `/var/lib/libvirt/images/` and keeps using space. To delete the image as well, add a flag:
+`virsh undefine test-base` removes the definition from libvirt. It does not touch the disk image, so the file stays in `/var/lib/libvirt/images/` and keeps using space. To delete the image as well, add a flag. (A VM that boots with UEFI also has a small variable store file, and `virsh undefine` refuses it unless you add `--nvram` to remove that file or `--keep-nvram` to keep it.)
 
 ```bash
 sudo virsh undefine test-base --remove-all-storage
@@ -416,7 +416,7 @@ sudo virsh snapshot-list test-base
 sudo virsh snapshot-revert test-base before-upgrade
 ```
 
-The first command names the snapshot `before-upgrade`. `snapshot-list` shows it with its creation time and the state of the VM when it was taken. The revert command discards everything that changed after the snapshot and returns the VM to that moment. Nothing you did in between survives, so revert only when you mean to throw that work away. `virsh snapshot-delete test-base before-upgrade` removes a snapshot you no longer need. Some snapshot types and options differ depending on disk formats and libvirt versions, so read `virsh` documentation for your host before relying on options other than the simple form above.
+The first command names the snapshot `before-upgrade`. `snapshot-list` shows it with its creation time and the state of the VM when it was taken. The revert command discards everything that changed after the snapshot and returns the VM to that moment. Nothing you did in between survives, so revert only when you mean to throw that work away. A snapshot that saves only the disk of a running VM is only crash-consistent, like the disk after a sudden power cut, so a database may need to recover when it boots again. A snapshot taken while the VM is shut off is clean. `virsh snapshot-delete test-base before-upgrade` removes a snapshot you no longer need. Some snapshot types and options differ depending on disk formats and libvirt versions, so read `virsh` documentation for your host before relying on options other than the simple form above.
 
 ### A snapshot is not a backup
 
