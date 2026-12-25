@@ -24,7 +24,7 @@ The sensible rule is to choose the simplest model that meets a real need. For mo
 
 ### How the two copies stay matched
 
-When a tool copies a user into the cloud, it needs a way to recognise that cloud account later, so that a change to Jordan Lee in Active Directory updates the same cloud object instead of creating a second Jordan Lee. The link is a value called the **sourceAnchor**, also called the **immutable ID** in the cloud. It is a unique identifier taken from an attribute of the on-premises user. By default for a single forest, Microsoft's documentation recommends the object's GUID, a value that is generated once and never changes, even when the user is renamed or moved to another OU. The word immutable is the point: once an account is synchronized, its anchor must never change, because a different value would look like a different person.
+When a tool copies a user into the cloud, it needs a way to recognise that cloud account later, so that a change to Jordan Lee in Active Directory updates the same cloud object instead of creating a second Jordan Lee. The link is a value called the **sourceAnchor**, also called the **immutable ID** in the cloud. It is a unique identifier taken from an attribute of the on-premises user. Older versions of Entra Connect used the object's `objectGUID`, a value that Active Directory generates once and never changes, even when the user is renamed or moved to another OU. Current versions (1.1.524 and later) use the `ms-DS-ConsistencyGuid` attribute for users instead: Connect copies the `objectGUID` into it the first time it sees the user, so the value is the same, but it is stored in an attribute you are allowed to edit, which helps when you move users between forests. The word immutable is the point: once an account is synchronized, its anchor must never change, because a different value would look like a different person.
 
 You can use this knowledge when something goes wrong. If a cloud user and an on-premises user are supposed to be the same person but do not link, comparing the immutable ID in the cloud with the identifier on-premises is the first check.
 
@@ -242,7 +242,7 @@ The password lives in Active Directory, on the domain controllers, which are ins
 
 A **hash** is the result of running a password through a one-way function. You can compute it from the password, but you cannot work back from the hash to the password. Active Directory stores hashes, not passwords. With **password hash synchronization (PHS)**, Connect Sync takes the hash that Active Directory holds, runs it through a further salted hash, and sends that result to Entra ID. The cloud never receives the password, nor the original Active Directory hash. When Jordan signs in, Entra ID hashes what she typed in the same way and compares.
 
-Because the check happens in the cloud, sign-in works even if the office network, the domain controllers or the sync server are down. PHS also allows Microsoft to compare synchronized hashes with lists of credentials found in public leaks (leaked credential detection, available with Entra ID Protection licences). Microsoft recommends it as the default for these reasons: it has the least infrastructure and the best resilience.
+Because the check happens in the cloud, sign-in works even if the office network, the domain controllers or the sync server are down. PHS also allows Microsoft to compare synchronized hashes with lists of credentials found in public leaks (leaked credential detection, available with Entra ID Protection licences). Microsoft's comparison guide calls it the simplest way to enable sign-in, because it needs no extra infrastructure, and its resilience follows from the check happening in the cloud. Entra ID Protection needs password hash synchronization for its leaked credentials report even when you sign in with another method.
 
 ### Pass-through authentication
 
@@ -262,7 +262,7 @@ The third option, **federation**, hands the whole check to an AD FS farm, as les
 | Pass-through authentication | On-premises, via agents | No | Agents, ideally three |
 | Federation | On-premises, via AD FS | No | AD FS and proxy servers |
 
-The table shows why PHS is the default recommendation. You can also turn on PHS in addition to PTA or federation as a standby. The hashes are then kept up to date in the cloud even while PTA is in use, and if the on-premises path fails, you can switch the tenant to PHS and users can sign in again once the switch is made. Without the standby, you would be enabling and populating hash synchronization in the middle of the outage, when the sync path itself may be affected.
+The table shows why PHS is the usual starting point. You can also turn on PHS in addition to PTA or federation as a standby. The hashes are then kept up to date in the cloud even while PTA is in use, and if the on-premises path fails, you can switch the tenant to PHS and users can sign in again once the switch is made. Without the standby, you would be enabling and populating hash synchronization in the middle of the outage, when the sync path itself may be affected.
 
 ### What an outage looks like with each method
 
@@ -298,7 +298,7 @@ In the Connect wizard's **User sign-in** page, choose **Password Hash Synchroniz
 ### Key ideas
 
 - The three methods differ in where the password is checked: in the cloud, through on-premises agents, or by a federation server.
-- PHS needs the least infrastructure and works when the office is offline, and it is Microsoft's recommended default.
+- PHS needs the least infrastructure and works when the office is offline, and Microsoft describes it as the simplest way to enable sign-in.
 - PTA keeps hashes on-premises but depends on several reachable agents.
 - Single sign-on and multifactor authentication sit alongside whichever method you pick.
 
