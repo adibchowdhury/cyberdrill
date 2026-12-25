@@ -291,7 +291,7 @@ The address ranges are your concern as the network engineer. A cluster needs a r
 
 Pods are temporary. When one fails or the application is updated, Kubernetes replaces it and the new pod has a different IP address. A client that remembered the old address would break.
 
-A **Service** solves this. It has a fixed virtual IP address and a DNS name, and it forwards traffic to whichever healthy pods match its label selector. Clients use the service, not the pods. The list of pod addresses currently behind a service is called its **endpoints**. If a service has no endpoints, nothing is listening, and that is a classic cause of failures.
+A **Service** solves this. It has a fixed virtual IP address and a DNS name, and it forwards traffic to whichever healthy pods match its label selector. Clients use the service, not the pods. The list of pod addresses currently behind a service is called its **endpoints**. Kubernetes stores them in objects called EndpointSlices. If a service has no endpoints, nothing is listening, and that is a classic cause of failures.
 
 Service types decide who can reach it. The default, ClusterIP, is reachable only inside the cluster. NodePort opens the same port on every node so outside traffic can enter through the node addresses. LoadBalancer asks the cloud to create an external load balancer pointing at the service, which is the usual choice for public applications.
 
@@ -318,7 +318,7 @@ kubectl describe networkpolicy -n shop
 kubectl exec -n shop deploy/web -- nslookup db.shop.svc.cluster.local
 ```
 
-The first shows each pod's IP and the node it is on. The second shows the service type and its cluster IP. The third shows which policies apply in the namespace. The last runs a name lookup from inside a pod, testing cluster DNS from the pod's point of view. If a request fails, check in order: the pod is running, the service has endpoints (`kubectl get endpoints web -n shop`), a network policy is not blocking it, and the cloud firewall rules allow the node ports or load balancer.
+The first shows each pod's IP and the node it is on. The second shows the service type and its cluster IP. The third shows which policies apply in the namespace. The last runs a name lookup from inside a pod, testing cluster DNS from the pod's point of view. If a request fails, check in order: the pod is running, the service has endpoints (`kubectl get endpointslices -n shop -l kubernetes.io/service-name=web`, which lists the EndpointSlices that belong to the `web` service), a network policy is not blocking it, and the cloud firewall rules allow the node ports or load balancer.
 
 ### Common mistakes
 
