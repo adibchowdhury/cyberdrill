@@ -259,7 +259,7 @@ $trigger = New-ScheduledTaskTrigger -Daily -At 2am
 Register-ScheduledTask -TaskName 'CleanupTemp' -TaskPath '\Harborline\' -Action $action -Trigger $trigger -User 'SYSTEM' -RunLevel Highest
 ```
 
-`Register-ScheduledTask` creates the task in the named folder. Lesson 4 explains `-User` and `-RunLevel`. Registering a task with the same name and folder again produces an error unless you add `-Force`, which replaces it, so you can change a task by editing your script and registering it again. This is also why it is worth keeping the commands in a file next to the task's script: the file documents the task, and the next administrator can rebuild it on another server in seconds. After it succeeds, run the task once on demand with `Start-ScheduledTask` and read the log file to confirm the script did its job.
+`Register-ScheduledTask` creates the task in the named folder. Lesson 4 explains `-User` and `-RunLevel`. Registering a task with the same name and folder again normally stops with an error that the task already exists. Adding `-Force` replaces the existing task, so you can change a task by editing your script and registering it again. This is also why it is worth keeping the commands in a file next to the task's script: the file documents the task, and the next administrator can rebuild it on another server in seconds. After it succeeds, run the task once on demand with `Start-ScheduledTask` and read the log file to confirm the script did its job.
 
 ### In practice
 
