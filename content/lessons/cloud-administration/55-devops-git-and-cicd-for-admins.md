@@ -301,8 +301,8 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: azure/login@v2
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -320,8 +320,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: test
     steps:
-      - uses: actions/checkout@v4
-      - uses: azure/login@v2
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -358,7 +358,7 @@ steps:
           --parameters test.bicepparam
 ```
 
-- The `AZURE_CLIENT_ID`, tenant and subscription IDs are identifiers, not secrets, so they can be variables. There is no password anywhere.
+- The `AZURE_CLIENT_ID`, tenant and subscription IDs are identifiers, not secrets, so they can be variables. There is no password anywhere. The login action masks the client ID in logs by default, so it may show as asterisks.
 
 ### Common mistakes
 - Using a stored client secret instead of federation, then forgetting that it expires.
@@ -409,7 +409,7 @@ Environment secrets are particularly useful, because they are released to a job 
 
 Pipeline platforms mask known secret values in logs, replacing them with asterisks. Masking is a safety net, not a guarantee, because a transformed value, such as the same secret encoded or split up, is not recognised. So never print a secret with `echo`, and avoid passing one as a command-line argument, which can show up in process lists and logs. Pass it through an environment variable instead.
 
-Another risk is a pull request from a fork, which is a copy of your repository owned by someone else. By default GitHub does not give secrets to workflows triggered by such pull requests, which stops a stranger from submitting a workflow that prints your keys. Leave that default in place.
+Another risk is a pull request from a fork, which is a copy of your repository owned by someone else. By default GitHub does not pass secrets, apart from the read-limited `GITHUB_TOKEN`, to workflows triggered from a fork, which stops a stranger from submitting a workflow that prints your keys. Leave that default in place.
 
 ### Rotating and scanning
 
@@ -430,8 +430,8 @@ Finally, use separate identities for test and production, each with a role only 
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v4
-      - uses: azure/login@v2
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID_PROD }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -455,7 +455,7 @@ Finally, use separate identities for test and production, each with a role only 
 - Restrict production deployments to the `main` branch, and add other checks such as a deployment window only where they are worth the delay.
 - Secrets belong in a secret store (GitHub secrets, a variable group linked to Key Vault, AWS Secrets Manager), never in the YAML.
 - Masking in logs is not perfect: do not print secrets or pass them on command lines.
-- Secrets are not given to workflows from forks by default; keep it that way.
+- Secrets, except `GITHUB_TOKEN`, are not given to workflows from forks by default; keep it that way.
 - Rotate remaining secrets, turn on secret scanning, and prefer federation so there is nothing to rotate.
 - Use separate identities for test and production.
 
@@ -536,8 +536,8 @@ az role assignment create \
       id-token: write
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: azure/login@v2
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID_PROD }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
