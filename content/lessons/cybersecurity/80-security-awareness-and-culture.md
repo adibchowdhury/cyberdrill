@@ -26,7 +26,7 @@ At Marlowe & Finch, that would have meant a rule that bank-detail changes need a
 
 ### Compliance training is not the same as effective training
 
-Many organisations run an annual slide deck with a quiz because an auditor expects it. Standards such as ISO/IEC 27001 and the NIST Cybersecurity Framework expect awareness and training to exist, and NIST SP 800-50 describes how to build a learning programme. None of them make a poor programme effective. A completion report proves that people clicked through, not that anyone will act differently. Use the compliance requirement as the minimum, and build the real programme on top, with the same evidence the auditor sees plus the behaviour figures the auditor does not ask for.
+Many organisations run an annual slide deck with a quiz because an auditor expects it. Standards such as ISO/IEC 27001 and the NIST Cybersecurity Framework expect awareness and training to exist, and NIST SP 800-50 Rev. 1 (2024), "Building a Cybersecurity and Privacy Learning Program", describes how to build one and suggests metrics for evaluating it. None of them make a poor programme effective. A completion report proves that people clicked through, not that anyone will act differently. Use the compliance requirement as the minimum, and build the real programme on top, with the same evidence the auditor sees plus the behaviour figures the auditor does not ask for.
 
 ### Setting goals as behaviours
 
