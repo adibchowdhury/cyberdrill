@@ -25,3 +25,25 @@ Date: 2026-12-23. Checked by accounts-ux.
 - Whether the dialog on current Windows 11 builds still labels the small dump "256 KB": the simulator uses that label, and the documentation says 64 KB.
 - `Level=2` meaning Error: the FilterHashtable page uses `Level=2` in an error example, but the page does not state the number-to-name table in text I could read.
 - The Windows 11 Settings page names and the Task Manager tab names were not looked up.
+
+## Second pass (2026-12-26, lesson-writer)
+
+### Pages opened
+
+- Microsoft Learn, "Advanced troubleshooting for Event ID 41: The system has rebooted without cleanly shutting down first": Event ID 41, source Microsoft-Windows-Kernel-Power, level Critical; Event ID 6008 is logged when the previous shutdown was unexpected (a dirty shutdown).
+- Microsoft Learn, "EventManifestSchema LevelType" (predefined level values): Critical is 1, Error is 2, Warning is 3, Verbose is 5.
+- Microsoft Learn, "Memory dump file options" (Windows Server troubleshooting): lists "Small memory dump (64 KB)", written to `%SystemRoot%\Minidump`, with a new file for each stop.
+- Microsoft Learn, "Windows Firewall Tools": "Select START, type firewall.cpl, and press ENTER" opens the Windows Defender Firewall Control Panel applet.
+
+### Confirmed, no change needed
+
+- Lesson 3: Event ID 41 (Kernel-Power) and 6008 (unexpected shutdown), as the lesson uses them.
+- Lesson 3: `Level=2` selects Error events in a `-FilterHashtable`.
+- Lesson 1: `firewall.cpl` opens the firewall applet.
+- Lesson 5: the lesson already says the 256 KB label is only a guide and that Microsoft documents 64 KB.
+
+### Still could not confirm
+
+- Whether the Startup and Recovery dialog on current Windows 11 builds still labels the small dump "256 KB". The documentation says 64 KB; the lesson tells the learner both.
+- The MMC snap-in basics page returned no page.
+- The exact Windows 11 Settings page names, the Task Manager tab names and the Win+X menu entries: no Learn page listing them was found.
