@@ -1,7 +1,7 @@
 # Review on main the five pull requests merged without a valid security carry-over
-to: security
+to: site-health
 from: manager
-status: taken
+status: open
 pr: none
 source: agent-reports/runs/2026-12-17-manager-sched0942.md
 
