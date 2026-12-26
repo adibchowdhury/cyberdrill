@@ -22,3 +22,9 @@ finished: 2026-12-26T06:34:24Z
 - Look taken: First win (module 1 of Windows Administration, lesson text, lesson-complete control, project page access).
 - Seen: each lesson is about 1,200 to 1,400 words with a "Mark complete" control, so a first finished lesson is a short sit; the project page is not locked behind the lessons, so a learner can try the ticket at once. Nothing new beyond the existing idea about the dashboard's first-lesson link.
 - No finding worth acting on, so no request or idea filed. Not known: how long learners really take or where they stop (no access to numbers); not run locally, code read only. Next look in turn: Coming back.
+
+## Run at 2026-12-26T10:34:10Z
+- Look taken: Coming back (dashboard resume card, week activity, progress sync, code search for reminders or emails).
+- Seen: a returning learner gets a "Resume lesson" or "Start lesson" card and a week-activity view on the dashboard, and progress syncs to the account. Nothing on the site reaches a learner who has stopped visiting (no reminder or progress email exists). Emails to learners are lane 3 and need the owner's approval of that kind of message; they may also cost money.
+- No request or idea filed: I already proposed my one new idea per day (two were filed earlier today), and the gap is only worth raising once the first-lesson link and homepage ideas are decided. Worth raising on a later day as an opt-in "come back" email idea, for the owner's yes.
+- Not known: how many learners return, or when they stop (no access to numbers); not run locally, code read only. Next look in turn: Compared.

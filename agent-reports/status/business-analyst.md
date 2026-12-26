@@ -1,6 +1,7 @@
-# [business-analyst] working
-started: 2026-12-26T10:33:59Z
-updated: 2026-12-26T10:33:59Z
-task: Looking at the Coming back step (what brings a learner back tomorrow)
+# [business-analyst] finished
+started: 2026-12-26T10:34:10Z
+updated: 2026-12-26T10:34:10Z
+finished: 2026-12-26T10:34:10Z
+task: Looking at the Coming back step
 
-- 2026-12-26T10:33:59Z Started the run
+- 2026-12-26T10:34:10Z Looked at Coming back; no new request or idea (daily idea limit reached)
