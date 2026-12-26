@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-26T13:40:53Z
-updated: 2026-12-26T13:41:16Z
-finished: 2026-12-26T13:41:16Z
+# [site-health] working
+started: 2026-12-26T14:40:58Z
+updated: 2026-12-26T14:40:58Z
 task: Checking open reviews and site health
 
-- 2026-12-26T13:41:16Z health: green. Nothing waiting, nothing to fix.
+- 2026-12-26T14:40:58Z Started the run
