@@ -18,6 +18,8 @@ Ubuntu 24.04 manual pages at manpages.ubuntu.com unless stated.
 - Lesson 2, yescrypt: removed "the default on recent Debian and Ubuntu releases", which no opened page states. It now says the `crypt(5)` manual recommends it for new hashes.
 - Lesson 5, expiry: added the condition that SSH applies the expiry through PAM (`UsePAM yes`), because the `sshd_config(5)` page describes PAM account processing as the thing that applies to all authentication types, and the Ubuntu default configuration sets it.
 - Lesson 3, `adduser`: it said `adduser` is not available on Red Hat family systems. No page opened here says that, so the claim was removed; the text now says it is a Debian-family tool with its own behaviour.
+- Lesson 5, UID reuse (added 2026-12-25): it said `useradd` normally avoids reusing a UID. The Debian bookworm `useradd(8)` page says the default is the smallest value at least `UID_MIN` and greater than every other user, so deleting the highest UID lets the next account receive it. Reworded.
+- Lesson 5, `passwd -S` (added 2026-12-25): the letters `P`, `L` and `NP` come from the Debian and Ubuntu manual pages, so the lesson now says other distributions may print different ones.
 
 ## Could not confirm
 
