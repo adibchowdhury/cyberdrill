@@ -403,7 +403,20 @@ function icaclsCommand(state: MachineState, cwd: string, stamp: string, flags: R
       if (done.error) return { cwd, lines: [`${found.path}: ${cmdFsError(done.error)}`, "Successfully processed 0 files; Failed processing 1 files"], actions: [] as Action[], clear: false, exit: false };
       current = done.state;
     }
-    return { cwd, lines: [`processed file: ${found.path}`, "Successfully processed 1 files; Failed processing 0 files"], actions: [] as Action[], clear: false, exit: false, state: current };
+    return { cwd, lines: [...(flags.has("q") ? [] : [`processed file: ${found.path}`]), "Successfully processed 1 files; Failed processing 0 files"], actions: [] as Action[], clear: false, exit: false, state: current };
+  }
+  const quiet = flags.has("q");
+  const processed = (path: string) => (quiet ? [] : [`processed file: ${path}`]);
+  // icacls /remove takes several names in one command: remove each in turn.
+  const removals = flags.has("remove") ? flags.positional.slice(1) : [];
+  if (removals.length > 1) {
+    let current = state;
+    for (const name of removals) {
+      const done = applyFs(current, { type: "fs.acl", path: target, cwd, removePrincipal: name, recurse: flags.has("t") }, stamp);
+      if (done.error) return { cwd, lines: [`${found.path}: ${cmdFsError(done.error)}`, "Successfully processed 0 files; Failed processing 1 files"], actions: [] as Action[], clear: false, exit: false };
+      current = done.state;
+    }
+    return { cwd, lines: [...processed(found.path), "Successfully processed 1 files; Failed processing 0 files"], actions: [] as Action[], clear: false, exit: false, state: current };
   }
   const action: Action = {
     type: "fs.acl",
@@ -422,7 +435,7 @@ function icaclsCommand(state: MachineState, cwd: string, stamp: string, flags: R
   if (result.error) {
     return { cwd, lines: [`${found.path}: ${cmdFsError(result.error)}`, "Successfully processed 0 files; Failed processing 1 files"], actions: [] as Action[], clear: false, exit: false };
   }
-  return { cwd, lines: [`processed file: ${found.path}`, "Successfully processed 1 files; Failed processing 0 files"], actions: [] as Action[], clear: false, exit: false, state: result.state };
+  return { cwd, lines: [...processed(found.path), "Successfully processed 1 files; Failed processing 0 files"], actions: [] as Action[], clear: false, exit: false, state: result.state };
 }
 
 function takeownCommand(state: MachineState, cwd: string, stamp: string, flags: ReturnType<typeof cmdFlags>) {
