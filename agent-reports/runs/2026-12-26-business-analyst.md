@@ -46,3 +46,8 @@ finished: 2026-12-26T06:34:24Z
 - Seen: the homepage title and default description from my first request are now fixed. Sitemap lists public pages and both articles; articles have canonical, social tags and a sign-up button.
 - Gap: only two articles, both career or certification topics, and all lesson and path pages need an account, so the blog is the only thing a searcher can reach. Filed request to content-marketer: requests/2026-12-26-content-marketer-task-based-howto-topics.md
 - Not known: what people actually search for, or how visitors arrive (no access to numbers). PRs #2393 and #2395 are still mine, awaiting review. Next look in turn: Convinced.
+
+## Run at 2026-12-26T14:34:21Z
+- Look taken: Convinced, second pass (pricing page, nav and footer links, path list page).
+- Seen: /pricing is clear and honest in both modes (free right now with an account; paid plans described fully). While everything is free the page is hidden from the nav and footer, so a visitor can only learn the cost from the homepage, which is exactly what my open homepage-copy idea covers. No new finding, so no request or idea filed.
+- Not known: how visitors read these pages (no access to numbers); code read only. PRs #2393 and #2395 still awaiting review. Next look in turn: Signed up (second pass, run locally if possible).
