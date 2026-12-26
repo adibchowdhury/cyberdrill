@@ -1,6 +1,9 @@
 "use server";
 
 import { AGENT_SWITCH_PATH, HQ_REPO } from "@/lib/hq/agents";
+import { businessNumbers, type BusinessNumbers } from "@/lib/hq/numbers";
+import { PRO_PLAN } from "@/lib/pricing";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type MergeResult = { ok: true } | { ok: false; error: string; signIn?: boolean };
@@ -79,7 +82,7 @@ const IDEA_PATH = /^agent-reports\/ideas\/\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/;
 
 /**
  * Approves or declines an idea an agent proposed, from the owner's command center: sets the idea
- * file's status on the agent-reports branch. The secretary adds approved ideas to the backlog.
+ * file's status on the agent-reports branch. Grace turns approved ideas into work.
  */
 export async function decideIdea(path: string, decision: "approved" | "declined"): Promise<DecisionResult> {
   if (!IDEA_PATH.test(path) || (decision !== "approved" && decision !== "declined")) {
@@ -96,7 +99,11 @@ export async function decideIdea(path: string, decision: "approved" | "declined"
   if (!file.ok) return { ok: false, error: `GitHub could not find the idea (${file.status}).` };
   const { content, sha } = (await file.json()) as { content: string; sha: string };
   const text = Buffer.from(content, "base64").toString("utf8");
-  if (!/^status:\s*proposed\s*$/im.test(text)) return { ok: true };
+  const current = /^status:\s*(\w+)/im.exec(text)?.[1].toLowerCase();
+  if (current !== "proposed") {
+    if ((current === "declined") === (decision === "declined")) return { ok: true };
+    return { ok: false, error: current === "declined" ? "This idea was already declined." : "This idea already went ahead. Tell Claude to undo it." };
+  }
   const updated = text.replace(/^status:\s*proposed\s*$/im, `status: ${decision}\ndecided: ${new Date().toISOString().slice(0, 19)}Z`);
 
   const put = await github(`/contents/${path}`, token, {
@@ -160,4 +167,39 @@ export async function readAgentsOn(): Promise<boolean | null> {
   if (!file.ok) return null;
   const { content } = (await file.json()) as { content: string };
   return !/^state:\s*off\s*$/im.test(Buffer.from(content, "base64").toString("utf8"));
+}
+
+const USERS_PER_PAGE = 1000;
+
+/**
+ * The owner's private numbers for Agent HQ: counts only, read on the server and never written to the
+ * public repository. Null when they could not be read.
+ */
+export async function readNumbers(): Promise<BusinessNumbers | null> {
+  if ((await caller()) !== "owner") return null;
+  try {
+    const supabase = createAdminClient();
+    const now = Date.now();
+    const signups: string[] = [];
+    for (let page = 1; ; page++) {
+      const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: USERS_PER_PAGE });
+      if (error) return null;
+      signups.push(...data.users.map((user) => user.created_at));
+      if (data.users.length < USERS_PER_PAGE) break;
+    }
+    const weekAgo = new Date(now - 7 * 86_400_000).toISOString();
+    const [learners, subscriptions] = await Promise.all([
+      supabase.from("learner_progress").select("user_id", { count: "exact", head: true }).gte("updated_at", weekAgo),
+      supabase.from("subscriptions").select("status, price_id"),
+    ]);
+    if (learners.error || subscriptions.error) return null;
+    const dollars = (price: string) => Number(price.replace("$", ""));
+    return businessNumbers(
+      { signups, learnersWeek: learners.count ?? 0, subscriptions: subscriptions.data },
+      { monthly: dollars(PRO_PLAN.monthly), yearly: dollars(PRO_PLAN.yearly), yearlyId: process.env.STRIPE_PRICE_YEARLY?.trim() },
+      now,
+    );
+  } catch {
+    return null;
+  }
 }

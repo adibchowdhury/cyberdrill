@@ -1,5 +1,7 @@
 # Lesson standard and rewrite
 
+> **From 25 December 2026** the rewrite and the first fact check of every module are done. Maya (`lesson-writer`) owns all lessons in all five paths; the lists of who does what below are history. The standard itself, and the way a fact check is done, still apply.
+
 The owner's verdict on the published lessons (23 December 2026): each one is a diagram, key ideas, examples and terms, which are all supporting material. **The main teaching text is missing.** Every lesson in all five paths is rewritten so that it teaches its topic the way a good textbook chapter or course does. A beginner who reads only our lesson must understand the topic, not just recognise its vocabulary.
 
 The example to match is lesson 1 of `content/lessons/cloud-administration/01-what-is-cloud-computing.md`. Read it before you write.

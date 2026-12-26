@@ -1,5 +1,7 @@
 # Project pilot
 
+> **From 25 December 2026** Kenji (`sim-engineer`) owns every project in every path. "The owner's standard" and the checklist below still apply to all of them. The limits in "The pilot" (only four projects, one engineer per path) no longer do: `.claude/agents/sim-engineer.md` says what is built next and in which order. Sam (`quality-tester`) tries each project before it merges, and where this file says "the secretary", Grace (`manager`) does it.
+
 From Tuesday 22 December 2026 this file replaces the project rebuild list. The rebuild list (338 items, in this file's git history) is on hold until the owner approves the pilot below.
 
 ## Why the rebuild stopped

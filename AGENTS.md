@@ -73,7 +73,7 @@ Path simulators (`components/sims/<name>/`, `lib/sims/<name>/`, where the name i
 
 **Accounts**
 - Supabase handles sign-in (`lib/supabase/`, `proxy.ts`, `app/auth/`). Progress is saved in the browser (localStorage and IndexedDB), keyed by user id.
-- Access (`lib/access.ts`, `lib/access-rules.ts`): signed-out visitors cannot open path, module, lesson or project pages. A free account opens phase 1 of every path (modules marked `"tier": "free"`); everything else, and the Interview Academy, needs HackLynx Pro. Agents do not change these files.
+- Access (`lib/access.ts`, `lib/access-rules.ts`): signed-out visitors cannot open path, module, lesson or project pages. During early access everything is free with an account (`EVERYTHING_FREE`). When that ends, a free account opens phase 1 of every path (modules marked `"tier": "free"`) and everything else needs HackLynx Pro. Agents do not change these files.
 
 ## Routes
 
@@ -89,7 +89,8 @@ Old routes (`/careers`, `/jobs`, `/assessment`, `/training`, `/demonstrate`, `/h
 - Work on a new branch and open a pull request. Never commit or push to `main`, and never merge. The one exception: the manager merges agent pull requests that pass every review and check, as `docs/agents/conventions.md` ("Merging") describes.
 - One task per pull request. Stay in the files your task needs.
 - Do not edit `.env*` files, `next.config.ts`, `vercel.json`, `proxy.ts`, `lib/supabase/`, or `app/auth/` unless the task is specifically about them.
-- Agent rules (`.github/`, `.claude/`, `scripts/agents/`, `AGENTS.md`, `docs/agents/conventions.md`) change only in the owner's sessions with Claude. The secretary merges pull requests with risky files (settings, packages, sign-in, payments, migrations); nothing waits for the owner to merge.
+- Agent rules (`.github/`, `.claude/`, `scripts/agents/`, `AGENTS.md`, `docs/agents/conventions.md`) change only in the owner's sessions with Claude. The manager merges pull requests with risky files (settings, packages, sign-in, payments, migrations) only after the site and security engineer has passed them.
+- Agents never change how the site looks or is laid out, spend money, change prices, make legal commitments, delete user data or weaken security without the owner's yes ("What needs the owner" in `docs/agents/conventions.md`).
 - Never change Supabase settings, data or policies. The one exception is the accounts and UX agent (`.claude/agents/accounts-ux.md`), which applies reviewed migrations with the Supabase connector as its definition describes.
 - The repository is public. Never put financial figures, personal data or secrets in it, on the `agent-reports` branch or in mail to the owner.
 - Before opening a pull request, `npm run lint` and `npm run build` must pass, plus `npm run test:lessons` and `npm run test:diagrams` for any lesson or diagram change, and `npm run test:sim` and `npm run test:sims` for any simulator change.

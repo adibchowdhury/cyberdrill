@@ -14,7 +14,7 @@ head=$2
 main=${3:-origin/main}
 
 # Files every pull request of a kind appends to, so they conflict whenever two are merged.
-LIST_FILES="components/visuals/registry.ts docs/agents/backlog.md lib/sim/projects/index.ts lib/sims/registry.ts"
+LIST_FILES="components/visuals/registry.ts docs/agents/backlog.md docs/media-sources.md lib/sim/projects/index.ts lib/sims/registry.ts"
 is_list() { case " $LIST_FILES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 reviewed_base=$(git merge-base "$main" "$reviewed")

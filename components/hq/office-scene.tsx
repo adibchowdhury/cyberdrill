@@ -188,7 +188,7 @@ function prColor(pr: AgentPr) {
 }
 
 /** Agents with their own figure model in public/models/agents; the rest wear the base figure in their colour. */
-const OWN_MODEL = new Set<AgentId>(["lesson-writer", "security", "manager"]);
+const OWN_MODEL = new Set<AgentId>(["lesson-writer", "manager"]);
 
 function figureUrl(id: AgentId) {
   return OWN_MODEL.has(id) ? `/models/agents/${id.replace(/-/g, "_")}.glb` : "/models/agents/base_figure.glb";
@@ -585,7 +585,7 @@ function Figure({
               b.tasks.push(walk(own.place), idleWait(own.place, own.pose, between(10, 20)));
               return true;
             }
-            if (id === "security") {
+            if (id === "quality-tester") {
               const door = doorPlace(id);
               b.tasks.push(walk(door), idleWait(door, "inspect", 4));
               return true;
@@ -604,7 +604,7 @@ function Figure({
             [1.5, atDesk("desk-phone", 20, 45)],
             [night ? 0.6 : 1, stand(["window", "island", "lounge", "team-table"], 12, 25)],
             [0.8, atDesk("stretch", 5, 9)],
-            [homeSpots.length || id === "security" ? 2 : 0, habit],
+            [homeSpots.length || id === "quality-tester" ? 2 : 0, habit],
           ];
           for (let attempt = 0; attempt < 5 && b.tasks.length === 0; attempt += 1) {
             const total = menu.reduce((sum, [weight]) => sum + weight, 0);
@@ -796,7 +796,7 @@ function Figure({
       armR = -Math.sin(t * 1.3) * 0.05;
       headTurn = Math.sin(t * 0.35) * 0.5 * Math.max(0, Math.sin(t * 0.2));
       // Security keeps an eye on its door.
-      if (id === "security" && atDesk) headTurn = -0.9 * Math.max(0, Math.sin(t * 0.25));
+      if (id === "quality-tester" && atDesk) headTurn = -0.9 * Math.max(0, Math.sin(t * 0.25));
     }
     const typing = !b.walking && (deskState === "working" || pose === "type" || pose === "sit-laptop" || pose === "review");
     // Sitting: legs forward, hips on the seat. Lying: on the back along the sofa.
@@ -1137,9 +1137,9 @@ const OFFICES: OfficeSpec[] = [
     facing: 0,
     sign: [-17.4, 2.75, -0.5 + 0.08],
   },
-  // Security Ops (SOC), the north-east corner
+  // Testing, the north-east corner
   {
-    id: "security",
+    id: "quality-tester",
     area: [9, IN_E, IN_N, ROW_N],
     walls: [
       { from: [9, ROW_N], to: [IN_E, ROW_N], door: 3.25 },
@@ -1168,12 +1168,12 @@ const OFFICES: OfficeSpec[] = [
 /** What each room's people are called on their nameplates. */
 function roomName(id: AgentId) {
   const info = agentInfo(id);
-  const room = id === "manager" ? "Operations" : id === "security" ? "Security Ops" : id === "site-health" ? "IT & Systems" : EAST_LABELS[id];
+  const room = id === "manager" ? "Operations" : id === "quality-tester" ? "Testing" : id === "site-health" ? "IT & Systems" : EAST_LABELS[id];
   return room ? `${room} · ${info.first}` : `${info.first} · ${info.name}`;
 }
 
 
-/** The network room and the data center, in the north row between IT and the SOC. */
+/** The network room and the data center, in the north row between IT and Testing. */
 function MachineRooms() {
   const dcRacksNorth = Array.from({ length: 13 }, (_, index) => -1.8 + index * 0.65);
   const dcRacksSouth = Array.from({ length: 9 }, (_, index) => 2.4 + index * 0.65);
@@ -1308,12 +1308,12 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
           <Plant position={[-13.6, 0, 5.0]} kind="snake" pot="#3f3f46" />
         </group>
       );
-    case "security":
-      // Security Ops: a wall of screens over the consoles, and two more consoles
+    case "quality-tester":
+      // Testing: a wall of screens over the consoles, and two more consoles
       return (
         <group>
           {common}
-          <Screen position={[15.5, 2.15, IN_N + 0.05]} size={[3.4, 1.45]} text="THREAT MAP" color="#f87171" />
+          <Screen position={[15.5, 2.15, IN_N + 0.05]} size={[3.4, 1.45]} text="TEST BENCH" color="#fb923c" />
           {[0, 1].flatMap((column) =>
             [0, 1].map((row) => (
               <group key={`${column}${row}`} position={[11.4 + column * 1.05 + (column ? 6.1 : 0), 1.6 + row * 0.66, IN_N + 0.05]}>
@@ -1931,7 +1931,7 @@ function OwnerOffice({ todoCount, readyCount, selected, onSelect }: { todoCount:
       <Chair position={[-17.4, 0, -5.35]} color="#1c1917" />
       <Chair position={[-18.0, 0, -3.15]} rotation={Math.PI} color="#a8a29e" />
       <Chair position={[-16.8, 0, -3.15]} rotation={Math.PI} color="#a8a29e" />
-      {/* the secretary's desk, by the door */}
+      {/* the business analyst's desk, by the door */}
       <Desk position={[-15.6, 0, -1.95]} width={1.4} depth={0.7} color="#5b4030" />
       <Monitor position={[-15.6, 0.76, -2.1]} rotation={Math.PI} color="#fecdd3" />
       <Chair position={[-15.6, 0, -1.25]} rotation={Math.PI} color="#1c1917" />
@@ -2160,7 +2160,7 @@ function PanControls() {
 
 /* ---------- scene ---------- */
 
-const REVIEW_SLOT: Partial<Record<AgentId, number>> = { security: 1 };
+const REVIEW_SLOT: Partial<Record<AgentId, number>> = { "quality-tester": 1 };
 
 /**
  * The trips real work causes, per agent. Each has a key, so it happens once: the lesson writer

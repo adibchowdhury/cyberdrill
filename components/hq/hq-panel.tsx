@@ -1,13 +1,14 @@
 "use client";
 
 import { Check, ChevronDown, ExternalLink, GitMerge, Plus, X } from "lucide-react";
-import { useState, useTransition, type ReactNode } from "react";
-import { decideIdea, mergePullRequest, type MergeResult } from "@/app/hq/actions";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { decideIdea, mergePullRequest, readNumbers, type MergeResult } from "@/app/hq/actions";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
 import { AGENTS, DEPARTMENTS, REVIEWERS, agentInfo, agentLabel, departmentOf, type AgentId } from "@/lib/hq/agents";
 import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastScheduled, reportsUrl, repoUrl, type AgentPr, type AgentRequest, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
 import { HQ_REPORTS_BRANCH, HQ_TIME_ZONE } from "@/lib/hq/agents";
 import type { Selection } from "@/components/hq/office-scene";
+import type { BusinessNumbers } from "@/lib/hq/numbers";
 import { IDEAS_EDIT_URL, ownerTodos, siteHealth, type OwnerTodo } from "@/lib/hq/todos";
 import { useResolvedTodos } from "@/lib/hq/resolved";
 
@@ -57,7 +58,7 @@ function whereNow(id: AgentId, status: AgentStatus, data: HqData, now: number) {
   if (status.state === "failed") return "At its desk. Its last shift failed.";
   const ready = data.prs.filter((pr) => pr.author === id && pr.ready);
   if (ready.length) {
-    return `${ready.map((pr) => `#${pr.number}`).join(", ")} passed review; Grace or Hannah merges ${ready.length === 1 ? "it" : "them"} soon.`;
+    return `${ready.map((pr) => `#${pr.number}`).join(", ")} passed review; Grace merges ${ready.length === 1 ? "it" : "them"} soon.`;
   }
   if (status.state === "retired") return "Retired: it no longer runs. Its work moved to other agents.";
   if (status.state === "paused") return agentInfo(id).paused ?? "Paused: its schedule is off.";
@@ -115,7 +116,7 @@ function PrLine({ pr }: { pr: AgentPr }) {
       </div>
       {pr.ready ? (
         <p className="mt-2 text-xs font-medium text-success-text">
-          {pr.conflicting ? "Reviews passed; Grace rebases it onto main and merges it" : pr.ownerOnly ? "Reviews passed; Hannah checks the risky files and merges it" : "Reviews passed; Grace merges it within the hour"}
+          {pr.conflicting ? "Reviews passed; Grace rebases it onto main and merges it" : pr.ownerOnly ? "Reviews passed; Zara checks the risky files, then Grace merges it" : "Reviews passed; Grace merges it within the hour"}
         </p>
       ) : null}
     </li>
@@ -464,7 +465,7 @@ function IdeaDecision({ path, onDone }: { path: string; onDone: () => void }) {
     startTransition(async () => {
       const outcome: MergeResult = await decideIdea(path, decision).catch(() => ({ ok: false, error: "Could not reach the server. Try again." }));
       if (outcome.ok) {
-        setResult({ ok: true, text: decision === "approved" ? "Approved. Hannah adds it to the backlog on her next run." : "Declined." });
+        setResult({ ok: true, text: decision === "approved" ? "Approved. Grace assigns it on her next run." : "Stopped. It will not happen." });
         onDone();
       } else setResult({ ok: false, text: outcome.error });
     });
@@ -477,12 +478,59 @@ function IdeaDecision({ path, onDone }: { path: string; onDone: () => void }) {
         </button>
         <button type="button" onClick={() => decide("declined")} disabled={pending} className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-xs font-semibold outline-none hover:border-danger/60 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60">
           <X className="h-3.5 w-3.5" aria-hidden />
-          Decline
+          No
         </button>
         {pending ? <span className="text-xs text-muted">Saving…</span> : null}
       </div>
       {result && !result.ok ? <p className="text-xs text-danger">{result.text}</p> : null}
     </div>
+  );
+}
+
+/** What happens to an idea if the owner says nothing. */
+function ideaClock(idea: NonNullable<OwnerTodo["idea"]>) {
+  if (idea.needsYes) return "Waits for your yes, however long it takes.";
+  if (idea.goesAheadAt === null) return "Goes ahead 48 hours after it is in your daily report, unless you say no.";
+  const when = new Date(idea.goesAheadAt).toLocaleString("en-US", { timeZone: HQ_TIME_ZONE, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return `Goes ahead ${when} unless you say no.`;
+}
+
+/** The business in five numbers. Private: read from the server for the owner, never from the public repository. */
+function YourNumbers() {
+  const [numbers, setNumbers] = useState<BusinessNumbers | null | "loading">("loading");
+  useEffect(() => {
+    let live = true;
+    void readNumbers()
+      .catch(() => null)
+      .then((value) => {
+        if (live) setNumbers(value);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (numbers === "loading") return <p className="text-sm text-muted">Reading your numbers…</p>;
+  if (!numbers) return <p className="text-sm text-muted">Your numbers could not be read just now.</p>;
+  const rows: [string, string][] = [
+    ["Monthly income", numbers.monthlyIncome.toLocaleString("en-US", { style: "currency", currency: "USD" })],
+    ["Subscribers", numbers.subscribers.toLocaleString("en-US")],
+    ["Accounts", numbers.accounts.toLocaleString("en-US")],
+    ["New sign-ups, last 24 hours", numbers.signupsDay.toLocaleString("en-US")],
+    ["New sign-ups, last 7 days", numbers.signupsWeek.toLocaleString("en-US")],
+    ["Learners active, last 7 days", numbers.learnersWeek.toLocaleString("en-US")],
+  ];
+  return (
+    <>
+      <dl className="space-y-1 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex items-baseline justify-between gap-3">
+            <dt className="text-muted">{label}</dt>
+            <dd className="font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-muted">Includes your own accounts. Only you can see this. Visitors are in Vercel, under Analytics.</p>
+    </>
   );
 }
 
@@ -498,20 +546,24 @@ function TodoItem({ todo, onMerged, onResolve }: { todo: OwnerTodo; onMerged: ()
               Open <ExternalLink className="h-3 w-3" aria-hidden />
             </a>
           ) : null}
-          <button
-            type="button"
-            onClick={onResolve}
-            title="Mark as resolved and hide it"
-            className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-xs font-medium outline-none hover:border-success/60 hover:text-success-text focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <Check className="h-3 w-3" aria-hidden />
-            Resolved
-          </button>
+          {/* An idea is answered with Approve or No: hiding it would leave its clock running. */}
+          {todo.idea ? null : (
+            <button
+              type="button"
+              onClick={onResolve}
+              title="Mark as resolved and hide it"
+              className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-xs font-medium outline-none hover:border-success/60 hover:text-success-text focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Check className="h-3 w-3" aria-hidden />
+              Resolved
+            </button>
+          )}
         </span>
       </div>
       <p className="mt-1 text-xs text-muted">
         {todo.urgency === "now" ? "Do now" : todo.urgency === "today" ? "Today" : "This week"} · from {todo.from}
       </p>
+      {todo.idea ? <p className="mt-1 text-xs font-medium">{ideaClock(todo.idea)}</p> : null}
       {todo.merge ? <MergeButton number={todo.merge.number} sha={todo.merge.sha} onMerged={onMerged} /> : null}
       <details className="group mt-2">
         <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
@@ -519,8 +571,8 @@ function TodoItem({ todo, onMerged, onResolve }: { todo: OwnerTodo; onMerged: ()
           Recommended action
         </summary>
         <p className="mt-1.5 text-xs leading-relaxed">{todo.advice}</p>
-        {todo.idea ? <IdeaDecision path={todo.idea.path} onDone={onMerged} /> : null}
       </details>
+      {todo.idea ? <IdeaDecision path={todo.idea.path} onDone={onMerged} /> : null}
     </li>
   );
 }
@@ -578,6 +630,10 @@ export function CommandCenter({
             </button>
           </p>
         ) : null}
+      </Section>
+
+      <Section title="Your numbers">
+        <YourNumbers />
       </Section>
 
       <Section title="The team, by department">
@@ -739,7 +795,7 @@ export function HqPanel({
         </a>
       </>
     ) : (
-      <p className="text-sm text-muted">No daily report yet. The manager writes one every hour.</p>
+      <p className="text-sm text-muted">No daily report yet. Grace writes one each morning, by 8 AM.</p>
     );
   }
 

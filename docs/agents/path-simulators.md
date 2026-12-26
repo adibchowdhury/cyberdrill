@@ -1,5 +1,7 @@
 # Path simulator playbook
 
+> **From 25 December 2026** Kenji (`sim-engineer`) builds the simulators and projects of all five paths. Where this file names Ravi, Ines, Sofia or Malik, read Kenji.
+
 The shared playbook for the four path simulator engineers. Each one builds a working simulator for one learning path and then one working project per module, built from that module's lessons. The Windows Server simulator (`components/sim/`, `lib/sim/`) is the model to follow; it belongs to the sim engineer (`sim-engineer`).
 
 | Agent | Path | Backlog section | Folder |

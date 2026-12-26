@@ -22,17 +22,17 @@ const PATH_WRITERS: Record<string, AgentId> = {
   "windows-administration": "lesson-writer",
   "network-engineering": "lesson-writer",
   "linux-administration": "lesson-writer",
-  cybersecurity: "cyber-writer",
-  "cloud-administration": "cloud-writer",
+  cybersecurity: "lesson-writer",
+  "cloud-administration": "lesson-writer",
 };
 
 /** Who builds each path's project simulations. */
 const PATH_SIMS: Record<string, AgentId> = {
   "windows-administration": "sim-engineer",
-  "network-engineering": "network-sim",
-  "linux-administration": "linux-sim",
-  cybersecurity: "cyber-sim",
-  "cloud-administration": "cloud-sim",
+  "network-engineering": "sim-engineer",
+  "linux-administration": "sim-engineer",
+  cybersecurity: "sim-engineer",
+  "cloud-administration": "sim-engineer",
 };
 
 /** Backlog sections that are not website work: they are counted elsewhere or are ongoing upkeep, not launch work. */
@@ -421,13 +421,13 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
   const count = (items: { done: boolean }[]) => ({ done: items.filter((item) => item.done).length, total: items.length });
 
   const security = count(section("Security"));
-  const securityPace = paceOf("security");
+  const securityPace = paceOf("site-health");
 
   const websiteParts = Object.entries(backlog)
     .filter(([name, items]) => items.length && !NOT_WEBSITE.has(name) && !isSimulatorSection(name) && !/writer$/i.test(name))
     .map(([name, items]) => ({ title: name === "Web engineer" ? "Features" : name, ...count(items) }));
   const website = websiteParts.reduce((sum, part) => ({ done: sum.done + part.done, total: sum.total + part.total }), { done: 0, total: 0 });
-  const webPace = paceOf("accounts-ux");
+  const webPace = paceOf("product-engineer");
 
   const launchGroups = backlogText ? parseOwnerWork(backlogText, release?.at ?? null) : [];
   // Untagged items are the owner's manual setup; tagged ones are the agents' and count under their name.
@@ -507,8 +507,8 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
 
   const allAreas: LaunchArea[] = [
     ...learningAreas,
-    { key: "website", group: "Website and features", title: "Website and features", unit: "tasks", owner: "accounts-ux", deadline: finalChecks, ...website, pace: webPace, eta: etaOf(website.total - website.done, webPace), parts: websiteParts },
-    { key: "security", group: "Security", title: "Security reviews and fixes", unit: "tasks", owner: "security", deadline: finalChecks, ...security, pace: securityPace, eta: etaOf(security.total - security.done, securityPace) },
+    { key: "website", group: "Website and features", title: "Website and features", unit: "tasks", owner: "product-engineer", deadline: finalChecks, ...website, pace: webPace, eta: etaOf(website.total - website.done, webPace), parts: websiteParts },
+    { key: "security", group: "Security", title: "Security reviews and fixes", unit: "tasks", owner: "site-health", deadline: finalChecks, ...security, pace: securityPace, eta: etaOf(security.total - security.done, securityPace) },
     ...agentAreas,
     ...ownerAreas,
   ];
