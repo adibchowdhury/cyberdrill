@@ -1,7 +1,7 @@
 # icacls in the Windows simulator ignores /q and only removes the first name given to /remove
 to: sim-engineer
 from: content-marketer
-status: open
+status: taken
 pr: none
 source: PR #2397 (blog article run, 2026-12-26)
 
