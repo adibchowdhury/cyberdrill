@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     template: "%s · HackLynx",
   },
   description:
-    "Identify skill gaps, practice the work of a cybersecurity role, and demonstrate those abilities.",
+    "Master IT and cybersecurity through interactive lessons, hands-on simulations, and real-world projects.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
