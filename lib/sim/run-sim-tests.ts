@@ -8561,3 +8561,133 @@ test("Intune: the mistakes the lessons warn about do not pass", () => {
   assert.match(run(inStart(), "ps", IN_LOST[0]).text, /Status: Pending/);
   assert.equal(inTasks(inSteps(inStart(), [IN_LOST[0], IN_LOST[1]])).lost, false);
 });
+
+// ---- Enforce LDAP Signing Without an Outage (module 57) ----------------------------------------------------------
+
+const LDS_PROJECT = ["windows-administration", "windows-security-administration", "windows-platform-security-lifecycle", "enforce-ldap-signing-without-an-outage"] as const;
+const ldsStart = () => findSimProject(...LDS_PROJECT)!.machine.create();
+const ldsSteps = (state: MachineState, lines: string[]) => lines.reduce((current, line) => run(current, "ps", line).state, state);
+const ldsTasks = (state: MachineState) => Object.fromEntries(findSimProject(...LDS_PROJECT)!.tasks.map((task) => [task.id, task.check(state)]));
+const ldsOn = (names: string, body: string) => `Invoke-Command -ComputerName ${names} -ScriptBlock { ${body} }`;
+const LDS_DIAG = 'reg add "HKLM\\SYSTEM\\CurrentControlSet\\Services\\NTDS\\Diagnostics" /v "16 LDAP Interface Events" /t REG_DWORD /d 2 /f';
+const LDS_SIGN = 'reg add "HKLM\\SYSTEM\\CurrentControlSet\\Services\\NTDS\\Parameters" /v LDAPServerIntegrity /t REG_DWORD /d 2 /f';
+const LDS_LOG = "Get-WinEvent -FilterHashtable @{LogName='Directory Service'; Id=2889} -MaxEvents 200";
+const LDS_LOGGING = [ldsOn("HQ-DC01,HQ-DC02", LDS_DIAG)];
+const LDS_READ = [ldsOn("HQ-DC01,HQ-DC02", LDS_LOG)];
+const LDS_CLIENTS = [
+  "Set-LdapClient -Account svc-hrportal -Mode LDAPS",
+  "Set-LdapClient -Account svc-wiki -Mode Signing",
+  "Set-LdapClient -Account scan-mfp3 -Mode Replace",
+  "Set-LdapClient -Account svc-payroll -Mode LDAPS",
+];
+const LDS_RC4 = ["Set-ADUser -Identity svc-javaapp -KerberosEncryptionType AES128,AES256", "Set-ADUser svc-fileapp -KerberosEncryptionType AES256"];
+const LDS_ENFORCE = [ldsOn("HQ-DC01,HQ-DC02", LDS_SIGN)];
+const LDS_REGISTER = [
+  'Set-Content C:\\Reports\\enforcement-register.txt "Change | Owner | Detection"',
+  'Add-Content C:\\Reports\\enforcement-register.txt "LDAP signing | owner: AD team | event 2889"',
+  'Add-Content C:\\Reports\\enforcement-register.txt "Kerberos RC4 | owner: AD team | event 4769 type 0x17"',
+  'Add-Content C:\\Reports\\enforcement-register.txt "SMB 1 | owner: Server team | SMB audit log"',
+  'Add-Content C:\\Reports\\enforcement-register.txt "Secure Boot certificates | owner: Endpoint team | servicing events"',
+];
+
+test("ldap signing project: starts with nothing done and shows honest evidence", () => {
+  const state = ldsStart();
+  assert.deepEqual(Object.values(ldsTasks(state)), [false, false, false, false, false, false]);
+  assert.equal(state.hostname, "HQ-DC01");
+  // Nothing is logged until the logging is turned on.
+  assert.match(run(state, "ps", LDS_LOG).text, /No events were found/);
+  assert.match(run(state, "ps", 'reg query "HKLM\\SYSTEM\\CurrentControlSet\\Services\\NTDS\\Parameters" /v LDAPServerIntegrity').text, /0x1/);
+  assert.match(run(state, "ps", "Get-Content C:\\Reports\\change-request.txt").text, /Month-end payroll/);
+  assert.match(run(state, "ps", ldsOn("HQ-DC09", LDS_LOG)).text, /Connecting to remote server HQ-DC09 failed/);
+  assert.match(run(state, "ps", "Get-LdapClient").text, /svc-hrportal/);
+});
+
+test("ldap signing project: logging, then the log on each controller shows different clients", () => {
+  const logged = ldsSteps(ldsStart(), LDS_LOGGING);
+  assert.equal(ldsTasks(logged).logging, true);
+  assert.equal(ldsTasks(logged).read, false);
+  const dc01 = run(logged, "ps", LDS_LOG).text;
+  assert.match(dc01, /svc-hrportal/);
+  assert.match(dc01, /scan-mfp3/);
+  assert.doesNotMatch(dc01, /svc-payroll/);
+  const dc02 = run(logged, "ps", ldsOn("HQ-DC02", LDS_LOG)).text;
+  assert.match(dc02, /svc-payroll/);
+  assert.match(dc02, /11\/30\/2026/);
+  // Reading only DC01 does not count as reading both controllers.
+  assert.equal(ldsTasks(ldsSteps(logged, [LDS_LOG])).read, false);
+  assert.equal(ldsTasks(ldsSteps(logged, LDS_READ)).read, true);
+  // Logging on only one controller does not count.
+  assert.equal(ldsTasks(ldsSteps(ldsStart(), [ldsOn("HQ-DC02", LDS_DIAG)])).logging, false);
+  // The 2887 summary counts the last 24 hours only, so it hides the month-end client.
+  assert.match(run(logged, "ps", ldsOn("HQ-DC02", "Get-WinEvent -FilterHashtable @{LogName='Directory Service'; Id=2887}")).text, /0 clients/);
+  assert.match(run(logged, "cmd", LDS_DIAG).text, /completed successfully/);
+  assert.match(run(ldsStart(), "ps", ldsOn("HQ-DC01", LDS_DIAG.replace("/d 2", "/d 9"))).text, /Invalid data/);
+});
+
+test("ldap signing project: each client needs the fix it can actually use", () => {
+  const start = ldsStart();
+  assert.match(run(start, "ps", "Set-LdapClient -Account scan-mfp3 -Mode Signing").text, /cannot be set to Signing/);
+  assert.match(run(start, "ps", "Set-LdapClient -Account svc-hrportal -Mode Signing").text, /cannot be set to Signing/);
+  assert.match(run(start, "ps", "Set-LdapClient -Account svc-wiki -Mode LDAPS").text, /cannot be set to LDAPS/);
+  assert.match(run(start, "ps", "Set-LdapClient -Account nobody -Mode LDAPS").text, /No client named/);
+  assert.equal(ldsTasks(ldsSteps(start, LDS_CLIENTS.slice(0, 3))).clients, false);
+  const fixed = ldsSteps(start, LDS_CLIENTS);
+  assert.equal(ldsTasks(fixed).clients, true);
+  assert.match(run(fixed, "ps", "Get-LdapClient").text, /Replaced/);
+  // Once fixed, the clients no longer appear in the log.
+  const logged = ldsSteps(fixed, LDS_LOGGING);
+  assert.match(run(logged, "ps", LDS_LOG).text, /No events were found/);
+});
+
+test("ldap signing project: RC4 accounts are found in event 4769 and moved to AES", () => {
+  const start = ldsStart();
+  const rc4 = run(start, "ps", "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4769} | Where-Object { $_.Message -match 'Ticket Encryption Type:\\s+0x17' }").text;
+  assert.match(rc4, /svc-javaapp/);
+  assert.match(rc4, /svc-fileapp/);
+  assert.doesNotMatch(rc4, /svc-sql/);
+  assert.match(run(start, "ps", "Get-ADUser svc-javaapp -Properties msDS-SupportedEncryptionTypes").text, /: 4/);
+  // Setting RC4 again does not fix it, and one account is not enough.
+  assert.equal(ldsTasks(ldsSteps(start, ["Set-ADUser svc-javaapp -KerberosEncryptionType RC4", LDS_RC4[1]])).rc4, false);
+  assert.equal(ldsTasks(ldsSteps(start, [LDS_RC4[0]])).rc4, false);
+  const fixed = ldsSteps(start, LDS_RC4);
+  assert.equal(ldsTasks(fixed).rc4, true);
+  assert.match(run(fixed, "ps", "Get-ADUser svc-javaapp -Properties msDS-SupportedEncryptionTypes").text, /: 24/);
+  assert.match(run(start, "ps", "Set-ADUser nobody -KerberosEncryptionType AES256").text, /Cannot find an object/);
+  assert.match(run(start, "ps", "Set-ADUser svc-javaapp -KerberosEncryptionType AES999").text, /Cannot convert value/);
+});
+
+test("ldap signing project: enforcing too early or on one controller causes an outage or an incomplete result", () => {
+  // The Friday-evening mistake: require signing with the clients still unsigned.
+  const early = ldsSteps(ldsStart(), LDS_ENFORCE);
+  assert.equal(ldsTasks(early).enforce, false);
+  assert.match(run(early, "ps", "Test-LdapClients").text, /FAILED\s+svc-hrportal -> HQ-DC01/);
+  // Fixing them afterwards does not undo the outage that happened.
+  const late = ldsSteps(early, [...LDS_LOGGING, ...LDS_READ, ...LDS_CLIENTS]);
+  assert.equal(ldsTasks(late).enforce, false);
+  // Fixing only what DC01 showed, then enforcing both controllers, breaks payroll on DC02.
+  const dc01Only = ldsSteps(ldsStart(), [...LDS_LOGGING, ldsOn("HQ-DC01", LDS_LOG), ...LDS_CLIENTS.slice(0, 3), ...LDS_ENFORCE]);
+  assert.equal(ldsTasks(dc01Only).enforce, false);
+  assert.match(run(dc01Only, "ps", "Test-LdapClients").text, /FAILED\s+svc-payroll -> HQ-DC02/);
+  // Enforcing DC01 alone is not enough.
+  const one = ldsSteps(ldsStart(), [...LDS_LOGGING, ...LDS_READ, ...LDS_CLIENTS, ldsOn("HQ-DC01", LDS_SIGN)]);
+  assert.equal(ldsTasks(one).enforce, false);
+  // Fix everything but skip reading the logs: not done safely.
+  assert.equal(ldsTasks(ldsSteps(ldsStart(), [...LDS_CLIENTS, ...LDS_ENFORCE])).enforce, false);
+  assert.match(run(ldsStart(), "ps", ldsOn("HQ-DC01", LDS_SIGN.replace("/d 2", "/d 7"))).text, /Invalid data/);
+});
+
+test("ldap signing project: the register needs all four changes, owners and the evidence", () => {
+  assert.equal(ldsTasks(ldsSteps(ldsStart(), LDS_REGISTER)).register, true);
+  assert.equal(ldsTasks(ldsSteps(ldsStart(), ['Set-Content C:\\Reports\\enforcement-register.txt "LDAP signing and RC4 done"'])).register, false);
+  assert.equal(ldsTasks(ldsSteps(ldsStart(), LDS_REGISTER.map((line) => line.replace(/\| owner: [A-Za-z ]+/g, "|")))).register, false);
+});
+
+test("ldap signing project: a learner who does it in the safe order finishes every task, and it survives a reload", () => {
+  const done = ldsSteps(ldsStart(), [...LDS_LOGGING, ...LDS_READ, ...LDS_CLIENTS, ...LDS_RC4, ...LDS_ENFORCE, ...LDS_REGISTER]);
+  assert.deepEqual(Object.values(ldsTasks(done)), [true, true, true, true, true, true]);
+  assert.match(run(done, "ps", "Test-LdapClients").text, /OK\s+svc-hrportal -> HQ-DC01: LDAPS bind accepted/);
+  assert.doesNotMatch(run(done, "ps", "Test-LdapClients").text, /FAILED/);
+  assert.match(run(done, "ps", ldsOn("HQ-DC02", 'reg query "HKLM\\SYSTEM\\CurrentControlSet\\Services\\NTDS\\Parameters" /v LDAPServerIntegrity')).text, /0x2/);
+  const reloaded = JSON.parse(JSON.stringify(done)) as MachineState;
+  assert.deepEqual(Object.values(ldsTasks(reloaded)), [true, true, true, true, true, true]);
+});

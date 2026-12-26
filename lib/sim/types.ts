@@ -1258,6 +1258,7 @@ export type MachineState = {
   backup?: BackupState;
   defender?: DefenderState;
   hardening?: HardeningState;
+  platsec?: PlatSecState;
   forest?: ForestState;
   cm?: CmState;
   fw?: FwState;
@@ -1482,3 +1483,10 @@ export type VsphereState = {
   // PowerShell variables holding PowerCLI objects ($old = Get-VM | Get-Snapshot ...).
   variables: Record<string, VsRef[]>;
 };
+
+// Platform security changes on the domain controllers (LDAP signing, Kerberos ticket encryption): the two controllers' log and
+// signing settings, the programs that bind to them and the service accounts in the ticket log. Only machines with state.platsec use it.
+export type PsDc = { name: string; logging: number; integrity: number; logRead: boolean };
+export type PsClient = { account: string; what: string; mode: "Unsigned" | "Signed" | "LDAPS" | "Replaced"; dcs: string[]; allowed: Array<"Signing" | "LDAPS" | "Replace"> };
+export type PsAccount = { sam: string; what: string; types: Array<"RC4" | "AES128" | "AES256"> };
+export type PlatSecState = { dcs: PsDc[]; clients: PsClient[]; accounts: PsAccount[]; outage: string[] };

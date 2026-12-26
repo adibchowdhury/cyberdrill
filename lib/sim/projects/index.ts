@@ -52,6 +52,7 @@ import { configureAndVerifyEndpointProtection } from "./configure-and-verify-end
 import { lockDownServerNetworkAccess } from "./lock-down-server-network-access";
 import { hardenAServerToABaseline } from "./harden-a-server-to-a-baseline";
 import { blockUnapprovedSoftware } from "./block-unapproved-software";
+import { enforceLdapSigningWithoutAnOutage } from "./enforce-ldap-signing-without-an-outage";
 import type { SimProject } from "./types";
 
 export const projects: SimProject[] = [
@@ -107,6 +108,7 @@ export const projects: SimProject[] = [
   closeACertificateTemplateHole,
   secureAccountsAfterAnAudit,
   blockUnapprovedSoftware,
+  enforceLdapSigningWithoutAnOutage,
   connectOnPremisesAdToTheCloud,
   manageLaptopsWithIntune,
 ];
