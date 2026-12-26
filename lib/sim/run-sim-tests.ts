@@ -811,6 +811,20 @@ test("icacls output puts the first entry on the path line and reports bad input"
   assert.match(textOf(cmd(state, "C:\\", "icacls D:\\Payroll /grant omar:(ZZ)").lines), /Failed processing 1 files/);
 });
 
+test("icacls /remove takes several names and /q hides the processed-file line", () => {
+  let state = createFileServer();
+  const out = cmd(state, "C:\\", "icacls D:\\Payroll /inheritance:r");
+  state = out.state ?? state;
+  const removed = cmd(state, "C:\\", "icacls D:\\Payroll /remove omar priya /q");
+  assert.equal(textOf(removed.lines).includes("processed file"), false);
+  assert.match(textOf(removed.lines), /Successfully processed 1 files; Failed processing 0 files/);
+  const after = aclOf(removed.state ?? state, "D:\\Payroll");
+  assert.equal(/omar|priya/.test(after), false);
+  const loud = cmd(state, "C:\\", "icacls D:\\Payroll /remove omar priya");
+  assert.match(textOf(loud.lines), /processed file: D:\\Payroll/);
+  assert.match(textOf(cmd(state, "C:\\", "icacls D:\\Payroll /remove omar nobody").lines), /Failed processing 1 files/);
+});
+
 test("the owner group keeps the right to change permissions after inheritance is removed", () => {
   let state = createFileServer();
   state = runAll(state, ["icacls D:\\Payroll /inheritance:r"]);
