@@ -63,7 +63,12 @@ export function LabCanvas({ nodes, links, zones = [], selected, onSelect, onMove
   // a device and its name stay inside the canvas on narrow screens
   const halfW = Math.max((DEVICE_W * scale) / 2 + 16, 52);
   const clamp = (value: number, low: number, high: number) => (high < low ? (low + high) / 2 : Math.min(high, Math.max(low, value)));
-  const px = (node: { x: number; y: number }) => ({ x: clamp((node.x / 100) * size.w, halfW, size.w - halfW), y: clamp((node.y / 100) * size.h, DEVICE_H * scale * 0.5 + 8, size.h - DEVICE_H * scale * 0.5 - 40) });
+  // the name and the address under a device are wider than the picture, so keep the whole label inside too (13px bold name, 11px mono address)
+  const labelHalf = (node: LabNode) => Math.max(node.label.length * 7.6 + 12, (node.detail?.length ?? 0) * 6.7 + 12) / 2 + 4;
+  const px = (node: { x: number; y: number; label?: string; detail?: string }) => {
+    const half = Math.max(halfW, node.label ? labelHalf(node as LabNode) : 0);
+    return { x: clamp((node.x / 100) * size.w, half, size.w - half), y: clamp((node.y / 100) * size.h, DEVICE_H * scale * 0.5 + 8, size.h - DEVICE_H * scale * 0.5 - 40) };
+  };
   const byId = new Map(nodes.map((node) => [node.id, node]));
 
   function percent(event: PointerEvent<HTMLElement>) {
@@ -217,8 +222,8 @@ export function LabCanvas({ nodes, links, zones = [], selected, onSelect, onMove
                 <Equipment kind={node.kind} usedPorts={node.usedPorts ?? []} />
               </svg>
             </span>
-            <span className="mx-auto mt-0.5 block w-fit whitespace-nowrap rounded bg-[#f6f8fb]/90 px-1.5 text-[13px] font-semibold leading-tight text-[#0f172a]">{node.label}</span>
-            {node.detail ? <span className="mx-auto block w-fit whitespace-nowrap rounded bg-[#f6f8fb]/90 px-1.5 font-mono text-[11px] leading-tight text-[#475569]">{node.detail}</span> : null}
+            <span className="relative left-1/2 mt-0.5 block w-fit -translate-x-1/2 whitespace-nowrap rounded bg-[#f6f8fb]/90 px-1.5 text-[13px] font-semibold leading-tight text-[#0f172a]">{node.label}</span>
+            {node.detail ? <span className="relative left-1/2 block w-fit -translate-x-1/2 whitespace-nowrap rounded bg-[#f6f8fb]/90 px-1.5 font-mono text-[11px] leading-tight text-[#475569]">{node.detail}</span> : null}
           </button>
         );
       })}
