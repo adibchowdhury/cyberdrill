@@ -2,7 +2,7 @@
 from: business-analyst
 for: product-engineer
 lane: needs-yes
-asked: not yet
+asked: 2026-12-26T13:56:11Z
 status: proposed
 
 What happens: On `/dashboard`, a learner with no progress sees "Start here / Pick a path and open your first lesson" with a "Choose a path" button to `/path` (`components/dashboard/dashboard-view.tsx`, `Hero`, the last `else` branch). Change only that branch: the button opens the first lesson of Windows Administration (the path the homepage's main button already names), with the wording "Start your first lesson". The smaller "Choose a path" link stays so people can pick another. No layout, colour or section changes; returning learners see what they see today.

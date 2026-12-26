@@ -2,7 +2,7 @@
 from: business-analyst
 for: product-engineer
 lane: needs-yes
-asked: not yet
+asked: 2026-12-26T13:56:11Z
 status: proposed
 
 What happens: Only the words in `lib/home-content.ts` change. No layout, colour or section changes. A visitor would read, in the first screen, who it is for (people after a first IT job, many changing careers), what they do (practice the job on a simulated Windows Server, with lessons and tickets) and that it is free with an account during early access. Specifically:
