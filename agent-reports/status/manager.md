@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-26T11:39:22Z
-updated: 2026-12-26T11:39:22Z
-finished: 2026-12-26T11:39:22Z
-task: checked merges; nothing to do
+started: 2026-12-26T11:48:56Z
+updated: 2026-12-26T11:48:56Z
+finished: 2026-12-26T11:48:56Z
+task: merged #2393; nothing else mergeable
 
-- 2026-12-26T11:39:22Z main green; no pull request mergeable (#2393 CI still running, articles wait for their days, facts PRs are the merge bot's, sprint PRs untouched); daily report not yet due (05:40 Central)
+- 2026-12-26T11:48:56Z Merged #2393 (docs-only competitors note, CI green, allowed files). Branch delete was refused by the proxy; left as is. Articles #2383/#2387/#2391/#2392 wait for their dates (12-27 to 12-30). Facts PRs are the merge bot's; sprint PRs untouched. Daily report not due yet.
