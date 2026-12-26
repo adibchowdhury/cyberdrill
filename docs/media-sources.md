@@ -13,5 +13,7 @@ Add a line here whenever a new image, video, sound or 3D model is added to `publ
 | `public/blog/help-desk-queue.webp` | Blog | `public/path/desk.webp` with a made-up ticket queue drawn on its screen | The names on the tickets are invented. |
 | `public/blog/unlock-account-practice.webp` | Blog | Screenshot of HackLynx's own simulator | Owned by HackLynx. |
 | `public/blog/resume-rewrite.webp` | Blog | Drawn for HackLynx | An invented resume. |
+| `public/blog/network-vs-security-plus.webp` | Blog | Drawn for HackLynx | Exam codes only; no logos. |
+| `public/blog/exam-weights.webp` | Blog | Drawn for HackLynx from CompTIA's published exam weightings | Figures from comptia.org exam pages. |
 
 SVG icons and diagrams in `public/` and `components/visuals/` are made for HackLynx. Code dependencies are covered by their npm licences.
