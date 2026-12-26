@@ -25,3 +25,24 @@ Date: 2026-12-23. Checked by accounts-ux.
 - `Get-Volume`'s `DriveType` value `Fixed` and `Get-Help` syntax-reading rules: Learn pages did not state them in the text I could read.
 - The sample update number KB5044284 and the 2026 date are illustrative output; they were not matched to a real Windows Server 2025 update.
 - `Get-Alias -Definition`, `Get-Verb` output and the `-WhatIf` behaviour were not looked up individually.
+
+## Second pass (2026-12-26, lesson-writer)
+
+### Pages opened
+
+- Microsoft Learn, "MSFT_Volume class": `DriveType` values are Unknown (0), Invalid Root Path (1), Removable (2), Fixed (3), Remote (4), CD-ROM (5), RAM Disk (6). `Get-Volume` returns this class, so `DriveType -eq 'Fixed'` is the right filter.
+- Microsoft Learn, "about_Character_Encoding": in Windows PowerShell, `Out-File` and the redirection operators `>` and `>>` write UTF-16LE with a byte order mark; from 5.1 the redirection operators call `Out-File`.
+- Microsoft Learn, "Export-Csv": `-NoTypeInformation` removes the `#TYPE` header and is not required in PowerShell 6 and later.
+- Microsoft Learn, "Installing Windows PowerShell" and "PowerShell support lifecycle": Windows PowerShell 5.1 is the latest Windows PowerShell and gets no new features; it ships with Windows Server 2016.
+
+### Confirmed, no change needed
+
+- Lesson 4 and 5: `DriveType` filter on `Fixed`; the `#TYPE` line, `-NoTypeInformation` and the UTF-16 default of `Out-File` and `>` in Windows PowerShell 5.1.
+- Lesson 1: Windows PowerShell 5.1 is the last Windows PowerShell version and gets no new features.
+
+### Still could not confirm
+
+- That Windows Server 2025 ships Windows PowerShell 5.1: no Microsoft Learn page found that states it for 2025 in text.
+- `Get-Help` syntax-reading rules, `Get-Alias -Definition`, `Get-Verb` output and `-WhatIf` were not opened individually.
+- The `curl` and `wget` alias behaviour (not in the lesson).
+- The update number KB5044284 and its date in sample output are illustrative, not a real Windows Server 2025 update.
