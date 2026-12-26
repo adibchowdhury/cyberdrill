@@ -1,8 +1,6 @@
-# [business-analyst] finished
-started: 2026-12-26T11:33:53Z
-updated: 2026-12-26T11:34:30Z
-finished: 2026-12-26T11:34:30Z
-task: Looked at the Compared step; opened PR #2393
+# [business-analyst] working
+started: 2026-12-26T12:33:59Z
+updated: 2026-12-26T12:33:59Z
+task: Costs look: published prices and limits of services we use
 
-- 2026-12-26T11:34:30Z Read Cybrary pricing page; TryHackMe and Hack The Box pages not readable by plain fetch
-- 2026-12-26T11:34:30Z Opened PR #2393 with docs/business/competitors.md
+- 2026-12-26T12:33:59Z Started the run
