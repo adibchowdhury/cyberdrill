@@ -11,3 +11,9 @@ finished: 2026-12-26T06:34:24Z
 - Finding: hero does not say who it is for or what it costs; FAQ and final call to action still describe the old product (career exploration tools, home labs needing virtual machines).
 - Homepage change is lane 3, so filed as an idea, not a request: ideas/2026-12-26-business-analyst-homepage-copy-matches-product.md
 - Not known: how visitors behave on the homepage (no access to numbers). Next look in turn: Signed up.
+
+## Run at 2026-12-26T08:34:31Z
+- Look taken: Signed up (signup form, auth actions, confirm route, dashboard hero).
+- Seen: sign-up is email + password, one button, then a confirmation email; the link lands on /dashboard. Fine. The dashboard's empty state sends a new learner to the path list instead of a lesson.
+- Idea filed (lane 2, changes only a link and wording): ideas/2026-12-26-business-analyst-new-learner-first-lesson-link.md
+- Not known: where visitors actually stop (no access to numbers); not run locally, code read only. Next look in turn: First win.
