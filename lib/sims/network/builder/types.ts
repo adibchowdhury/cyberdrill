@@ -34,6 +34,8 @@ export type Iface = {
   psec?: PortSecurity;
   /** Switch ports: the port is err-disabled by a port security violation (cleared by `shutdown`). */
   psecErr?: boolean;
+  /** Routers and firewalls: the VRF this interface belongs to (`vrf forwarding`). Missing means the global routing table. */
+  vrf?: string;
   /** Switch ports: `ip dhcp snooping trust`. */
   dhcpTrust?: boolean;
   /** Switch ports: `ip dhcp snooping limit rate`, packets per second. */
@@ -144,7 +146,18 @@ export type StpConfig = {
 };
 
 /** A static route. `distance` is the administrative distance (`ip route ... 250`); missing means 1. */
-export type Route = { network: string; mask: string; next: string; distance?: number };
+export type Route = {
+  network: string;
+  mask: string;
+  next: string;
+  distance?: number;
+  /** The route names an exit interface: `ip route <network> <mask> <interface> <next hop>`. */
+  port?: string;
+  /** VRF routes only: the VRF whose table holds the route. */
+  vrf?: string;
+  /** VRF routes only: the `global` keyword, the next hop is looked up in the global table. */
+  global?: boolean;
+};
 
 export type ServiceState = { display: string; state: "running" | "stopped"; start: "auto" | "manual" | "disabled" };
 
@@ -162,7 +175,7 @@ export type HostApp = {
   trustsIntermediate?: boolean;
 };
 
-export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan" | "config-arp-nac" | "config-router" | "config-route-map";
+export type CliMode = "user" | "privileged" | "config" | "config-if" | "config-vlan" | "config-arp-nac" | "config-router" | "config-route-map" | "config-vrf";
 // A session on an `interface range` keeps its ports in `session.iface`, joined with commas.
 export type Proto = "tcp" | "udp" | "icmp";
 
@@ -188,6 +201,9 @@ export type BDevice = {
   gateway: string;
   /** Routers and firewalls: static routes. */
   routes: Route[];
+  /** Routers and firewalls: the VRFs defined with `vrf definition`, and the static routes that live inside them. */
+  vrfs?: string[];
+  vrfRoutes?: Route[];
   /** Switches: the VLAN database, VLAN id to name. */
   vlans: Record<string, string>;
   /** Routers, firewalls and switches: the command-line session. */

@@ -15,6 +15,8 @@ export type StartDevice = {
   ifaces?: Record<string, Partial<Iface>>;
   gateway?: string;
   routes?: BDevice["routes"];
+  vrfs?: string[];
+  vrfRoutes?: BDevice["routes"];
   dyn?: BDevice["dyn"];
   policy?: BDevice["policy"];
   ipv6Routing?: boolean;
@@ -50,6 +52,8 @@ export function makeDevice(spec: StartDevice, fixed: boolean): BDevice {
     ifaces,
     gateway: spec.gateway ?? "",
     routes: spec.routes ?? [],
+    ...(spec.vrfs ? { vrfs: [...spec.vrfs] } : {}),
+    ...(spec.vrfRoutes ? { vrfRoutes: structuredClone(spec.vrfRoutes) } : {}),
     ...(spec.dyn ? { dyn: structuredClone(spec.dyn) } : {}),
     ...(spec.policy ? { policy: structuredClone(spec.policy) } : {}),
     vlans: spec.kind === "switch" ? { "1": "default", ...(spec.vlans ?? {}) } : {},

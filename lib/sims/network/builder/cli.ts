@@ -14,6 +14,7 @@ import { addressed, linkUp, nativeOf, operatingMode, pingResult, probe, send } f
 import { ALL_VLANS, formatVlanList, parseVlanList } from "./vlanlist";
 import { DEFAULT_PRIORITY, inStorm, isErrDisabled, logLines, macOf, showInconsistentPorts, showSpanningTree, showSpanningTreeSummary, showSpanningTreeVlan, stpAnalysis, vlansOf } from "./stp";
 import { WELL_KNOWN, formatRule, parseRule } from "./firewall";
+import { addVrfRoute, defineVrf, hasVrf, installedGlobalRoutes, removeVrf, removeVrfRoute, showIpRouteVrf, showIpVrfInterfaces, showVrf, vrfConfigLines, vrfRouteLines, vrfsOf } from "./vrf";
 import type { Outcome, PingResult } from "./sim";
 import type { BDevice, BgpNeighbour, OspfArea, Redistribute, BuilderState, CommandResult, Iface, PrefixEntry, ProbeResult, RouteMapEntry } from "./types";
 
@@ -111,6 +112,8 @@ export function prompt(device: BDevice) {
       return `${device.name}(config-router)#`;
     case "config-route-map":
       return `${device.name}(config-route-map)#`;
+    case "config-vrf":
+      return `${device.name}(config-vrf)#`;
     default:
       return `${device.name}(config-vlan)#`;
   }
@@ -387,6 +390,7 @@ const svis = (device: BDevice) => Object.keys(device.ifaces).filter((port) => /^
 
 function renderConfig(device: BDevice): string {
   const lines = ["!", `hostname ${device.name}`, "!"];
+  lines.push(...vrfConfigLines(device));
   if (device.ipv6Routing) lines.push("ipv6 unicast-routing", "!");
   if (device.ipRouting) lines.push("ip routing", "!");
   if (device.kind === "switch") {
@@ -407,6 +411,7 @@ function renderConfig(device: BDevice): string {
   for (const port of [...channels, ...portsOf(device.kind)]) {
     const cfg = device.ifaces[port];
     lines.push(`interface ${port}`);
+    if (cfg?.vrf) lines.push(` vrf forwarding ${cfg.vrf}`);
     if (device.kind === "switch") {
       if (cfg?.mode === "trunk") {
         lines.push(" switchport mode trunk");
@@ -446,7 +451,8 @@ function renderConfig(device: BDevice): string {
     if (cfg.shutdown) lines.push(" shutdown");
     lines.push("!");
   }
-  for (const route of device.routes) lines.push(`ip route ${route.network} ${route.mask} ${route.next}${route.distance && route.distance !== 1 ? ` ${route.distance}` : ""}`);
+  for (const route of device.routes) lines.push(`ip route ${route.network} ${route.mask}${route.port ? ` ${route.port}` : ""} ${route.next}${route.distance && route.distance !== 1 ? ` ${route.distance}` : ""}`);
+  lines.push(...vrfRouteLines(device));
   lines.push(...dynConfigLines(device));
   for (const rule of device.rules ?? []) lines.push(`access-list POLICY ${formatRule(rule)}`);
   lines.push("end");
@@ -474,13 +480,10 @@ function showIpRouteProtocol(device: BDevice, state: BuilderState, code: "D" | "
 function showIpRoute(device: BDevice, state: BuilderState, only: "static" | null = null) {
   // A switch that has not been told to route has no routing table, only a default gateway setting.
   if (device.kind === "switch" && !device.ipRouting) return "Default gateway is not set\n\nHost               Gateway           Last Use    Total Uses  Interface\nICMP redirect cache is empty\n";
-  const live = addressed(device).filter((owner) => linkUp(state, { device: device.id, port: owner.port }));
+  const live = addressed(device).filter((owner) => !owner.vrf && linkUp(state, { device: device.id, port: owner.port }));
   // A static route is installed only while its next hop is on a working connected network. When several routes
   // go to the same network, only those with the lowest administrative distance are installed: a floating route waits.
-  const usable = device.routes.filter((route) => {
-    const next = parseIp(route.next)!;
-    return live.some((owner) => networkOf(next, owner.prefix) === networkOf(owner.ip, owner.prefix));
-  });
+  const usable = installedGlobalRoutes(state, device);
   const key = (route: BDevice["routes"][number]) => `${route.network}/${prefixOf(route.mask) ?? 0}`;
   const best = new Map<string, number>();
   for (const route of usable) best.set(key(route), Math.min(best.get(key(route)) ?? 255, route.distance ?? 1));
@@ -490,7 +493,7 @@ function showIpRoute(device: BDevice, state: BuilderState, only: "static" | null
   if (!only) for (const owner of live) rows.push(`C    ${formatIp(networkOf(owner.ip, owner.prefix))}/${owner.prefix} is directly connected, ${owner.port}`);
   for (const route of installed) {
     const star = route.network === "0.0.0.0" && route.mask === "0.0.0.0" ? "S*  " : "S   ";
-    rows.push(`${star} ${key(route)} [${route.distance ?? 1}/0] via ${route.next}`);
+    rows.push(`${star} ${key(route)} [${route.distance ?? 1}/0] via ${route.next}${route.port ? `, ${route.port}` : ""}`);
   }
   // A learned route is hidden by a static route to the same network (administrative distance 1 beats 110 and 120).
   if (!only) {
@@ -657,10 +660,16 @@ function showInterfacesStatus(state: BuilderState, device: BDevice, onlyErrDisab
   return `${rows.join("\n")}\n`;
 }
 
-function iosPing(state: BuilderState, device: BDevice, target: string): CommandResult {
+function iosPing(state: BuilderState, device: BDevice, target: string, vrf?: string, source?: string): CommandResult {
   const dst = parseIp(target)!;
-  const result = pingResult(state, device.id, dst);
-  const next = record(state, device.id, target, result.ok);
+  if (vrf !== undefined && !hasVrf(device, vrf)) return fail(state, `% VRF ${vrf} not configured\n`);
+  let src: number | undefined;
+  if (source !== undefined) {
+    src = parseIp(source) ?? undefined;
+    if (src === undefined || !addressed(device).some((owner) => owner.ip === src && owner.vrf === vrf)) return fail(state, `% Invalid source address: ${source} is not an address of this router${vrf ? ` in VRF ${vrf}` : ""}.\n`);
+  }
+  const result = pingResult(state, device.id, dst, { vrf, src });
+  const next = record(state, device.id, vrf ? `vrf ${vrf} ${target}` : target, result.ok);
   let marks = "!!!!!";
   if (!result.ok) {
     const failed = result.forward.kind === "reply" ? result.back : result.forward;
@@ -861,7 +870,7 @@ function areaPatterns(): Pattern[] {
 
 // ---------------------------------------------------------------- BGP, prefix lists and route maps
 
-const GLOBAL_CFG: Mode[] = ["config", "config-if", "config-router", "config-route-map"];
+const GLOBAL_CFG: Mode[] = ["config", "config-if", "config-router", "config-route-map", "config-vrf"];
 const bgpOf = (d: BDevice) => (d.session.iface === "bgp" ? d.dyn?.bgp : undefined);
 const BAD = "% Invalid input detected at '^' marker.\n";
 const asnOk = (text: string) => Number(text) >= 1 && Number(text) <= 4294967295;
@@ -999,6 +1008,52 @@ const bgpPatterns: Pattern[] = [
   { words: ["show", "ip", "prefix-list", "<name>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => ({ state: s, output: showPrefixLists(d, a[0]), code: 0 }) },
 ];
 
+/** VRF-lite: `vrf definition`, `vrf forwarding` and `ip route vrf`. */
+function vrfPatterns(): Pattern[] {
+  const unknown = (name: string) => `% VRF ${name} not configured\n`;
+  const addVrf = (s: BuilderState, d: BDevice, vrf: string, network: string, mask: string, next: string, port: string | null, global: boolean): CommandResult => {
+    if (!hasVrf(d, vrf)) return fail(s, unknown(vrf));
+    return ok(s, addVrfRoute(d, { network, mask, next, vrf, ...(port ? { port } : {}), ...(global ? { global: true } : {}) }));
+  };
+  const routeOf = (words: string[], extra: string[], port: boolean, global: boolean): Pattern[] => [
+    {
+      words: [...words, "<name>", "<ip>", "<mask>", ...(port ? ["<if>"] : []), "<ip>", ...(global ? ["global"] : [])],
+      modes: ["config"],
+      kinds: ["l3"],
+      run: (s, d, a) => {
+        const exit = port ? portFor(d, a[3]) : null;
+        if (port && !exit) return fail(s, "% Invalid input detected at '^' marker.\n");
+        return extra.length ? ok(s, removeVrfRoute(d, a[0], a[1], a[2], a[port ? 4 : 3])) : addVrf(s, d, a[0], a[1], a[2], a[port ? 4 : 3], exit, global);
+      },
+    },
+  ];
+  const adds = [false, true].flatMap((global) => [false, true].flatMap((port) => routeOf(["ip", "route", "vrf"], [], port, global)));
+  const removes = [false, true].flatMap((global) => [false, true].flatMap((port) => routeOf(["no", "ip", "route", "vrf"], ["no"], port, global)));
+  return [
+    { words: ["vrf", "definition", "<name>"], modes: ["config", "config-if", "config-vrf"], kinds: ["l3"], run: (s, d, a) => ok(s, setSession(defineVrf(d, a[0]), "config-vrf", a[0])) },
+    { words: ["no", "vrf", "definition", "<name>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => (hasVrf(d, a[0]) ? ok(s, removeVrf(d, a[0])) : fail(s, unknown(a[0]))) },
+    { words: ["address-family", "ipv4"], modes: ["config-vrf"], kinds: ["l3"], run: (s, d) => ok(s, d) },
+    { words: ["exit-address-family"], modes: ["config-vrf"], kinds: ["l3"], run: (s, d) => ok(s, d) },
+    { words: ["vrf", "forwarding", "<name>"], modes: ["config-if"], kinds: ["l3"], run: (s, d, a) => {
+      if (!hasVrf(d, a[0])) return fail(s, unknown(a[0]));
+      const port = d.session.iface!;
+      const cfg = d.ifaces[port];
+      if (cfg?.vrf === a[0]) return ok(s, d);
+      const had = cfg && parseIp(cfg.ip) !== null;
+      return ok(s, withIface(d, port, { vrf: a[0], ip: "", mask: "" }), had ? `% Interface ${port} IPv4 disabled and address(es) removed due to enabling VRF ${a[0]}\n` : "");
+    } },
+    { words: ["no", "vrf", "forwarding"], modes: ["config-if"], kinds: ["l3"], run: (s, d) => {
+      const port = d.session.iface!;
+      const cfg = d.ifaces[port];
+      if (!cfg?.vrf) return ok(s, d);
+      const had = parseIp(cfg.ip) !== null;
+      return ok(s, withIface(d, port, { vrf: undefined, ip: "", mask: "" }), had ? `% Interface ${port} IPv4 disabled and address(es) removed due to disabling VRF ${cfg.vrf}\n` : "");
+    } },
+    ...adds,
+    ...removes,
+  ];
+}
+
 const patterns: Pattern[] = [
   ...bgpPatterns,
   { words: ["enable"], modes: ["user"], run: (s, d) => ok(s, setSession(d, "privileged")) },
@@ -1006,8 +1061,8 @@ const patterns: Pattern[] = [
   { words: ["configure", "terminal"], modes: ["privileged"], run: (s, d) => ok(s, setSession(d, "config"), "Enter configuration commands, one per line.  End with CNTL/Z.\n") },
   { words: ["exit"], modes: ["user", "privileged"], run: (s) => ({ state: s, output: "", code: 0 }) },
   { words: ["exit"], modes: ["config"], run: (s, d) => ok(s, setSession(d, "privileged")) },
-  { words: ["exit"], modes: ["config-if", "config-vlan", "config-arp-nac", "config-router", "config-route-map"], run: (s, d) => ok(s, setSession(d, "config")) },
-  { words: ["end"], modes: ["config", "config-if", "config-vlan", "config-arp-nac", "config-router", "config-route-map"], run: (s, d) => ok(s, setSession(d, "privileged")) },
+  { words: ["exit"], modes: ["config-if", "config-vlan", "config-arp-nac", "config-router", "config-route-map", "config-vrf"], run: (s, d) => ok(s, setSession(d, "config")) },
+  { words: ["end"], modes: ["config", "config-if", "config-vlan", "config-arp-nac", "config-router", "config-route-map", "config-vrf"], run: (s, d) => ok(s, setSession(d, "privileged")) },
   { words: ["hostname", "<name>"], modes: ["config"], run: (s, d, a) => ok(s, { ...d, name: a[0] }) },
   { words: ["show", "running-config"], modes: ["privileged"], run: (s, d) => ({ state: s, output: `Building configuration...\n\nCurrent configuration:\n${renderConfig(d)}\n`, code: 0 }) },
   // routers and firewalls
@@ -1026,11 +1081,24 @@ const patterns: Pattern[] = [
   { words: ["ip", "address", "<ip>", "<mask>"], modes: ["config-if"], kinds: ["l3", "switch"], run: (s, d, a) => {
     if (d.kind === "switch" && !/^Vlan\d+$/.test(d.session.iface!)) return fail(s, "% Invalid input detected at '^' marker.\n");
     if (prefixOf(a[1]) === null) return fail(s, "% Invalid input detected at '^' marker.\n");
+    // With VRFs in use, two interfaces of the same table may not share a network (two tables may).
+    const table = d.ifaces[d.session.iface!]?.vrf;
+    const wanted = networkOf(parseIp(a[0])!, prefixOf(a[1])!);
+    const clash = vrfsOf(d).length ? Object.entries(d.ifaces).find(([port, cfg]) => port !== d.session.iface && cfg.vrf === table && parseIp(cfg.ip) !== null && prefixOf(cfg.mask) === prefixOf(a[1]) && networkOf(parseIp(cfg.ip)!, prefixOf(cfg.mask)!) === wanted) : undefined;
+    if (clash) return fail(s, `% ${formatIp(wanted)} overlaps with ${clash[0]}\n`);
     return ok(s, withIface(d, d.session.iface!, { ip: a[0], mask: a[1] }));
   } },
   { words: ["no", "ip", "address"], modes: ["config-if"], kinds: ["l3", "switch"], run: (s, d) => d.kind === "switch" && !/^Vlan\d+$/.test(d.session.iface!) ? fail(s, "% Invalid input detected at '^' marker.\n") : ok(s, withIface(d, d.session.iface!, { ip: "", mask: "" })) },
   { words: ["shutdown"], modes: ["config-if"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { shutdown: true, psecErr: false })) },
   { words: ["no", "shutdown"], modes: ["config-if"], run: (s, d) => ok(s, withIface(d, d.session.iface!, { shutdown: false })) },
+  ...vrfPatterns(),
+  { words: ["ip", "route", "<ip>", "<mask>", "<if>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => {
+    const port = portFor(d, a[2]);
+    if (!port) return fail(s, "% Invalid input detected at '^' marker.\n");
+    const result = addRoute(s, d, a[0], a[1], a[3], 1);
+    const added = result.state.devices.find((item) => item.id === d.id)!;
+    return ok(s, { ...added, routes: added.routes.map((route) => (route.network === a[0] && route.mask === a[1] && route.next === a[3] ? { ...route, port } : route)) });
+  } },
   { words: ["ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => addRoute(s, d, a[0], a[1], a[2], 1) },
   { words: ["ip", "route", "<ip>", "<mask>", "<ip>", "<dist>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => addRoute(s, d, a[0], a[1], a[2], Number(a[3])) },
   { words: ["no", "ip", "route", "<ip>", "<mask>", "<ip>"], modes: ["config"], kinds: ["l3"], run: (s, d, a) => ok(s, { ...d, routes: d.routes.filter((route) => !(route.network === a[0] && route.mask === a[1] && route.next === a[2])) }) },
@@ -1225,8 +1293,15 @@ const patterns: Pattern[] = [
   { words: ["show", "ip", "interface", "brief"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d) => ({ state: s, output: showIpInterfaceBrief(s, d), code: 0 }) },
   { words: ["show", "ip", "route"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d) => ({ state: s, output: showIpRoute(d, s), code: 0 }) },
   { words: ["show", "ip", "route", "static"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d) => ({ state: s, output: showIpRoute(d, s, "static"), code: 0 }) },
+  { words: ["show", "vrf"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showVrf(d), code: 0 }) },
+  { words: ["show", "ip", "vrf"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showVrf(d), code: 0 }) },
+  { words: ["show", "ip", "vrf", "interfaces"], modes: SHOW, kinds: ["l3"], run: (s, d) => ({ state: s, output: showIpVrfInterfaces(s, d), code: 0 }) },
+  { words: ["show", "ip", "route", "vrf", "<name>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => ({ state: s, output: showIpRouteVrf(s, d, a[0]), code: 0 }) },
+  { words: ["show", "ip", "route", "vrf", "<name>", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => ({ state: s, output: showIpRouteVrf(s, d, a[0], a[1]), code: 0 }) },
   { words: ["show", "ip", "route", "<ip>"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d, a) => ({ state: s, output: showRouteFor(d, s, a[0]), code: 0 }) },
   { words: ["ping", "<ip>"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d, a) => iosPing(s, d, a[0]) },
+  { words: ["ping", "vrf", "<name>", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosPing(s, d, a[1], a[0]) },
+  { words: ["ping", "vrf", "<name>", "<ip>", "source", "<ip>"], modes: SHOW, kinds: ["l3"], run: (s, d, a) => iosPing(s, d, a[1], a[0], a[2]) },
   { words: ["traceroute", "<ip>"], modes: SHOW, kinds: ["l3", "switch"], run: (s, d, a) => iosTrace(s, d, a[0]) },
   // IPv6 on routers and firewalls
   { words: ["ipv6", "unicast-routing"], modes: ["config"], kinds: ["l3"], run: (s, d) => ok(s, { ...d, ipv6Routing: true }) },
@@ -1614,6 +1689,6 @@ export function runDeviceCommand(state: BuilderState, id: string, line: string):
   if (device.unmanaged) return { state, output: `${device.name} is an unmanaged switch. It has no command line and no spanning tree settings: it passes frames and BPDUs between its ports.\n`, code: 1 };
   const result = isHost(device.kind) ? runHost(state, device, line) : runIos(state, device, line);
   // A switch reacts by itself: sticky ports learn what is behind them and a violation shuts the port.
-  const typing = !isHost(device.kind) && ["config", "config-if", "config-vlan", "config-arp-nac", "config-router", "config-route-map"].includes(result.state.devices.find((item) => item.id === id)?.session.mode ?? "user");
+  const typing = !isHost(device.kind) && ["config", "config-if", "config-vlan", "config-arp-nac", "config-router", "config-route-map", "config-vrf"].includes(result.state.devices.find((item) => item.id === id)?.session.mode ?? "user");
   return { ...result, state: refreshSecurity(result.state, !typing) };
 }

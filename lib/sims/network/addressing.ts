@@ -65,8 +65,9 @@ export function prefixOf(mask: string): number | null {
   const value = parseIp(mask);
   if (value === null) return null;
   const bits = value.toString(2).padStart(32, "0");
-  if (!/^1+0+$/.test(bits)) return null;
-  return bits.indexOf("0");
+  // A mask is ones then zeros; 255.255.255.255 (a host route) is 32 ones.
+  if (!/^1+0*$/.test(bits)) return null;
+  return bits.includes("0") ? bits.indexOf("0") : 32;
 }
 
 function maskValue(prefix: number) {

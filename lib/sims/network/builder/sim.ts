@@ -188,7 +188,7 @@ function portsWithConfig(device: BDevice) {
   return portsOf(device.kind);
 }
 
-export type Owner = { device: BDevice; port: string; ip: number; prefix: number };
+export type Owner = { device: BDevice; port: string; ip: number; prefix: number; vrf?: string };
 
 /** The addressed, working interfaces of a device. */
 export function addressed(device: BDevice): Owner[] {
@@ -196,20 +196,20 @@ export function addressed(device: BDevice): Owner[] {
   for (const [port, cfg] of Object.entries(device.ifaces)) {
     const ip = parseIp(cfg.ip);
     const prefix = prefixOf(cfg.mask);
-    if (ip !== null && prefix !== null) out.push({ device, port, ip, prefix });
+    if (ip !== null && prefix !== null) out.push({ device, port, ip, prefix, ...(cfg.vrf ? { vrf: cfg.vrf } : {}) });
   }
   return out;
 }
 
 const inNet = (ip: number, owner: Owner) => networkOf(ip, owner.prefix) === networkOf(owner.ip, owner.prefix);
 
-/** Which of this device's interfaces is on a network containing `ip`, with a working link. */
-function connectedIface(state: BuilderState, device: BDevice, ip: number): Owner | null {
-  return addressed(device).find((owner) => inNet(ip, owner) && linkUp(state, { device: device.id, port: owner.port })) ?? null;
+/** Which of this device's interfaces in the routing table `table` (a VRF name, or the global table) is on a network containing `ip`, with a working link. */
+function connectedIface(state: BuilderState, device: BDevice, ip: number, table?: string): Owner | null {
+  return addressed(device).find((owner) => owner.vrf === table && inNet(ip, owner) && linkUp(state, { device: device.id, port: owner.port })) ?? null;
 }
 
 export type Outcome =
-  | { kind: "reply"; hops: Hop[]; destination: string }
+  | { kind: "reply"; hops: Hop[]; destination: string; table?: string }
   | { kind: "no-link" }
   | { kind: "no-route"; at: string; atIp: string; hops: Hop[] }
   | { kind: "host-unreachable"; at: string; atIp: string; hops: Hop[] }
@@ -229,6 +229,8 @@ export type SendContext = {
   port?: number;
   /** A reply to a connection the firewall already let through: stateful firewalls pass it. */
   established?: boolean;
+  /** A router's own packet: the VRF whose routing table it uses (`ping vrf NAME`). Missing means the global table. */
+  vrf?: string;
 };
 
 export function send(state: BuilderState, fromId: string, dst: number, ttl = 128, ctx: SendContext = {}): Outcome {
@@ -239,13 +241,16 @@ export function send(state: BuilderState, fromId: string, dst: number, ttl = 128
   const target = dst;
   let ttlLeft = ttl;
 
-  // Does `at` own the destination address?
-  const owns = (device: BDevice, ip: number) => addressed(device).some((owner) => owner.ip === ip);
+  // The routing table the packet is looked up in: a VRF for a packet that arrived on a VRF interface, else the global table.
+  let table: string | undefined = isHost(origin.kind) ? undefined : ctx.vrf;
+
+  // Does `at` own the destination address, in the table the packet is in?
+  const owns = (device: BDevice, ip: number, inTable?: string) => addressed(device).some((owner) => owner.ip === ip && owner.vrf === inTable);
 
   // First hop: the source host, router or firewall decides where to send it.
   for (let step = 0; step < MAX_HOPS; step += 1) {
-    if (owns(at, target)) return { kind: "reply", hops, destination: at.id };
-    const direct = connectedIface(state, at, target);
+    if (owns(at, target, table)) return { kind: "reply", hops, destination: at.id, table };
+    const direct = connectedIface(state, at, target, table);
     let via: Owner | null = direct;
     let nextIp = target;
     if (!direct) {
@@ -257,21 +262,26 @@ export function send(state: BuilderState, fromId: string, dst: number, ttl = 128
         via = nic;
         nextIp = gw;
       } else {
-        // Router or firewall: longest matching static route, resolved to a connected next hop.
-        const statics = at.routes.map((route) => ({ net: parseIp(route.network), prefix: prefixOf(route.mask) ?? (route.mask === "0.0.0.0" ? 0 : null), next: parseIp(route.next), distance: route.distance ?? 1, metric: 0 }));
-        const learned = dynamicRoutes(state, at.id).map((route) => ({ net: route.network as number | null, prefix: route.prefix as number | null, next: parseIp(route.next), distance: route.distance, metric: route.metric }));
+        // Router or firewall: longest matching static route in the packet's table, resolved to a next hop.
+        // A VRF has its own static routes and no learned ones; a route with the `global` keyword resolves its next hop in the global table.
+        const own = table === undefined ? at.routes : (at.vrfRoutes ?? []).filter((route) => route.vrf === table);
+        const statics = own.map((route) => ({ net: parseIp(route.network), prefix: prefixOf(route.mask) ?? (route.mask === "0.0.0.0" ? 0 : null), next: parseIp(route.next), distance: route.distance ?? 1, metric: 0, port: route.port, resolve: table === undefined || route.global ? undefined : table }));
+        const learned = table === undefined ? dynamicRoutes(state, at.id).map((route) => ({ net: route.network as number | null, prefix: route.prefix as number | null, next: parseIp(route.next), distance: route.distance, metric: route.metric, port: undefined as string | undefined, resolve: undefined as string | undefined })) : [];
         // The longest prefix wins; between equal prefixes the lower administrative distance (static 1, OSPF 110, RIP 120) wins.
         const candidates = [...statics, ...learned]
           .filter((item) => item.net !== null && item.prefix !== null && item.next !== null && networkOf(target, item.prefix!) === networkOf(item.net!, item.prefix!))
           .sort((x, y) => y.prefix! - x.prefix! || x.distance - y.distance || x.metric - y.metric);
-        const hit = candidates.find((item) => connectedIface(state, at, item.next!));
+        // A route that names an exit interface leaves by it, whatever table the interface is in, as long as its link is up.
+        const exit = (item: (typeof candidates)[number]): Owner | null =>
+          item.port ? addressed(at).find((owner) => owner.port === item.port && linkUp(state, { device: at.id, port: owner.port })) ?? null : connectedIface(state, at, item.next!, item.resolve);
+        const hit = candidates.find((item) => exit(item));
         if (!hit) return { kind: "no-route", at: at.name, atIp: ingressIp(hops, at), hops };
-        via = connectedIface(state, at, hit.next!)!;
+        via = exit(hit)!;
         nextIp = hit.next!;
       }
     }
     if (!via) return { kind: "timeout", hops };
-    if (step === 0) ctx.srcIp = via.ip;
+    if (step === 0 && ctx.srcIp === undefined) ctx.srcIp = via.ip;
     // ARP: the next hop must answer on the same broadcast domain.
     const peers = l2Peers(state, { device: at.id, port: via.port });
     // Who answers the ARP request: the owner of the address, or a spoofer claiming it. Dynamic ARP Inspection
@@ -290,7 +300,7 @@ export function send(state: BuilderState, fromId: string, dst: number, ttl = 128
     const arrivedOn = addressed(next).find((owner) => owner.port === neighbour.end.port)!;
     if (next.id === at.id) return { kind: "timeout", hops };
     // A router or firewall that receives the packet and does not own it forwards it, using up one hop of its time to live.
-    if (forwards(next) && !owns(next, target)) {
+    if (forwards(next) && !owns(next, target, arrivedOn.vrf)) {
       // A firewall with a rule list checks new traffic passing through; replies to allowed connections go back.
       if (next.rules && !ctx.established && !decide(next.rules, { proto: ctx.proto ?? "icmp", src: ctx.srcIp ?? via.ip, dst: target, port: ctx.port }).allowed) {
         return { kind: "blocked", at: next.name, hops };
@@ -298,14 +308,15 @@ export function send(state: BuilderState, fromId: string, dst: number, ttl = 128
       ttlLeft -= 1;
       hops.push({ device: next.id, name: next.name, ip: formatIp(arrivedOn.ip) });
       if (ttlLeft <= 0) return { kind: "ttl-expired", at: next.name, atIp: formatIp(arrivedOn.ip), hops };
-    } else if (owns(next, target)) {
+    } else if (owns(next, target, arrivedOn.vrf)) {
       hops.push({ device: next.id, name: next.name, ip: formatIp(target) });
-      return { kind: "reply", hops, destination: next.id };
+      return { kind: "reply", hops, destination: next.id, table: arrivedOn.vrf };
     } else {
       // A host that is not the destination (the gateway was set to a PC) drops it.
       return { kind: "timeout", hops };
     }
     at = next;
+    table = arrivedOn.vrf;
   }
   return { kind: "timeout", hops };
 }
@@ -320,12 +331,12 @@ function ingressIp(hops: Hop[], at: BDevice) {
 export type PingResult = { forward: Outcome; back: Outcome | null; ok: boolean; srcIp: string };
 
 /** A ping needs the request to arrive and the reply to find its way home. */
-export function pingResult(state: BuilderState, fromId: string, dst: number): PingResult {
-  const ctx: { srcIp?: number } = {};
+export function pingResult(state: BuilderState, fromId: string, dst: number, options: { vrf?: string; src?: number } = {}): PingResult {
+  const ctx: SendContext = { ...(options.vrf ? { vrf: options.vrf } : {}), ...(options.src !== undefined ? { srcIp: options.src } : {}) };
   const forward = send(state, fromId, dst, 128, ctx);
   const srcIp = ctx.srcIp === undefined ? "" : formatIp(ctx.srcIp);
   if (forward.kind !== "reply" || ctx.srcIp === undefined) return { forward, back: null, ok: false, srcIp };
-  const back = send(state, forward.destination, ctx.srcIp, 128, { established: true });
+  const back = send(state, forward.destination, ctx.srcIp, 128, { established: true, ...(forward.table ? { vrf: forward.table } : {}) });
   return { forward, back, ok: back.kind === "reply", srcIp };
 }
 
