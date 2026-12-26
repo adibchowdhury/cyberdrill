@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execCmd } from "./cmd";
 import { reduce } from "./engine";
-import { applyFs, lookup } from "./fs";
+import { applyFs, lookup, saveAsTarget } from "./fs";
 import { allows } from "./security";
 import { resolveConsoleCommand, computerNameError, decideIpv4, remoteDesktopActions, renameAction } from "./admin";
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
@@ -8560,4 +8560,16 @@ test("Intune: the mistakes the lessons warn about do not pass", () => {
   assert.equal(inTasks(inSteps(inStart(), [IN_LOST[0]])).lost, false);
   assert.match(run(inStart(), "ps", IN_LOST[0]).text, /Status: Pending/);
   assert.equal(inTasks(inSteps(inStart(), [IN_LOST[0], IN_LOST[1]])).lost, false);
+});
+
+test("Notepad Save As uses a typed full path and a plain name goes in the shown folder", () => {
+  const desktop = "C:\\Users\\Administrator\\Desktop";
+  assert.equal(saveAsTarget("C:\\IT\\edition-recommendation.txt", desktop), "C:\\IT\\edition-recommendation.txt");
+  assert.equal(saveAsTarget("c:/IT/notes.txt", desktop), "C:\\IT\\notes.txt");
+  assert.equal(saveAsTarget("\\IT\\notes.txt", desktop), "C:\\IT\\notes.txt");
+  assert.equal(saveAsTarget("\"C:\\IT\\notes.txt\"", desktop), "C:\\IT\\notes.txt");
+  assert.equal(saveAsTarget("notes.txt", desktop), `${desktop}\\notes.txt`);
+  assert.equal(saveAsTarget("..\\notes.txt", desktop), "C:\\Users\\Administrator\\notes.txt");
+  assert.equal(saveAsTarget("   ", desktop), null);
+  assert.equal(saveAsTarget("C:\\IT\\", desktop), null);
 });
