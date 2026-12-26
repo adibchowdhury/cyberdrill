@@ -1,7 +1,6 @@
-# [manager] finished
-started: 2026-12-25T21:59:28Z
-updated: 2026-12-25T21:59:28Z
-finished: 2026-12-25T21:59:28Z
-task: no merges this run
+# [manager] working
+started: 2026-12-26T06:55:53Z
+updated: 2026-12-26T06:55:53Z
+task: Checking open pull requests for merging
 
-- 2026-12-25T21:59:28Z No merges: main CI green (f1d4e70e5); 26 non-facts teach PRs still conflict with main in their lesson file (authors to rebase); the 2 clean PRs are -facts (merge bot's); nothing changed since the previous run
+- 2026-12-26T06:55:53Z Started the run
