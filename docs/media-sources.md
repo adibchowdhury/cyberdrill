@@ -15,5 +15,7 @@ Add a line here whenever a new image, video, sound or 3D model is added to `publ
 | `public/blog/resume-rewrite.webp` | Blog | Drawn for HackLynx | An invented resume. |
 | `public/blog/network-vs-security-plus.webp` | Blog | Drawn for HackLynx | Exam codes only; no logos. |
 | `public/blog/exam-weights.webp` | Blog | Drawn for HackLynx from CompTIA's published exam weightings | Figures from comptia.org exam pages. |
+| `public/blog/network-troubleshooting-lead.webp` | Blog | Drawn for HackLynx | Text only; no logos. |
+| `public/blog/network-troubleshooting-ladder.webp` | Blog | Drawn for HackLynx | Text only; commands from learn.microsoft.com. |
 
 SVG icons and diagrams in `public/` and `components/visuals/` are made for HackLynx. Code dependencies are covered by their npm licences.
