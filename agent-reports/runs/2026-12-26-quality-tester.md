@@ -7,3 +7,11 @@ finished: 2026-12-26T06:39:34Z
 - Learner session: Network Engineering, module 1 (How Networks Work): module page, lessons 1-3 (read lesson 1 intro on phone), project NET-1001. Added PC and switch, cabled with the keyboard (Enter on each device), chose the wrong cable (crossover): the link showed down with "Unlike devices need a straight-through cable", a good message. I did not finish the last three tasks (addressing and the two pings), and I did not check lessons 4-5 or any other path.
 - Found: MAIL address clipped on the phone diagram. Request filed: requests/2026-12-26-sim-engineer-net-1001-phone-clipped-ip.md
 - No end-to-end test added (visual clipping only; not yet decided what the fix looks like).
+
+## Run 2 (started 2026-12-26T07:35:48Z)
+finished: 2026-12-26T07:48:17Z
+- Reviews, all on built copies of the branches: #2378 PASS (Network+ vs Security+ article; CompTIA exam figures, domain weights, V8 dates checked against comptia.org), #2383 PASS (MFA article; CISA and NIST SP 800-63B quotes checked), #2382 PASS (NET-1001 phone labels now fit at 390 and 360 wide; small nit: address labels nearly touch at 360; other LabCanvas projects not checked), #2381 PASS (homepage title and fallback description verified in the served HTML). Reviews are in reviews/pr-<n>-quality-tester.md.
+- Not reviewed: #2380 and #2379 (lessons and diagrams only, nobody needed); old sprint- pull requests left alone.
+- Learner session (build of origin/main, desktop 1280x800, test viewer cookie): Windows Administration, Windows Foundations, module 1 Windows Architecture. Module page, lesson 1 and lesson 4 open, no sideways scroll, all links from the module page resolve. Project REQ-2001: unlocked with the ticket password, opened Notepad, wrote a deliberately wrong line, opened Save As. I did not finish the project (Submit stayed disabled; I did not write the full recommendation) and did not read the lessons through, nor check phone size for this path.
+- Found: Save As ignores a full path typed in File name, silently. Request filed: requests/2026-12-26-sim-engineer-notepad-save-as-full-path.md
+- No end-to-end test added; the fix belongs in a sim test (asked in the request).
