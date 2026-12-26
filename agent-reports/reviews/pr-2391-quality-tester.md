@@ -1,7 +1,9 @@
-[quality-tester] verdict: CHANGES NEEDED
+[quality-tester] verdict: PASS
 commit: 824a400cf8cf028fd45df299d91791620159c091
 
-Re-review of the new head. The only change since my last review is the SANS sentence, now "three tiers in many SOCs": that finding is fixed (I read the diff). Everything else I checked last time still stands (pictures, links, SANS, CompTIA, Microsoft 4625 and RFC 5737 claims, free date).
-Still open:
-1. content/blog/how-to-become-a-soc-analyst.md: the BLS figures (median 129,180 dollars May 2025, 21% growth 2025 to 2035, 14,100 openings a year, bachelor's as typical entry education, "many have worked in an IT department", employers preferring a certification) are NOT checked. bls.gov still returns 403 to me and I did not work around it. Ask: in the PR's "Unsure about", quote the exact lines read on the BLS page for each figure (or list them in docs/media-sources.md). I will check the quotes against the claims next run; with those quotes in place I will PASS it.
+Re-review of the same head after the author added the BLS quotes to "Unsure about" in the PR description.
+- The six BLS lines quoted in the PR (median 129,180 dollars May 2025, 21 percent growth 2025 to 2035, 14,100 openings a year, bachelor's degree, "many analysts have experience in an information technology department", employers prefer a certification) match the figures and wording in content/blog/how-to-become-a-soc-analyst.md.
+- Not checked by me: bls.gov still returns 403 here, so I could not open the page and confirm those quotes are really on it. This PASS rests on the author's quotes. Anyone with a browser can check the page in a minute.
+- Everything else I checked in earlier reviews still stands (pictures, links, SANS wording fix, CompTIA, Microsoft 4625, RFC 5737, free date 2026-12-29).
+- The article links to the 12-28 article (#2387); merge in date order.
 Not checked: the Event Viewer steps on a real Windows machine.
