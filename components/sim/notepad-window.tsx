@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { childrenOf, lookup, normalizePath, notepadMessage } from "@/lib/sim/fs";
+import { childrenOf, lookup, normalizePath, notepadMessage, saveAsTarget } from "@/lib/sim/fs";
 import type { FsNode, NotepadPayload, SimWindow } from "@/lib/sim/types";
 import { Dialog, dialogButton, dialogField, dialogFooter, dialogPrimary, menuPanel, menuRow } from "./dialog";
 import { useSim } from "./sim-context";
@@ -70,7 +70,15 @@ function NotepadBody({ win, payload }: { win: SimWindow; payload: NotepadPayload
   const entries = found.node && found.node.type !== "file" ? childrenOf(state.fs, found.node) : [];
 
   return (
-    <div className="flex h-full flex-col bg-white text-black">
+    <div
+      className="flex h-full flex-col bg-white text-black"
+      onKeyDown={(event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && !dialog) {
+          event.preventDefault();
+          save();
+        }
+      }}
+    >
       <div className="flex gap-1 border-b border-[#d4d4d8] px-2 py-1 text-sm">
         <MenuButton label="File" open={menu === "file"} onOpen={() => setMenu(menu === "file" ? null : "file")} onClose={() => setMenu(null)}>
           <MenuItem label="New" onClick={() => (dirty ? setDialog("confirm-new") : patch({ path: null, name: "Untitled", content: "", saved: "" }, "Untitled - Notepad"))} />
@@ -109,16 +117,6 @@ function NotepadBody({ win, payload }: { win: SimWindow; payload: NotepadPayload
         <span>Windows (CRLF)</span>
         <span>UTF-8</span>
       </div>
-      {problem ? (
-        <Dialog title="Notepad" onClose={() => setProblem("")}>
-          <p className="mt-3 text-sm text-[#1a1a1a]">{problem}</p>
-          <div className={dialogFooter}>
-            <button type="button" className={dialogPrimary} onClick={() => setProblem("")}>
-              OK
-            </button>
-          </div>
-        </Dialog>
-      ) : null}
       {dialog === "confirm-close" || dialog === "confirm-new" ? (
         <Dialog title="Notepad" onClose={() => setDialog(null)}>
           <p className="mt-3 text-sm">Do you want to save changes to {payload.name}?</p>
@@ -167,7 +165,9 @@ function NotepadBody({ win, payload }: { win: SimWindow; payload: NotepadPayload
               className="mt-3"
               onSubmit={(event) => {
                 event.preventDefault();
-                saveTo(`${folder.replace(/\\$/, "")}\\${fileName}`);
+                const target = saveAsTarget(fileName, folder);
+                if (target) saveTo(target);
+                else setProblem("Type a file name to save to.");
               }}
             >
               <label className="text-sm" htmlFor={`save-${win.id}`}>
@@ -195,6 +195,16 @@ function NotepadBody({ win, payload }: { win: SimWindow; payload: NotepadPayload
               </button>
             </div>
           )}
+        </Dialog>
+      ) : null}
+      {problem ? (
+        <Dialog title="Notepad" onClose={() => setProblem("")}>
+          <p className="mt-3 text-sm text-[#1a1a1a]">{problem}</p>
+          <div className={dialogFooter}>
+            <button type="button" className={dialogPrimary} onClick={() => setProblem("")}>
+              OK
+            </button>
+          </div>
         </Dialog>
       ) : null}
     </div>

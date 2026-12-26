@@ -41,6 +41,13 @@ export function normalizePath(input: string, cwd: string) {
   return collapse(full);
 }
 
+/** Where Notepad's Save As box saves: a typed full path is used as typed, a plain name goes in the shown folder. */
+export function saveAsTarget(fileName: string, folder: string) {
+  const name = fileName.trim().replace(/^"(.*)"$/, "$1");
+  if (!name || /[\\/]$/.test(name)) return null;
+  return normalizePath(name, folder);
+}
+
 function joinPath(base: string, rest: string) {
   const root = base.endsWith("\\") ? base.slice(0, -1) : base;
   return collapse(`${root}\\${rest}`);
