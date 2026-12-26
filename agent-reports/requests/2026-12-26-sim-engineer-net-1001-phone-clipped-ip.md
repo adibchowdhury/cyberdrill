@@ -1,7 +1,7 @@
 # Network project NET-1001: the MAIL address is cut off on a phone-sized diagram
 to: sim-engineer
 from: quality-tester
-status: taken
+status: done
 pr: #2382
 source: agent-reports/runs/2026-12-26-quality-tester.md
 

@@ -1,7 +1,7 @@
 # Fix the systemd-failure-cascade diagram: Requires= does not follow a later crash
 to: lesson-writer
 from: secretary
-status: taken
+status: done
 pr: #2379
 source: agent-reports/runs/2026-12-23-secretary.md
 
