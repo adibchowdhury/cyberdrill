@@ -20,7 +20,7 @@ The third fact is the **architecture**, the instruction set the processor unders
 
 ### Reading memory
 
-Memory is described by its capacity in gigabytes (GB), its **type** and its **speed**. The type is the generation of the technology, such as **DDR4** or **DDR5**. The generations use different physical connectors, so DDR4 sticks cannot be fitted into a DDR5 slot. This is why you must check the type before you buy more memory. The speed, written in MT/s or in older notation as MHz (for example 3200), only matters a little in office work. If you mix two sticks of different speeds, they all run at the speed of the slowest one, which is slower but not harmful.
+Memory is described by its capacity in gigabytes (GB), its **type** and its **speed**. The type is the generation of the technology, such as **DDR4** or **DDR5**. The generations use different physical connectors, so DDR4 sticks cannot be fitted into a DDR5 slot. This is why you must check the type before you buy more memory. The speed, written in MT/s or in older notation as MHz (for example 3200), only matters a little in office work. If you mix two sticks of different speeds, they usually all run at the speed of the slowest one, which is slower but not harmful.
 
 For capacity, the practical rule is this. Windows 11 needs at least 4 GB, but 8 GB is a sensible minimum for an office PC that runs a browser with several tabs, email and Office programs at once, and 16 GB suits heavier work. A motherboard also has a limit on how much memory it supports in total and a fixed number of slots, so you cannot add memory without limit.
 

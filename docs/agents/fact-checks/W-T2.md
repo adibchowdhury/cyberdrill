@@ -14,9 +14,20 @@ Date: 2026-12-24. Checked by lesson-writer.
 
 None. Every command, option and number the lesson gives that I could find on these pages matched.
 
+## Second pass (2026-12-26, lesson-writer)
+
+Pages opened in this pass:
+
+- Microsoft Learn, "Convert a disk to GPT or MBR" (Windows Server storage): MBR "supports up to four primary partitions per disk" and "is limited to disks of 2 TB or smaller". This confirms the 2 TB and four primary partition statements in lesson 2.
+- Microsoft Learn, "UEFI/GPT-based hard drive partitions": ESP minimums of 200 MB (512-byte and 512e sectors) and 300 MB (4K native), FAT32, 128 partitions on GPT, again confirmed.
+- Microsoft Learn, "Device Manager Error Messages" and the pages for code 28 (CM_PROB_FAILED_INSTALL, drivers not installed) and code 43 (CM_PROB_FAILED_POST_START, a driver reported a device failure); code 10 is CM_PROB_FAILED_START. The lesson's one-line meanings match.
+- Microsoft Learn archive blog "how to check in windows if you are using uefi": open `msinfo32` and read the boot mode entry (UEFI or Legacy). It does not name the `BIOS Mode` line itself, and the Secure Boot State line is not documented there.
+
+Correction: the lesson said mixed-speed memory "all run at the speed of the slowest one". No official page was found for it, so it now says "usually".
+
 ## Could not confirm
 
-- The Task Manager, System Information (`msinfo32` line names such as BIOS Mode and Secure Boot State) and Settings > Recovery > Advanced startup click paths: no Microsoft Learn page that lists them was opened in this run.
-- The wording of Device Manager codes 28 and 43 (the error table lists code 10 and 28 names, but the page does not describe what each means in plain words).
-- General hardware statements: the 2 TB MBR limit and four primary partitions, M.2 slot behaviour, DDR4 and DDR5 slot differences, and that mixed-speed memory runs at the slowest speed.
-- Vendor-specific firmware keys and setting names (F2, Del, F12, SVM Mode and so on), and that Windows ranks several matching drivers by match quality and date.
+- Task Manager and Settings > Recovery > Advanced startup click paths: no Learn page that lists them was opened.
+- `msinfo32` exact line names (BIOS Mode, Secure Boot State): only the UEFI or Legacy check is documented.
+- M.2 slot behaviour and DDR4 versus DDR5 connector differences (vendor and JEDEC material, not Microsoft documentation).
+- Vendor firmware keys and setting names (F2, Del, F12, SVM Mode), and that Windows ranks matching drivers by match quality and date.
