@@ -1,7 +1,6 @@
-# [business-analyst] finished
-started: 2026-12-26T08:34:04Z
-updated: 2026-12-26T08:34:31Z
-finished: 2026-12-26T08:34:31Z
-task: Looking at the Signed up step: clicks, fields and waits to the first lesson
+# [business-analyst] working
+started: 2026-12-26T09:34:07Z
+updated: 2026-12-26T09:34:07Z
+task: Looking at the First win step: time until a new learner has done something real
 
-- 2026-12-26T08:34:31Z Filed one idea (new learner's first lesson link); run done
+- 2026-12-26T09:34:07Z Started the run
