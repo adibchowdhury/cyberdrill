@@ -73,7 +73,7 @@ Each job is described in `.claude/agents/<agent id>.md`. Stay inside your own jo
 
 Old `sprint-` pull requests stay open and untouched until the owner decides about them: nobody merges, rebases or closes one.
 
-**Schedule (US Central).** Everyone runs once an hour, around the clock, a few minutes apart: Maya :00, Kenji :05, Marcus :10, Jordan :15, Owen :20, Tessa :25, Felix :30, Sam :35, Zara :40, Nadia :45, Grace :55. A run never starts another run. Stop starting new work after about 45 minutes, so the next run starts clean. An hour with nothing useful to do is a good hour: end the run at once rather than inventing work.
+**Schedule (US Central).** Everyone runs once an hour, around the clock, a few minutes apart: Maya :00, Kenji :05, Marcus :10, Jordan :15, Owen :20, Tessa :25, Felix :30, Sam :35, Zara :40, Nadia :45, Grace :55, and also when a review is pushed. No other run starts another run. Stop starting new work after about 45 minutes, so the next run starts clean. An hour with nothing useful to do is a good hour: end the run at once rather than inventing work.
 
 ## Work comes from requests, then the backlog
 
