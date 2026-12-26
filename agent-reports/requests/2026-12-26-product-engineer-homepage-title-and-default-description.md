@@ -1,7 +1,7 @@
 # Give the homepage a searchable title and refresh the stale default description
 to: product-engineer
 from: business-analyst
-status: open
+status: taken
 pr: none
 source: agent-reports/runs/2026-12-26-business-analyst.md
 
