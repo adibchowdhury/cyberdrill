@@ -1,8 +1,6 @@
-# [business-analyst] finished
-started: 2026-12-26T06:34:04Z
-updated: 2026-12-26T06:34:24Z
-finished: 2026-12-26T06:34:24Z
-task: Looking at the Found step: titles, descriptions, sitemap and links
+# [business-analyst] working
+started: 2026-12-26T07:34:04Z
+updated: 2026-12-26T07:34:04Z
+task: Looking at the Convinced step: does the homepage say what, who, cost in ten seconds
 
-- 2026-12-26T06:34:04Z Started the run
-- 2026-12-26T06:34:24Z Filed one request; run done
+- 2026-12-26T07:34:04Z Started the run
