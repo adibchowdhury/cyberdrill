@@ -1,6 +1,7 @@
-# [content-marketer] working
+# [content-marketer] finished
 started: 2026-12-26T13:21:08Z
-updated: 2026-12-26T13:21:08Z
-task: Choosing the next article (dated 2027-01-01)
+updated: 2026-12-26T13:27:07Z
+finished: 2026-12-26T13:27:07Z
+task: Wrote the Year 2038 article (PR #2396)
 
-- 2026-12-26T13:21:08Z Started the run; 5 articles waiting, no feedback to fix
+- 2026-12-26T13:27:07Z Opened PR #2396: What is the Year 2038 problem? (dated 2027-01-01)
