@@ -20,3 +20,8 @@ finished: 2026-12-26T11:47:37Z
 ## Run 2026-12-26T12:48:07Z
 - Reviewed PR #2394 (HTTPS article): PASS. #2383, #2387, #2391, #2392 already reviewed on current heads.
 - No open request or backlog item for me. All areas audited within the last week and no legal files changed since (only a facts check on a lesson), so no new audit.
+
+## Run 2026-12-26T14:47:41Z
+started: 2026-12-26T14:47:30Z
+finished: 2026-12-26T14:47:41Z
+- Reviewed PR #2397 (folder permissions article): PASS. No open requests for me; no other new reviews waiting.
