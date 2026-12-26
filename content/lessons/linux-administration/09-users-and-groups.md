@@ -343,7 +343,7 @@ Locking does not log anyone out. If Sam is connected now, the session continues.
 
 ### Check state, then archive
 
-`sudo passwd -S sam` prints a one-line summary, where the second field tells you whether the password is usable (`P`), locked (`L`) or empty (`NP`). `sudo chage -l sam` shows the expiry. Use both to confirm that your changes took effect, rather than assuming.
+`sudo passwd -S sam` prints a one-line summary, where the second field tells you whether the password is usable (`P`), locked (`L`) or empty (`NP`). Those are the letters on Debian and Ubuntu; other distributions may print different ones, so check `man passwd` on your system. `sudo chage -l sam` shows the expiry. Use both to confirm that your changes took effect, rather than assuming.
 
 Before deleting anything, decide what the company needs from the account. A manager may need the files, and many organisations must keep records for a set time. Archive the home directory first, for example with `sudo tar -czf /root/sam-home.tar.gz /home/sam`.
 
@@ -351,7 +351,7 @@ Before deleting anything, decide what the company needs from the account. A mana
 
 `sudo userdel sam` removes the account from the files but leaves the home directory in place. `sudo userdel -r sam` also removes the home directory and the mail spool. Deletion is permanent. Do it last, and according to your company's retention policy rather than the day the person leaves.
 
-After deleting, look for files that no longer have an owner: `sudo find / -xdev -nouser`. The `-xdev` option stays on one file system, so the search does not wander into mounted network drives, and `-nouser` finds files whose UID matches no account. To find files still owned by an account you plan to remove, use `find / -xdev -user sam`. Never give a new employee the old UID, because they would silently inherit every file the old account left behind. The system normally avoids this, since `useradd` picks the next unused number, but a script that sets `-u` by hand can reuse one by mistake. If files must stay, change their owner to a manager or a shared account, and record who received them.
+After deleting, look for files that no longer have an owner: `sudo find / -xdev -nouser`. The `-xdev` option stays on one file system, so the search does not wander into mounted network drives, and `-nouser` finds files whose UID matches no account. To find files still owned by an account you plan to remove, use `find / -xdev -user sam`. Never give a new employee the old UID, because they would silently inherit every file the old account left behind. `useradd` normally picks a number higher than every existing user's, which avoids most reuse. But if you delete the account with the highest UID, the next new account can receive that same number, and a script that sets `-u` by hand can reuse any old one. So deal with the leftover files before you create the next account. If files must stay, change their owner to a manager or a shared account, and record who received them.
 
 ### In practice
 - Lock a leaver completely: lock the password, expire the account and end their sessions:
