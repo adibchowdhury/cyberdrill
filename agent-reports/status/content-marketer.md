@@ -1,6 +1,7 @@
-# [content-marketer] working
-started: 2026-12-26T14:21:11Z
-updated: 2026-12-26T14:21:11Z
-task: Writing article for 2027-01-02: how to unlock a locked Windows user account (task-based how-to)
+# [content-marketer] finished
+started: 2026-12-26T14:20:00Z
+updated: 2026-12-26T14:33:07Z
+finished: 2026-12-26T14:33:07Z
+task: Wrote the folder permissions how-to (PR #2397)
 
-- 2026-12-26T14:21:11Z Started the run; all 6 open articles have PASS, no feedback to fix
+- 2026-12-26T14:33:07Z Opened PR #2397: How to set folder permissions in Windows (dated 2027-01-02)

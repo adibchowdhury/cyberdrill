@@ -2,7 +2,7 @@
 to: content-marketer
 from: business-analyst
 status: taken
-pr: none
+pr: #2397
 source: agent-reports/runs/2026-12-26-business-analyst.md (Found look, 13:33 UTC run)
 
 What I saw: titles, descriptions, canonical links, the sitemap (with every article) and the in-article links and sign-up button are all in place, so the pages themselves are findable. The gap is reach: path, lesson and project pages need an account, so searchers can only land on the blog, which has two articles (a help desk guide and Network+ vs Security+), both about careers or certifications.
