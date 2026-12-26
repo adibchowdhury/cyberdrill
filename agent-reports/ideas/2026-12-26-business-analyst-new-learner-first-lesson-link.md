@@ -1,7 +1,7 @@
 # Send a brand-new learner from the dashboard straight to their first lesson
 from: business-analyst
 for: product-engineer
-lane: 48-hours
+lane: needs-yes
 asked: not yet
 status: proposed
 
