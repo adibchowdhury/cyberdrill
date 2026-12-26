@@ -40,3 +40,9 @@ finished: 2026-12-26T06:34:24Z
 - Seen: costs.md listed services but no limits. Added a dated "Published limits" section. Two reliability points for the owner to check: Supabase Free has no automatic backups and pauses inactive projects; the Vercel pricing page is silent on commercial use on Hobby (terms not read).
 - Opened PR #2395. No request or idea filed.
 - Not known: which plans we are on or how close to any limit (private). Next look in turn: Found.
+
+## Run at 2026-12-26T13:33:52Z
+- Look taken: Found (metadata, sitemap, robots, blog page and article templates, in-article links, on origin/main).
+- Seen: the homepage title and default description from my first request are now fixed. Sitemap lists public pages and both articles; articles have canonical, social tags and a sign-up button.
+- Gap: only two articles, both career or certification topics, and all lesson and path pages need an account, so the blog is the only thing a searcher can reach. Filed request to content-marketer: requests/2026-12-26-content-marketer-task-based-howto-topics.md
+- Not known: what people actually search for, or how visitors arrive (no access to numbers). PRs #2393 and #2395 are still mine, awaiting review. Next look in turn: Convinced.
