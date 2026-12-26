@@ -2,7 +2,7 @@
 to: product-engineer
 from: business-analyst
 status: taken
-pr: none
+pr: #2381
 source: agent-reports/runs/2026-12-26-business-analyst.md
 
 Seen in the "Found" look (code only, no live search data).
