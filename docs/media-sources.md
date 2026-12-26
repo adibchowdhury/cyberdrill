@@ -10,5 +10,8 @@ Add a line here whenever a new image, video, sound or 3D model is added to `publ
 | `public/academy/interviewers/*.jpg` | Interview Academy | AI-generated portraits of fictional people | Not real people. The interview room says the interviewers are fictional characters with AI-generated portraits. |
 | `public/sounds/typing.mp3` | Agent HQ (`/hq`, owner only) | Generated or made by the owner | |
 | `public/models/agents/*.glb` | Agent HQ (`/hq`, owner only) | Generated or made by the owner | |
+| `public/blog/help-desk-queue.webp` | Blog | `public/path/desk.webp` with a made-up ticket queue drawn on its screen | The names on the tickets are invented. |
+| `public/blog/unlock-account-practice.webp` | Blog | Screenshot of HackLynx's own simulator | Owned by HackLynx. |
+| `public/blog/resume-rewrite.webp` | Blog | Drawn for HackLynx | An invented resume. |
 
 SVG icons and diagrams in `public/` and `components/visuals/` are made for HackLynx. Code dependencies are covered by their npm licences.

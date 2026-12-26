@@ -14,7 +14,7 @@ test("sitemap lists public pages and leaves out account pages and /hq", async ({
   const res = await request.get("/sitemap.xml");
   expect(res.status()).toBe(200);
   const body = await res.text();
-  for (const route of ["/path", "/about"]) {
+  for (const route of ["/path", "/about", "/blog", "/blog/help-desk-job-no-experience"]) {
     expect(body).toContain(`${route}</loc>`);
   }
   for (const route of ["/hq", "/dashboard", "/login", "/signup"]) {

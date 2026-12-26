@@ -67,13 +67,17 @@ Path simulators (`components/sims/<name>/`, `lib/sims/<name>/`, where the name i
 **Virtual Workplace** (`/workplace`, `components/workplace/`, `lib/workplace/`)
 - Experimental 3D office and data center built with React Three Fiber. Changes here need a human to look at the result.
 
+**Blog** (`/blog`, `app/blog/`, `components/blog/`, `lib/blog/`)
+- Public articles for people who find HackLynx through search. Each is a markdown file in `content/blog/<slug>.md`; `lib/blog/articles.ts` describes the format. A new file appears on `/blog` and in the sitemap by itself.
+- Pictures are 1600 by 900 in `public/blog/`, with a line in `docs/media-sources.md`. Link every outside fact to its source.
+
 **Accounts**
 - Supabase handles sign-in (`lib/supabase/`, `proxy.ts`, `app/auth/`). Progress is saved in the browser (localStorage and IndexedDB), keyed by user id.
 - Access (`lib/access.ts`, `lib/access-rules.ts`): signed-out visitors cannot open path, module, lesson or project pages. A free account opens phase 1 of every path (modules marked `"tier": "free"`); everything else, and the Interview Academy, needs HackLynx Pro. Agents do not change these files.
 
 ## Routes
 
-Public pages: `/`, `/path`, `/projects`, `/learn`, `/interview-academy`, `/pricing`, `/workplace`, `/about`, `/contact`, `/privacy`, `/terms`. Account pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/dashboard`.
+Public pages: `/`, `/path`, `/projects`, `/learn`, `/interview-academy`, `/pricing`, `/blog`, `/workplace`, `/about`, `/contact`, `/privacy`, `/terms`. Account pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/dashboard`.
 
 `/hq` is the owner's Agent HQ: a 3D office showing the automated agents' live status, read from GitHub (`app/hq/`, `components/hq/`, `lib/hq/`). It is not linked, not in the sitemap and not indexed. Agents do not change it.
 

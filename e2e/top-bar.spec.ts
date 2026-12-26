@@ -26,7 +26,7 @@ test("the top bar is in the same place on every page", async ({ page }) => {
 for (const width of [320, 390, 1024]) {
   test(`nothing sits under the top bar or outside it at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const route of ["/", "/path", "/login", "/about"]) {
+    for (const route of ["/", "/path", "/login", "/about", "/blog"]) {
       await page.goto(route);
       await expect(page.locator("h1").first()).toBeVisible();
       // The bar is streamed: a placeholder shows until the real one takes its place.

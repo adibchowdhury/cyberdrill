@@ -7,6 +7,8 @@ const PUBLIC_PAGES = [
   "/interview-academy",
   "/pricing",
   "/workplace",
+  "/blog",
+  "/blog/help-desk-job-no-experience",
   "/about",
   "/contact",
   "/privacy",

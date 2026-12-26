@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 // The entrances on the public pages (components/layout/enter.tsx), as a signed-out visitor.
-const PAGES = ["/", "/path", "/interview-academy", "/pricing", "/about", "/contact", "/privacy", "/terms", "/login", "/signup", "/forgot-password", "/no-such-page"];
+const PAGES = ["/", "/path", "/interview-academy", "/pricing", "/blog", "/blog/help-desk-job-no-experience", "/about", "/contact", "/privacy", "/terms", "/login", "/signup", "/forgot-password", "/no-such-page"];
 
 const hidden = (page: Page) => page.$$eval(".enter", (all) => all.filter((element) => Number(getComputedStyle(element).opacity) < 0.99).length);
 

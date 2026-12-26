@@ -4,8 +4,8 @@ import { asViewer } from "./viewer";
 // Learning content needs an account: these pages are checked as a Pro account.
 test.use({ storageState: asViewer("pro") });
 
-// Structural accessibility checks for the homepage, the learning paths page and a path page.
-const PAGES = ["/", "/path", "/path/windows-administration"];
+// Structural accessibility checks for the homepage, the learning paths page a path page and the blog.
+const PAGES = ["/", "/path", "/path/windows-administration", "/blog", "/blog/help-desk-job-no-experience"];
 
 for (const route of PAGES) {
   test.describe(`accessibility basics on ${route}`, () => {

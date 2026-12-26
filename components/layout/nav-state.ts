@@ -7,6 +7,7 @@ export const publicNav = [
   { href: "/path", label: "Learning paths" },
   { href: "/projects", label: "Projects" },
   { href: "/interview-academy", label: "Interview Academy" },
+  { href: "/blog", label: "Blog" },
   { href: "/about", label: "About" },
   ...pricing,
 ];
@@ -17,6 +18,7 @@ export const learnerNav = [
   { href: "/path", label: "Learning paths" },
   { href: "/projects", label: "Projects" },
   { href: "/interview-academy", label: "Interview Academy" },
+  { href: "/blog", label: "Blog" },
   ...pricing,
 ];
 

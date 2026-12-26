@@ -4,7 +4,7 @@ import { asViewer } from "./viewer";
 // Learning content needs an account: these pages are checked as a Pro account.
 test.use({ storageState: asViewer("pro") });
 
-type Data = { "@type": string; name?: string; description?: string; url?: string; provider?: { name?: string }; itemListElement?: { position: number; name: string; item: string }[] };
+type Data = { "@type": string; name?: string; headline?: string; description?: string; url?: string; provider?: { name?: string }; itemListElement?: { position: number; name: string; item: string }[] };
 
 async function structuredData(page: Page) {
   const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
@@ -24,6 +24,12 @@ test("a path page describes a Course", async ({ page }) => {
   expect(course?.name).toMatch(/Windows/);
   expect(new URL(course!.url!).pathname).toBe("/path/windows-administration");
   expect(course?.provider?.name).toBe("HackLynx");
+});
+
+test("a blog article describes a BlogPosting", async ({ page }) => {
+  await page.goto("/blog/help-desk-job-no-experience");
+  const article = (await structuredData(page)).find((item) => item["@type"] === "BlogPosting");
+  expect(article).toMatchObject({ headline: await page.locator("h1").innerText(), datePublished: "2026-12-25", author: { name: "HackLynx" } });
 });
 
 test("a lesson page has a BreadcrumbList ending at the lesson", async ({ page }) => {
