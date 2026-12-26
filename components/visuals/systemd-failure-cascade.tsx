@@ -2,7 +2,7 @@
 
 import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapTag, type MapZone } from "@/components/visuals/network-map";
 
-// Linux module 15, lesson 5: systemd starts units in dependency order; a failed Requires= dependency takes its dependents down with it.
+// Linux module 15, lesson 5: systemd starts units in dependency order; stopping a Requires= dependency on purpose takes its dependents down with it.
 const nodes: MapNode[] = [
   { id: "systemd", glyph: "controller", label: "systemd", detail: "PID 1", wide: { x: 110, y: 180 }, narrow: { x: 170, y: 65 } },
   { id: "net", glyph: "router", label: "network-online", detail: ".target", wide: { x: 340, y: 265 }, narrow: { x: 260, y: 215 } },
@@ -31,24 +31,24 @@ const flows: MapFlow[] = [
   { path: ["db", "app"], color: COLORS.green, label: "Dependency up: next unit starts", at: 3, speed: 150 },
   { path: ["net", "app"], color: COLORS.green, label: "Dependency up: next unit starts", at: 3, speed: 150, quiet: true },
   { path: ["app", "web"], color: COLORS.green, label: "Dependency up: next unit starts", at: 5, speed: 150 },
-  { path: ["db", "app"], color: COLORS.red, label: "Failed Requires= cascades", at: 9.5, speed: 150, drop: true },
-  { path: ["app", "web"], color: COLORS.red, label: "Failed Requires= cascades", at: 11.6, speed: 150, drop: true },
+  { path: ["db", "app"], color: COLORS.red, label: "Stop follows Requires=", at: 9.5, speed: 150, drop: true },
+  { path: ["app", "web"], color: COLORS.red, label: "Stop follows Requires=", at: 11.6, speed: 150, drop: true },
 ];
 
 const tags: MapTag[] = [
   { node: "db", text: "active", place: "above", color: COLORS.green, from: 1.8, to: 9, narrowShift: { x: 60, y: 0 } },
-  { node: "db", text: "failed", place: "above", color: COLORS.red, from: 9.2, to: 15, narrowShift: { x: 60, y: 0 } },
+  { node: "db", text: "stopped", place: "above", color: COLORS.red, from: 9.2, to: 15, narrowShift: { x: 60, y: 0 } },
   { node: "app", text: "active", place: "above", color: COLORS.green, from: 4.2, to: 11.3, narrowShift: { x: 60, y: 0 } },
-  { node: "app", text: "dependency failed", place: "above", color: COLORS.red, from: 11.4, to: 15, narrowShift: { x: 45, y: 0 } },
+  { node: "app", text: "stopped too", place: "above", color: COLORS.red, from: 11.4, to: 15, narrowShift: { x: 45, y: 0 } },
   { node: "web", text: "active", place: "above", color: COLORS.green, from: 6.2, to: 13.2 },
-  { node: "web", text: "dependency failed", place: "above", color: COLORS.red, from: 13.3, to: 15, narrowShift: { x: 12, y: 0 } },
+  { node: "web", text: "stopped too", place: "above", color: COLORS.red, from: 13.3, to: 15, narrowShift: { x: 12, y: 0 } },
 ];
 
 export function SystemdFailureCascade() {
   return (
     <NetworkMap
-      title="Boot order and a failed requirement"
-      description="systemd starts the network target and the database service first, then the app that requires them, then the web server that requires the app. Later the database fails, and the failure cascades red through the app and the web server because each one lists the unit before it with Requires=."
+      title="Boot order and a stopped requirement"
+      description="systemd starts the network target and the database service first, then the app that requires them, then the web server that requires the app. Later an administrator stops or restarts the database, and the stop passes red through the app and the web server because each one lists the unit before it with Requires=. A database that crashes by itself would not be carried down by Requires= alone."
       nodes={nodes}
       links={links}
       zones={zones}
