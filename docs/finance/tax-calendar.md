@@ -45,5 +45,5 @@ Vercel (hosting), Supabase (database and sign-in), Claude (the agents and this t
 
 ## Reminders
 
-- The secretary (Hannah) mails the owner a reminder two weeks before each date above.
+- Grace (`manager`) puts a reminder on the owner's to-do list two weeks before each date above.
 - No agent files anything, pays anything or contacts a tax agency.

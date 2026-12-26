@@ -321,7 +321,7 @@ export function CalendarApp({ statuses, now, open }: AppProps) {
     <div className="flex h-full flex-col bg-white text-[#1a1a1a]">
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-[#e1e1e1] px-4 py-2 text-xs text-[#5c5c5c]">
         <span className="text-sm font-semibold text-[#1a1a1a]">Run schedule</span>
-        <span>Chicago time. Builders run every hour from :00 to :30, reviewers and site health from :40 to :55, the manager at :58; today is highlighted.</span>
+        <span>Chicago time. Everyone runs every hour, five minutes apart, with Grace last at :55; today is highlighted.</span>
         <span className="ml-auto inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm border border-[#f59e0b] bg-[#fef3c7]" aria-hidden /> Meeting
         </span>

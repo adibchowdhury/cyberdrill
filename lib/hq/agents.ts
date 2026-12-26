@@ -5,26 +5,23 @@ export const AGENT_SWITCH_PATH = "agent-reports/schedules.md";
 export const HQ_TIME_ZONE = "America/Chicago";
 
 export type AgentId =
-  | "lesson-writer"
-  | "security"
   | "manager"
+  | "lesson-writer"
   | "sim-engineer"
   | "site-health"
-  | "cyber-writer"
-  | "cloud-writer"
-  | "network-sim"
-  | "linux-sim"
-  | "cyber-sim"
-  | "cloud-sim"
   | "accounts-ux"
   | "legal-counsel"
-  | "secretary";
+  | "content-marketer"
+  | "social-media"
+  | "business-analyst"
+  | "product-engineer"
+  | "quality-tester";
 
 /** The company's departments. Some have no agent yet; they are listed so the gaps stay visible. */
 export type DepartmentId = "executive" | "research" | "curriculum" | "engineering" | "qa" | "it-security" | "legal" | "marketing" | "customer-success" | "finance";
 
 export const DEPARTMENTS: { id: DepartmentId; name: string; does: string }[] = [
-  { id: "executive", name: "Executive Management", does: "Business strategy, planning and approvals: you and the manager." },
+  { id: "executive", name: "Executive Management", does: "Business strategy, planning and approvals: you and your chief of staff." },
   { id: "research", name: "Research & Development", does: "Researches new technologies and training opportunities." },
   { id: "curriculum", name: "Curriculum Development", does: "Designs learning paths and creates lessons." },
   { id: "engineering", name: "Engineering", does: "Develops website features, simulations and projects." },
@@ -67,35 +64,25 @@ export type AgentInfo = {
   paused?: string;
 };
 
-/** The team moved from one nightly shift to runs around the clock. */
-const AROUND_THE_CLOCK = Date.UTC(2026, 11, 15, 8, 0, 0);
-/** One curriculum developer per path. */
-const PATH_WRITERS = Date.UTC(2026, 11, 15, 9, 30, 0);
-/** Accounts and UX, legal counsel and the CPA joined. */
-const BUSINESS_TEAM = Date.UTC(2026, 11, 17, 6, 0, 0);
-/** One simulator engineer per path joined (Linux, Network, Cybersecurity, Cloud). */
-const PATH_SIMS = Date.UTC(2026, 11, 17, 12, 0, 0);
-/** The secretary joined. */
-const SECRETARY_STARTS = Date.UTC(2026, 11, 17, 6, 0, 0);
+/** The team of eleven started (25 December 2026, late evening in Chicago). Earlier runs belong to the old team. */
+const COMPANY_TEAM = Date.UTC(2026, 11, 26, 7, 0, 0);
 
+/** Everyone runs once an hour, a few minutes apart (the cloud schedules; see "Who is on the team" in the conventions). */
 export const AGENTS: AgentInfo[] = [
-  { id: "lesson-writer", first: "Maya", name: "Windows curriculum developer", lane: "Lesson writer", department: "curriculum", role: "Windows Administration expert: writes its lesson modules and animated diagrams, and edits them on Sundays. Up to three tasks a run, every hour.", color: "#60a5fa", hour: 0, minute: 0, every: 1, since: AROUND_THE_CLOCK },
-  { id: "security", first: "Rosa", name: "Application security", lane: "Security", department: "it-security", role: "Owns the security of the site's code: checks merged pull requests, reviews database migrations, and audits and fixes sign-in, sessions, access checks and injection, every hour.", color: "#f87171", hour: 0, minute: 45, every: 1, since: AROUND_THE_CLOCK },
-  { id: "manager", first: "Grace", name: "Manager", department: "executive", role: "Checks the others ran and followed the process, merges pull requests once CI passes, and keeps the day's report with your to-do list, every hour.", color: "#fbbf24", hour: 0, minute: 58, every: 1, since: AROUND_THE_CLOCK },
-  { id: "sim-engineer", first: "Kenji", name: "Sim engineer", lane: "Simulator", department: "engineering", role: "Builds working Windows Server simulations for projects, with tests, every hour.", color: "#22d3ee", hour: 0, minute: 15, every: 1, since: AROUND_THE_CLOCK },
-  { id: "site-health", first: "Zara", name: "Site security and health", lane: "Site health", department: "it-security", role: "Owns the site as a whole: builds, deploys, the live site's uptime, certificate and headers, links and routes, dependencies and security alerts, every hour.", color: "#10b981", hour: 0, minute: 55, every: 1, since: AROUND_THE_CLOCK },
-  { id: "cyber-writer", first: "Omar", name: "Cybersecurity curriculum developer", lane: "Cyber writer", department: "curriculum", role: "Cybersecurity expert: designs the path's curriculum, then writes its lessons and diagrams. Up to three tasks a run, every hour.", color: "#a78bfa", hour: 0, minute: 20, every: 1, since: PATH_WRITERS },
-  { id: "cloud-writer", first: "Lena", name: "Cloud curriculum developer", lane: "Cloud writer", department: "curriculum", role: "Cloud Administration expert: designs the path's curriculum, then writes its lessons and diagrams. Up to three tasks a run, every hour.", color: "#7dd3fc", hour: 0, minute: 25, every: 1, since: PATH_WRITERS },
-  { id: "network-sim", first: "Ravi", name: "Network sim engineer", lane: "Network simulator", department: "engineering", role: "Builds the Network Engineering simulator and one working project per module from its lessons, with tests. Up to three tasks a run, every hour.", color: "#14b8a6", hour: 0, minute: 8, every: 1, since: PATH_SIMS },
-  { id: "linux-sim", first: "Ines", name: "Linux sim engineer", lane: "Linux simulator", department: "engineering", role: "Builds the Linux Administration simulator and one working project per module from its lessons, with tests. Up to three tasks a run, every hour.", color: "#f97316", hour: 0, minute: 13, every: 1, since: PATH_SIMS },
-  { id: "cyber-sim", first: "Sofia", name: "Cybersecurity sim engineer", lane: "Cyber simulator", department: "engineering", role: "Builds the Cybersecurity simulations, each fitted to its module's lessons, with tests. Up to three tasks a run, every hour.", color: "#8b5cf6", hour: 0, minute: 18, every: 1, since: PATH_SIMS },
-  { id: "cloud-sim", first: "Malik", name: "Cloud sim engineer", lane: "Cloud simulator", department: "engineering", role: "Builds the Cloud Administration simulator (an Azure-style portal and cloud shell) and one working project per module from its lessons, with tests. Up to three tasks a run, every hour.", color: "#38bdf8", hour: 0, minute: 23, every: 1, since: PATH_SIMS },
-  { id: "accounts-ux", first: "Jordan", name: "Accounts and UX engineer", lane: "Accounts and UX", department: "customer-success", role: "Owns sign-up, sign-in, the dashboard, saved progress and the Supabase database behind them, and makes the whole site easy for learners. Up to three tasks a run, every hour.", color: "#f472b6", hour: 0, minute: 35, every: 1, since: BUSINESS_TEAM },
-  { id: "legal-counsel", first: "Nadia", name: "Legal counsel", lane: "Legal counsel", department: "legal", role: "Keeps the Terms, privacy policy, pricing and marketing lawful, and reviews pull requests that touch them, every hour. Not a licensed attorney.", color: "#94a3b8", hour: 0, minute: 37, every: 1, since: BUSINESS_TEAM },
-  { id: "secretary", first: "Hannah", name: "Secretary", department: "executive", role: "Your secretary, in your office: keeps your to-do list down to manual setup and ideas to approve, routes everything else to the agents, and checks and merges the risky pull requests, every hour.", color: "#fb7185", hour: 0, minute: 3, every: 1, since: SECRETARY_STARTS },
+  { id: "manager", first: "Grace", name: "Chief of Staff", department: "executive", role: "Assigns the work, checks it was done, merges what passed, runs the 48-hour clock on ideas, and writes your daily report each morning.", color: "#fbbf24", hour: 0, minute: 55, every: 1, since: COMPANY_TEAM },
+  { id: "lesson-writer", first: "Maya", name: "Head of Curriculum", lane: "Lesson writer", department: "curriculum", role: "Keeps every lesson in all five paths accurate and clear, with its diagrams.", color: "#60a5fa", hour: 0, minute: 0, every: 1, since: COMPANY_TEAM },
+  { id: "sim-engineer", first: "Kenji", name: "Head of Projects", lane: "Simulator", department: "engineering", role: "Brings the projects in all five paths up to your standard, free modules first, one at a time.", color: "#22d3ee", hour: 0, minute: 5, every: 1, since: COMPANY_TEAM },
+  { id: "product-engineer", first: "Marcus", name: "Product Engineer", lane: "Web engineer", department: "engineering", role: "Builds and fixes the site's own features: sign-up, onboarding, the dashboard, emails and checkout. Changes to the look wait for your yes.", color: "#38bdf8", hour: 0, minute: 10, every: 1, since: COMPANY_TEAM },
+  { id: "accounts-ux", first: "Jordan", name: "Customer Success", lane: "Accounts and UX", department: "customer-success", role: "Looks after learners once they arrive: accounts, saved progress, onboarding and help, and the database behind them.", color: "#f472b6", hour: 0, minute: 15, every: 1, since: COMPANY_TEAM },
+  { id: "content-marketer", first: "Owen", name: "Content Marketer", department: "marketing", role: "Writes one full article a day for the blog, keeps a week in reserve, and studies what good blogs do well.", color: "#a78bfa", hour: 0, minute: 20, every: 1, since: COMPANY_TEAM },
+  { id: "social-media", first: "Tessa", name: "Social Media Manager", department: "marketing", role: "Prepares posts, short video scripts and community answers. Nothing is posted until you have set up the accounts and said yes.", color: "#fb7185", hour: 0, minute: 25, every: 1, since: COMPANY_TEAM },
+  { id: "business-analyst", first: "Felix", name: "Business Analyst", department: "finance", role: "Finds where people are lost between finding the site and coming back, and what to fix or try next.", color: "#14b8a6", hour: 0, minute: 30, every: 1, since: COMPANY_TEAM },
+  { id: "quality-tester", first: "Sam", name: "Quality Tester", department: "qa", role: "Uses the site like a learner every day, and checks articles, projects and site changes before they go live.", color: "#f97316", hour: 0, minute: 35, every: 1, since: COMPANY_TEAM },
+  { id: "site-health", first: "Zara", name: "Site and Security Engineer", lane: "Site health", department: "it-security", role: "Keeps the site up, fast and secure, and reviews risky code and database changes before they merge.", color: "#10b981", hour: 0, minute: 40, every: 1, since: COMPANY_TEAM },
+  { id: "legal-counsel", first: "Nadia", name: "Legal", lane: "Legal counsel", department: "legal", role: "Keeps the Terms, privacy, pricing and marketing lawful, when there is something to review. Not a licensed attorney.", color: "#94a3b8", hour: 0, minute: 45, every: 1, since: COMPANY_TEAM },
 ];
 
-export const REVIEWERS: AgentId[] = ["security"];
+export const REVIEWERS: AgentId[] = ["quality-tester"];
 
 export function agentInfo(id: AgentId) {
   return AGENTS.find((agent) => agent.id === id)!;

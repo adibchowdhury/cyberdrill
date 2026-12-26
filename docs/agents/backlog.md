@@ -1,5 +1,7 @@
 # Agent backlog
 
+> **From 25 December 2026** the team is eleven people (`docs/agents/conventions.md`). Sections named after someone who left belong to whoever took over: Cyber writer and Cloud writer to Maya, the Network, Linux, Cyber and Cloud simulator sections to Kenji, Security to Zara. The launch dates below are history: the site is live and free during early access.
+
 The owner writes and orders this file. Agents take the first unchecked item in their section that has no open pull request (see `docs/agents/conventions.md`). To change priorities, reorder or add items here and merge the change to `main`.
 
 ## Launch

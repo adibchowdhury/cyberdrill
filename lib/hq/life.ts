@@ -6,7 +6,7 @@ import { minuteOfDay } from "@/lib/hq/data";
  * positions in the scene (x east, z south; the building runs from x -22 to 22 and z -13.5 to 13.5)
  * and must match the layout in components/hq/office-scene.tsx.
  *
- *   north row:    IT & Systems | Network room | Data center | Security Ops (SOC)
+ *   north row:    IT & Systems | Network room | Data center | Testing
  *   west column:  Founder (the owner) | Operations (manager) | Conference
  *   east column:  Curriculum | Lab offices
  *   middle:       the AI agent workspace: six T-shaped cubicle pods
@@ -44,14 +44,11 @@ export const POD_Z = [-3.7, 1.3];
 export const POD_HALF = 1.7;
 /** Which pod desk each workspace agent uses: pod column, pod row, left (-1) or right (1). They sit on the pod's north side. */
 export const POD_SEATS: Partial<Record<AgentId, [number, number, -1 | 1]>> = {
-  "cyber-writer": [1, 0, -1],
-  "cloud-writer": [1, 0, 1],
+  "content-marketer": [1, 0, -1],
+  "social-media": [1, 0, 1],
   "accounts-ux": [2, 0, -1],
   "legal-counsel": [2, 0, 1],
-  "network-sim": [0, 1, 1],
-  "linux-sim": [1, 1, -1],
-  "cyber-sim": [1, 1, 1],
-  "cloud-sim": [2, 1, -1],
+  "product-engineer": [1, 1, -1],
 };
 export function podSeat([column, row, side]: [number, number, -1 | 1]): Point {
   return [POD_X[column] + side * 0.85, POD_Z[row] - 1.4];
@@ -176,11 +173,11 @@ export type Place = { key: string; node: NodeId; approach: Point[]; face: number
 /** From each agent's seat out to its office or pod: seat first, the corridor junction last (not included). */
 const OFFICE_EXIT = {
   // Operations, in the west column: the desk faces east, the door is in the east wall
-  // The founder's office: the secretary's desk by the door, facing the window wall
-  secretary: { node: "w_f", points: [[-15.6, -1.25], [-14.4, -1.25], [-14.4, -4], [-13.6, -4]], face: Math.PI },
+  // The founder's office: the business analyst's desk by the door, facing the window wall
+  "business-analyst": { node: "w_f", points: [[-15.6, -1.25], [-14.4, -1.25], [-14.4, -4], [-13.6, -4]], face: Math.PI },
   manager: { node: "w_o", points: [[-17.4, 1.65], [-14.4, 1.65], [-14.4, 2.5], [-13.6, 2.5]], face: 0 },
-  // Security Ops and IT & Systems, in the north row: desks face the screens on the north wall
-  security: { node: "n_e", points: [[15.5, -9.6], [14.2, -9.6], [13.0, -8.4], [12.25, -8.1]], face: Math.PI },
+  // Testing and IT & Systems, in the north row: desks face the screens on the north wall
+  "quality-tester": { node: "n_e", points: [[15.5, -9.6], [14.2, -9.6], [13.0, -8.4], [12.25, -8.1]], face: Math.PI },
   "site-health": { node: "n_w", points: [[-16, -9.6], [-14.6, -9.6], [-12.8, -8.4], [-12.25, -8.1]], face: Math.PI },
   ...Object.fromEntries(
     EAST_OFFICES.map((id, index) => {

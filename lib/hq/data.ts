@@ -1,3 +1,4 @@
+import { parseApproval, type Approval } from "@/lib/hq/approvals";
 import { AGENTS, HQ_REPO, HQ_REPORTS_BRANCH, HQ_TIME_ZONE, agentInfo, isAgentId, type AgentId } from "@/lib/hq/agents";
 
 export type Outcome = "did work" | "nothing to do" | "failed" | "unknown";
@@ -124,6 +125,8 @@ export type Idea = {
   from: AgentId | null;
   for: AgentId | null;
   status: "proposed" | "approved" | "declined" | "added";
+  /** Whether it goes ahead by itself after 48 hours or waits for a yes, and when the owner was told. */
+  approval: Approval;
   /** Its path on the agent-reports branch. */
   path: string;
   text: string;
@@ -141,6 +144,7 @@ export function parseIdea(path: string, text: string): Idea | null {
     from: isAgentId(from) ? from : null,
     for: isAgentId(forAgent) ? forAgent : null,
     status: status as Idea["status"],
+    approval: parseApproval(text),
     path,
     text,
     url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${path}`,
@@ -160,7 +164,7 @@ export type HqData = {
   requests: AgentRequest[];
   /** Mail from agents to the owner, sent in the last 60 days. */
   mail: OwnerMail[];
-  /** The secretary's to-do list for the owner (agent-reports/owner/todo.md). */
+  /** Grace's to-do list for the owner (agent-reports/owner/todo.md). */
   ownerTodo: { text: string; url: string } | null;
   /** Ideas proposed in the last 60 days. */
   ideas: Idea[];

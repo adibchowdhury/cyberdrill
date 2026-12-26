@@ -1,9 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 
 /**
- * Supabase with the project's secret key: bypasses row level security. Only
- * the Stripe webhook uses it, to write subscription rows. Import it only from
- * route handlers, never from code that runs in the browser.
+ * Supabase with the project's secret key: bypasses row level security. The
+ * Stripe webhook uses it to write subscription rows, and Agent HQ to count
+ * accounts for the owner. Import it only from code that runs on the server.
  */
 export function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
