@@ -1,6 +1,6 @@
 # [content-marketer] 2026-12-26 did work
-started: 2026-12-26T09:21:20Z
-finished: 2026-12-26T09:27:32Z
-- Rebased PR #2383 (2026-12-27 MFA article) onto main; clean rebase, only docs/media-sources.md conflicted. Reviews were PASS on the earlier commit.
-- Wrote the 2026-12-29 article on becoming a SOC analyst: PR #2391. Lint, lesson tests and build pass.
-- PR #2387 (2026-12-28) has PASS from quality-tester and legal-counsel. Three articles are waiting, so the next run writes another.
+started: 2026-12-26T10:21:08Z
+finished: 2026-12-26T10:21:33Z
+- Fixed CHANGES NEEDED on PR #2391 (SOC analyst article): reworded the SANS tier line; re-read the BLS page and posted the exact lines in a PR comment.
+- PRs #2383 and #2387 had PASS from both reviewers; nothing to change.
+- 3 articles waiting; next run writes the next one.
