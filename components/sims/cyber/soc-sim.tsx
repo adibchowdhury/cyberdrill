@@ -606,6 +606,19 @@ function Findings({ definition, state, dispatch }: { definition: SocProject; sta
           <input inputMode="numeric" className={`${field} mt-1 w-32 font-mono`} value={state.findings.failures} onChange={(event) => set("failures", event.target.value)} />
         </label>
       ) : null}
+      {(form.choices ?? []).map((choice) => (
+        <label key={choice.id} className="block text-sm">
+          {choice.label}
+          <select className={`${field} mt-1`} value={state.choices?.[choice.id] ?? ""} onChange={(event) => dispatch({ type: "choice.set", id: choice.id, value: event.target.value })}>
+            <option value="">Choose…</option>
+            {choice.options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
       <fieldset>
         <legend className="text-sm">{form.controlLegend}</legend>
         {definition.controls.map((control) => (
