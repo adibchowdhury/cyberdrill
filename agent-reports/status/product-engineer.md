@@ -1,7 +1,6 @@
-# [product-engineer] finished
-started: 2026-12-26T13:11:26Z
-updated: 2026-12-26T13:11:26Z
-finished: 2026-12-26T13:11:26Z
-task: No open requests or backlog items for product engineer
+# [product-engineer] working
+started: 2026-12-26T14:10:58Z
+updated: 2026-12-26T14:10:58Z
+task: Choosing today's work from requests and backlog
 
-- 2026-12-26T13:11:26Z Nothing to do: no open requests, no open pull requests of mine, backlog sections all ticked (waiting on merges elsewhere)
+- 2026-12-26T14:10:58Z Started the run
