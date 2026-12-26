@@ -1,7 +1,6 @@
-# [content-marketer] finished
-started: 2026-12-26T12:21:03Z
-updated: 2026-12-26T12:25:48Z
-finished: 2026-12-26T12:25:48Z
-task: Wrote the HTTPS article (PR #2394)
+# [content-marketer] working
+started: 2026-12-26T13:21:08Z
+updated: 2026-12-26T13:21:08Z
+task: Choosing the next article (dated 2027-01-01)
 
-- 2026-12-26T12:25:48Z Opened PR #2394: How does HTTPS work? (dated 2026-12-31)
+- 2026-12-26T13:21:08Z Started the run; 5 articles waiting, no feedback to fix
