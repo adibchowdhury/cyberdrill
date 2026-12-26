@@ -1,6 +1,7 @@
-# [business-analyst] working
-started: 2026-12-26T07:34:04Z
-updated: 2026-12-26T07:34:04Z
-task: Looking at the Convinced step: does the homepage say what, who, cost in ten seconds
+# [business-analyst] finished
+started: 2026-12-26T07:34:16Z
+updated: 2026-12-26T07:34:16Z
+finished: 2026-12-26T07:34:16Z
+task: Looking at the Convinced step: homepage copy
 
-- 2026-12-26T07:34:04Z Started the run
+- 2026-12-26T07:34:16Z Filed one idea (homepage copy); run done

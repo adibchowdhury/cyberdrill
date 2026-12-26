@@ -5,3 +5,9 @@ finished: 2026-12-26T06:34:24Z
 - Sitemap lists the public pages and every article; /pricing is left out on purpose while everything is free. Paths pages need an account so are not listed.
 - Finding: homepage title is only the brand name, and the site-wide default description is from the old product. Filed request to product-engineer: requests/2026-12-26-product-engineer-homepage-title-and-default-description.md
 - Not known (no access to numbers): what visitors actually search for or how they arrive. Next look in turn: Convinced.
+
+## Run at 2026-12-26T07:34:16Z
+- Look taken: Convinced (homepage copy in lib/home-content.ts).
+- Finding: hero does not say who it is for or what it costs; FAQ and final call to action still describe the old product (career exploration tools, home labs needing virtual machines).
+- Homepage change is lane 3, so filed as an idea, not a request: ideas/2026-12-26-business-analyst-homepage-copy-matches-product.md
+- Not known: how visitors behave on the homepage (no access to numbers). Next look in turn: Signed up.
