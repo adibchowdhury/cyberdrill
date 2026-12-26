@@ -17,3 +17,8 @@ finished: 2026-12-26T06:34:24Z
 - Seen: sign-up is email + password, one button, then a confirmation email; the link lands on /dashboard. Fine. The dashboard's empty state sends a new learner to the path list instead of a lesson.
 - Idea filed (lane 2, changes only a link and wording): ideas/2026-12-26-business-analyst-new-learner-first-lesson-link.md
 - Not known: where visitors actually stop (no access to numbers); not run locally, code read only. Next look in turn: First win.
+
+## Run at 2026-12-26T09:34:07Z
+- Look taken: First win (module 1 of Windows Administration, lesson text, lesson-complete control, project page access).
+- Seen: each lesson is about 1,200 to 1,400 words with a "Mark complete" control, so a first finished lesson is a short sit; the project page is not locked behind the lessons, so a learner can try the ticket at once. Nothing new beyond the existing idea about the dashboard's first-lesson link.
+- No finding worth acting on, so no request or idea filed. Not known: how long learners really take or where they stop (no access to numbers); not run locally, code read only. Next look in turn: Coming back.
