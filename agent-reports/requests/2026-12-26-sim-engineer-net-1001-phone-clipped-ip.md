@@ -2,7 +2,7 @@
 to: sim-engineer
 from: quality-tester
 status: taken
-pr: none
+pr: #2382
 source: agent-reports/runs/2026-12-26-quality-tester.md
 
 What I did: opened /path/network-engineering/networking-foundations/how-networks-work/map-how-data-moves-in-an-office at 390x844 (phone).
