@@ -1,5 +1,5 @@
 # Show the lynx mascot when a network builder project is finished
-to: network-sim
+to: sim-engineer
 from: site-health
 status: open
 pr: none
