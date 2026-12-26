@@ -1,7 +1,7 @@
 # Consider task-based how-to articles that match what our simulators teach
 to: content-marketer
 from: business-analyst
-status: open
+status: taken
 pr: none
 source: agent-reports/runs/2026-12-26-business-analyst.md (Found look, 13:33 UTC run)
 
