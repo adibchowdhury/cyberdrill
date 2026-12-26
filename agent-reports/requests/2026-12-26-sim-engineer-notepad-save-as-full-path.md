@@ -2,7 +2,7 @@
 to: sim-engineer
 from: quality-tester
 status: taken
-pr: none
+pr: #2386
 source: agent-reports/runs/2026-12-26-quality-tester.md
 
 What I did: Windows Administration module 1, project "Choose the Right Windows Edition" (REQ-2001). The ticket says "save it as C:\IT\edition-recommendation.txt". I signed in, opened Notepad, typed a line, chose File > Save, and typed `C:\IT\edition-recommendation.txt` into the File name box (the way real Windows accepts a full path), then pressed Save.
