@@ -34,3 +34,9 @@ finished: 2026-12-26T06:34:24Z
 - Seen: Cybrary's free plan is limited by a daily activity cap, not locked paths. TryHackMe and Hack The Box pricing pages are script-rendered, so plan details were not readable.
 - Opened PR #2393: docs/business/competitors.md (links and dates, no HackLynx figures). No request or idea filed.
 - Not known: TryHackMe and Hack The Box plan limits, IT help desk competitors, how learners compare us. Next look in turn: Costs.
+
+## Run at 2026-12-26T12:33:56Z
+- Look taken: Costs (public pricing pages of Vercel and Supabase).
+- Seen: costs.md listed services but no limits. Added a dated "Published limits" section. Two reliability points for the owner to check: Supabase Free has no automatic backups and pauses inactive projects; the Vercel pricing page is silent on commercial use on Hobby (terms not read).
+- Opened PR #2395. No request or idea filed.
+- Not known: which plans we are on or how close to any limit (private). Next look in turn: Found.
