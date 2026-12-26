@@ -32,3 +32,28 @@ ReFS has no disk quotas, no removable media, no shrinking, is not bootable, and 
 - `Set-ItemProperty ... IsReadOnly`, `New-Item -ItemType Junction`, and `Get-ChildItem | Select-Object LinkType, Target` (cmdlet pages not opened).
 - The size-versus-size-on-disk explanation, the statement that Accessed dates are not always accurate, the Properties dialog details, and the compress and decompress behaviour of reading from the middle of a file.
 - The summary line of `compact` output and the "2.1 to 1" example format.
+
+## Second pass (2026-12-26, lesson-writer)
+
+### Pages opened
+
+- Microsoft Learn, "Get-ChildItem": the `Mode` letters are `l` (link), `d` (directory), `a` (archive), `r` (read-only), `h` (hidden), `s` (system).
+- Microsoft Learn, "dir": the `/a` switch takes `l` for reparse points, so `dir /AL` lists links.
+- Microsoft Learn, "New-Item": `-ItemType` accepts `File`, `Directory`, `SymbolicLink`, `Junction` and `HardLink`; creating a symbolic link needs elevation unless Developer Mode is on (Windows 10 build 14972 or newer).
+- Microsoft Learn, "Hard links and junctions": a junction links directories, can cross local volumes on the same computer and is built on reparse points; a hard link works only for files on the same volume.
+- Microsoft Learn, "attrib": a file with the Hidden attribute must have it cleared before other attributes can be changed.
+- Microsoft Learn, "compact": `/c` compresses, `/s[:dir]` works on subfolders, and without a switch the command reports.
+- Microsoft Learn, "fsutil behavior": `disablelastaccess` can turn off Last Access Time updates, which supports the lesson's remark that Accessed dates are not always kept accurate.
+
+### Confirmed, no change needed
+
+- Lesson 3: the Mode letters and the clear-Hidden-first behaviour.
+- Lesson 4: `mklink` and `New-Item` junction and link types, junctions crossing local volumes, `dir /AL` for reparse points.
+- Lesson 5: `compact` reports by default and `/c /s:` compresses.
+
+### Still could not confirm
+
+- The "Hide protected operating system files" Explorer option and the Hidden plus System rule: no Learn page states it in text.
+- The `<JUNCTION>` and `<SYMLINKD>` tags in the sample `dir /AL` output: the `dir` page shows no output sample.
+- `Set-ItemProperty ... IsReadOnly` and `Select-Object LinkType, Target`: the cmdlet pages were not opened.
+- The size versus size on disk explanation, the Properties dialog wording, the compact summary line and its "2.1 to 1" ratio format.
