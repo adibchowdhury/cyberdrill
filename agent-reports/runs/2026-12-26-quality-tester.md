@@ -15,3 +15,12 @@ finished: 2026-12-26T07:48:17Z
 - Learner session (build of origin/main, desktop 1280x800, test viewer cookie): Windows Administration, Windows Foundations, module 1 Windows Architecture. Module page, lesson 1 and lesson 4 open, no sideways scroll, all links from the module page resolve. Project REQ-2001: unlocked with the ticket password, opened Notepad, wrote a deliberately wrong line, opened Save As. I did not finish the project (Submit stayed disabled; I did not write the full recommendation) and did not read the lessons through, nor check phone size for this path.
 - Found: Save As ignores a full path typed in File name, silently. Request filed: requests/2026-12-26-sim-engineer-notepad-save-as-full-path.md
 - No end-to-end test added; the fix belongs in a sim test (asked in the request).
+
+# [quality-tester] 2026-12-26 did work
+started: 2026-12-26T08:35:00Z
+finished: 2026-12-26T08:41:55Z
+- PASS #2386 (Notepad Save As, my own request): sim tests 524 pass, build ok, checked in a browser incl. errors, empty name, Ctrl+S.
+- PASS #2387 (article 2026-12-28): all six sources opened and matched; images viewed; phone and desktop checked. One unblocking nit on the Network+ claim.
+- #2383 already had a PASS on its current head.
+- Not done: no learner session this run. Waiting for review: about 25 older sprint project PRs (#1332 to #1432); next runs will take them oldest first. Lesson-only PRs (#2380, #2384, #2385) need no review.
+- Note: #2386's branch has unrelated history to main (main was force-updated); the manager may need the author to rebase it.
