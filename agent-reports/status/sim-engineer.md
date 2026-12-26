@@ -1,7 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-26T09:07:25Z
-updated: 2026-12-26T09:07:25Z
-finished: 2026-12-26T09:07:25Z
-task: no feedback or requests open; Windows phase 1 check started
+# [sim-engineer] working
+started: 2026-12-26T10:05:54Z
+updated: 2026-12-26T10:05:54Z
+task: no feedback or requests open; checking Windows module 3 (Install Windows on a New Workstation) against the standard
 
-- 2026-12-26T09:07:25Z Checked Windows module 2 (Prepare a PC for Windows 11) at desktop size: meets the standard. No code changed.
+- 2026-12-26T10:05:54Z Started.
