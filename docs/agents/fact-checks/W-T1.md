@@ -30,3 +30,11 @@ Private versus shared address space and the crash behaviour; `C:\Windows\Minidum
 - The start order System, smss.exe, csrss.exe, wininit.exe, services.exe, lsass.exe, winlogon.exe, explorer.exe; session 0 for services; "Windows restarts if lsass.exe ends"; the roles of the executive components; `hal.dll` and `ntoskrnl.exe` as file names; the Task Manager "show kernel times" option; "Go to service(s)"; 50 or more svchost.exe being normal; Windows 11 Pro for Workstations and IoT Enterprise descriptions.
 - Per-core Windows Server licensing (licensing page returned no page).
 - `driverquery` default columns.
+
+## Second pass, 2026-12-26 (lesson-writer)
+
+Pages opened: Microsoft Learn "Interactive Services" (Win32 services), "Windows edition upgrade paths" (Windows deployment), "Configure added LSA protection", the Windows Server pricing page on microsoft.com, and the "Windows Kernel-Mode HAL Library" and "User Mode and Kernel Mode" pages.
+
+- Now confirmed: all services run in session 0 (Interactive Services page); Windows Server Standard and Datacenter are priced as 16 core licenses with CALs required for each accessing user or device (pricing page, so the lesson now says Server is licensed by core); Pro for Workstations exists, Home upgrades to Pro by entering a key, Pro moves to Enterprise by licence (edition upgrade page).
+- Changed: "If lsass.exe ends, Windows restarts" is not stated on any official page, so the lesson now says the system depends on it and ending it can make Windows shut down or restart.
+- Still not confirmed on official pages: the exact start order of System, smss.exe, csrss.exe, wininit.exe, services.exe, lsass.exe, winlogon.exe and explorer.exe; the roles of the executive components; `hal.dll` and `ntoskrnl.exe` file names (the HAL page opened but did not name the files); Task Manager "show kernel times" and "Go to service(s)"; 50 or more svchost.exe being normal; the IoT Enterprise description; the minimum of 16 core licenses per server (only the pack size was found). These are standard Windows Internals material and left as written.
