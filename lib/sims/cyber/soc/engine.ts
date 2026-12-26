@@ -75,6 +75,11 @@ export function applyAction(project: SocProject, state: SocState, action: SocAct
     case "finding.set":
       if (!(action.field in state.findings)) return state;
       return { ...state, findings: { ...state.findings, [action.field]: action.value.slice(0, MAX_FIELD) } };
+    case "choice.set": {
+      const row = project.findingsForm?.choices?.find((choice) => choice.id === action.id);
+      if (!row || (action.value !== "" && !row.options.some((option) => option.id === action.value))) return state;
+      return { ...state, choices: { ...(state.choices ?? {}), [action.id]: action.value } };
+    }
     case "note.set":
       return { ...state, note: action.value.slice(0, MAX_NOTE) };
     case "ticket.submit":

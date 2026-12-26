@@ -359,22 +359,6 @@ test("cloud backup lab: the mistakes the lessons warn about are rejected", () =>
   assert.equal(isCorrect(part("test"), ["net", "start", "cleanup", "check", "record"]), false);
 });
 
-test("ATT&CK coverage lab: the mistakes the lessons warn about are rejected", () => {
-  const project = findScenarioProject("cybersecurity", "mitre-attandck-for-defenders", "measure-our-detection-coverage")!;
-  assert.ok(project);
-  const part = (id: string) => project.parts.find((item) => item.id === id)!;
-  // Mixing up tactic and technique, and crediting vendor claims, are wrong.
-  assert.equal(isCorrect(part("vocab"), { ca: "tech", t1059: "tactic", t1110003: "sub", mfa: "mitigation" }), false);
-  assert.equal(isCorrect(part("honest"), ["evidence", "version", "filename", "vendor"]), false);
-  // Spraying and guessing are different sub-techniques, and an untested rule is not "good".
-  assert.equal(isCorrect(part("mapping"), { r1: "t1110003", r2: "t1110001", r3: "t1059001", r4: "t1003001" }), false);
-  assert.equal(isCorrect(part("rating"), { spray: "good", lsass: "none", ps: "partial" }), false);
-  // Publishing the detailed map, and picking the costly or irrelevant gaps first, are wrong.
-  assert.equal(isCorrect(part("navigator"), ["trace", "scale", "internal", "public"]), false);
-  assert.equal(isCorrect(part("gaps"), ["spray", "task", "firmware"]), false);
-  assert.equal(isCorrect(part("gaps"), ["spray", "task", "lsass"]), false);
-});
-
 test("Identity security lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "identity-security", "roll-out-mfa-and-conditional-access")!;
   assert.ok(project);

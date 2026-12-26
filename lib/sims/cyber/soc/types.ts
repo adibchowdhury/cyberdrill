@@ -114,7 +114,16 @@ export type SearchSummary = {
 export type Findings = { ip: string; account: string; failures: string; control: string; /** The machine where the attack started. Older saved work may not have it. */ zero?: string };
 
 /** Labels for the findings tab. A field is shown only when its label is given. */
-export type FindingsForm = { intro: string; zero?: string; ip?: string; account?: string; failures?: string; controlLegend: string };
+export type FindingsForm = {
+  intro: string;
+  zero?: string;
+  ip?: string;
+  account?: string;
+  failures?: string;
+  controlLegend: string;
+  /** Pick-one rows the learner fills in, such as a coverage rating for each technique. The answer is stored by row id in `choices`. */
+  choices?: { id: string; label: string; options: { id: string; label: string }[] }[];
+};
 
 export type SocState = {
   version: number;
@@ -137,6 +146,8 @@ export type SocState = {
   findings: Findings;
   note: string;
   completedAt: string | null;
+  /** The learner's pick for each row of the findings form's `choices`. Older saved work may not have it. */
+  choices?: Record<string, string>;
   /** Sensor and tuning work. Only the IDS project has it. */
   ids?: IdsState;
 };
@@ -161,6 +172,7 @@ export type SocAction =
   | { type: "ids.entry.remove"; id: number }
   | { type: "ids.replay" }
   | { type: "finding.set"; field: keyof Findings; value: string }
+  | { type: "choice.set"; id: string; value: string }
   | { type: "note.set"; value: string }
   | { type: "ticket.submit"; at: string }
   | { type: "reset" };
