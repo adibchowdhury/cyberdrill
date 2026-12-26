@@ -26,7 +26,7 @@ Most alerts turn out to be harmless: someone mistyped a password, or a scan the 
 
 ## The tiers: where you'd start
 
-Many SOCs split the work into levels. SANS describes three, and says [responsibilities vary by company](https://www.sans.org/blog/how-to-become-a-soc-analyst), so treat this as a typical shape and not a rule:
+Many SOCs split the work into levels. SANS describes [three tiers in many SOCs](https://www.sans.org/blog/how-to-become-a-soc-analyst), so treat this as a typical shape and not a rule:
 
 | Level | Role | What they do |
 |---|---|---|
