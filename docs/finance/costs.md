@@ -15,6 +15,19 @@ Written by an AI agent, not a licensed CPA. This file lists what HackLynx pays f
 
 Add any other paid tool (email sending, analytics, a custom support inbox) as a new row when it is bought.
 
+## Published limits, read 26 December 2026
+
+From each service's public pricing page on that date (links above). Prices change: re-read the page before acting. These are list limits, not what the owner pays, and no HackLynx usage figure is recorded here.
+
+| Service | Free or entry plan | Paid plan | Notes |
+|---|---|---|---|
+| Vercel | Hobby: 100 GB a month of fast data transfer, 10 GB a month of fast origin transfer, 1M function invocations a month, 4 hours a month of active function CPU. No daily deployment limit is listed | Pro: usage-based after an included credit (build minutes, origin transfer and function use are charged per unit) | The pricing page does not say whether Hobby is for non-commercial use only. Vercel's terms do, so the owner should read them before paid plans start |
+| Supabase | Free: 50,000 monthly active users, 500 MB database, 5 GB egress, no automatic backups, projects pause after 1 week of inactivity | Pro: from a monthly base price, 100,000 monthly active users, 8 GB disk, 250 GB egress, 7 days of daily backups, no pausing | Progress is saved in the browser, so the database mostly holds accounts, which keeps size small |
+
+**Which limit we would likely reach first.** Not knowable without usage figures, which are private. Two limits matter regardless of size, because they are about reliability and not growth: Supabase Free has no automatic backups and pauses an inactive project (sign-in would stop), and Vercel Hobby terms may not cover a paid product. Both are worth the owner's check before paid plans come back. Bandwidth is the next thing to watch on Vercel, because of the 3D Virtual Workplace assets.
+
+**For the owner to confirm (account pages only):** which plan each service is on, and how close each is to these limits.
+
 ## When to upgrade
 
 Upgrade a service only when a limit is close, not before. Signs to act on:
