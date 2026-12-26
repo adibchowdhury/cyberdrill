@@ -20,9 +20,15 @@ Date: 2026-12-23. Checked by lesson-writer.
 | 3 | Windows 11 needs "UEFI with Secure Boot" | UEFI firmware that is Secure Boot capable |
 | 5 | Sample answer file creates a 100 MB EFI partition | 200 MB, the documented minimum |
 
+## Second pass (2026-12-26, lesson-writer)
+
+- Microsoft Learn, "Convert a disk to GPT or MBR": MBR supports up to four primary partitions and is limited to disks of 2 TB or smaller; GPT supports more partitions and larger disks. This confirms the MBR figures in lesson 3 (the lesson's 512-byte sector wording explains where 2 TB comes from).
+- Microsoft Learn, "UEFI/GPT-based hard drive partitions": the ESP minimum is 200 MB (512-byte sectors) and 300 MB (4K native), FAT32. The lesson does not claim a default size.
+
+No lesson text changed.
+
 ## Could not confirm
 
-- The 2 TB limit of MBR with 512-byte sectors: the pages opened do not state the figure (it follows from 32-bit sector addresses).
-- The exact Windows 11 Setup choices in an in-place upgrade ("keep personal files and apps", "keep personal files only", "keep nothing"), the PC Health Check app, and the OOBE screen order: no documentation page loaded for them.
+- The exact Windows 11 in-place upgrade choices ("keep personal files and apps", "keep personal files only", "keep nothing"), the PC Health Check app, and the OOBE screen order: no documentation page loaded for them.
 - Whether Windows 11 Pro still offers a local account route in OOBE on current builds; the lesson already says this changes between builds.
-- The default ESP size Setup actually creates on current builds.
+- The default ESP size Setup creates on current builds (only the minimums are documented).
